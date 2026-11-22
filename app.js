@@ -572,8 +572,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebas
             const colors = { success: 'bg-green-600', error: 'bg-red-600', info: 'bg-indigo-600', reward: 'bg-pink-600' };
             const icons = { success: 'check-circle', error: 'warning', info: 'info', reward: 'star' };
             
-            t.className = `flex items-center gap-3 p-4 rounded-2xl shadow-2xl text-white ${colors[type]} animate-bounce-short border border-white/20`;
-            t.innerHTML = `<i class="ph-fill ph-${icons[type]} text-xl"></i><span class="font-bold text-sm">${msg}</span>`;
+            t.className = `flex items-center gap-3 p-4 rounded-2xl shadow-2xl text-white ${colors[type] || colors.info} animate-bounce-short border border-white/20`;
+            t.innerHTML = `<i class="ph-fill ph-${icons[type] || icons.info} text-xl"></i><span class="font-bold text-sm"></span>`;
+            t.querySelector('span').textContent = String(msg ?? ''); // texto puro: nomes/títulos do parceiro não viram HTML
             c.appendChild(t);
             setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateY(-10px)'; t.style.transition = 'all 0.3s'; setTimeout(() => t.remove(), 300); }, 3000);
         };

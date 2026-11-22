@@ -1,12 +1,11 @@
 /* Elo PWA + Firebase Cloud Messaging background notifications */
-const CACHE = 'elo-v36-12-rc6-auth-diagnostics-20260904-2115';
+const CACHE = 'elo-v36-12-1';
 const CORE=[
   './',
   './index.html',
-  './app.js?v=36.11.8',
-  './v36-11.js?v=36.11.8',
-  './app-fluidity.js?v=36.11.8',
-  './app-fluidity.js?v=36.12-rc6',
+  './app.js?v=36.12.1',
+  './v36-11.js?v=36.12.1',
+  './app-fluidity.js?v=36.12.1',
   './android-rc2-guard.js',
   './android-distribution-v36-12.js',
   './app-fluidity-core-v36-11-14.js',
@@ -20,13 +19,13 @@ const CORE=[
   './app-fluidity-hotfix-v36-12-theme-exit.js',
   './app-fluidity-hotfix-v36-12-session-restore.js',
   './app-fluidity-hotfix-v36-12-login-stability.js',
-  './tailwind.css?v=36.11.8',
-  './styles.css?v=36.11.8',
+  './tailwind.css?v=36.12.1',
+  './styles.css?v=36.12.1',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
-self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));});
+self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>Promise.allSettled(CORE.map(url=>cache.add(url))).then(results=>{const failed=results.filter(r=>r.status==='rejected').length;if(failed)console.warn(`[Elo SW] ${failed} arquivo(s) não entraram no cache offline.`);})));});
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET')return;
@@ -42,11 +41,15 @@ self.addEventListener('fetch',event=>{
   event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request).then(response=>{const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));return response;})));
 });
 
+// Firebase Messaging é opcional para o SW: se o CDN falhar, cache offline e cliques continuam funcionando.
+let messaging=null;
+try{
 importScripts('https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging-compat.js');
 firebase.initializeApp({apiKey:'AIzaSyAExc0XnqS2MjL3bTmvNNx2CnBbziiyJds',authDomain:'elo-app-82e6e.firebaseapp.com',projectId:'elo-app-82e6e',storageBucket:'elo-app-82e6e.firebasestorage.app',messagingSenderId:'107299510923',appId:'1:107299510923:web:eb9c8b550ba4ecb3bc528e'});
-const messaging=firebase.messaging();
-messaging.onBackgroundMessage(payload=>{
+messaging=firebase.messaging();
+}catch(error){console.warn('[Elo SW] Firebase Messaging indisponível; push em segundo plano desativado nesta sessão.',error);}
+if(messaging)messaging.onBackgroundMessage(payload=>{
   const notification=payload.notification||{};
   const data=payload.data||{};
   const title=notification.title||data.title||'Elo';

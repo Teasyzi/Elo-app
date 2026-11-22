@@ -28,8 +28,8 @@ Nenhum código executado pelo app foi alterado nesta limpeza.
 
 1. **Arquitetura de "hotfix em cima de hotfix".** `app-fluidity.js` carrega 11 módulos que sobrescrevem funções globais do `app.js` (`window.selectEloTheme` é embrulhada 3×, `window.reactCelestialBlackHole` 6×, `window.coupleId` 4×). Isso causa ordem de execução frágil, bugs que "voltam" e dificuldade enorme de depurar o login. São ~300 linhas de lógica de sessão/login espalhadas em `session-restore` + `login-stability` com `setInterval` de polling.
 2. **Regras do Firestore não estão no repositório.** Só existe um trecho de exemplo (`docs/notificacoes/firestore-notifications.rules.txt`), e ele permite que **qualquer usuário logado crie notificações em qualquer Elo** (não verifica se é membro do casal). Como moedas, compras de temas, missões e pet são gravados pelo próprio cliente (`increment(...)`), a segurança da economia depende 100% das regras — que hoje não dá para revisar nem versionar.
-3. **XSS por conteúdo do parceiro.** Existe `escapeHTML`, mas ele é usado de forma inconsistente. Exemplos sem escape em `app.js`: `partner.name` e `item.title` (linhas ~2598–2653), `m.voucher?.title || m.text` (~2782), `item.title` de voucher (~3799), nomes/descrições em listagens. Um nome ou título com `<img onerror=...>` executa código no aparelho do outro.
-4. **Service Worker quebra se o CDN falhar.** `sw.js` chama `importScripts('https://www.gstatic.com/...')` no topo. Se esse download falhar (rede ruim, bloqueio), **o SW inteiro não registra** — perde cache offline e push. Confirmado no teste headless: `ServiceWorker script evaluation failed`.
+3. **XSS no `showToast`.** *(revisado na Fase 1)* A maior parte do `app.js` já usa `escapeHTML` direitinho. O ponto vulnerável era o `showToast`, que inseria a mensagem com `innerHTML`. Várias mensagens incluem `partner.name`, `item.title` e `file.name`. ✅ Corrigido: agora usa `textContent`.
+4. ✅ *(corrigido)* **Service Worker quebra se o CDN falhar.** `sw.js` chama `importScripts('https://www.gstatic.com/...')` no topo. Se esse download falhar (rede ruim, bloqueio), **o SW inteiro não registra** — perde cache offline e push. Confirmado no teste headless: `ServiceWorker script evaluation failed`.
 
 ### 🟠 Erros/avisos de console
 
@@ -41,6 +41,8 @@ Teste feito em Chromium headless (CDNs externos bloqueados neste ambiente, entã
 - `@phosphor-icons/web` é carregado do unpkg **sem versão fixa** — uma atualização da biblioteca pode quebrar ícones sem nenhum commit seu.
 
 ### 🟡 Código morto / resquícios
+
+- **Toasts desligados:** `app-fluidity-core-v36-11-14.js` faz `window.showToast=()=>false`, então **nenhum aviso aparece**, nem os de erro (falha no login, arquivo grande demais, compra sem moedas). Decidir se volta.
 
 - **Tema Celestial**: suspenso pelo hotfix `v36-11-27`, mas o código dele (buraco negro, gravidade, espaguetificação) continua em `core-v36-11-14`, `16`, `19`, `20`, `22` e no `styles.css` (188 KB). Decidir: voltar com ele consertado ou apagar.
 - **`functions/` + `firebase.json`**: Cloud Function de push que não é a usada (o app usa o Cloudflare Worker em `ELO_PUSH_ENDPOINT`). Manter os dois é confuso e pode gerar **notificação duplicada** se alguém fizer deploy da Function.
@@ -82,10 +84,15 @@ Hoje: todo commit vai direto para `main`, vários commits por correção ("bump 
 
 ### Fase 1 — Segurança e estabilidade (urgente)
 - [ ] Baixar as regras atuais do Firestore para `firestore.rules`, revisar (membro do casal em todas as subcoleções, moedas só aumentam por valores válidos, notificações só para o parceiro) e versionar.
-- [ ] Aplicar `escapeHTML` em **todo** texto vindo do Firestore que vai para `innerHTML` (nomes, títulos, descrições, vouchers, presentes).
-- [ ] Tornar o `sw.js` resiliente: `importScripts` dentro de `try/catch`, ou hospedar os arquivos compat do Firebase localmente.
-- [ ] Fixar versão do Phosphor Icons (ou hospedar local).
-- [ ] Publicar `android-version.json` correto para a RC6.
+- [x] `showToast` com `textContent` (o resto do `app.js` já escapa os textos do Firestore).
+- [x] `sw.js` resiliente: `importScripts` em `try/catch` e instalação do cache tolerante a arquivo ausente.
+- [x] A página não recarrega mais na primeira instalação do SW, só em atualizações.
+- [x] Console silencioso em produção (`localStorage.elo_debug = '1'` reativa `log/info/debug`; `warn/error` continuam).
+- [x] Versões de cache alinhadas em `36.12.1` (`index.html` e `sw.js`); removida a entrada de cache que ninguém pedia.
+- [x] Regra de exemplo das notificações agora exige que remetente e destinatário sejam membros do Elo.
+- [x] Phosphor Icons fixado em `@2.1.1`.
+- [ ] Publicar `android-version.json` correto para a RC6 (precisa do APK assinado: SHA-256 e tamanho).
+- [ ] Decidir se os toasts voltam.
 - [ ] Decidir entre Worker e `functions/` para push; remover o que não for usado.
 
 ### Fase 2 — Consolidar os hotfixes

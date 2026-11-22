@@ -1,13 +1,21 @@
 // ADAPTE estas regras às suas regras atuais; não substitua seu firestore.rules sem revisar.
-// A ideia é permitir que membros do casal criem notificações para o outro membro e que
-// o destinatário leia/marque suas próprias notificações.
+// Membros do casal criam notificações apenas para o OUTRO membro do mesmo Elo;
+// o destinatário lê e marca as próprias notificações.
+function isMember(coupleId) {
+  return request.auth != null
+    && get(/databases/$(database)/documents/relationships/$(coupleId)).data.users.keys().hasAny([request.auth.uid]);
+}
+
 match /relationships/{coupleId}/notifications/{notificationId} {
   allow read: if request.auth != null
     && request.auth.uid == resource.data.recipientUid;
-  allow create: if request.auth != null
-    && request.resource.data.senderUid == request.auth.uid;
+  allow create: if isMember(coupleId)
+    && request.resource.data.senderUid == request.auth.uid
+    && request.resource.data.recipientUid != request.auth.uid
+    && get(/databases/$(database)/documents/relationships/$(coupleId)).data.users.keys().hasAny([request.resource.data.recipientUid]);
   allow update: if request.auth != null
-    && request.auth.uid == resource.data.recipientUid;
+    && request.auth.uid == resource.data.recipientUid
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt']);
 }
 
 match /userProfiles/{uid}/fcmTokens/{tokenId} {
