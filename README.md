@@ -15,12 +15,12 @@ App para casais (PWA + APK Android via Capacitor) com chat, missões, Elo Coins,
 | `app.js` | Núcleo do app (Firebase, telas, chat, loja…) |
 | `v36-11.js` | Painel/sandbox de administrador, temas e jogos expandidos |
 | `app-fluidity.js` | Ponto de entrada que importa os hotfixes ativos (`app-fluidity-*.js`) |
+| `celestial-blackhole.js` | Tema Celestial: buraco negro em WebGL com qualidade adaptativa |
 | `android-*.js` | Integração Android (guarda RC2 e atualizador do APK) |
 | `styles.css`, `tailwind.css` | Estilos (o `tailwind.css` é gerado por `npm run build:css`) |
 | `sw.js` | Service Worker (cache offline + push em segundo plano) |
 | `android/` | Projeto nativo Android (plugins Java próprios em `br/com/eloapp`) |
 | `cloudflare-worker/` | Worker de push e upload de mídia |
-| `functions/` | Cloud Function antiga de push (não é a usada hoje — ver docs/AUDITORIA-E-PLANO.md) |
 | `scripts/prepare-capacitor.mjs` | Copia os arquivos web para `www/` antes do build Android |
 | `docs/` | Changelogs, guias Android/notificações e o plano de auditoria |
 

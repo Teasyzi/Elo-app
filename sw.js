@@ -1,5 +1,5 @@
 /* Elo PWA + Firebase Cloud Messaging background notifications */
-const CACHE = 'elo-v36-12-1';
+const CACHE = 'elo-v36-12-1-celestial-v2';
 const CORE=[
   './',
   './index.html',
@@ -15,10 +15,10 @@ const CORE=[
   './app-fluidity-hotfix-v36-11-19.js',
   './app-fluidity-hotfix-v36-11-20.js',
   './app-fluidity-hotfix-v36-11-22.js',
-  './app-fluidity-hotfix-v36-11-27.js',
   './app-fluidity-hotfix-v36-12-theme-exit.js',
   './app-fluidity-hotfix-v36-12-session-restore.js',
   './app-fluidity-hotfix-v36-12-login-stability.js',
+  './celestial-blackhole.js',
   './tailwind.css?v=36.12.1',
   './styles.css?v=36.12.1',
   './manifest.json',

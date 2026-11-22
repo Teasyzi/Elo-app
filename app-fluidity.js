@@ -1,4 +1,4 @@
-// Elo V36.12 RC6 · temas estáveis + auth original preservado + restauração segura do vínculo.
+// Elo V36.12.1 · Celestial V2 + temas estáveis + auth original preservado + restauração segura do vínculo.
 import './app-fluidity-core-v36-11-14.js';
 import './app-fluidity-hotfix-v36-11-16.js';
 import './app-fluidity-hotfix-v36-11-17.js';
@@ -6,10 +6,10 @@ import './app-fluidity-hotfix-v36-11-18.js';
 import './app-fluidity-hotfix-v36-11-19.js';
 import './app-fluidity-hotfix-v36-11-20.js';
 import './app-fluidity-hotfix-v36-11-22.js';
-import './app-fluidity-hotfix-v36-11-27.js';
 import './app-fluidity-hotfix-v36-12-theme-exit.js';
 import './app-fluidity-hotfix-v36-12-session-restore.js';
 import './app-fluidity-hotfix-v36-12-login-stability.js';
+import './celestial-blackhole.js';
 
 // O fluxo de autenticação continua sob responsabilidade do app.js/Firebase Web SDK.
 // O hotfix acima apenas troca a implementação nativa do seletor Google no Android.

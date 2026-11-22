@@ -5,9 +5,9 @@ const files=[
   'index.html','app.js','v36-11.js','app-fluidity.js','android-rc2-guard.js','android-distribution-v36-12.js',
   'app-fluidity-core-v36-11-14.js','app-fluidity-hotfix-v36-11-16.js','app-fluidity-hotfix-v36-11-17.js',
   'app-fluidity-hotfix-v36-11-18.js','app-fluidity-hotfix-v36-11-19.js','app-fluidity-hotfix-v36-11-20.js',
-  'app-fluidity-hotfix-v36-11-22.js','app-fluidity-hotfix-v36-11-27.js',
+  'app-fluidity-hotfix-v36-11-22.js',
   'app-fluidity-hotfix-v36-12-theme-exit.js','app-fluidity-hotfix-v36-12-session-restore.js',
-  'app-fluidity-hotfix-v36-12-login-stability.js',
+  'app-fluidity-hotfix-v36-12-login-stability.js','celestial-blackhole.js',
   'styles.css','tailwind.css','manifest.json','404.html','android-version.json'
 ];
 

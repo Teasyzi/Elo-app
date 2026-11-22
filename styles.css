@@ -1,20 +1,20 @@
-body { font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; -webkit-tap-highlight-color: transparent; }
+body{ font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; -webkit-tap-highlight-color: transparent; }
         
-        .hide-scrollbar::-webkit-scrollbar { display: none; }
-        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .hide-scrollbar::-webkit-scrollbar{ display: none; }
+        .hide-scrollbar{ -ms-overflow-style: none; scrollbar-width: none; }
         
-        .custom-scrollbar::-webkit-scrollbar { height: 6px; width: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(236, 72, 153, 0.4); border-radius: 10px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(236, 72, 153, 0.8); }
+        .custom-scrollbar::-webkit-scrollbar{ height: 6px; width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track{ background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb{ background: rgba(236, 72, 153, 0.4); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover{ background: rgba(236, 72, 153, 0.8); }
 
-        .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        .animate-fade-in{ animation: fadeIn 0.3s ease-out forwards; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         
-        .animate-bounce-short { animation: bounceShort 0.5s ease-out 1; }
+        .animate-bounce-short{ animation: bounceShort 0.5s ease-out 1; }
         @keyframes bounceShort { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
         
-        .animate-fire { animation: flicker 1.5s infinite alternate; }
+        .animate-fire{ animation: flicker 1.5s infinite alternate; }
         @keyframes flicker {
             0% { transform: scale(1) rotate(-2deg); opacity: 0.9; }
             50% { transform: scale(1.1) rotate(2deg); opacity: 1; filter: brightness(1.2); }
@@ -24,7 +24,7 @@ body { font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Sego
 
 
 /* ===== ELO CHAT V19 ===== */
-body[data-elo-tab="chat"] #main-content { padding-top: .65rem; }
+body[data-elo-tab="chat"] #main-content{ padding-top: .65rem; }
 .elo-chat-shell{
     height: calc(100dvh - 180px);
     min-height: 420px;
@@ -102,18 +102,18 @@ body[data-elo-tab="chat"] #main-content { padding-top: .65rem; }
 
 
 /* ===== ELO RESPONSIVE / DESKTOP OPTIMIZATION V5 ===== */
-:root { color-scheme: dark; }
-html, body { min-height: 100%; }
-body { min-height: 100dvh; overflow-x: hidden; }
-button, input, textarea, select { font: inherit; }
-button { touch-action: manipulation; }
-img { max-width: 100%; }
+:root{ color-scheme: dark; }
+html,body{ min-height: 100%; }
+body{ min-height: 100dvh; overflow-x: hidden; }
+button,input,textarea,select{ font: inherit; }
+button{ touch-action: manipulation; }
+img{ max-width: 100%; }
 
-#main-header {
+#main-header{
     padding-left: max(1rem, calc((100vw - 1240px) / 2));
     padding-right: max(1rem, calc((100vw - 1240px) / 2));
 }
-#main-content {
+#main-content{
     width: min(100%, 1180px);
     max-width: 1180px;
     margin-left: auto;
@@ -123,49 +123,47 @@ img { max-width: 100%; }
     padding-top: clamp(1rem, 2vw, 1.5rem);
     padding-bottom: calc(6rem + env(safe-area-inset-bottom));
 }
-#main-nav { padding-left: max(1rem, calc((100vw - 1240px) / 2)); padding-right: max(1rem, calc((100vw - 1240px) / 2)); }
-#main-nav > div { width: min(100%, 720px); max-width: 720px; }
+#main-nav{ padding-left: max(1rem, calc((100vw - 1240px) / 2)); padding-right: max(1rem, calc((100vw - 1240px) / 2)); }
+#main-nav > div{ width: min(100%, 720px); max-width: 720px; }
 
 /* Cards gain a little breathing room without changing the mobile layout. */
-#main-content > .space-y-4 { width: 100%; }
+#main-content > .space-y-4{ width: 100%; }
 
 @media (min-width: 768px) {
-    #main-header { min-height: 72px; }
-    #main-content { padding-bottom: 7rem; }
-    #main-content > .flex.flex-col.h-\[calc\(100dvh-180px\)\] { max-width: 980px; margin-inline: auto; }
+    #main-header{ min-height: 72px; }
+    #main-content{ padding-bottom: 7rem; }
+    #main-content > .flex.flex-col.h-\[calc\(100dvh-180px\)\]{ max-width: 980px; margin-inline: auto; }
 }
 
 @media (min-width: 1024px) {
     /* Desktop home: use the available screen instead of the old phone-sized max-w-md. */
-    body[data-elo-tab="home"] #main-content > .space-y-4 {
+    body[data-elo-tab="home"] #main-content > .space-y-4{
         display: grid;
         grid-template-columns: repeat(12, minmax(0, 1fr));
         gap: 1rem;
         align-items: start;
     }
-    body[data-elo-tab="home"] #main-content > .space-y-4 > * { margin: 0 !important; min-width: 0; }
-    body[data-elo-tab="home"] #main-content > .space-y-4 > :nth-child(1) { grid-column: span 8; }
-    body[data-elo-tab="home"] #main-content > .space-y-4 > :nth-child(2) { grid-column: span 4; }
-    body[data-elo-tab="home"] #main-content > .space-y-4 > :nth-child(3) { grid-column: span 4; }
-    body[data-elo-tab="home"] #main-content > .space-y-4 > :nth-child(4) { grid-column: span 4; }
-    body[data-elo-tab="home"] #main-content > .space-y-4 > :nth-child(5) { grid-column: span 4; }
-    body[data-elo-tab="home"] #main-content > .space-y-4 > :nth-child(n+6) { grid-column: span 4; }
+    body[data-elo-tab="home"] #main-content > .space-y-4 > *{ margin: 0 !important; min-width: 0; }
+    body[data-elo-tab="home"] #main-content > .space-y-4 > :nth-child(1){ grid-column: span 8; }
+    body[data-elo-tab="home"] #main-content > .space-y-4 > :nth-child(2){ grid-column: span 4; }
+    body[data-elo-tab="home"] #main-content > .space-y-4 > :nth-child(3){ grid-column: span 4; }
+    body[data-elo-tab="home"] #main-content > .space-y-4 > :nth-child(4){ grid-column: span 4; }
+    body[data-elo-tab="home"] #main-content > .space-y-4 > :nth-child(5){ grid-column: span 4; }
+    body[data-elo-tab="home"] #main-content > .space-y-4 > :nth-child(n+6){ grid-column: span 4; }
 
     /* Avoid giant empty cards on wide screens. */
-    body[data-elo-tab="home"] #main-content > .space-y-4 > :nth-child(1) .relative.h-52 { height: 280px; }
+    body[data-elo-tab="home"] #main-content > .space-y-4 > :nth-child(1) .relative.h-52{ height: 280px; }
 
     /* Quests / inventory / store use two columns on desktop. */
-    body[data-elo-tab="quests"] #main-content > .space-y-4 > .space-y-3,
-    body[data-elo-tab="inventory"] #main-content > .space-y-4 > .space-y-3 {
+    body[data-elo-tab="quests"] #main-content > .space-y-4 > .space-y-3,body[data-elo-tab="inventory"] #main-content > .space-y-4 > .space-y-3{
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 1rem;
     }
-    body[data-elo-tab="quests"] #main-content > .space-y-4 > .space-y-3 > *,
-    body[data-elo-tab="inventory"] #main-content > .space-y-4 > .space-y-3 > * { min-width: 0; }
+    body[data-elo-tab="quests"] #main-content > .space-y-4 > .space-y-3 > *,body[data-elo-tab="inventory"] #main-content > .space-y-4 > .space-y-3 > *{ min-width: 0; }
 
     /* Chat becomes a centered desktop panel instead of a narrow phone column. */
-    body[data-elo-tab="chat"] #main-content > .flex.flex-col {
+    body[data-elo-tab="chat"] #main-content > .flex.flex-col{
         width: min(100%, 980px);
         margin-inline: auto;
         min-height: calc(100dvh - 150px);
@@ -176,144 +174,143 @@ img { max-width: 100%; }
         padding: .75rem;
         box-shadow: 0 20px 60px rgba(0,0,0,.25);
     }
-    body[data-elo-tab="chat"] #chat-messages { padding: .75rem 1rem; }
+    body[data-elo-tab="chat"] #chat-messages{ padding: .75rem 1rem; }
 
     /* Better desktop tap targets and typography. */
-    #main-nav .nav-btn { width: 84px; padding: .65rem .5rem; }
-    #main-nav .nav-btn i { font-size: 1.35rem; }
+    #main-nav .nav-btn{ width: 84px; padding: .65rem .5rem; }
+    #main-nav .nav-btn i{ font-size: 1.35rem; }
 }
 
 @media (min-width: 1440px) {
-    #main-content { width: min(100%, 1280px); max-width: 1280px; }
-    #main-header { padding-left: max(1.5rem, calc((100vw - 1280px) / 2)); padding-right: max(1.5rem, calc((100vw - 1280px) / 2)); }
+    #main-content{ width: min(100%, 1280px); max-width: 1280px; }
+    #main-header{ padding-left: max(1.5rem, calc((100vw - 1280px) / 2)); padding-right: max(1.5rem, calc((100vw - 1280px) / 2)); }
 }
 
 /* Tablet: two-column content without becoming cramped. */
 @media (min-width: 640px) and (max-width: 1023px) {
-    #main-content { max-width: 760px; }
-    body[data-elo-tab="quests"] #main-content > .space-y-4 > .space-y-3,
-    body[data-elo-tab="inventory"] #main-content > .space-y-4 > .space-y-3 { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; }
+    #main-content{ max-width: 760px; }
+    body[data-elo-tab="quests"] #main-content > .space-y-4 > .space-y-3,body[data-elo-tab="inventory"] #main-content > .space-y-4 > .space-y-3{ display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; }
 }
 
 /* Small phones: respect safe areas and keep controls comfortable. */
 @media (max-width: 639px) {
-    #main-header { padding-top: max(.75rem, env(safe-area-inset-top)); }
-    #main-content { padding-left: .75rem; padding-right: .75rem; }
-    #main-nav { padding-bottom: max(env(safe-area-inset-bottom), .5rem); }
-    #main-nav > div { max-width: 430px; }
-    #main-nav .nav-btn { width: 62px; }
+    #main-header{ padding-top: max(.75rem, env(safe-area-inset-top)); }
+    #main-content{ padding-left: .75rem; padding-right: .75rem; }
+    #main-nav{ padding-bottom: max(env(safe-area-inset-bottom), .5rem); }
+    #main-nav > div{ max-width: 430px; }
+    #main-nav .nav-btn{ width: 62px; }
 }
 
 /* Landscape phones: prevent the bottom bar from eating the whole viewport. */
 @media (max-height: 560px) and (orientation: landscape) {
-    #main-header { position: sticky; }
-    #main-nav { padding-top: .25rem; padding-bottom: max(.25rem, env(safe-area-inset-bottom)); }
-    #main-nav .nav-btn { padding-top: .25rem; padding-bottom: .25rem; }
-    #main-nav .nav-btn i { font-size: 1.1rem; }
-    #main-nav .nav-btn span { display: none; }
-    #main-content { padding-bottom: 4rem; }
+    #main-header{ position: sticky; }
+    #main-nav{ padding-top: .25rem; padding-bottom: max(.25rem, env(safe-area-inset-bottom)); }
+    #main-nav .nav-btn{ padding-top: .25rem; padding-bottom: .25rem; }
+    #main-nav .nav-btn i{ font-size: 1.1rem; }
+    #main-nav .nav-btn span{ display: none; }
+    #main-content{ padding-bottom: 4rem; }
 }
 
 /* Reduce motion when the device requests it. */
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    *,*::before,*::after{ animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
 
-        #invite-banner { animation: fadeIn 0.25s ease-out forwards; }
-        @media (min-width: 1024px) { #auth-screen > div { max-width: 520px; } }
+        #invite-banner{ animation: fadeIn 0.25s ease-out forwards; }
+        @media (min-width: 1024px) { #auth-screen > div{ max-width: 520px; } }
     
 
 /* ===== MOBILE FIRST POLISH V12 ===== */
-html { overflow-x: hidden; -webkit-text-size-adjust: 100%; }
-body { overflow-x: hidden; overscroll-behavior-x: none; }
+html{ overflow-x: hidden; -webkit-text-size-adjust: 100%; }
+body{ overflow-x: hidden; overscroll-behavior-x: none; }
 /* Remove the visible browser scrollbar while keeping normal touch/trackpad scrolling. */
-html::-webkit-scrollbar, body::-webkit-scrollbar { width: 0; height: 0; }
-html, body { scrollbar-width: none; }
-button, a, select, input, textarea { -webkit-tap-highlight-color: transparent; }
-button { min-height: 44px; }
+html::-webkit-scrollbar,body::-webkit-scrollbar{ width: 0; height: 0; }
+html,body{ scrollbar-width: none; }
+button,a,select,input,textarea{ -webkit-tap-highlight-color: transparent; }
+button{ min-height: 44px; }
 
 /* Prevent accidental horizontal overflow from Tailwind cards/grids. */
-#app, #main-content, #main-header, #main-nav, .fixed, .sticky { max-width: 100vw; }
-#main-content { box-sizing: border-box; overflow-x: clip; }
+#app,#main-content,#main-header,#main-nav,.fixed,.sticky{ max-width: 100vw; }
+#main-content{ box-sizing: border-box; overflow-x: clip; }
 
 /* iPhone / small Android: compact header and bottom navigation. */
 @media (max-width: 639px) {
-  #main-header { min-height: 58px; padding-left: .8rem; padding-right: .8rem; }
-  #main-header h1 { font-size: 1rem !important; }
-  #main-content {
+  #main-header{ min-height: 58px; padding-left: .8rem; padding-right: .8rem; }
+  #main-header h1{ font-size: 1rem !important; }
+  #main-content{
     width: 100%; max-width: 100%;
     padding-left: .7rem; padding-right: .7rem;
     padding-top: .75rem;
     padding-bottom: calc(5.8rem + env(safe-area-inset-bottom));
   }
-  #main-nav {
+  #main-nav{
     left: 0; right: 0; width: 100%;
     padding-left: .35rem; padding-right: .35rem;
     padding-bottom: max(.35rem, env(safe-area-inset-bottom));
     background: rgba(2,6,23,.94);
     backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
   }
-  #main-nav > div { width: 100%; max-width: 100%; justify-content: space-around; }
-  #main-nav .nav-btn { width: 20%; min-width: 0; padding: .35rem .15rem; gap: .15rem; }
-  #main-nav .nav-btn i { font-size: 1.15rem; }
-  #main-nav .nav-btn span { font-size: 8px; line-height: 1; }
+  #main-nav > div{ width: 100%; max-width: 100%; justify-content: space-around; }
+  #main-nav .nav-btn{ width: 20%; min-width: 0; padding: .35rem .15rem; gap: .15rem; }
+  #main-nav .nav-btn i{ font-size: 1.15rem; }
+  #main-nav .nav-btn span{ font-size: 8px; line-height: 1; }
 
   /* Cards should not force tiny text or overflow. */
-  #main-content .rounded-3xl, #main-content .rounded-2xl { max-width: 100%; }
-  #main-content .grid { min-width: 0; }
+  #main-content .rounded-3xl,#main-content .rounded-2xl{ max-width: 100%; }
+  #main-content .grid{ min-width: 0; }
 
   /* Character creator: preview on top, controls below. No nested scroll area. */
-  .character-glow { padding: .75rem !important; }
-  .character-editor-layout { display: flex !important; flex-direction: column !important; gap: .75rem !important; }
-  .character-editor-layout > .sticky { position: relative !important; top: auto !important; width: 100%; }
-  .character-editor-layout > .sticky > div:first-child {
+  .character-glow{ padding: .75rem !important; }
+  .character-editor-layout{ display: flex !important; flex-direction: column !important; gap: .75rem !important; }
+  .character-editor-layout > .sticky{ position: relative !important; top: auto !important; width: 100%; }
+  .character-editor-layout > .sticky > div:first-child{
     width: 100% !important; height: 190px !important;
     display: flex; align-items: flex-end; justify-content: center;
   }
-  .character-editor-layout > .sticky > div:first-child > #character-preview {
+  .character-editor-layout > .sticky > div:first-child > #character-preview{
     width: 132px !important; height: 180px !important;
   }
-  .character-editor-layout > .sticky > p { margin-top: .35rem; }
-  .character-options-list {
+  .character-editor-layout > .sticky > p{ margin-top: .35rem; }
+  .character-options-list{
     max-height: none !important; overflow: visible !important;
     padding-right: 0 !important;
   }
-  .character-options-list > div { padding: .75rem !important; }
-  .character-options-list select { min-height: 46px; font-size: 12px !important; }
-  .character-options-list input[type="color"] { width: 46px !important; height: 46px !important; }
-  .character-glow > .grid.grid-cols-2 { grid-template-columns: 1fr !important; }
-  .character-glow > .grid.grid-cols-2 button { min-height: 48px; font-size: 11px !important; }
+  .character-options-list > div{ padding: .75rem !important; }
+  .character-options-list select{ min-height: 46px; font-size: 12px !important; }
+  .character-options-list input[type="color"]{ width: 46px !important; height: 46px !important; }
+  .character-glow > .grid.grid-cols-2{ grid-template-columns: 1fr !important; }
+  .character-glow > .grid.grid-cols-2 button{ min-height: 48px; font-size: 11px !important; }
 
   /* Generic modals become full-height sheets, much easier to use on iPhone. */
-  #generic-modal { padding: .55rem !important; align-items: flex-end !important; }
-  #generic-modal > div {
+  #generic-modal{ padding: .55rem !important; align-items: flex-end !important; }
+  #generic-modal > div{
     width: 100% !important; max-width: 100% !important;
     max-height: calc(100dvh - .75rem) !important;
     overflow-y: auto; border-radius: 1.35rem 1.35rem .9rem .9rem !important;
     padding: 1rem !important;
     padding-bottom: calc(1rem + env(safe-area-inset-bottom)) !important;
   }
-  #generic-modal::-webkit-scrollbar, #generic-modal > div::-webkit-scrollbar { width: 0; }
+  #generic-modal::-webkit-scrollbar,#generic-modal > div::-webkit-scrollbar{ width: 0; }
 
   /* Make fire / quest actions respond immediately. */
-  .streak-checkin-btn { min-height: 52px !important; }
-  .streak-checkin-btn:disabled { cursor: wait; transform: none !important; }
+  .streak-checkin-btn{ min-height: 52px !important; }
+  .streak-checkin-btn:disabled{ cursor: wait; transform: none !important; }
 }
 
 @media (max-width: 380px) {
-  #main-content { padding-left: .55rem; padding-right: .55rem; }
-  .character-editor-layout > .sticky > div:first-child { height: 170px !important; }
-  .character-editor-layout > .sticky > div:first-child > #character-preview { width: 118px !important; height: 160px !important; }
+  #main-content{ padding-left: .55rem; padding-right: .55rem; }
+  .character-editor-layout > .sticky > div:first-child{ height: 170px !important; }
+  .character-editor-layout > .sticky > div:first-child > #character-preview{ width: 118px !important; height: 160px !important; }
 }
 
 /* Tablet portrait: keep character controls readable without the desktop density. */
 @media (min-width: 640px) and (max-width: 767px) {
-  .character-options-list { max-height: 380px !important; }
+  .character-options-list{ max-height: 380px !important; }
 }
 
 /* iOS safe-area and standalone mode. */
 @supports (-webkit-touch-callout: none) {
-  body { padding-bottom: env(safe-area-inset-bottom); }
+  body{ padding-bottom: env(safe-area-inset-bottom); }
 }
 
 
@@ -401,10 +398,10 @@ body[data-elo-tab="chat"].elo-keyboard-open #main-content{padding-bottom:max(.25
 
 /* V22 iOS/WebKit stability: avoid costly compositing flashes while keyboard/scroll changes viewport. */
 @supports (-webkit-touch-callout: none) {
-  .elo-chat-header,.elo-chat-composer,.elo-message-bubble.media .elo-message-meta { backdrop-filter:none!important; -webkit-backdrop-filter:none!important; }
-  body[data-elo-tab="chat"] .animate-fade-in { animation:none!important; }
-  body[data-elo-tab="chat"] .elo-chat-shell { transform:translateZ(0); -webkit-transform:translateZ(0); }
-  .elo-chat-messages { scroll-behavior:auto; -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain; touch-action:pan-y; overflow-anchor:none; }
+  .elo-chat-header,.elo-chat-composer,.elo-message-bubble.media .elo-message-meta{ backdrop-filter:none!important; -webkit-backdrop-filter:none!important; }
+  body[data-elo-tab="chat"] .animate-fade-in{ animation:none!important; }
+  body[data-elo-tab="chat"] .elo-chat-shell{ transform:translateZ(0); -webkit-transform:translateZ(0); }
+  .elo-chat-messages{ scroll-behavior:auto; -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain; touch-action:pan-y; overflow-anchor:none; }
 }
 
 /* ===== ELO V31 · APP FEEL ===== */
@@ -440,18 +437,16 @@ button:active{transform:scale(.97)}
 
     
 /* ===== ELO V31.1 STABILITY ===== */
-html, body { height: 100%; }
-body { height: 100dvh; min-height: 0; }
-#main-header { flex: 0 0 auto; }
-#main-content {
+html,body{ height: 100%; }
+body{ height: 100dvh; min-height: 0; }
+#main-header{ flex: 0 0 auto; }
+#main-content{
     flex: 1 1 auto;
     min-height: 0;
     -webkit-overflow-scrolling: touch;
     overflow-y: auto;
 }
-body[data-elo-tab="home"] #main-content,
-body[data-elo-tab="quests"] #main-content,
-body[data-elo-tab="inventory"] #main-content {
+body[data-elo-tab="home"] #main-content,body[data-elo-tab="quests"] #main-content,body[data-elo-tab="inventory"] #main-content{
     touch-action: pan-y;
 }
 
@@ -658,16 +653,14 @@ body:not([data-elo-tab="chat"]) #main-content section{
 
 
 /* ===== ELO V33.1 · CHAT PRESENCE STABILITY ===== */
-body[data-elo-tab="chat"] #elo-chat-partner-status,
-body[data-elo-tab="chat"] #elo-chat-partner-dot{
+body[data-elo-tab="chat"] #elo-chat-partner-status,body[data-elo-tab="chat"] #elo-chat-partner-dot{
   contain:layout paint;
 }
 body[data-elo-tab="chat"] .elo-chat-header{
   contain:layout paint;
 }
 @media(max-width:639px){
-  body[data-elo-tab="chat"] #main-content.elo-tab-changing,
-  body[data-elo-tab="chat"] #main-content.elo-tab-enter{
+  body[data-elo-tab="chat"] #main-content.elo-tab-changing,body[data-elo-tab="chat"] #main-content.elo-tab-enter{
     animation:none!important;
     transform:none!important;
   }
@@ -717,8 +710,7 @@ body[data-elo-tab="friends"] #main-content{overscroll-behavior:contain}
   body[data-elo-tab="store"] .elo-store-results{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:10px!important}
   body[data-elo-tab="store"] .elo-store-card{height:100%}
   body[data-elo-tab="store"] #store-category-rail{flex-wrap:wrap;overflow:visible!important}
-  body[data-elo-tab="quests"] #main-content>.space-y-4>.space-y-3,
-  body[data-elo-tab="inventory"] #main-content>.space-y-4>.space-y-3{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  body[data-elo-tab="quests"] #main-content>.space-y-4>.space-y-3,body[data-elo-tab="inventory"] #main-content>.space-y-4>.space-y-3{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   body[data-elo-tab="friends"] #main-content>.space-y-4{max-width:1000px;margin-inline:auto}
   .elo-bottom-sheet{max-width:620px!important}
 }
@@ -786,8 +778,7 @@ body[data-elo-tab="friends"] #main-content{overscroll-behavior:contain}
 
 
 /* V36.6.1 · iPhone: evita zoom de duplo toque nas mensagens sem bloquear rolagem/pinch global. */
-body[data-elo-tab="chat"] .elo-message-bubble,
-body[data-elo-tab="chat"] .elo-message-stack{
+body[data-elo-tab="chat"] .elo-message-bubble,body[data-elo-tab="chat"] .elo-message-stack{
     touch-action:manipulation;
     -webkit-tap-highlight-color:transparent;
 }
@@ -870,16 +861,14 @@ body[data-elo-tab="chat"] .elo-message-row{
   -webkit-touch-callout:none;
   cursor:pointer;
 }
-body[data-elo-tab="chat"] .elo-message-row a,
-body[data-elo-tab="chat"] .elo-message-row button{ -webkit-user-select:none;user-select:none; }
+body[data-elo-tab="chat"] .elo-message-row a,body[data-elo-tab="chat"] .elo-message-row button{ -webkit-user-select:none;user-select:none; }
 body[data-elo-tab="chat"] .elo-message-row.selection-mode{background:rgba(236,72,153,.06);border-radius:.9rem}
 body[data-elo-tab="chat"] .elo-message-row.is-selected{background:rgba(236,72,153,.14);border-radius:.9rem}
 body[data-elo-tab="chat"] .elo-message-row.is-swiping{touch-action:none}
 body[data-elo-tab="chat"] .elo-message-row.is-swiping .elo-message-stack{will-change:transform}
 
 @media(max-width:639px){
-  body[data-elo-tab="chat"].elo-keyboard-open #main-header,
-  body[data-elo-tab="chat"].elo-keyboard-open #main-nav{display:none!important}
+  body[data-elo-tab="chat"].elo-keyboard-open #main-header,body[data-elo-tab="chat"].elo-keyboard-open #main-nav{display:none!important}
   body[data-elo-tab="chat"].elo-keyboard-open #main-content{
     height:var(--elo-visible-vh)!important;
     max-height:var(--elo-visible-vh)!important;
@@ -903,8 +892,7 @@ body[data-elo-tab="chat"] .elo-message-row.is-swiping .elo-message-stack{will-ch
 
 /* ===== ELO V36.8 · CHAT FINALIZATION ===== */
 @media(max-width:639px){
-  body[data-elo-tab="chat"].elo-keyboard-open #main-header,
-  body[data-elo-tab="chat"].elo-keyboard-open #main-nav{display:none!important}
+  body[data-elo-tab="chat"].elo-keyboard-open #main-header,body[data-elo-tab="chat"].elo-keyboard-open #main-nav{display:none!important}
   body[data-elo-tab="chat"].elo-keyboard-open{overflow:hidden!important}
   body[data-elo-tab="chat"].elo-keyboard-open #main-content{
     position:fixed!important;
@@ -1242,11 +1230,8 @@ body:is(.elo-theme-akai,.elo-theme-sakura,.elo-theme-midnight,.elo-theme-cozy,.e
 body:is(.elo-theme-akai,.elo-theme-sakura,.elo-theme-midnight,.elo-theme-cozy,.elo-theme-celestial,.elo-theme-custom) :is(.text-slate-300,.text-slate-400,.text-gray-300,.text-gray-400){color:var(--elo-muted)!important}
 body:is(.elo-theme-akai,.elo-theme-sakura,.elo-theme-midnight,.elo-theme-cozy,.elo-theme-celestial,.elo-theme-custom) :is(.border-slate-700,.border-slate-800,.border-gray-700,.border-gray-800,.border-zinc-700,.border-zinc-800){border-color:var(--elo-border)!important}
 body:is(.elo-theme-akai,.elo-theme-sakura,.elo-theme-midnight,.elo-theme-cozy,.elo-theme-celestial,.elo-theme-custom) :is(.ring-pink-500,.ring-rose-500){--tw-ring-color:var(--elo-primary)!important}
-body:is(.elo-theme-akai,.elo-theme-sakura,.elo-theme-midnight,.elo-theme-cozy,.elo-theme-celestial,.elo-theme-custom) #main-content>section,
-body:is(.elo-theme-akai,.elo-theme-sakura,.elo-theme-midnight,.elo-theme-cozy,.elo-theme-celestial,.elo-theme-custom) .modal-content{color:var(--elo-text)}
-body:is(.elo-theme-akai,.elo-theme-sakura,.elo-theme-midnight,.elo-theme-cozy,.elo-theme-celestial,.elo-theme-custom) input:not([type=color]),
-body:is(.elo-theme-akai,.elo-theme-sakura,.elo-theme-midnight,.elo-theme-cozy,.elo-theme-celestial,.elo-theme-custom) textarea,
-body:is(.elo-theme-akai,.elo-theme-sakura,.elo-theme-midnight,.elo-theme-cozy,.elo-theme-celestial,.elo-theme-custom) select{accent-color:var(--elo-primary)}
+body:is(.elo-theme-akai,.elo-theme-sakura,.elo-theme-midnight,.elo-theme-cozy,.elo-theme-celestial,.elo-theme-custom) #main-content>section,body:is(.elo-theme-akai,.elo-theme-sakura,.elo-theme-midnight,.elo-theme-cozy,.elo-theme-celestial,.elo-theme-custom) .modal-content{color:var(--elo-text)}
+body:is(.elo-theme-akai,.elo-theme-sakura,.elo-theme-midnight,.elo-theme-cozy,.elo-theme-celestial,.elo-theme-custom) input:not([type=color]),body:is(.elo-theme-akai,.elo-theme-sakura,.elo-theme-midnight,.elo-theme-cozy,.elo-theme-celestial,.elo-theme-custom) textarea,body:is(.elo-theme-akai,.elo-theme-sakura,.elo-theme-midnight,.elo-theme-cozy,.elo-theme-celestial,.elo-theme-custom) select{accent-color:var(--elo-primary)}
 
 /* Chat uses theme defaults, while individual chat overrides remain independent. */
 body[data-elo-tab="chat"] .elo-chat-shell{background:var(--elo-bg)!important;border-color:var(--elo-border)!important}
@@ -1363,15 +1348,15 @@ body.elo-theme-midnight{--elo-primary:#7d79c8;--elo-secondary:#393863;--elo-acce
 body.elo-theme-midnight{--elo-primary:#697ee8;--elo-secondary:#253267;--elo-accent:#a9c8ff;--elo-bg:#050914;--elo-bg-2:#0a1020;--elo-surface:#0e1729;--elo-surface-2:#14213a;--elo-surface-3:#1a2b49;--elo-text:#f7f9ff;--elo-muted:#aebbd3;--elo-border:rgba(132,157,224,.18);--elo-thread:#d192aa;--elo-glow:rgba(108,137,235,.18);--elo-home-pattern:radial-gradient(circle at 15% 18%,rgba(255,255,255,.08) 0 1px,transparent 1.5px),radial-gradient(circle at 74% 13%,rgba(255,255,255,.07) 0 1px,transparent 1.5px),linear-gradient(155deg,#040711,#0b1428 55%,#101a31);--elo-chat-me:#5067c7;--elo-chat-them:#13203a;--elo-chat-wallpaper:radial-gradient(circle at 20% 20%,rgba(255,255,255,.16) 0 1px,transparent 1.6px),linear-gradient(165deg,#050914,#101a32)}
 .fx-stars::before{display:none!important}.fx-stars::after{content:"";position:absolute;inset:-12%;background:radial-gradient(ellipse at 28% 18%,rgba(73,101,190,.12),transparent 28%),radial-gradient(ellipse at 78% 62%,rgba(75,102,172,.08),transparent 34%);filter:blur(18px);animation:eloMidnightNebula 12s ease-in-out infinite alternate}.fx-stars i{opacity:.85;background:#f7fbff;box-shadow:0 0 7px rgba(154,190,255,.8);animation:eloStarTwinkle var(--d) ease-in-out var(--delay) infinite}.fx-stars i:nth-child(7n),.fx-stars i:nth-child(11n){width:42px!important;height:1px!important;border-radius:999px;background:linear-gradient(90deg,transparent,rgba(180,210,255,.55),#fff)!important;animation:eloMidnightMeteor 6.8s linear var(--delay) infinite!important}@keyframes eloMidnightMeteor{0%,70%{opacity:0;transform:translate3d(0,0,0) rotate(-28deg)}74%{opacity:.9}88%,100%{opacity:0;transform:translate3d(-150px,92px,0) rotate(-28deg)}}@keyframes eloMidnightNebula{to{transform:translate3d(3%,-2%,0) scale(1.03)}}
 body.elo-theme-celestial{--elo-primary:#8864ff;--elo-secondary:#261957;--elo-accent:#48d6ff;--elo-bg:#000005;--elo-bg-2:#020207;--elo-surface:#070811;--elo-surface-2:#0b0c18;--elo-surface-3:#111326;--elo-text:#fafaff;--elo-muted:#a4a8c5;--elo-border:rgba(112,94,209,.22);--elo-thread:#ad74ff;--elo-glow:rgba(81,199,255,.22);--elo-home-pattern:radial-gradient(ellipse at 12% 18%,rgba(86,38,170,.19),transparent 29%),radial-gradient(ellipse at 83% 72%,rgba(0,107,178,.11),transparent 34%),linear-gradient(155deg,#000,#020105 62%,#06030d);--elo-chat-me:#6042ba;--elo-chat-them:#0d0e18;--elo-chat-wallpaper:radial-gradient(ellipse at 78% 16%,rgba(82,55,180,.14),transparent 30%),linear-gradient(160deg,#000,#070814)}
-.fx-blackhole{background:radial-gradient(ellipse at 25% 20%,rgba(55,29,119,.14),transparent 30%),radial-gradient(ellipse at 78% 68%,rgba(0,104,148,.08),transparent 32%)}.fx-blackhole::before{content:"";position:absolute;inset:-25%;background:conic-gradient(from 40deg,transparent 0 18%,rgba(77,35,153,.12) 25%,rgba(24,101,151,.09) 34%,transparent 44% 67%,rgba(128,38,168,.10) 76%,transparent 86%);filter:blur(36px);animation:eloBlackGalaxyDrift 19s linear infinite}.fx-blackhole i{left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:var(--size);height:var(--size);border-radius:50%;background:#eef8ff;box-shadow:0 0 7px rgba(111,195,255,.7);opacity:.58;animation:eloBlackStar var(--d) ease-in-out var(--delay) infinite}.fx-blackhole i:nth-child(9n){background:#b990ff;box-shadow:0 0 10px rgba(160,111,255,.75)}
-.elo-black-hole{pointer-events:auto;position:absolute;right:5.5%;top:10%;width:7.4rem;height:7.4rem;border:0;background:transparent;border-radius:50%;display:grid;place-items:center;cursor:pointer;touch-action:manipulation;filter:drop-shadow(0 0 18px rgba(90,55,170,.28));transform:translateZ(0)}.elo-black-hole-core{position:absolute;width:2.35rem;height:2.35rem;border-radius:50%;background:#000;box-shadow:0 0 0 1px rgba(0,0,0,.9),0 0 18px 5px rgba(0,0,0,.96);z-index:3}.elo-black-hole-ring{position:absolute;border-radius:50%;border-style:solid;transform:rotate(-18deg);filter:blur(.2px)}.elo-black-hole-ring.ring-a{width:6.2rem;height:2.35rem;border-width:7px 2px;border-color:rgba(255,166,67,.78) rgba(118,78,255,.16) rgba(95,196,255,.52) rgba(183,80,255,.18);box-shadow:0 0 18px rgba(105,92,255,.28);animation:eloBlackHoleSpin 4.8s linear infinite}.elo-black-hole-ring.ring-b{width:5.15rem;height:1.75rem;border-width:3px;border-color:rgba(255,213,147,.66) rgba(64,168,255,.16) rgba(149,84,255,.5) transparent;animation:eloBlackHoleSpinReverse 3.2s linear infinite}.elo-black-hole-hint{position:absolute;top:100%;font-size:.42rem;text-transform:uppercase;letter-spacing:.16em;color:rgba(210,219,255,.45);font-weight:900;opacity:.7}.elo-black-hole.is-reacting{animation:eloBlackHolePulse .85s cubic-bezier(.2,.8,.2,1)}.fx-blackhole.is-gravity-pulse i{animation:eloBlackHoleSuck .95s cubic-bezier(.2,.75,.2,1)!important}.fx-blackhole.is-gravity-pulse::after{content:"";position:absolute;right:calc(5.5% + 3.7rem);top:calc(10% + 3.7rem);width:1rem;height:1rem;border:1px solid rgba(138,107,255,.6);border-radius:50%;transform:translate(50%,-50%);animation:eloGravityWave 1s ease-out forwards}@keyframes eloBlackGalaxyDrift{to{transform:rotate(360deg) scale(1.04)}}@keyframes eloBlackStar{0%,100%{opacity:.25;transform:scale(.7)}45%{opacity:.85;transform:scale(1.25)}}@keyframes eloBlackHoleSpin{to{transform:rotate(342deg)}}@keyframes eloBlackHoleSpinReverse{to{transform:rotate(-378deg)}}@keyframes eloBlackHolePulse{35%{transform:scale(1.16) rotate(-3deg);filter:drop-shadow(0 0 34px rgba(113,80,255,.55))}70%{transform:scale(.96)}}@keyframes eloBlackHoleSuck{0%{opacity:.65}55%{opacity:.9;transform:translate3d(16px,-12px,0) scale(.25)}100%{opacity:.2}}@keyframes eloGravityWave{from{opacity:.8;transform:translate(50%,-50%) scale(.5)}to{opacity:0;transform:translate(50%,-50%) scale(15)}}
+
+
 
 #elo-floating-pet-host{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(5.1rem + max(8px,env(safe-area-inset-bottom)));z-index:58;pointer-events:none}.elo-floating-pet-shell,.elo-floating-pet-adopt{pointer-events:auto}.elo-floating-pet-shell{position:relative;display:grid;justify-items:end}.elo-floating-pet{position:relative;width:4.5rem;min-height:5rem;border:0;background:transparent;color:var(--elo-text);display:grid;place-items:center;padding:.35rem .25rem .2rem;filter:drop-shadow(0 9px 12px rgba(0,0,0,.28));touch-action:manipulation}.elo-floating-pet-shadow{position:absolute;bottom:.62rem;width:2.8rem;height:.58rem;border-radius:50%;background:rgba(0,0,0,.24);filter:blur(4px);animation:eloPetShadow 3s ease-in-out infinite}.elo-floating-pet-emoji{position:relative;z-index:2;font-size:3.35rem;line-height:1;transform-origin:50% 90%;animation:eloFloatingPetIdle 3s ease-in-out infinite}.elo-floating-pet-name{position:relative;z-index:3;margin-top:-.15rem;padding:.13rem .36rem;border-radius:999px;background:color-mix(in srgb,var(--elo-bg) 78%,transparent);border:1px solid var(--elo-border);backdrop-filter:blur(8px);font-size:.48rem;font-weight:950;max-width:4.4rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.elo-floating-pet-bubble{position:absolute;z-index:5;right:-.05rem;top:-.08rem;min-width:1.42rem;height:1.42rem;padding:0 .2rem;border-radius:999px;display:grid;place-items:center;background:var(--elo-surface);border:1px solid var(--elo-border);font-size:.68rem;box-shadow:0 5px 13px rgba(0,0,0,.2);animation:eloPetBubble 2.6s ease-in-out infinite}.elo-floating-pet.is-reacting .elo-floating-pet-emoji{animation:eloPetReact .55s cubic-bezier(.2,.8,.2,1)}
 .elo-floating-pet-menu{position:absolute;right:.5rem;bottom:4.7rem;width:min(18rem,calc(100vw - 1.5rem));padding:.72rem;border-radius:1.15rem;background:color-mix(in srgb,var(--elo-surface) 91%,transparent);border:1px solid var(--elo-border);box-shadow:0 18px 50px rgba(0,0,0,.34);backdrop-filter:blur(18px);transform-origin:92% 100%;opacity:0;transform:translateY(8px) scale(.94);pointer-events:none;transition:.18s ease}.elo-floating-pet-shell[data-pet-menu="open"] .elo-floating-pet-menu{opacity:1;transform:none;pointer-events:auto}.elo-floating-pet-mini-status{display:grid;grid-template-columns:2rem 1fr;align-items:center;gap:.5rem;padding:.15rem .1rem .55rem}.elo-floating-pet-mini-status>span{width:2rem;height:2rem;border-radius:.7rem;display:grid;place-items:center;background:color-mix(in srgb,var(--elo-primary) 11%,var(--elo-surface-2))}.elo-floating-pet-mini-status b,.elo-floating-pet-mini-status small{display:block}.elo-floating-pet-mini-status b{font-size:.6rem}.elo-floating-pet-mini-status small{font-size:.46rem;color:var(--elo-muted);margin-top:.07rem}.elo-floating-pet-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:.38rem}.elo-floating-pet-actions button{display:grid;place-items:center;gap:.08rem;padding:.48rem .2rem;border-radius:.72rem;border:1px solid var(--elo-border);background:var(--elo-surface-2);color:var(--elo-text)}.elo-floating-pet-actions button:disabled{opacity:.42}.elo-floating-pet-actions span{font-size:1rem}.elo-floating-pet-actions b{font-size:.46rem}.elo-floating-pet-actions small{font-size:.4rem;color:var(--elo-muted)}.elo-floating-pet-open{width:100%;margin-top:.42rem;padding:.48rem .6rem;border-radius:.7rem;border:0;background:color-mix(in srgb,var(--elo-primary) 16%,var(--elo-surface));color:var(--elo-text);display:flex;justify-content:space-between;align-items:center;font-size:.5rem;font-weight:900}.elo-floating-pet-adopt{border:1px solid var(--elo-border);border-radius:1rem;background:color-mix(in srgb,var(--elo-surface) 90%,transparent);color:var(--elo-text);padding:.45rem .58rem;display:grid;place-items:center;gap:.05rem;box-shadow:0 10px 28px rgba(0,0,0,.26);backdrop-filter:blur(14px)}.elo-floating-pet-adopt>span{font-size:1.7rem}.elo-floating-pet-adopt small{font-size:.44rem;font-weight:900}.elo-floating-pet-adopt.is-pending{border-color:color-mix(in srgb,var(--elo-primary) 52%,var(--elo-border))}
 body[data-elo-tab="chat"] #elo-floating-pet-host{bottom:calc(5.4rem + max(8px,env(safe-area-inset-bottom)))}body.elo-chat-keyboard-open #elo-floating-pet-host,body.elo-modal-open #elo-floating-pet-host{opacity:0;pointer-events:none}.is-hungry .elo-floating-pet-bubble,.is-lonely .elo-floating-pet-bubble{animation-duration:1.45s}.is-sleepy .elo-floating-pet-emoji{animation-duration:4.6s;filter:saturate(.82)}
 @keyframes eloFloatingPetIdle{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-7px) rotate(1.5deg)}}@keyframes eloPetShadow{50%{transform:scaleX(.78);opacity:.18}}@keyframes eloPetBubble{50%{transform:translateY(-3px)}}
-@media(max-width:430px){#elo-floating-pet-host{right:8px;bottom:calc(4.8rem + max(6px,env(safe-area-inset-bottom)))}.elo-floating-pet{width:4rem;min-height:4.5rem}.elo-floating-pet-emoji{font-size:3rem}.elo-floating-pet-menu{right:.1rem;width:min(17rem,calc(100vw - 1rem))}.elo-black-hole{width:5.8rem;height:5.8rem;right:2%;top:9%}.elo-black-hole-core{width:1.9rem;height:1.9rem}.elo-black-hole-ring.ring-a{width:5rem;height:1.9rem}.elo-black-hole-ring.ring-b{width:4.1rem;height:1.4rem}.elo-black-hole-hint{display:none}}
-@media(prefers-reduced-motion:reduce){.fx-blackhole::before,.fx-blackhole i,.elo-black-hole-ring,.elo-floating-pet-emoji,.elo-floating-pet-shadow,.elo-floating-pet-bubble{animation:none!important}}
+@media(max-width:430px){#elo-floating-pet-host{right:8px;bottom:calc(4.8rem + max(6px,env(safe-area-inset-bottom)))}.elo-floating-pet{width:4rem;min-height:4.5rem}.elo-floating-pet-emoji{font-size:3rem}.elo-floating-pet-menu{right:.1rem;width:min(17rem,calc(100vw - 1rem))}}
+@media(prefers-reduced-motion:reduce){.elo-floating-pet-emoji,.elo-floating-pet-shadow,.elo-floating-pet-bubble{animation:none!important}}
 
 
 /* ===== V36.9.8 · PET ARRASTÁVEL + BURACO NEGRO FÍSICO + OVOS ===== */
@@ -1379,9 +1364,9 @@ body[data-elo-tab="chat"] #elo-floating-pet-host{bottom:calc(5.4rem + max(8px,en
 .elo-floating-egg{position:relative;width:4.5rem;min-height:5.2rem;border:0;background:transparent;color:var(--elo-text);display:grid;place-items:center;padding:.25rem;filter:drop-shadow(0 10px 14px rgba(0,0,0,.28))}.elo-egg-emoji{position:relative;z-index:2;font-size:3.45rem;line-height:1;animation:eloEggFloat 3.1s ease-in-out infinite}.elo-egg-aura{position:absolute;width:3.5rem;height:3.5rem;border-radius:50%;background:radial-gradient(circle,var(--elo-glow),transparent 68%);filter:blur(8px);animation:eloEggAura 2.2s ease-in-out infinite}.elo-egg-crack{display:none;position:absolute;z-index:4;top:1.45rem;font-size:1.45rem;font-weight:1000;color:#6c4b37;transform:rotate(-22deg)}.elo-floating-egg.crack-1 .elo-egg-crack,.elo-floating-egg.crack-2 .elo-egg-crack,.elo-floating-egg.crack-3 .elo-egg-crack{display:block}.elo-floating-egg.crack-2 .elo-egg-crack{font-size:1.8rem}.elo-floating-egg.crack-3 .elo-egg-crack{font-size:2.1rem;animation:eloEggCrackPulse .7s ease-in-out infinite}.elo-floating-egg.is-reacting .elo-egg-emoji{animation:eloEggCare .65s cubic-bezier(.2,.8,.2,1)}.egg-actions{grid-template-columns:repeat(4,1fr)}@keyframes eloEggFloat{50%{transform:translateY(-7px) rotate(2deg)}}@keyframes eloEggAura{50%{transform:scale(1.22);opacity:.55}}@keyframes eloEggCare{35%{transform:translateY(-11px) rotate(-7deg) scale(1.08)}70%{transform:translateY(-2px) rotate(6deg)}}@keyframes eloEggCrackPulse{50%{transform:rotate(-22deg) scale(1.12)}}
 .elo-egg-shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.62rem}.elo-egg-shop-card{padding:.75rem;border-radius:1.1rem;border:1px solid var(--elo-border);background:linear-gradient(145deg,color-mix(in srgb,var(--elo-surface-2) 92%,transparent),color-mix(in srgb,var(--elo-surface) 88%,transparent));display:grid;gap:.55rem}.elo-egg-shop-visual{min-height:6rem;border-radius:.9rem;display:grid;place-items:center;background:radial-gradient(circle at 50% 52%,color-mix(in srgb,var(--elo-primary) 25%,transparent),transparent 62%);position:relative;overflow:hidden}.elo-shop-egg{font-size:3.4rem;filter:drop-shadow(0 10px 12px rgba(0,0,0,.28));animation:eloEggFloat 3s ease-in-out infinite}.elo-egg-shop-visual small{position:absolute;bottom:.35rem;font-weight:950;font-size:.5rem}.elo-egg-shop-card p{font-size:.53rem;color:var(--elo-muted);min-height:2rem}.elo-egg-shop-card b{font-size:.66rem}.elo-egg-odds{display:block;margin-top:.35rem;font-size:.43rem;line-height:1.45;color:var(--elo-muted)}.elo-egg-shop-card.is-green{--egg-accent:#65d283}.elo-egg-shop-card.is-blue{--egg-accent:#5ca9ff}.elo-egg-shop-card.is-gold{--egg-accent:#f4c45d}.elo-egg-shop-card:not(.is-stone){border-color:color-mix(in srgb,var(--egg-accent) 40%,var(--elo-border))}.elo-incubator-stage{position:relative;margin:.65rem auto 1rem;width:min(15rem,80vw);height:14rem;border-radius:1.4rem;display:grid;place-items:center;background:radial-gradient(circle at 50% 52%,color-mix(in srgb,var(--elo-primary) 22%,transparent),transparent 48%),linear-gradient(180deg,color-mix(in srgb,var(--elo-surface-2) 92%,transparent),var(--elo-surface));border:1px solid var(--elo-border);overflow:hidden}.elo-incubator-glow{position:absolute;width:8rem;height:8rem;border-radius:50%;background:radial-gradient(circle,var(--elo-glow),transparent 68%);filter:blur(12px);animation:eloEggAura 2.4s ease-in-out infinite}.elo-incubator-egg{font-size:6rem;z-index:2;animation:eloEggFloat 3s ease-in-out infinite}.elo-incubator-crack{display:none;position:absolute;z-index:4;top:4.4rem;font-size:2.7rem;color:#684831;transform:rotate(-21deg)}.elo-incubator-stage.crack-1 .elo-incubator-crack,.elo-incubator-stage.crack-2 .elo-incubator-crack,.elo-incubator-stage.crack-3 .elo-incubator-crack{display:block}.elo-incubator-stage.crack-2 .elo-incubator-crack{font-size:3.1rem}.elo-incubator-stage.crack-3 .elo-incubator-crack{font-size:3.5rem;animation:eloEggCrackPulse .7s ease-in-out infinite}.elo-incubator-stage>b{position:absolute;bottom:1.25rem;z-index:3}.elo-incubator-stage>i{position:absolute;bottom:.7rem;width:72%;height:.35rem;background:var(--elo-surface-3);border-radius:999px;overflow:hidden}.elo-incubator-stage>i em{display:block;height:100%;background:linear-gradient(90deg,var(--elo-primary),var(--elo-accent));border-radius:inherit;transition:width .45s ease}.elo-egg-care-actions button:disabled{opacity:.4}.elo-hatch-button{margin-top:.8rem}.elo-hatch-reveal{text-align:center;position:relative;overflow:hidden}.elo-hatch-pet{font-size:7rem;margin:.8rem 0;position:relative;z-index:2;animation:eloHatchPetIn .9s cubic-bezier(.16,.9,.2,1)}.elo-hatch-light{position:absolute;left:50%;top:6rem;width:12rem;height:12rem;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#fff 0 3%,var(--elo-glow) 18%,transparent 68%);animation:eloHatchFlash 1.2s ease-out both}@keyframes eloHatchPetIn{from{opacity:0;transform:scale(.15) rotate(-16deg)}70%{transform:scale(1.15) rotate(3deg)}to{opacity:1;transform:none}}@keyframes eloHatchFlash{from{opacity:1;transform:translate(-50%,-50%) scale(.2)}to{opacity:.25;transform:translate(-50%,-50%) scale(1.35)}}
 /* Celestial: lente gravitacional, horizonte de eventos e disco de acreção assimétrico. */
-.fx-blackhole{overflow:hidden;background:radial-gradient(ellipse at 76% 19%,rgba(98,43,190,.12),transparent 26%),radial-gradient(ellipse at 23% 74%,rgba(0,91,143,.08),transparent 32%),#000004}.fx-blackhole::before{opacity:.28!important;filter:blur(50px)!important}.elo-black-hole{right:5%;top:8%;width:10.8rem;height:10.8rem;filter:none!important;isolation:isolate;perspective:600px}.elo-black-hole-core{width:3.55rem;height:3.55rem;background:#000;border:1px solid rgba(255,255,255,.02);box-shadow:0 0 0 2px #000,0 0 14px 4px #000,0 0 34px 15px rgba(0,0,0,.98);z-index:8}.elo-black-hole-core i{position:absolute;inset:-.25rem;border-radius:50%;background:radial-gradient(circle,transparent 54%,rgba(255,220,160,.2) 67%,transparent 72%);filter:blur(1px)}.elo-bh-photon-ring{position:absolute;width:4.45rem;height:4.45rem;border-radius:50%;z-index:7;background:radial-gradient(circle,transparent 55%,rgba(255,246,219,.98) 58%,rgba(255,177,75,.78) 61%,rgba(127,72,255,.28) 67%,transparent 70%);filter:blur(.25px);box-shadow:0 0 15px rgba(255,178,74,.35);animation:eloPhotonFlicker 2.1s ease-in-out infinite}.elo-bh-disk{position:absolute;left:50%;top:50%;border-radius:50%;transform-origin:center;pointer-events:none}.elo-bh-disk.disk-back{z-index:4;width:9.3rem;height:3rem;transform:translate(-50%,-50%) rotate(-13deg);background:conic-gradient(from 185deg,transparent 0 7%,rgba(255,138,43,.18) 12%,#fff1c9 19%,#ffac42 27%,rgba(118,76,255,.45) 48%,rgba(48,165,255,.36) 63%,transparent 82%);filter:blur(2.3px);animation:eloAccretionBreath 3.4s ease-in-out infinite}.elo-bh-disk.disk-front{z-index:10;width:9.6rem;height:2.05rem;transform:translate(-50%,-50%) rotate(-13deg);border-top:3px solid rgba(255,223,169,.9);border-bottom:8px solid rgba(255,139,48,.54);box-shadow:0 -2px 9px rgba(255,235,195,.82),0 6px 17px rgba(143,72,255,.3);clip-path:polygon(0 48%,100% 48%,100% 100%,0 100%);filter:blur(.45px);animation:eloAccretionFlicker 1.6s ease-in-out infinite}.elo-bh-lensing{position:absolute;border-radius:50%;pointer-events:none}.elo-bh-lensing.lens-back{z-index:3;width:6.9rem;height:8.7rem;border:1px solid rgba(151,104,255,.25);box-shadow:inset 0 0 14px rgba(63,158,255,.16),0 0 20px rgba(102,61,255,.14);filter:blur(.6px)}.elo-bh-lensing.lens-front{z-index:9;width:5.05rem;height:5.05rem;border-top:2px solid rgba(255,219,157,.6);border-left:1px solid rgba(125,79,255,.28);border-right:1px solid rgba(62,181,255,.24);filter:blur(.4px);transform:rotate(17deg)}.elo-black-hole-hint{top:96%;font-size:.38rem;opacity:.45;white-space:nowrap}.elo-black-hole.is-feeding .elo-bh-photon-ring{animation:eloPhotonFeed .55s ease-in-out infinite}.elo-black-hole.is-feeding .elo-bh-disk.disk-back{animation-duration:.7s}.elo-black-hole.is-satiated .elo-black-hole-core{box-shadow:0 0 0 2px #000,0 0 18px 8px #000,0 0 42px 18px rgba(0,0,0,1)}.fx-blackhole.is-gravity-active{background:radial-gradient(circle at calc(95% - 5.4rem) calc(8% + 5.4rem),rgba(75,50,160,.10),transparent 18%),#000004}.fx-blackhole.is-gravity-active::after{content:"";position:absolute;right:calc(5% + 5.4rem);top:calc(8% + 5.4rem);width:2rem;height:2rem;border:1px solid rgba(154,116,255,.38);border-radius:50%;transform:translate(50%,-50%);animation:eloGravityWaveLong 2.8s ease-out infinite}@keyframes eloPhotonFlicker{50%{opacity:.78;transform:scale(1.035)}}@keyframes eloAccretionBreath{50%{filter:blur(1.6px) brightness(1.16);transform:translate(-50%,-50%) rotate(-13deg) scaleX(1.04)}}@keyframes eloAccretionFlicker{50%{opacity:.78;filter:blur(.7px) brightness(1.25)}}@keyframes eloPhotonFeed{50%{transform:scale(1.16);filter:brightness(1.6)}}@keyframes eloGravityWaveLong{from{opacity:.55;transform:translate(50%,-50%) scale(.7)}to{opacity:0;transform:translate(50%,-50%) scale(6.5)}}
-@media(max-width:430px){.elo-egg-shop-grid{grid-template-columns:1fr}.elo-black-hole{width:8rem;height:8rem;right:-.5rem;top:7%}.elo-black-hole-core{width:2.75rem;height:2.75rem}.elo-bh-photon-ring{width:3.45rem;height:3.45rem}.elo-bh-disk.disk-back{width:7.1rem;height:2.4rem}.elo-bh-disk.disk-front{width:7.3rem;height:1.7rem}.elo-bh-lensing.lens-back{width:5.2rem;height:6.5rem}.elo-bh-lensing.lens-front{width:3.9rem;height:3.9rem}.elo-floating-pet-menu{width:min(17rem,calc(100vw - 1rem));transform:translate(-78%,8px) scale(.94)}.elo-floating-pet-shell[data-pet-menu="open"] .elo-floating-pet-menu{transform:translate(-78%,0) scale(1)}}
-@media(prefers-reduced-motion:reduce){.elo-bh-photon-ring,.elo-bh-disk,.elo-egg-emoji,.elo-incubator-egg,.elo-incubator-glow{animation:none!important}}
+
+@media(max-width:430px){.elo-egg-shop-grid{grid-template-columns:1fr}.elo-floating-pet-menu{width:min(17rem,calc(100vw - 1rem));transform:translate(-78%,8px) scale(.94)}.elo-floating-pet-shell[data-pet-menu="open"] .elo-floating-pet-menu{transform:translate(-78%,0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.elo-egg-emoji,.elo-incubator-egg,.elo-incubator-glow{animation:none!important}}
 
 
 /* ===== V36.9.9 · PET MENU SEGURO + CENTRAL DOS PETS + CELESTIAL REALISTA ===== */
@@ -1397,29 +1382,29 @@ body[data-elo-tab="chat"] #elo-floating-pet-host{bottom:calc(5.4rem + max(8px,en
 body.elo-theme-celestial #elo-theme-fx{z-index:0!important}
 body.elo-theme-celestial #main-content,body.elo-theme-celestial #main-header,body.elo-theme-celestial #main-nav{position:relative;z-index:2}
 body.elo-theme-celestial #main-nav{position:fixed}
-.fx-blackhole{z-index:0!important;background:radial-gradient(ellipse at 72% 18%,rgba(50,25,94,.10),transparent 25%),radial-gradient(ellipse at 18% 82%,rgba(0,72,112,.07),transparent 30%),#000!important}
-.fx-blackhole::before{background:radial-gradient(ellipse at 72% 24%,rgba(93,51,188,.12),transparent 19%),radial-gradient(ellipse at 64% 17%,rgba(14,87,135,.10),transparent 23%)!important;animation:eloCelestialNebulaDrift 28s ease-in-out infinite alternate!important}
-.elo-black-hole{width:12.5rem!important;height:12.5rem!important;right:4%!important;top:7%!important;filter:drop-shadow(0 0 24px rgba(127,91,255,.16))!important}
-.elo-black-hole-core{width:3.8rem!important;height:3.8rem!important;background:radial-gradient(circle at 48% 48%,#000 0 72%,#010103 83%,#000 100%)!important;border:0!important;box-shadow:0 0 0 1.5px #000,0 0 18px 7px #000,0 0 38px 18px rgba(0,0,0,.99)!important}
-.elo-bh-photon-ring{width:4.65rem!important;height:4.65rem!important;background:radial-gradient(circle,transparent 55%,rgba(255,255,245,.98) 57.5%,rgba(255,210,128,.92) 59%,rgba(255,126,40,.45) 61%,transparent 64%)!important;box-shadow:0 0 9px rgba(255,231,190,.58),0 0 19px rgba(255,126,40,.2)!important;filter:blur(.15px)!important}
-.elo-bh-accretion-glow{position:absolute;width:11rem;height:3.05rem;border-radius:50%;transform:rotate(-11deg);background:radial-gradient(ellipse,rgba(255,228,185,.34) 0 12%,rgba(255,130,49,.24) 28%,rgba(92,63,255,.13) 52%,transparent 73%);filter:blur(8px);z-index:2;animation:eloAccretionGlow 3.5s ease-in-out infinite}
-.elo-bh-disk.disk-back{width:11.1rem!important;height:2.5rem!important;transform:translate(-50%,-50%) rotate(-11deg)!important;background:linear-gradient(90deg,transparent 0 4%,rgba(83,55,220,.18) 9%,rgba(255,106,37,.46) 23%,rgba(255,214,148,.95) 42%,#fff9e9 48%,rgba(255,180,88,.86) 55%,rgba(126,75,255,.3) 76%,rgba(31,125,210,.18) 90%,transparent 97%)!important;filter:blur(1.2px)!important;animation:eloAccretionFlow 5.8s linear infinite!important}
-.elo-bh-disk.disk-front{width:11.4rem!important;height:1.55rem!important;transform:translate(-50%,-50%) rotate(-11deg)!important;border:0!important;background:linear-gradient(90deg,transparent 2%,rgba(88,51,210,.12) 10%,rgba(255,116,37,.45) 26%,#fff1c6 45%,#fffdf4 49%,rgba(255,157,61,.74) 56%,rgba(98,65,220,.24) 79%,transparent 98%)!important;clip-path:polygon(0 46%,100% 46%,100% 100%,0 100%)!important;filter:blur(.35px)!important;box-shadow:0 3px 9px rgba(255,137,52,.26)!important;animation:eloRelativisticBeam 2.6s ease-in-out infinite!important}
-.elo-bh-lensing.lens-back{width:6.4rem!important;height:8.2rem!important;border:1px solid rgba(202,179,255,.16)!important;border-left-color:rgba(77,166,255,.22)!important;border-right-color:rgba(255,179,96,.22)!important;box-shadow:inset 0 0 9px rgba(112,71,255,.11),0 0 12px rgba(255,179,96,.08)!important;transform:rotate(-8deg)}
-.elo-bh-lensing.lens-front{width:5.15rem!important;height:5.15rem!important;border:0!important;border-top:1.5px solid rgba(255,224,175,.72)!important;border-bottom:1px solid rgba(90,145,255,.28)!important;filter:blur(.25px)!important;transform:rotate(12deg)!important}
-.elo-bh-jet{position:absolute;width:.3rem;height:4.8rem;left:50%;top:50%;transform-origin:50% 100%;z-index:1;opacity:.12;filter:blur(3px);background:linear-gradient(to top,rgba(74,148,255,.45),rgba(164,105,255,.12),transparent)}.elo-bh-jet.jet-a{transform:translate(-50%,-100%) rotate(79deg)}.elo-bh-jet.jet-b{transform:translate(-50%,0) rotate(79deg)}
-.elo-space-comet{position:absolute;display:block;width:5px;height:5px;border-radius:50%;background:#fff8e8;box-shadow:0 0 8px #fff,0 0 15px rgba(114,182,255,.75);pointer-events:none;opacity:0;z-index:1;animation:eloCometCruise var(--cd) linear var(--cDelay) infinite;will-change:transform,opacity}.elo-space-comet::before{content:"";position:absolute;right:2px;top:50%;width:5.5rem;height:1px;transform:translateY(-50%);transform-origin:right;background:linear-gradient(90deg,transparent,rgba(109,167,255,.12),rgba(255,244,222,.72));filter:blur(.35px)}.elo-space-comet em{position:absolute;inset:-2px;border-radius:50%;box-shadow:0 0 12px rgba(255,194,113,.8)}
-.elo-space-comet.comet-1{top:17%;left:-8%}.elo-space-comet.comet-2{top:38%;left:-10%}.elo-space-comet.comet-3{top:64%;left:-6%}.elo-space-comet.comet-4{top:79%;left:-12%}.elo-space-comet.comet-5{top:28%;left:-9%}
-.elo-black-hole.is-feeding .elo-bh-accretion-glow{animation-duration:.8s;filter:blur(6px) brightness(1.35)}
-@keyframes eloCelestialNebulaDrift{to{transform:translate3d(-2%,1%,0) scale(1.04)}}@keyframes eloAccretionGlow{50%{opacity:.72;transform:rotate(-11deg) scaleX(1.06)}}@keyframes eloAccretionFlow{0%{filter:blur(1.2px) brightness(.9)}45%{filter:blur(.8px) brightness(1.16)}100%{filter:blur(1.2px) brightness(.9)}}@keyframes eloRelativisticBeam{0%,100%{opacity:.82}48%{opacity:1;filter:blur(.2px) brightness(1.3)}}@keyframes eloCometCruise{0%{opacity:0;transform:translate3d(-8vw,0,0) rotate(-8deg)}7%{opacity:.8}82%{opacity:.72}100%{opacity:0;transform:translate3d(118vw,18vh,0) rotate(-8deg)}}
-@media(max-width:430px){.elo-black-hole{width:9.1rem!important;height:9.1rem!important;right:-.35rem!important;top:8%!important}.elo-bh-accretion-glow{width:8rem;height:2.3rem}.elo-bh-disk.disk-back{width:8.2rem!important}.elo-bh-disk.disk-front{width:8.4rem!important}.elo-black-hole-core{width:3rem!important;height:3rem!important}.elo-bh-photon-ring{width:3.7rem!important;height:3.7rem!important}.elo-pet-hub-nav{grid-template-columns:1fr 1fr}.elo-pet-collection-card{grid-template-columns:2.7rem 1fr}.elo-pet-collection-card button,.elo-pet-collection-card em{grid-column:2;justify-self:start}.elo-egg-inventory-card{grid-template-columns:2.3rem 1fr}.elo-egg-inventory-card button{grid-column:2;justify-self:start}}
-@media(prefers-reduced-motion:reduce){.elo-space-comet,.elo-bh-accretion-glow{animation:none!important}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+@media(max-width:430px){.elo-pet-hub-nav{grid-template-columns:1fr 1fr}.elo-pet-collection-card{grid-template-columns:2.7rem 1fr}.elo-pet-collection-card button,.elo-pet-collection-card em{grid-column:2;justify-self:start}.elo-egg-inventory-card{grid-template-columns:2.3rem 1fr}.elo-egg-inventory-card button{grid-column:2;justify-self:start}}
+
 /* V36.9.9 layering correction: the celestial FX stays interactive without painting an opaque layer over the app. */
 body.elo-theme-celestial #elo-theme-fx{z-index:3!important;background:transparent!important}
 body.elo-theme-celestial #main-content{position:relative;z-index:auto}
 body.elo-theme-celestial #main-header{position:sticky;z-index:40}
 body.elo-theme-celestial #main-nav{position:fixed;z-index:40}
-.fx-blackhole{background:transparent!important}
+
 \n/* V36.10.0 · UX audit: Pet modal + cometas coerentes */
 #generic-modal{z-index:10100!important}
 #elo-floating-pet-host.is-behind-modal{opacity:0!important;pointer-events:none!important;transition:opacity .14s ease}
@@ -1427,8 +1412,8 @@ body.elo-theme-celestial #main-nav{position:fixed;z-index:40}
 .elo-pet-center-close{position:absolute;right:.05rem;top:.05rem;z-index:4;width:2rem;height:2rem;border-radius:999px;border:1px solid var(--elo-border);background:color-mix(in srgb,var(--elo-surface-2) 92%,transparent);color:var(--elo-muted);display:grid;place-items:center;box-shadow:0 5px 16px rgba(0,0,0,.16)}
 .elo-pet-center-close:active{transform:scale(.94)}
 /* A cabeça do cometa aponta para a trajetória; o rastro sempre fica atrás. */
-.elo-space-comet{--comet-angle:8.7deg;transform-origin:center;}
-.elo-space-comet::before{right:3px;left:auto;width:6.2rem;height:1.4px;transform:translateY(-50%);background:linear-gradient(90deg,transparent 0%,rgba(78,139,255,.06) 18%,rgba(128,188,255,.22) 58%,rgba(255,245,220,.82) 100%);filter:blur(.45px);}
-.elo-space-comet::after{content:"";position:absolute;right:3px;top:50%;width:3.1rem;height:5px;transform:translateY(-50%);background:linear-gradient(90deg,transparent,rgba(95,171,255,.12),rgba(255,218,163,.28));filter:blur(2.8px);border-radius:50%;}
-@keyframes eloCometCruise{0%{opacity:0;transform:translate3d(-8vw,0,0) rotate(var(--comet-angle))}7%{opacity:.8}82%{opacity:.72}100%{opacity:0;transform:translate3d(118vw,18vh,0) rotate(var(--comet-angle))}}
+
+
+
+
 @media(max-width:430px){.elo-pet-center-close{position:sticky;float:right;top:.1rem;margin-bottom:-2rem}}

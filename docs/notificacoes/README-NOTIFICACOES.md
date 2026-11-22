@@ -3,22 +3,15 @@
 ## 1. VAPID
 No Firebase Console: Configurações do projeto > Cloud Messaging > Configuração da Web > Certificados de push da Web > Gerar par de chaves.
 
-Copie a **chave pública** e substitua `COLE_SUA_CHAVE_PUBLICA_VAPID_AQUI` em `index.html`.
+A **chave pública** já está configurada em `FCM_VAPID_KEY` no `app.js`.
 
 ## 2. Ativar permissão
 Depois de publicar em HTTPS, entre com Google e abra o sino > "Ativar notificações no aparelho".
 
 ## 3. Push em segundo plano
-O arquivo `sw.js` já possui Firebase Messaging. Para enviar automaticamente notificações quando o app estiver em segundo plano/fechado, publique a Cloud Function em `functions/`.
+O `sw.js` recebe as mensagens do Firebase Messaging. O envio fica a cargo do **Cloudflare Worker** em `cloudflare-worker/` (endpoint `ELO_PUSH_ENDPOINT` no `app.js`). Veja `cloudflare-worker/README.md` para publicar.
 
-```bash
-cd functions
-npm install
-cd ..
-firebase deploy --only functions:sendEloNotification
-```
-
-O envio automático por Cloud Functions exige o plano/billing compatível com Cloud Functions no projeto Firebase.
+> A antiga Cloud Function (`functions/`) foi removida na V36.12.1: ela duplicaria as notificações enviadas pelo Worker.
 
 ## 4. O que já gera notificações
 - pedido de aprovação de missão;

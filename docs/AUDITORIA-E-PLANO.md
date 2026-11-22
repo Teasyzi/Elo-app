@@ -44,7 +44,7 @@ Teste feito em Chromium headless (CDNs externos bloqueados neste ambiente, entã
 
 - **Toasts desligados:** `app-fluidity-core-v36-11-14.js` faz `window.showToast=()=>false`, então **nenhum aviso aparece**, nem os de erro (falha no login, arquivo grande demais, compra sem moedas). Decidir se volta.
 
-- **Tema Celestial**: suspenso pelo hotfix `v36-11-27`, mas o código dele (buraco negro, gravidade, espaguetificação) continua em `core-v36-11-14`, `16`, `19`, `20`, `22` e no `styles.css` (188 KB). Decidir: voltar com ele consertado ou apagar.
+- ✅ **Tema Celestial** *(refeito na V36.12.1)*: as 6 implementações antigas de gravidade e o loop de cometas foram removidos de `core-v36-11-14`, `16`, `19`, `20`, `22` e `v36-11.js`. O CSS perdeu 76 regras e 18 animações (~14 KB). O hotfix `v36-11-27`, que bloqueava o tema, foi apagado. O tema voltou com `celestial-blackhole.js` (veja abaixo).
 - **`functions/` + `firebase.json`**: Cloud Function de push que não é a usada (o app usa o Cloudflare Worker em `ELO_PUSH_ENDPOINT`). Manter os dois é confuso e pode gerar **notificação duplicada** se alguém fizer deploy da Function.
 - `android-rc2-guard.js` (4 linhas) — guarda de uma RC antiga; provavelmente pode ir para dentro do módulo de distribuição.
 - `sw.js` faz cache de `./app-fluidity.js?v=36.12-rc6`, URL que ninguém pede.
@@ -92,13 +92,17 @@ Hoje: todo commit vai direto para `main`, vários commits por correção ("bump 
 - [x] Regra de exemplo das notificações agora exige que remetente e destinatário sejam membros do Elo.
 - [x] Phosphor Icons fixado em `@2.1.1`.
 - [ ] Publicar `android-version.json` correto para a RC6 (precisa do APK assinado: SHA-256 e tamanho).
-- [ ] Decidir se os toasts voltam.
-- [ ] Decidir entre Worker e `functions/` para push; remover o que não for usado.
+- [x] Toasts de erro reativados (sucesso e info continuam silenciosos).
+- [x] `functions/` removida; o push fica só no Cloudflare Worker.
 
 ### Fase 2 — Consolidar os hotfixes
 - [ ] Incorporar cada hotfix ativo direto na função original do `app.js` (começando por login/sessão: `session-restore` + `login-stability` viram **um** fluxo baseado em `onAuthStateChanged`, sem polling).
 - [ ] Unificar o sistema de temas (hoje espalhado em 6 arquivos) num único módulo.
-- [ ] Remover ou consertar de vez o tema Celestial e limpar o CSS correspondente.
+- [x] Tema Celestial refeito (`celestial-blackhole.js`):
+  - um único canvas WebGL pequeno (só em volta do buraco negro) no lugar de ~50 elementos DOM com blur;
+  - lente gravitacional nas estrelas, disco de acreção com rotação kepleriana e beaming Doppler, arco lenteado sobre a sombra e anel de fótons;
+  - ao tocar, o disco aquece, a matéria espirala para dentro e uma onda gravitacional se espalha;
+  - 3 níveis de qualidade (resolução/FPS) pelo aparelho, redução automática se engasgar, pausa fora da aba Início, com o app em segundo plano ou com modal aberto, e fallback Canvas 2D sem WebGL.
 - [ ] Logger único (`eloLog`) que só imprime com `localStorage.elo_debug = 1`.
 
 ### Fase 3 — Organização do código e build
