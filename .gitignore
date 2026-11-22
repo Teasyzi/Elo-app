@@ -19,3 +19,14 @@ android/*.keystore
 # Sistema
 .DS_Store
 Thumbs.db
+# Saída gerada por `npm run prepare:android:web` (copiada para o APK). Não versionar.
+www/
+
+# Builds Android (APK/AAB) vão para GitHub Releases, nunca para o repositório
+*.apk
+*.aab
+
+# Variáveis locais / segredos
+.env
+.env.*
+*.log
