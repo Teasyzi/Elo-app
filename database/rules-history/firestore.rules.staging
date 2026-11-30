@@ -1,0 +1,159 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.enabled == true;
+    }
+
+    function ownProfile() {
+      return signedIn() && request.auth.uid == resource.id;
+    }
+
+    function currentCoupleId() {
+      return get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.coupleId;
+    }
+
+    function isCoupleMember(relationshipId) {
+      return signedIn()
+        && (
+          (exists(/databases/$(database)/documents/userProfiles/$(request.auth.uid))
+            && currentCoupleId() == relationshipId)
+          || (
+            exists(/databases/$(database)/documents/relationships/$(relationshipId))
+            && get(/databases/$(database)/documents/relationships/$(relationshipId)).data.users[request.auth.uid] != null
+          )
+        );
+    }
+
+    function isSocialChatMember(chatId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/eloSocialChats/$(chatId))
+        && exists(/databases/$(database)/documents/userProfiles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/eloSocialChats/$(chatId)).data.members.hasAny([currentCoupleId()]);
+    }
+
+    // ------------------------------------------------------------------
+    // ADMIN: leitura do próprio registro; escrita bloqueada pelo cliente.
+    // Admins devem ser provisionados pelo Firebase Console/Admin SDK.
+    // ------------------------------------------------------------------
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid || isAdmin();
+      allow write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // PERFIL: cada usuário controla somente o próprio perfil.
+    // IMPORTANTE: a regra de gravação de coupleId será endurecida junto
+    // com o novo fluxo de convite/entrada no Elo.
+    // ------------------------------------------------------------------
+    match /userProfiles/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if signedIn() && request.auth.uid == uid || isAdmin();
+      allow delete: if signedIn() && request.auth.uid == uid || isAdmin();
+
+      match /fcmTokens/{tokenId} {
+        allow read, create, update, delete: if signedIn() && request.auth.uid == uid || isAdmin();
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // RELACIONAMENTO PRINCIPAL.
+    // A leitura por não-membros será removida quando o fluxo de convite
+    // passar a usar eloInvites/{code}; até lá NÃO publicar esta versão.
+    // ------------------------------------------------------------------
+    match /relationships/{relationshipId} {
+      allow read: if isCoupleMember(relationshipId) || isAdmin();
+
+      allow create: if isAdmin()
+        || (
+          signedIn()
+          && request.resource.data.users is map
+          && request.resource.data.users.keys().size() == 1
+          && request.resource.data.users.keys().hasAny([request.auth.uid])
+        );
+
+      // Membro atual: acesso temporariamente amplo a campos do casal para
+      // manter compatibilidade com o app atual. Restrições por campo virão
+      // depois de estabilizarmos o cliente.
+      allow update: if isCoupleMember(relationshipId) || isAdmin();
+
+      allow delete: if isAdmin();
+
+      match /messages/{messageId} {
+        allow read: if isCoupleMember(relationshipId) || isAdmin();
+        allow create: if (isCoupleMember(relationshipId) || isAdmin())
+          && request.resource.data.senderId == request.auth.uid;
+        allow update: if (isCoupleMember(relationshipId) || isAdmin())
+          && (
+            resource.data.senderId == request.auth.uid
+            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions','favorites','pinned'])
+          );
+        allow delete: if (isAdmin() || (isCoupleMember(relationshipId) && resource.data.senderId == request.auth.uid));
+      }
+
+      match /moments/{momentId} {
+        allow read: if isCoupleMember(relationshipId) || isAdmin();
+        allow create: if (isCoupleMember(relationshipId) || isAdmin())
+          && request.resource.data.senderId == request.auth.uid;
+        allow update: if isCoupleMember(relationshipId) || isAdmin();
+        allow delete: if isCoupleMember(relationshipId) || isAdmin();
+      }
+
+      match /notifications/{notificationId} {
+        allow read: if isCoupleMember(relationshipId) || isAdmin();
+        allow create: if (isCoupleMember(relationshipId) || isAdmin())
+          && request.resource.data.senderUid == request.auth.uid;
+        allow update: if (isCoupleMember(relationshipId) || isAdmin())
+          && (
+            resource.data.recipientUid == request.auth.uid
+            || resource.data.senderUid == request.auth.uid
+            || isAdmin()
+          );
+        allow delete: if isCoupleMember(relationshipId) || isAdmin();
+      }
+
+      match /capsules/{capsuleId} {
+        allow read: if isCoupleMember(relationshipId) || isAdmin();
+        allow create: if (isCoupleMember(relationshipId) || isAdmin())
+          && request.resource.data.createdBy == request.auth.uid;
+        allow update, delete: if isCoupleMember(relationshipId) || isAdmin();
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // CHAT SOCIAL ENTRE ELOS.
+    // ------------------------------------------------------------------
+    match /eloSocialChats/{chatId} {
+      allow read, create, update: if isSocialChatMember(chatId) || isAdmin();
+      allow delete: if isAdmin();
+
+      match /messages/{messageId} {
+        allow read: if isSocialChatMember(chatId) || isAdmin();
+        allow create: if (isSocialChatMember(chatId) || isAdmin())
+          && request.resource.data.senderCoupleId == currentCoupleId();
+        allow update: if isSocialChatMember(chatId) || isAdmin();
+        allow delete: if isSocialChatMember(chatId) || isAdmin();
+      }
+    }
+
+    // Coleções legadas que não fazem parte do app atual.
+    match /users/{uid} {
+      allow read, write: if false;
+    }
+
+    match /artifacts/{document=**} {
+      allow read, write: if false;
+    }
+
+    // Negação explícita para qualquer caminho ainda não documentado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

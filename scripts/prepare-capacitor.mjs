@@ -50,5 +50,22 @@ distribution = distribution.replace(
 );
 await writeFile(distributionPath,distribution,'utf8');
 
+// O Gradle é a fonte de verdade da versão do APK. Geramos um pequeno artefato
+// para que o runtime nativo nunca dependa de uma versão hardcoded no app.js.
+const buildInfoPath = 'www/elo-build-info.js';
+const buildInfo = `window.__ELO_BUILD_INFO__ = Object.freeze({ android: Object.freeze({ versionName: ${JSON.stringify(versionName)}, versionCode: ${versionCode} }) });\n`;
+await writeFile(buildInfoPath, buildInfo, 'utf8');
+
+const indexPath = 'www/index.html';
+let nativeIndex = await readFile(indexPath, 'utf8');
+if (!nativeIndex.includes('./elo-build-info.js')) {
+  const markerPattern = /<script\s+type="module"\s+src="\.\/app\.js(?:\?[^"]*)?"\s*><\/script>/;
+  const marker = nativeIndex.match(markerPattern)?.[0];
+  if (!marker) throw new Error('Não foi possível localizar o script do app.js para injetar elo-build-info.js em www/index.html');
+  nativeIndex = nativeIndex.replace(markerPattern, '<script src="./elo-build-info.js"></script>\n    ' + marker);
+  await writeFile(indexPath, nativeIndex, 'utf8');
+}
+
 console.log(`Web assets preparados em ./www para o Capacitor (Android ${versionName} · Elo V36.12 · migração PWA→APK ativa).`);
+console.log(`Versão Android injetada no build: ${versionName} (${versionCode}).`);
 console.log(`Validação concluída: ${localImports.length} imports locais de app-fluidity.js presentes no APK.`);

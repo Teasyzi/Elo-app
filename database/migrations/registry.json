@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "runtimeMigrationPolicy": "freeze-before-field-security",
+  "migrations": [
+    {
+      "id": "M1",
+      "name": "ensure-elo-invite",
+      "source": "restoreCoupleFromProfile -> ensureEloInvite",
+      "status": "temporary-runtime",
+      "risk": "low",
+      "writes": ["eloInvites/{relationshipId}"],
+      "nextAction": "replace with explicit invite lifecycle"
+    },
+    {
+      "id": "M2",
+      "name": "legacy-messages",
+      "source": "migrateLegacyMessages",
+      "status": "legacy-runtime",
+      "risk": "medium",
+      "reads": ["relationships/{relationshipId}.messages"],
+      "writes": ["relationships/{relationshipId}/messages/{messageId}", "relationships/{relationshipId}.messagesMigrated"],
+      "nextAction": "disable for schema-current relationships after verification"
+    },
+    {
+      "id": "M3",
+      "name": "individual-economy",
+      "source": "ensureIndividualEconomy",
+      "status": "legacy-runtime",
+      "risk": "high",
+      "writes": ["relationships/{relationshipId}.users.{uid}.coins", "relationships/{relationshipId}.users.{uid}.xp"],
+      "nextAction": "move privileged economy migration out of client"
+    },
+    {
+      "id": "M4",
+      "name": "relationship-cleanup",
+      "source": "setupSync migration block",
+      "status": "legacy-runtime",
+      "risk": "medium",
+      "writes": ["relationships/{relationshipId}.logs", "relationships/{relationshipId}.users.{uid}.checkedInToday", "relationships/{relationshipId}.users.{uid}.lastCheckInDate", "relationships/{relationshipId}.streak"],
+      "nextAction": "convert to one-time versioned migration"
+    },
+    {
+      "id": "M5",
+      "name": "native-session-profile-backfill",
+      "source": "restore/session hotfix path",
+      "status": "compatibility-runtime",
+      "risk": "medium",
+      "writes": ["userProfiles/{uid}"],
+      "nextAction": "keep only if still needed by installed legacy APKs"
+    }
+  ]
+}

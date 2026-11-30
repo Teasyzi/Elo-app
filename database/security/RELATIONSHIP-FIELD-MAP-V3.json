@@ -1,0 +1,82 @@
+{
+  "version": "3",
+  "status": "normative-audit-map",
+  "retired_runtime_groups": [
+    "pet",
+    "petActiveId",
+    "petCollection",
+    "petEggInventory",
+    "petEggProposal",
+    "petIncubator"
+  ],
+  "relationship": {
+    "identity_presence": {
+      "users.{uid}.name": "self_only",
+      "users.{uid}.character": "self_only",
+      "users.{uid}.photoUrl": "self_only",
+      "users.{uid}.typing": "self_only",
+      "users.{uid}.lastSeen": "self_only",
+      "users.{uid}.checkedInToday": "transition_specific",
+      "users.{uid}.lastCheckInDate": "transition_specific",
+      "moodCheckins.{uid}": "self_only"
+    },
+    "relationship_meta": {
+      "relationshipStartDate": "member_with_transition_check",
+      "relationshipStartDateUpdatedAt": "member_with_transition_check"
+    },
+    "daily_games": {
+      "dailyQuestion": "transition_specific",
+      "quickGame": "transition_specific",
+      "quickGameLastResult": "transition_specific",
+      "quickStats": "transition_specific"
+    },
+    "quests": {
+      "quests": "transition_specific"
+    },
+    "economy": {
+      "users.{uid}.coins": "trusted_operation_required",
+      "users.{uid}.xp": "trusted_operation_required",
+      "inventory": "trusted_operation_required"
+    },
+    "achievements": {
+      "achievements": "transition_specific"
+    },
+    "social": {
+      "social.friends": "two_relationships_involved",
+      "social.friendRequestsIncoming": "two_relationships_involved",
+      "social.friendRequestsOutgoing": "two_relationships_involved"
+    },
+    "legacy": {
+      "logs": "maintenance_only",
+      "messagesMigrated": "maintenance_only",
+      "stats.coins": "legacy_migration_only",
+      "users.{uid}.missionCoins": "legacy_migration_only"
+    }
+  },
+  "subcollections": {
+    "messages": {
+      "create": ["text", "audio", "image", "file", "gift", "voucher", "special"],
+      "mutable_by_author_or_member": ["text", "edited"],
+      "self_scoped_maps": ["reactions", "favorites", "heardBy", "readBy"],
+      "media_fields": ["mediaKey", "mediaUrl", "mimeType", "mediaSize", "duration", "fileName", "mediaBatchId", "mediaBatchIndex", "mediaBatchCount"],
+      "state_fields": ["gift", "voucher", "pinned"]
+    },
+    "moments": {
+      "create_by_author": true,
+      "fields": ["url", "caption", "timestamp", "senderId", "bytes"],
+      "self_scoped_updates": ["reactions"]
+    },
+    "notifications": {
+      "create_by_sender": true,
+      "recipient_only_update": ["read"]
+    },
+    "capsules": {
+      "create_by_author": true,
+      "state_validation_pending": true
+    },
+    "eloSocialChats": {
+      "members": "exactly_two_friend_relationships",
+      "messages.senderCoupleId": "must_equal_authenticated_user_couple"
+    }
+  }
+}

@@ -1,0 +1,466 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.enabled == true;
+    }
+
+    function relationshipMember(relationshipId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/relationships/$(relationshipId))
+        && get(/databases/$(database)/documents/relationships/$(relationshipId)).data.keys().hasAll(['users'])
+        && get(/databases/$(database)/documents/relationships/$(relationshipId)).data.users is map
+        && get(/databases/$(database)/documents/relationships/$(relationshipId)).data.users.keys().hasAny([request.auth.uid]);
+    }
+
+    function inviteOpen(relationshipId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/eloInvites/$(relationshipId))
+        && get(/databases/$(database)/documents/eloInvites/$(relationshipId)).data.relationshipId == relationshipId
+        && get(/databases/$(database)/documents/eloInvites/$(relationshipId)).data.status == 'open';
+    }
+
+    function inviteOpenAfter(relationshipId) {
+      return getAfter(/databases/$(database)/documents/eloInvites/$(relationshipId)).data.relationshipId == relationshipId
+        && getAfter(/databases/$(database)/documents/eloInvites/$(relationshipId)).data.status == 'open';
+    }
+
+    function inviteOpenAfterClosed(relationshipId) {
+      return getAfter(/databases/$(database)/documents/eloInvites/$(relationshipId)).data.relationshipId == relationshipId
+        && getAfter(/databases/$(database)/documents/eloInvites/$(relationshipId)).data.status == 'closed';
+    }
+
+    // ------------------------------------------------------------------
+    // ADMIN
+    // ------------------------------------------------------------------
+    match /admins/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // USER PROFILE
+    // coupleId não pode ser trocado livremente. Quando ele nasce ou deixa de
+    // ser nulo, o vínculo deve ocorrer junto com uma escrita válida do Elo.
+    // ------------------------------------------------------------------
+    match /userProfiles/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      allow create: if (
+          signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.uid == uid
+          && (
+            !('coupleId' in request.resource.data)
+            || request.resource.data.coupleId == null
+            || (
+              getAfter(/databases/$(database)/documents/relationships/$(request.resource.data.coupleId)).data.users[uid] != null
+              && getAfter(/databases/$(database)/documents/eloInvites/$(request.resource.data.coupleId)).data.relationshipId == request.resource.data.coupleId
+              && getAfter(/databases/$(database)/documents/eloInvites/$(request.resource.data.coupleId)).data.status == 'open'
+            )
+          )
+        )
+        || isAdmin();
+
+      // Em staging, o perfil do próprio usuário só pode sofrer alterações
+      // nos campos realmente utilizados pelo cliente. O vínculo (coupleId)
+      // possui transições próprias: null -> Elo válido, ou Elo -> null.
+      allow update: if (
+          signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.uid == uid
+          && (
+            (
+              request.resource.data.coupleId == resource.data.coupleId
+              && request.resource.data.diff(resource.data).affectedKeys()
+                   .hasOnly([
+                     'uid','coupleId','name','displayName','email','photoUrl',
+                     'notificationPrefs','appearance','androidAppVersionCode',
+                     'androidAppVersionName','updatedAt'
+                   ])
+            )
+            || (
+              (resource.data.coupleId == null || !('coupleId' in resource.data))
+              && request.resource.data.coupleId is string
+              && relationshipMember(request.resource.data.coupleId)
+              && getAfter(/databases/$(database)/documents/relationships/$(request.resource.data.coupleId)).data.users[uid] != null
+              && inviteOpenAfterClosed(request.resource.data.coupleId)
+              && request.resource.data.diff(resource.data).affectedKeys()
+                   .hasOnly([
+                     'uid','coupleId','name','displayName','email','photoUrl',
+                     'notificationPrefs','appearance','androidAppVersionCode',
+                     'androidAppVersionName','updatedAt'
+                   ])
+            )
+            || (
+              resource.data.coupleId is string
+              && request.resource.data.coupleId == null
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coupleId','updatedAt'])
+            )
+          )
+        )
+        || isAdmin();
+
+      allow delete: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      match /fcmTokens/{tokenId} {
+        allow read, create, update, delete: if signedIn() && (request.auth.uid == uid || isAdmin());
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // CONVITES
+    // O documento contém somente metadados mínimos; após o ingresso ele é fechado.
+    // ------------------------------------------------------------------
+    match /eloInvites/{code} {
+      allow read: if isAdmin() || (signedIn() && resource.data.status == 'open');
+
+      allow create: if (
+          signedIn()
+          && request.resource.data.relationshipId == code
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.status == 'open'
+          && (
+            relationshipMember(request.resource.data.relationshipId)
+            || (
+              getAfter(/databases/$(database)/documents/relationships/$(request.resource.data.relationshipId)).data.users[request.auth.uid] != null
+              && getAfter(/databases/$(database)/documents/relationships/$(request.resource.data.relationshipId)).data.users.keys().size() == 1
+            )
+          )
+        )
+        || isAdmin();
+
+      allow update: if (
+          signedIn()
+          && resource.data.status == 'open'
+          && request.resource.data.relationshipId == resource.data.relationshipId
+          && request.resource.data.status == 'closed'
+          && request.resource.data.joinedBy == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'joinedBy', 'joinedAt'])
+          && getAfter(/databases/$(database)/documents/relationships/$(resource.data.relationshipId)).data.users[request.auth.uid] != null
+          && getAfter(/databases/$(database)/documents/relationships/$(resource.data.relationshipId)).data.users.keys().size() == 2
+        );
+
+      allow delete: if isAdmin()
+        || (signedIn() && resource.data.createdBy == request.auth.uid && resource.data.status == 'open');
+    }
+
+    // ------------------------------------------------------------------
+    // RELACIONAMENTO
+    // ------------------------------------------------------------------
+    match /relationships/{relationshipId} {
+      allow read: if relationshipMember(relationshipId) || isAdmin();
+
+      allow create: if (
+          signedIn()
+          && request.resource.data.users is map
+          && request.resource.data.users.keys().size() == 1
+          && request.resource.data.users.keys().hasAny([request.auth.uid])
+          && getAfter(/databases/$(database)/documents/eloInvites/$(relationshipId)).data.relationshipId == relationshipId
+          && getAfter(/databases/$(database)/documents/eloInvites/$(relationshipId)).data.status == 'open'
+        );
+
+      // Compatibilidade com o cliente atual para membros já vinculados.
+      // As escritas sensíveis por campo serão endurecidas numa etapa posterior.
+      allow update: if isAdmin()
+        || relationshipMember(relationshipId)
+        || (
+          signedIn()
+          && !relationshipMember(relationshipId)
+          && inviteOpen(relationshipId)
+          && resource.data.users is map
+          && request.resource.data.users is map
+          && resource.data.users.keys().size() == 1
+          && request.resource.data.users.keys().size() == 2
+          && !resource.data.users.keys().hasAny([request.auth.uid])
+          && request.resource.data.users.keys().hasAny([request.auth.uid])
+          && request.resource.data.users[request.auth.uid] is map
+          && request.resource.data.users[request.auth.uid].coins == 50
+          && request.resource.data.users[request.auth.uid].xp == 0
+          && request.resource.data.users[request.auth.uid].checkedInToday == false
+          && request.resource.data.users[request.auth.uid].typing == false
+          && request.resource.data.users[request.auth.uid].lastCheckInDate == ''
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['users'])
+          && getAfter(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.coupleId == relationshipId
+          && getAfter(/databases/$(database)/documents/eloInvites/$(relationshipId)).data.status == 'closed'
+        );
+
+      allow delete: if isAdmin();
+
+      match /messages/{messageId} {
+        allow read: if relationshipMember(relationshipId) || isAdmin();
+
+        allow create: if (relationshipMember(relationshipId) || isAdmin())
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.timestamp is number
+          && request.resource.data.type is string
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 2000;
+
+        // Atualizações de mensagem são tratadas por ação, não como um update livre.
+        allow update: if isAdmin()
+          || (
+            relationshipMember(relationshipId)
+            && (
+              // 1) Autor pode editar o próprio texto uma vez/explicitamente.
+              (
+                resource.data.senderId == request.auth.uid
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','edited'])
+                && request.resource.data.text is string
+                && request.resource.data.text.size() <= 2000
+                && request.resource.data.edited == true
+              )
+
+              // 2) Qualquer membro pode fixar/desafixar.
+              || (
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pinned'])
+                && request.resource.data.pinned is bool
+              )
+
+              // 3) Reação: somente a própria chave do usuário pode mudar.
+              || (
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+                && request.resource.data.reactions is map
+                && (
+                  !('reactions' in resource.data)
+                  ? request.resource.data.reactions.keys().size() == 1
+                    && request.resource.data.reactions.keys().hasAny([request.auth.uid])
+                  : resource.data.reactions is map
+                    && request.resource.data.reactions.diff(resource.data.reactions).affectedKeys().hasOnly([request.auth.uid])
+                )
+                && (
+                  request.resource.data.reactions[request.auth.uid] == null
+                  || request.resource.data.reactions[request.auth.uid] is string
+                )
+              )
+
+              // 4) Favorito: somente a própria chave do usuário pode mudar.
+              || (
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly(['favorites'])
+                && request.resource.data.favorites is map
+                && (
+                  !('favorites' in resource.data)
+                  ? request.resource.data.favorites.keys().size() == 1
+                    && request.resource.data.favorites.keys().hasAny([request.auth.uid])
+                  : resource.data.favorites is map
+                    && request.resource.data.favorites.diff(resource.data.favorites).affectedKeys().hasOnly([request.auth.uid])
+                )
+                && request.resource.data.favorites[request.auth.uid] is bool
+              )
+
+              // 5) Ouvida: somente a própria confirmação de leitura.
+              || (
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly(['heardBy'])
+                && request.resource.data.heardBy is map
+                && (
+                  !('heardBy' in resource.data)
+                  ? request.resource.data.heardBy.keys().size() == 1
+                    && request.resource.data.heardBy.keys().hasAny([request.auth.uid])
+                  : resource.data.heardBy is map
+                    && request.resource.data.heardBy.diff(resource.data.heardBy).affectedKeys().hasOnly([request.auth.uid])
+                )
+                && request.resource.data.heardBy[request.auth.uid] == true
+              )
+
+              // 6) Presente aberto: somente o destinatário grava sua própria marca.
+              || (
+                resource.data.recipientUid == request.auth.uid
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gift'])
+                && resource.data.gift is map
+                && request.resource.data.gift is map
+                && resource.data.gift.diff(request.resource.data.gift).affectedKeys().hasOnly(['openedBy'])
+                && (
+                  !('openedBy' in resource.data.gift)
+                  ? request.resource.data.gift.openedBy.keys().size() == 1
+                    && request.resource.data.gift.openedBy.keys().hasAny([request.auth.uid])
+                  : request.resource.data.gift.openedBy.diff(resource.data.gift.openedBy).affectedKeys().hasOnly([request.auth.uid])
+                )
+                && request.resource.data.gift.openedBy[request.auth.uid] is number
+              )
+
+              // 7) Voucher: devedor marca como aguardando confirmação.
+              || (
+                resource.data.voucher is map
+                && request.resource.data.voucher is map
+                && resource.data.voucher.debtorUid == request.auth.uid
+                && resource.data.voucher.status == 'pending'
+                && request.resource.data.voucher.status == 'awaiting_confirmation'
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voucher'])
+                && request.resource.data.voucher.diff(resource.data.voucher).affectedKeys().hasOnly(['status','claimedCompletedAt'])
+                && request.resource.data.voucher.claimedCompletedAt is number
+              )
+
+              // 8) Voucher: beneficiário aceita ou recusa a confirmação.
+              || (
+                resource.data.voucher is map
+                && request.resource.data.voucher is map
+                && resource.data.voucher.beneficiaryUid == request.auth.uid
+                && resource.data.voucher.status == 'awaiting_confirmation'
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voucher'])
+                && (
+                  (
+                    request.resource.data.voucher.status == 'completed'
+                    && request.resource.data.voucher.diff(resource.data.voucher).affectedKeys().hasOnly(['status','completedAt'])
+                    && request.resource.data.voucher.completedAt is number
+                  )
+                  || (
+                    request.resource.data.voucher.status == 'pending'
+                    && request.resource.data.voucher.diff(resource.data.voucher).affectedKeys().hasOnly(['status','rejectedAt'])
+                    && request.resource.data.voucher.rejectedAt is number
+                  )
+                )
+              )
+            )
+          );
+
+        // Apenas o autor pode excluir sua própria mensagem; admin também pode.
+        allow delete: if isAdmin()
+          || (relationshipMember(relationshipId) && resource.data.senderId == request.auth.uid);
+      }
+
+      match /moments/{momentId} {
+        allow read: if relationshipMember(relationshipId) || isAdmin();
+        allow create: if (relationshipMember(relationshipId) || isAdmin())
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.caption is string
+          && request.resource.data.caption.size() <= 160
+          && request.resource.data.url is string
+          && request.resource.data.timestamp is number;
+
+        // O cliente atual só altera reações em um momento existente.
+        allow update: if isAdmin()
+          || (
+            relationshipMember(relationshipId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+            && request.resource.data.reactions is map
+            && (
+              !('reactions' in resource.data)
+              ? request.resource.data.reactions.keys().size() == 1
+                && request.resource.data.reactions.keys().hasAny([request.auth.uid])
+              : resource.data.reactions is map
+                && request.resource.data.reactions.diff(resource.data.reactions).affectedKeys().hasOnly([request.auth.uid])
+            )
+            && request.resource.data.reactions[request.auth.uid] is string
+          );
+
+        // Exclusão ainda permanece compatível com o fluxo atual de “Sair do Elo”.
+        // Será endurecida junto com esse fluxo na próxima etapa.
+        allow delete: if relationshipMember(relationshipId) || isAdmin();
+      }
+
+      match /notifications/{notificationId} {
+        allow read: if relationshipMember(relationshipId) || isAdmin();
+        allow create: if (relationshipMember(relationshipId) || isAdmin())
+          && request.resource.data.senderUid == request.auth.uid;
+        allow update: if isAdmin()
+          || (
+            relationshipMember(relationshipId)
+            && resource.data.recipientUid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+            && request.resource.data.read == true
+          );
+        allow delete: if relationshipMember(relationshipId) || isAdmin();
+      }
+
+      match /capsules/{capsuleId} {
+        allow read: if relationshipMember(relationshipId) || isAdmin();
+        allow create: if (relationshipMember(relationshipId) || isAdmin())
+          && request.resource.data.createdBy == request.auth.uid;
+        allow update, delete: if relationshipMember(relationshipId) || isAdmin();
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // SOCIAL CHAT
+    // O cliente usa setDoc(..., {merge:true}) tanto para criar quanto para
+    // atualizar o documento raiz. A criação usa request.resource; leituras e
+    // atualizações de um chat já existente usam resource.
+    // ------------------------------------------------------------------
+    function hasOwnCoupleProfile() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/userProfiles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.coupleId is string
+        && relationshipMember(get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.coupleId);
+    }
+
+    function myCoupleId() {
+      return get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.coupleId;
+    }
+
+    function isFriendCouple(friendCoupleId) {
+      return hasOwnCoupleProfile()
+        && friendCoupleId is string
+        && get(/databases/$(database)/documents/relationships/$(myCoupleId())).data.keys().hasAll(['social'])
+        && get(/databases/$(database)/documents/relationships/$(myCoupleId())).data.social is map
+        && get(/databases/$(database)/documents/relationships/$(myCoupleId())).data.social.keys().hasAll(['friends'])
+        && get(/databases/$(database)/documents/relationships/$(myCoupleId())).data.social.friends is map
+        && get(/databases/$(database)/documents/relationships/$(myCoupleId())).data.social.friends.keys().hasAny([friendCoupleId]);
+    }
+
+    function validSocialChatCreate() {
+      return hasOwnCoupleProfile()
+        && request.resource.data.members is list
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members.hasAny([myCoupleId()])
+        && (
+          (request.resource.data.members[0] == myCoupleId() && isFriendCouple(request.resource.data.members[1]))
+          || (request.resource.data.members[1] == myCoupleId() && isFriendCouple(request.resource.data.members[0]))
+        );
+    }
+
+    function validSocialChatExisting() {
+      return hasOwnCoupleProfile()
+        && resource.data.members is list
+        && resource.data.members.size() == 2
+        && resource.data.members.hasAny([myCoupleId()]);
+    }
+
+    match /eloSocialChats/{chatId} {
+      allow read: if isAdmin() || validSocialChatExisting();
+      allow create: if isAdmin() || validSocialChatCreate();
+      allow update: if isAdmin()
+        || (
+          validSocialChatExisting()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','lastMessage'])
+        );
+      allow delete: if isAdmin();
+
+      match /messages/{messageId} {
+        allow read: if isAdmin() || validSocialChatExisting();
+        allow create: if isAdmin()
+          || (
+            validSocialChatExisting()
+            && request.resource.data.senderCoupleId == myCoupleId()
+            && request.resource.data.text is string
+            && request.resource.data.text.size() <= 1500
+            && request.resource.data.timestamp is number
+          );
+
+        // O cliente atual não possui edição/exclusão de mensagens sociais.
+        // Manter deny aqui elimina uma permissão desnecessária e perigosa.
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // LEGADO: bloqueado
+    // ------------------------------------------------------------------
+    match /users/{uid} {
+      allow read, write: if false;
+    }
+
+    match /artifacts/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,10 +1,10 @@
-// Elo V36.11.14 · Celestial V7 + chats imersivos + novos temas + jornada Pet visível.
+// Elo V36.11.14 · Celestial V7 + chats imersivos + novos temas.
 const VERSION='36.11.14';
 const nativeInnerHTML=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
 const state={chatPatches:0,chatFallbacks:0,gravityRuns:0,themeOpenSkips:0,observer:null,mainObserver:null,tuneRaf:0};
 const lowEnd=!!window.ELO_FLUIDITY?.lowEnd||Number(navigator.hardwareConcurrency||4)<=4||Number(navigator.deviceMemory||4)<=4;
 window.ELO_V36_11={...(window.ELO_V36_11||{}),version:VERSION};
-window.ELO_FLUIDITY={...(window.ELO_FLUIDITY||{}),version:VERSION,phase:6,lowEnd,chatIncremental:true,mainRenderGuard:false,blackHoleV7:true,blackHoleCurvedPull:true,chatThemeBackgrounds:true,extraStandardThemes:true,petJourneyLauncher:true,inAppNotificationPopups:false,profileStickyPreview:true,singleTapGuard:true,stats:state};
+window.ELO_FLUIDITY={...(window.ELO_FLUIDITY||{}),version:VERSION,phase:6,lowEnd,chatIncremental:true,mainRenderGuard:false,blackHoleV7:true,blackHoleCurvedPull:true,chatThemeBackgrounds:true,extraStandardThemes:true,inAppNotificationPopups:false,profileStickyPreview:true,singleTapGuard:true,stats:state};
 
 const EXTRA_THEMES={
  red:{name:'Vermelho',icon:'♦️',className:'elo-theme-red',description:'Vermelho profundo com detalhes rubi e linhas geométricas.',palette:{primary:'#e11d48',secondary:'#fb7185',accent:'#f43f5e',bg:'#100609',bg2:'#190a0f',surface:'#241017',surface2:'#30131d',surface3:'#3a1722',border:'#5f2031',thread:'#fb7185',glow:'#fb7185',chatMe:'#be123c',chatThem:'#30131d'}},
@@ -63,8 +63,6 @@ body.elo-theme-red{background:#100609!important}body.elo-theme-blue{background:#
 .elo-theme-museum #main-header,.elo-theme-museum #main-nav{background:rgba(243,237,228,.94)!important;border-color:rgba(139,94,52,.20)!important}.elo-theme-museum #main-header *,.elo-theme-museum #main-nav *{color:#4b3627}
 .elo-theme-cinema #main-header,.elo-theme-cinema #main-nav{background:rgba(8,8,9,.96)!important}.elo-theme-rustic #main-header,.elo-theme-rustic #main-nav{background:rgba(24,15,10,.95)!important}
 
-/* A Central dos Pets precisa existir antes do primeiro ovo; só o Pet flutuante continua oculto. */
-.elo-pet-ui-guard .elo-pet-entry-always{display:flex!important}
 
 /* Sem notificações/toasts flutuantes dentro do app. Push do sistema continua independente. */
 #toast-container{display:none!important}
@@ -109,12 +107,11 @@ let themeOpenAt=0;
 function installThemeOpenGuard(attempt=0){const fn=window.openThemeStudio;if(typeof fn!=='function'){if(attempt<40)setTimeout(()=>installThemeOpenGuard(attempt+1),250);return}if(fn.__eloSingleOpen)return;const original=fn.bind(window);const wrapped=(...args)=>{const now=performance.now();if(now-themeOpenAt<650){state.themeOpenSkips++;return}themeOpenAt=now;const r=original(...args);setTimeout(decorateThemeStudio,30);return r};wrapped.__eloSingleOpen=true;window.openThemeStudio=wrapped}
 function markSingleTapTargets(){document.querySelectorAll('#profile-modal .elo-profile-quickbar button:last-child,#profile-modal #profile-theme-button').forEach(btn=>btn.dataset.eloSingleTap='1')}
 function installSingleTapGuard(){if(document.documentElement.dataset.eloSingleTapGuard==='1')return;document.documentElement.dataset.eloSingleTapGuard='1';document.addEventListener('click',e=>{const target=e.target.closest?.('[data-elo-single-tap="1"]');if(!target)return;const now=performance.now(),last=Number(target.dataset.eloLastTap||0);if(now-last<600){e.preventDefault();e.stopImmediatePropagation();return}target.dataset.eloLastTap=String(now)},true)}
-function ensurePetJourneyEntry(){document.querySelectorAll('[onclick*="openPetCenter"]').forEach(el=>{el.classList.add('elo-pet-entry-always');if(el.style.display==='none')el.style.removeProperty('display')})}
-function tuneImages(root=document){for(const img of root.querySelectorAll?.('img:not([data-elo-fluid-image="1"])')||[]){img.dataset.eloFluidImage='1';img.decoding='async';if(!img.closest('#main-header,.elo-chat-header,#profile-modal .sticky,.elo-floating-pet')&&!img.hasAttribute('loading'))img.loading='lazy'}}
-function tuneRuntimeDom(){patchChatElement(document.getElementById('chat-messages'));decorateBlackHole();markSingleTapTargets();ensurePetJourneyEntry();decorateThemeStudio();const selected=localStorage.getItem(themeKey());if(EXTRA_THEMES[selected]&&document.documentElement.dataset.eloExtraTheme!==selected)applyExtraTheme(selected);const main=document.getElementById('main-content');if(main){main.dataset.eloFluidTab=window.activeTab||document.body?.dataset?.eloTab||'home';tuneImages(main)}tuneImages(document.getElementById('profile-modal')||document)}
+function tuneImages(root=document){for(const img of root.querySelectorAll?.('img:not([data-elo-fluid-image="1"])')||[]){img.dataset.eloFluidImage='1';img.decoding='async';if(!img.closest('#main-header,.elo-chat-header,#profile-modal .sticky')&&!img.hasAttribute('loading'))img.loading='lazy'}}
+function tuneRuntimeDom(){patchChatElement(document.getElementById('chat-messages'));decorateBlackHole();markSingleTapTargets();decorateThemeStudio();const selected=localStorage.getItem(themeKey());if(EXTRA_THEMES[selected]&&document.documentElement.dataset.eloExtraTheme!==selected)applyExtraTheme(selected);const main=document.getElementById('main-content');if(main){main.dataset.eloFluidTab=window.activeTab||document.body?.dataset?.eloTab||'home';tuneImages(main)}tuneImages(document.getElementById('profile-modal')||document)}
 function queueTune(){if(state.tuneRaf)return;state.tuneRaf=requestAnimationFrame(()=>{state.tuneRaf=0;tuneRuntimeDom()})}
 function installRuntimeObserver(){if(state.observer||!document.body)return;state.observer=new MutationObserver(queueTune);state.observer.observe(document.body,{childList:true,subtree:false});const main=document.getElementById('main-content');if(main){state.mainObserver=new MutationObserver(queueTune);state.mainObserver.observe(main,{childList:true,subtree:true})}tuneRuntimeDom()}
 function boot(){installRuntimeObserver();installBlackHoleHook();installExtraThemeHooks();installThemeOpenGuard();installSingleTapGuard();queueTune()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 setTimeout(()=>{installBlackHoleHook();installExtraThemeHooks();installThemeOpenGuard();queueTune()},800);
-console.info(`[Elo] V${VERSION} · Celestial V7 + chats imersivos + novos temas + jornada Pet visível.`);
+console.info(`[Elo] V${VERSION} · Celestial V7 + chats imersivos + novos temas + jornada do Elo.`);

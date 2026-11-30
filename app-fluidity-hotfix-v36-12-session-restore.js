@@ -183,12 +183,15 @@
       if (!appApi.getApps().length) return;
       authUnsubscribe?.();
       authUnsubscribe = authApi.onAuthStateChanged(authApi.getAuth(appApi.getApp()), user => {
-        if (user && !user.isAnonymous) setTimeout(() => recoverAuthenticatedSession(user), 650);
+        // Fallback atrasado: o fluxo normal do app.js precisa ter a primeira oportunidade
+        // de abrir a sessão sem uma segunda leitura concorrente do Firestore.
+        if (user && !user.isAnonymous) setTimeout(() => recoverAuthenticatedSession(user), 3500);
       });
     }).catch(error => console.warn('[Elo] Observador de recuperação:', error));
 
-    // Repetimos algumas vezes porque a WebView pode demorar para entregar Firebase/Firestore.
-    [1800, 4500, 9000].forEach(delay => setTimeout(() => recoverAuthenticatedSession(window.currentUser), delay));
+    // Repetimos apenas como rede de segurança para WebView/rede lenta. O primeiro
+    // disparo agora fica depois do caminho normal de login.
+    [3500, 6500, 10000].forEach(delay => setTimeout(() => recoverAuthenticatedSession(window.currentUser), delay));
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once:true});

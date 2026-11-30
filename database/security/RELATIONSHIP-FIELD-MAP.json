@@ -1,0 +1,42 @@
+{
+  "relationship": {
+    "identity_presence": {
+      "users.{uid}.name": "self_only",
+      "users.{uid}.character": "self_only",
+      "users.{uid}.photoUrl": "self_only",
+      "users.{uid}.typing": "self_only",
+      "users.{uid}.lastSeen": "self_only",
+      "moodCheckins.{uid}": "self_only"
+    },
+    "relationship_meta": {
+      "relationshipStartDate": "member_with_transition_check",
+      "relationshipStartDateUpdatedAt": "member_with_transition_check"
+    },
+    "daily_games": {
+      "dailyQuestion.*": "transition_specific",
+      "quickGame.*": "transition_specific",
+      "quickGameLastResult.*": "transition_specific",
+      "quickStats.*": "transition_specific"
+    },
+    "quests": {
+      "quests.*": "transition_specific"
+    },
+    "economy": {
+      "users.{uid}.coins": "trusted_operation_required",
+      "users.{uid}.xp": "trusted_operation_required",
+      "inventory": "trusted_operation_required",
+      "stats.coins": "legacy_migration_only",
+      "users.{uid}.missionCoins": "legacy_migration_only"
+    },
+    "social": {
+      "social.friends.*": "two_relationships_involved",
+      "social.friendRequestsIncoming.*": "two_relationships_involved",
+      "social.friendRequestsOutgoing.*": "two_relationships_involved"
+    },
+    "legacy": {
+      "logs": "remove_after_migration",
+      "messagesMigrated": "migration_marker",
+      "old_message_maps": "migration_only"
+    }
+  }
+}

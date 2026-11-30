@@ -1,0 +1,179 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function relationshipPath(relationshipId) {
+      return /databases/$(database)/documents/relationships/$(relationshipId);
+    }
+
+    function profilePath(uid) {
+      return /databases/$(database)/documents/userProfiles/$(uid);
+    }
+
+    function isMember(relationshipId) {
+      return signedIn()
+        && resource.data.users is map
+        && resource.data.users.keys().hasAny([request.auth.uid]);
+    }
+
+    function isMemberAfter(relationshipId) {
+      return signedIn()
+        && getAfter(relationshipPath(relationshipId)).data.users is map
+        && getAfter(relationshipPath(relationshipId)).data.users.keys().hasAny([request.auth.uid]);
+    }
+
+    // ------------------------------------------------------------
+    // Perfis
+    // ------------------------------------------------------------
+    match /userProfiles/{uid} {
+      allow read: if isSelf(uid);
+      allow create, update: if isSelf(uid);
+      allow delete: if isSelf(uid);
+
+      match /fcmTokens/{tokenId} {
+        allow read, create, update, delete: if isSelf(uid);
+      }
+    }
+
+    // ------------------------------------------------------------
+    // Convites de 4 dígitos
+    // O documento contém apenas metadados do convite. Ele não concede
+    // acesso ao relacionamento por si só.
+    // ------------------------------------------------------------
+    match /eloInvites/{code} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && code.matches('^[0-9]{4}$')
+        && request.resource.data.keys().hasOnly(['relationshipId', 'createdBy', 'status', 'createdAt'])
+        && request.resource.data.relationshipId == code
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.status == 'open'
+        && (
+          (exists(relationshipPath(code))
+            && get(relationshipPath(code)).data.users.keys().hasAny([request.auth.uid]))
+          ||
+          (existsAfter(relationshipPath(code))
+            && getAfter(relationshipPath(code)).data.users.keys().hasAny([request.auth.uid]))
+        );
+
+      // Convites são imutáveis no cliente nesta fase.
+      allow update, delete: if false;
+    }
+
+    // ------------------------------------------------------------
+    // Relacionamentos
+    // ------------------------------------------------------------
+    match /relationships/{relationshipId} {
+      // Um novo Elo só nasce com o próprio UID como primeiro membro.
+      allow create: if signedIn()
+        && relationshipId.matches('^[0-9]{4}$')
+        && request.resource.data.users is map
+        && request.resource.data.users.keys().hasOnly([request.auth.uid]);
+
+      // Leitura apenas para membros já vinculados.
+      allow read: if isMember(relationshipId);
+
+      // Membros atuais ainda podem atualizar o documento inteiro durante a
+      // migração. O endurecimento por campo virá depois da auditoria de writes.
+      allow update: if isMember(relationshipId)
+        || (
+          signedIn()
+          && resource.data.users is map
+          && resource.data.users.keys().size() == 1
+          && request.resource.data.users is map
+          && request.resource.data.users.keys().size() == 2
+          && request.resource.data.users.keys().hasAll(resource.data.users.keys())
+          && request.resource.data.users.keys().hasAny([request.auth.uid])
+          && request.resource.data.users.diff(resource.data.users).affectedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.users[request.auth.uid] is map
+          && request.resource.data.users[request.auth.uid].keys().hasOnly([
+            'name', 'photoUrl', 'character', 'checkedInToday', 'lastCheckInDate',
+            'typing', 'lastSeen', 'coins', 'xp'
+          ])
+        );
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if isMember(relationshipId);
+        allow create: if isMember(relationshipId)
+          && request.resource.data.senderUid == request.auth.uid;
+        allow update, delete: if isMember(relationshipId)
+          && resource.data.senderUid == request.auth.uid;
+      }
+
+      match /notifications/{notificationId} {
+        allow read, create, update: if isMember(relationshipId);
+        allow delete: if isMember(relationshipId);
+      }
+
+      match /moments/{momentId} {
+        allow read, create, update: if isMember(relationshipId);
+        allow delete: if isMember(relationshipId);
+      }
+
+      match /capsules/{capsuleId} {
+        allow read, create, update: if isMember(relationshipId);
+        allow delete: if isMember(relationshipId);
+      }
+    }
+
+    // ------------------------------------------------------------
+    // Social
+    // ------------------------------------------------------------
+    match /eloSocialChats/{chatId} {
+      function currentCoupleId() {
+        return get(profilePath(request.auth.uid)).data.coupleId;
+      }
+
+      allow read: if signedIn()
+        && resource.data.members is list
+        && resource.data.members.hasAny([currentCoupleId()]);
+
+      allow create: if signedIn()
+        && request.resource.data.members is list
+        && request.resource.data.members.hasAny([currentCoupleId()]);
+
+      allow update: if signedIn()
+        && resource.data.members is list
+        && resource.data.members.hasAny([currentCoupleId()]);
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if signedIn()
+          && get(/databases/$(database)/documents/eloSocialChats/$(chatId)).data.members.hasAny([currentCoupleId()]);
+        allow create, update, delete: if signedIn()
+          && get(/databases/$(database)/documents/eloSocialChats/$(chatId)).data.members.hasAny([currentCoupleId()]);
+      }
+    }
+
+    // ------------------------------------------------------------
+    // Admin
+    // ------------------------------------------------------------
+    match /admins/{uid} {
+      allow read: if isSelf(uid);
+      allow write: if false;
+    }
+
+    // ------------------------------------------------------------
+    // Coleções legadas: bloqueadas na arquitetura nova.
+    // ------------------------------------------------------------
+    match /users/{uid} {
+      allow read, write: if false;
+    }
+
+    match /artifacts/{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

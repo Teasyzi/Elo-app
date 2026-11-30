@@ -32,7 +32,11 @@ if (-not (Get-Command java -ErrorAction SilentlyContinue)) {
     throw 'Java nao encontrado. Instale/configure o JDK ou ajuste $PortableJava em gerar-apk.ps1.'
 }
 
-Write-Host "[INFO] Node: $(node --version)" -ForegroundColor DarkGray
+$NodeVersionText = node --version
+$NodeMajor = 0
+if ($NodeVersionText -match '^v(\d+)') { $NodeMajor = [int]$Matches[1] }
+if ($NodeMajor -lt 22) { throw "Node.js 22 ou superior e necessario para Capacitor 8. Detectado: $NodeVersionText" }
+Write-Host "[INFO] Node: $NodeVersionText" -ForegroundColor DarkGray
 # java -version escreve a versao no STDERR. Com ErrorActionPreference=Stop isso
 # pode virar NativeCommandError no Windows PowerShell 5.1. O cmd captura as duas
 # saidas sem interromper o script.
@@ -40,25 +44,21 @@ $JavaVersion = cmd /c "java -version 2>&1" | Select-Object -First 1
 Write-Host "[INFO] Java: $JavaVersion" -ForegroundColor DarkGray
 Write-Host ''
 
-Write-Host '[1/5] Compilando CSS...' -ForegroundColor Yellow
-& npm.cmd run build:css
-if ($LASTEXITCODE -ne 0) { throw 'Falha ao compilar o CSS.' }
-
-Write-Host '[2/5] Preparando arquivos web do Android...' -ForegroundColor Yellow
+Write-Host '[1/4] Preparando arquivos web do Android...' -ForegroundColor Yellow
 & npm.cmd run prepare:android:web
 if ($LASTEXITCODE -ne 0) { throw 'Falha em prepare:android:web.' }
 
-Write-Host '[3/5] Sincronizando Capacitor...' -ForegroundColor Yellow
+Write-Host '[2/4] Sincronizando Capacitor...' -ForegroundColor Yellow
 & npx.cmd cap sync android
 if ($LASTEXITCODE -ne 0) { throw 'Falha ao sincronizar o Capacitor.' }
 
 Set-Location (Join-Path $Root 'android')
 
-Write-Host '[4/5] Limpando build Android anterior...' -ForegroundColor Yellow
+Write-Host '[3/4] Limpando build Android anterior...' -ForegroundColor Yellow
 & .\gradlew.bat clean
 if ($LASTEXITCODE -ne 0) { throw 'Falha no Gradle clean.' }
 
-Write-Host '[5/5] Gerando APK Debug...' -ForegroundColor Yellow
+Write-Host '[4/4] Gerando APK Debug...' -ForegroundColor Yellow
 & .\gradlew.bat assembleDebug
 if ($LASTEXITCODE -ne 0) { throw 'Falha ao gerar o APK.' }
 

@@ -82,22 +82,21 @@
       const user = authResult?.user || firebaseAuth.currentUser;
       if (!user?.uid) throw new Error('Firebase autenticou sem usuário válido.');
 
-      window.eloSetAuthStage('Google autenticado. Restaurando seu Elo…', 'ok');
-      try {
-        await timeout(Promise.resolve(window.eloRecoverAuthenticatedSession?.(user, {immediate:true})), 12000, 'Restauração do Elo');
-      } catch (restoreError) {
-        console.warn('[Elo] Recuperação explícita após login:', restoreError);
-      }
+      // O app.js é o único dono do fluxo normal de restauração da sessão.
+      // Não disparamos uma segunda leitura de Firestore imediatamente após o login,
+      // porque isso concorria com onAuthStateChanged e aumentava a espera visual.
+      window.eloSetAuthStage('Google autenticado. Abrindo seu Elo…', 'ok');
 
+      // Fallback somente se o fluxo normal não tiver aberto o app depois de alguns segundos.
       setTimeout(() => {
         const main = document.getElementById('main-content');
         const visible = !!main && !main.classList.contains('hidden');
         if (!visible) {
           hideLoading();
-          window.eloSetAuthStage('Conta Google autenticada. Ainda estamos tentando localizar seu Elo…');
+          window.eloSetAuthStage('Conta Google autenticada. Ainda estamos confirmando seu Elo…');
           window.eloRecoverAuthenticatedSession?.(firebaseAuth.currentUser, {immediate:true, force:true}).catch?.(()=>{});
         }
-      }, 4500);
+      }, 6500);
     } catch (error) {
       console.error('[Elo] Login Google Android:', error);
       hideLoading();

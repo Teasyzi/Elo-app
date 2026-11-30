@@ -1,0 +1,50 @@
+[
+  {
+    "path": "relationships/{id}",
+    "field": "stats.synergy",
+    "runtime": "chat send",
+    "status": "needs-rule-or-backend"
+  },
+  {
+    "path": "relationships/{id}",
+    "field": "social.*",
+    "runtime": "social profile/friends",
+    "status": "needs-transition-rule"
+  },
+  {
+    "path": "relationships/{id}",
+    "field": "quickGame.*",
+    "runtime": "quick game",
+    "status": "needs-transition-rule"
+  },
+  {
+    "path": "relationships/{id}",
+    "field": "dailyQuestion.*",
+    "runtime": "daily question",
+    "status": "needs-transition-rule"
+  },
+  {
+    "path": "relationships/{id}",
+    "field": "achievements.*",
+    "runtime": "achievement unlock",
+    "status": "block-until-server-validation"
+  },
+  {
+    "path": "relationships/{id}",
+    "field": "pet*",
+    "runtime": "pet lifecycle",
+    "status": "needs-transaction-rule"
+  },
+  {
+    "path": "relationships/{id}",
+    "field": "users.*.coins/xp/inventory",
+    "runtime": "economy",
+    "status": "critical-needs-architecture"
+  },
+  {
+    "path": "relationships/{id}",
+    "field": "delete",
+    "runtime": "leaveElo",
+    "status": "needs-safe-closure"
+  }
+]

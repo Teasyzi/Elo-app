@@ -1,0 +1,10 @@
+{
+  "phase": 25,
+  "name": "Pet V1 retired from active runtime",
+  "firebase_changed": false,
+  "rules_published": false,
+  "database_deleted": false,
+  "active_runtime_pet_refs": false,
+  "pet_backup": "archive/retired-features/pet-v1/",
+  "schemaVersion": 4
+}

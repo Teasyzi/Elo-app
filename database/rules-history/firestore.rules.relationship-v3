@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.enabled == true;
+    }
+
+    function relationshipMember(relationshipId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/relationships/$(relationshipId))
+        && get(/databases/$(database)/documents/relationships/$(relationshipId)).data.keys().hasAll(['users'])
+        && get(/databases/$(database)/documents/relationships/$(relationshipId)).data.users is map
+        && get(/databases/$(database)/documents/relationships/$(relationshipId)).data.users.keys().hasAny([request.auth.uid]);
+    }
+
+    // Perfil próprio: alterações de dados do perfil não podem trocar UID.
+    // A transição de vínculo continua fora desta regra e deve ser feita pelo batch de ingresso.
+    function ownProfileFieldsOnly(uid) {
+      return signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'uid', 'name', 'displayName', 'email', 'photoUrl',
+          'notificationPrefs', 'appearance',
+          'androidAppVersionCode', 'androidAppVersionName', 'updatedAt'
+        ]);
+    }
+
+    function ownRelationshipUserFieldsOnly(relationshipId) {
+      return relationshipMember(relationshipId)
+        && resource.data.users is map
+        && request.resource.data.users is map
+        && resource.data.users.keys().hasAny([request.auth.uid])
+        && request.resource.data.users.keys().hasAny([request.auth.uid])
+        && request.resource.data.users.diff(resource.data.users).affectedKeys().hasOnly([request.auth.uid])
+        && resource.data.users[request.auth.uid] is map
+        && request.resource.data.users[request.auth.uid] is map
+        && request.resource.data.users[request.auth.uid].diff(resource.data.users[request.auth.uid]).affectedKeys().hasOnly([
+          'name', 'character', 'photoUrl', 'typing', 'lastSeen'
+        ]);
+    }
+
+    function ownMoodCheckinOnly(relationshipId) {
+      return relationshipMember(relationshipId)
+        && request.resource.data.moodCheckins is map
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['moodCheckins'])
+        && resource.data.moodCheckins is map
+        && request.resource.data.moodCheckins.diff(resource.data.moodCheckins).affectedKeys().hasOnly([request.auth.uid])
+        && request.resource.data.moodCheckins[request.auth.uid] is map
+        && request.resource.data.moodCheckins[request.auth.uid].diff(resource.data.moodCheckins[request.auth.uid]).affectedKeys().hasOnly(['mood', 'date', 'updatedAt']);
+    }
+
+    function relationshipDateOnly(relationshipId) {
+      return relationshipMember(relationshipId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'relationshipStartDate', 'relationshipStartDateUpdatedAt'
+        ])
+        && request.resource.data.relationshipStartDate is string
+        && request.resource.data.relationshipStartDateUpdatedAt is number;
+    }
+
+    match /userProfiles/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      allow update: if ownProfileFieldsOnly(uid) || isAdmin();
+      allow delete: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      match /fcmTokens/{tokenId} {
+        allow read, create, update, delete: if signedIn() && (request.auth.uid == uid || isAdmin());
+      }
+    }
+
+    match /relationships/{relationshipId} {
+      allow read: if relationshipMember(relationshipId) || isAdmin();
+
+      // Somente o grupo de perfil/presença, humor e data está coberto nesta versão.
+      // Economia, jogos, quests e social continuam deliberadamente fora.
+      allow update: if isAdmin()
+        || ownRelationshipUserFieldsOnly(relationshipId)
+        || ownMoodCheckinOnly(relationshipId)
+        || relationshipDateOnly(relationshipId);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

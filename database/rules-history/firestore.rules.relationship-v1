@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.enabled == true;
+    }
+
+    function relationshipMember(relationshipId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/relationships/$(relationshipId))
+        && get(/databases/$(database)/documents/relationships/$(relationshipId)).data.keys().hasAll(['users'])
+        && get(/databases/$(database)/documents/relationships/$(relationshipId)).data.users is map
+        && get(/databases/$(database)/documents/relationships/$(relationshipId)).data.users.keys().hasAny([request.auth.uid]);
+    }
+
+    // O update de /relationships/{id} é restrito a alterações pequenas e
+    // diretamente relacionadas ao próprio usuário. Economia e progresso
+    // continuam deliberadamente bloqueados nesta versão candidata.
+    function ownRelationshipUserFieldsOnly(relationshipId) {
+      return relationshipMember(relationshipId)
+        && resource.data.users is map
+        && request.resource.data.users is map
+        && resource.data.users.keys().hasAny([request.auth.uid])
+        && request.resource.data.users.keys().hasAny([request.auth.uid])
+        // Nenhum outro membro pode ser alterado na mesma operação.
+        && request.resource.data.users.diff(resource.data.users).affectedKeys().hasOnly([request.auth.uid])
+        // Apenas estes campos são considerados de perfil/presença.
+        && request.resource.data.users[request.auth.uid].diff(resource.data.users[request.auth.uid]).affectedKeys().hasOnly([
+          'name',
+          'character',
+          'photoUrl',
+          'typing',
+          'lastSeen'
+        ]);
+    }
+
+    function ownMoodCheckinOnly(relationshipId) {
+      return relationshipMember(relationshipId)
+        && request.resource.data.moodCheckins is map
+        && resource.data.moodCheckins is map
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['moodCheckins'])
+        && request.resource.data.moodCheckins.diff(resource.data.moodCheckins).affectedKeys().hasOnly([request.auth.uid])
+        && request.resource.data.moodCheckins[request.auth.uid] is map
+        && request.resource.data.moodCheckins[request.auth.uid].diff(resource.data.moodCheckins[request.auth.uid]).affectedKeys().hasOnly([
+          'mood',
+          'date',
+          'updatedAt'
+        ])
+        && request.resource.data.moodCheckins[request.auth.uid].mood is string
+        && request.resource.data.moodCheckins[request.auth.uid].date is string
+        && request.resource.data.moodCheckins[request.auth.uid].updatedAt is number;
+    }
+
+    function relationshipDateOnly(relationshipId) {
+      return relationshipMember(relationshipId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'relationshipStartDate',
+          'relationshipStartDateUpdatedAt'
+        ])
+        && request.resource.data.relationshipStartDate is string
+        && request.resource.data.relationshipStartDateUpdatedAt is number;
+    }
+
+    // Esta versão é candidata a staging. Ela NÃO deve substituir a regra de
+    // produção ainda. O objetivo é testar progressivamente o Nível 1.
+    match /relationships/{relationshipId} {
+      allow read: if relationshipMember(relationshipId) || isAdmin();
+
+      allow update: if isAdmin()
+        || ownRelationshipUserFieldsOnly(relationshipId)
+        || ownMoodCheckinOnly(relationshipId)
+        || relationshipDateOnly(relationshipId);
+    }
+  }
+}
