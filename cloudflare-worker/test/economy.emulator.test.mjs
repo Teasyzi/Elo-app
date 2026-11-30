@@ -117,3 +117,55 @@ test('theme.custom cobra base + partícula só na primeira vez', async () => {
   assert.equal(r3.charged, CUSTOM_PARTICLE_PRICES.stars);
   assert.equal(await coins(id, A), 5000 - CUSTOM_THEME_PRICE - CUSTOM_PARTICLE_PRICES.hearts - CUSTOM_PARTICLE_PRICES.stars);
 });
+
+// ---------- Chama e missões ----------
+import { STREAK_REWARDS, CHECKIN_REWARD, CHECKIN_REWARD_FIRST_DAY, DAILY_QUEST_POOL } from '../../elo-economy-v37.js';
+const dayKey = (offset = 0) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+
+test('streak.checkin: só completa quando os dois fazem, e paga os dois', async () => {
+  const id = await freshCouple({ alice: 0, bob: 0 });
+  const today = dayKey();
+  const r1 = await act(A, { action: 'streak.checkin', coupleId: id, today });
+  assert.deepEqual([r1.both, r1.completed, r1.reward], [false, false, 0]);
+  const again = await act(A, { action: 'streak.checkin', coupleId: id, today });
+  assert.equal(again.already, true);
+  const r2 = await act(B, { action: 'streak.checkin', coupleId: id, today });
+  assert.deepEqual([r2.both, r2.completed, r2.streak, r2.reward], [true, true, 1, CHECKIN_REWARD_FIRST_DAY]);
+  const rel = await get(`relationships/${id}`);
+  assert.deepEqual([rel.users[A].coins, rel.users[B].coins, rel.streak.current, rel.stats.streak], [CHECKIN_REWARD_FIRST_DAY, CHECKIN_REWARD_FIRST_DAY, 1, 1]);
+});
+
+test('streak.checkin: continua a sequência e paga o marco de 7 dias uma vez', async () => {
+  const id = await freshCouple({ alice: 0, bob: 0 });
+  const yesterday = dayKey(-1), today = dayKey();
+  await put(`relationships/${id}`, { users: { [A]: { name: 'Alice', coins: 0 }, [B]: { name: 'Bob', coins: 0 } }, streak: { current: 6, longest: 6, lastCompletedDate: yesterday, today: {}, status: 'completed' } });
+  await act(A, { action: 'streak.checkin', coupleId: id, today });
+  const r = await act(B, { action: 'streak.checkin', coupleId: id, today });
+  assert.deepEqual([r.streak, r.reward, r.milestone], [7, CHECKIN_REWARD, STREAK_REWARDS[7]]);
+  const rel = await get(`relationships/${id}`);
+  assert.equal(rel.users[A].coins, CHECKIN_REWARD + STREAK_REWARDS[7]);
+  assert.equal(rel.streak.rewards['7'], true);
+});
+
+test('streak.checkin: recusa data fora do relógio e quem não é do Elo', async () => {
+  const id = await freshCouple();
+  await rejects(act(A, { action: 'streak.checkin', coupleId: id, today: dayKey(5) }), 'invalid_date');
+  await rejects(act(A, { action: 'streak.checkin', coupleId: id, today: 'ontem' }), 'invalid_date');
+  await rejects(act(X, { action: 'streak.checkin', coupleId: id, today: dayKey() }), 'forbidden');
+});
+
+test('quest.approve: paga a recompensa do catálogo uma única vez', async () => {
+  const quest = DAILY_QUEST_POOL.find(q => q.reward >= 100);
+  const instance = `${dayKey()}_${quest.id}`;
+  const stateKey = `${instance}_${B}`;
+  const id = await freshCouple({ alice: 0, bob: 10 });
+  await put(`relationships/${id}`, { users: { [A]: { name: 'Alice', coins: 0 }, [B]: { name: 'Bob', coins: 10, xp: 5 } }, quests: { [stateKey]: 'pending_approval' } });
+  // Quem pediu não pode aprovar a própria missão.
+  await rejects(act(B, { action: 'quest.approve', coupleId: id, questId: instance, partnerId: B }), 'forbidden');
+  const r = await act(A, { action: 'quest.approve', coupleId: id, questId: instance, partnerId: B, reward: 999999 });
+  assert.equal(r.reward, quest.reward, 'recompensa vem do catálogo, não do pedido');
+  const rel = await get(`relationships/${id}`);
+  assert.deepEqual([rel.users[B].coins, rel.users[B].xp, rel.quests[stateKey], rel.users[A].coins], [10 + quest.reward, 5 + quest.xp, 'completed', 0]);
+  await rejects(act(A, { action: 'quest.approve', coupleId: id, questId: instance, partnerId: B }), 'quest_not_pending');
+  assert.equal((await get(`relationships/${id}`)).users[B].coins, 10 + quest.reward);
+});

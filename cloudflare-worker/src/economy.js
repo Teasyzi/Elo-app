@@ -4,8 +4,23 @@
 // só pede ("quero comprar o item 42"); nunca diz quanto custa nem quanto sobrou.
 
 import {
-  getStoreItem, isStoreItemLive, THEME_PRICES, CUSTOM_THEME_PRICE, CUSTOM_PARTICLE_PRICES
+  getStoreItem, isStoreItemLive, THEME_PRICES, CUSTOM_THEME_PRICE, CUSTOM_PARTICLE_PRICES,
+  getQuestByInstanceId, STREAK_REWARDS, CHECKIN_REWARD_FIRST_DAY, CHECKIN_REWARD
 } from '../../elo-economy-v37.js';
+
+// Datas do jogo chegam como a data LOCAL do aparelho (YYYY-MM-DD). Aceitamos só datas
+// a até ~1 dia do relógio do servidor (cobre todos os fusos, bloqueia "check-in no futuro").
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+const dateKeyOffset = (key, delta) => {
+  const [y, m, d] = key.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + delta));
+  return dt.toISOString().slice(0, 10);
+};
+function validGameDate(key, now = Date.now()) {
+  if (!DATE_KEY.test(String(key || ''))) return false;
+  const t = Date.parse(`${key}T12:00:00Z`);
+  return Number.isFinite(t) && Math.abs(t - now) <= 38 * 3600 * 1000;
+}
 
 export class EconomyError extends Error {
   constructor(message, status = 400, code = 'invalid') { super(message); this.status = status; this.code = code; }
@@ -161,7 +176,7 @@ export async function handleEconomyAction(env, accessToken, uid, body) {
         const item = getStoreItem(body.itemId);
         if (!item || !isStoreItemLive(item) || item.delivery === 'chat_gift') throw new EconomyError('Este item não está disponível na Loja.', 400, 'unavailable');
         const next = charge(balance, Number(item.price));
-        const inventoryId = `inv_${now}_${uid.slice(0, 6)}`;
+        const inventoryId = `inv_${now}_${uid.slice(0, 6)}_${randomId().slice(0, 6)}`;
         const entry = { id: inventoryId, itemId: String(item.id), title: item.title, owner: uid, status: 'available', purchasedAt: now, price: Number(item.price) };
         Object.assign(result, { balance: next, inventoryId, item: { id: item.id, title: item.title } });
         return [patchWrite(tx.name(relPath), [[coinsPath, next]], { transforms: [appendTransform(['inventory'], [entry])], exists: true })];
@@ -182,7 +197,7 @@ export async function handleEconomyAction(env, accessToken, uid, body) {
         if (!item || item.delivery === 'chat_gift' || !isStoreItemLive(item)) throw new EconomyError('Este item não está disponível na Loja.', 400, 'unavailable');
         if (!partnerUid) throw new EconomyError('Seu Elo ainda não tem parceiro.', 409, 'no_partner');
         const next = charge(balance, Number(item.price));
-        const inventoryId = `giftinv_${now}_${uid.slice(0, 6)}`;
+        const inventoryId = `giftinv_${now}_${uid.slice(0, 6)}_${randomId().slice(0, 6)}`;
         const entry = { id: inventoryId, itemId: String(item.id), title: item.title, owner: uid, status: 'pending', purchasedAt: now, price: Number(item.price), gifted: true, giftedTo: partnerUid, activatedAt: now, voucherMessageId: messageId, beneficiaryUid: partnerUid, debtorUid: uid };
         const message = { id: messageId, senderId: uid, recipientUid: partnerUid, type: 'voucher', text: item.title, timestamp: now, reactions: {}, readBy: { [uid]: true }, voucher: { invId: inventoryId, itemId: String(item.id), title: item.title, status: 'pending', beneficiaryUid: partnerUid, debtorUid: uid, activatedAt: now, gifted: true } };
         Object.assign(result, { balance: next, inventoryId, messageId, message });
@@ -227,6 +242,63 @@ export async function handleEconomyAction(env, accessToken, uid, body) {
         const writes = [patchWrite(tx.name(profilePath), sets, { transforms })];
         if (total > 0) writes.unshift(patchWrite(tx.name(relPath), [[coinsPath, next]], { exists: true }));
         return writes;
+      }
+      case 'streak.checkin': {
+        const today = String(body.today || '');
+        if (!validGameDate(today, now)) throw new EconomyError('Data do aparelho inválida. Confira o relógio do celular.', 400, 'invalid_date');
+        const users = relationship.users || {};
+        const ids = Object.keys(users);
+        const old = { current: 0, longest: 0, lastCompletedDate: '', status: 'waiting_partner', today: {}, ...(relationship.streak || {}) };
+        const todayChecks = Object.fromEntries(Object.entries(old.today || {}).filter(([, d]) => d === today));
+        if (todayChecks[uid] === today) {
+          Object.assign(result, { already: true, streak: Number(old.current || relationship.stats?.streak || 0) });
+          return [];
+        }
+        todayChecks[uid] = today;
+        const everyoneChecked = ids.length === 2 && ids.every(id => todayChecks[id] === today);
+        let current = Number(old.current || relationship.stats?.streak || 0);
+        let longest = Number(old.longest || current);
+        let lastCompletedDate = old.lastCompletedDate || relationship.stats?.lastStreakDate || '';
+        let rewards = { ...(old.rewards || {}) };
+        let reward = 0, milestone = 0, completed = false;
+        if (everyoneChecked && lastCompletedDate !== today) {
+          current = lastCompletedDate === dateKeyOffset(today, -1) ? current + 1 : 1;
+          if (current === 1) rewards = {}; // nova sequência: os marcos podem ser ganhos de novo
+          longest = Math.max(longest, current);
+          lastCompletedDate = today;
+          reward = current === 1 ? CHECKIN_REWARD_FIRST_DAY : CHECKIN_REWARD;
+          completed = true;
+          if (STREAK_REWARDS[current] && !rewards[current]) { milestone = STREAK_REWARDS[current]; rewards[current] = true; }
+        }
+        const sets = [
+          [['users', uid, 'checkedInToday'], true],
+          [['users', uid, 'lastCheckInDate'], today],
+          [['streak'], { current, longest, lastCompletedDate, status: everyoneChecked ? 'completed' : 'at_risk', today: todayChecks, rewards }],
+          [['stats', 'streak'], current],
+          [['stats', 'lastStreakDate'], lastCompletedDate],
+          [['stats', 'checkedInToday'], everyoneChecked]
+        ];
+        if (reward + milestone > 0) for (const id of ids) sets.push([['users', id, 'coins'], Number(users[id]?.coins || 0) + reward + milestone]);
+        Object.assign(result, { already: false, both: everyoneChecked, completed, streak: current, reward, milestone });
+        return [patchWrite(tx.name(relPath), sets, { exists: true })];
+      }
+      case 'quest.approve': {
+        const questId = String(body.questId || '');
+        const requesterUid = String(body.partnerId || '');
+        if (!/^[A-Za-z0-9_-]{1,120}$/.test(questId)) throw new EconomyError('Missão inválida.', 400, 'invalid_quest');
+        if (!requesterUid || requesterUid === uid || requesterUid !== partnerUid) throw new EconomyError('Só dá para aprovar missões do seu par.', 403, 'forbidden');
+        const quest = getQuestByInstanceId(questId);
+        if (!quest) throw new EconomyError('Missão desconhecida.', 400, 'unknown_quest');
+        const stateKey = `${questId}_${requesterUid}`;
+        if (relationship.quests?.[stateKey] !== 'pending_approval') throw new EconomyError('Essa missão já foi aprovada, recusada ou cancelada.', 409, 'quest_not_pending');
+        const partner = relationship.users[requesterUid] || {};
+        const reward = Number(quest.reward || 0), xp = Number(quest.xp || 0);
+        Object.assign(result, { questId, reward, xp });
+        return [patchWrite(tx.name(relPath), [
+          [['quests', stateKey], 'completed'],
+          [['users', requesterUid, 'coins'], Number(partner.coins || 0) + reward],
+          [['users', requesterUid, 'xp'], Number(partner.xp || 0) + xp]
+        ], { exists: true })];
       }
       default:
         throw new EconomyError('Ação desconhecida.', 400, 'unknown_action');
