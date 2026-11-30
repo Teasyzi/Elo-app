@@ -1,6 +1,7 @@
 import { importPKCS8, importX509, jwtVerify, SignJWT } from 'jose';
 import { handleEconomyAction, EconomyError, firestoreRoot } from './economy.js';
 import { handleSocialAction } from './social.js';
+import { handleEloAction } from './elo.js';
 
 const FIREBASE_CERTS = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 
@@ -488,13 +489,14 @@ export default {
       if (request.method !== 'POST') return json(env,{ok:false,error:'Use POST /media/upload'},405);
       return handleMediaUpload(request, env, url);
     }
-    if (url.pathname === '/economy' || url.pathname === '/social') {
+    if (url.pathname === '/economy' || url.pathname === '/social' || url.pathname === '/elo') {
       if (request.method !== 'POST') return json(env,{ok:false,error:`Use POST ${url.pathname}`},405);
       try {
         const caller = await requireCaller(request, env);
         const body = await request.json().catch(() => ({}));
         const accessToken = await getGoogleAccessToken(env);
         if (url.pathname === '/social') return json(env, await handleSocialAction(env, accessToken, caller.sub, body, firestoreRoot(env)));
+        if (url.pathname === '/elo') return json(env, await handleEloAction(env, accessToken, caller.sub, caller, body, { bucket: resolveMediaBucket(env) }));
         return json(env, await handleEconomyAction(env, accessToken, caller.sub, body));
       } catch (err) {
         if (err instanceof EconomyError) return json(env,{ok:false,error:err.message,code:err.code},err.status);

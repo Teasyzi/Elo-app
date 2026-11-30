@@ -303,6 +303,43 @@ export async function handleEconomyAction(env, accessToken, uid, body) {
           [['users', requesterUid, 'xp'], Number(partner.xp || 0) + xp]
         ], { exists: true })];
       }
+      // ---------- Vales (Bolsa) ----------
+      case 'inventory.use': {
+        // Usar um vale da própria Bolsa: vira pendência do parceiro e aparece no chat.
+        const invId = String(body.invId || '');
+        if (!partnerUid) throw new EconomyError('Seu Elo ainda não tem parceiro.', 409, 'no_partner');
+        const inventory = Array.isArray(relationship.inventory) ? relationship.inventory : [];
+        const item = inventory.find(i => i?.id === invId && i?.owner === uid);
+        if (!item || item.status !== 'available') throw new EconomyError('Este voucher não está mais disponível.', 409, 'unavailable');
+        const title = String(item.title || 'Voucher do Elo');
+        const next = inventory.map(i => i?.id === invId ? { ...i, status: 'pending', activatedAt: now, voucherMessageId: messageId, beneficiaryUid: uid, debtorUid: partnerUid } : i);
+        const message = { id: messageId, senderId: uid, type: 'voucher', text: title, timestamp: now, reactions: {}, readBy: { [uid]: true }, voucher: { invId, itemId: String(item.itemId || ''), title, status: 'pending', beneficiaryUid: uid, debtorUid: partnerUid, activatedAt: now } };
+        Object.assign(result, { messageId, message, title });
+        return [patchWrite(tx.name(relPath), [[['inventory'], next]], { exists: true }), createWrite(messageName, message)];
+      }
+      case 'voucher.claim':
+      case 'voucher.review': {
+        const id = String(body.messageId || '');
+        if (!/^[A-Za-z0-9_-]{1,160}$/.test(id)) throw new EconomyError('Voucher inválido.', 400, 'invalid_voucher');
+        const msgPath = `${relPath}/messages/${id}`;
+        const msg = await tx.get(msgPath);
+        const v = msg?.voucher;
+        if (!v) throw new EconomyError('Voucher não encontrado.', 404, 'not_found');
+        if (action === 'voucher.claim') {
+          // Quem deve marca que cumpriu; quem recebeu confirma depois.
+          if (v.debtorUid !== uid || v.status !== 'pending') throw new EconomyError('Esta pendência mudou.', 409, 'voucher_changed');
+          return [patchWrite(tx.name(msgPath), [[['voucher', 'status'], 'awaiting_confirmation'], [['voucher', 'claimedCompletedAt'], now]], { exists: true })];
+        }
+        if (v.beneficiaryUid !== uid || v.status !== 'awaiting_confirmation') throw new EconomyError('Esta confirmação mudou.', 409, 'voucher_changed');
+        const accepted = body.accepted === true;
+        Object.assign(result, { accepted });
+        if (!accepted) return [patchWrite(tx.name(msgPath), [[['voucher', 'status'], 'pending'], [['voucher', 'rejectedAt'], now]], { exists: true })];
+        const inventory = (Array.isArray(relationship.inventory) ? relationship.inventory : []).map(i => i?.id === v.invId ? { ...i, status: 'used', usedAt: now } : i);
+        return [
+          patchWrite(tx.name(msgPath), [[['voucher', 'status'], 'completed'], [['voucher', 'completedAt'], now]], { exists: true }),
+          patchWrite(tx.name(relPath), [[['inventory'], inventory]], { exists: true })
+        ];
+      }
       default:
         throw new EconomyError('Ação desconhecida.', 400, 'unknown_action');
     }
