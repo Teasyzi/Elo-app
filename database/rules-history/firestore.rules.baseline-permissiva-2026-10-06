@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // BASELINE COPIADA DO FIREBASE CONSOLE EM 2026-10-06.
+    // Ainda é permissiva e NÃO deve ser considerada a regra de segurança final.
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

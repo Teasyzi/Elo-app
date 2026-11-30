@@ -1,10 +1,376 @@
 rules_version = '2';
+
+// =====================================================================
+// Elo V37 · Firestore Rules (Etapa 3)
+//
+// Princípio: o app só escreve o que é dele. Tudo que vale moedas, cria ou
+// apaga Elos, ou mexe no Elo de outro casal passa pelo Worker (Cloudflare),
+// que usa a conta de serviço e NÃO passa por estas Rules:
+//   /economy  → compras, presentes, temas, Chama, missões, vales
+//   /social   → amizades entre Elos e socialProfiles
+//   /elo      → criar, entrar, trocar, encerrar e migrar Elos
+//
+// Testes: database/tests/rules.test.mjs (emulador). Não publique sem rodá-los.
+// =====================================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    // BASELINE COPIADA DO FIREBASE CONSOLE EM 2026-10-06.
-    // Ainda é permissiva e NÃO deve ser considerada a regra de segurança final.
+
+    // ------------------------------------------------------------------
+    // Utilidades
+    // ------------------------------------------------------------------
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(me()))
+        && get(/databases/$(database)/documents/admins/$(me())).data.get('enabled', false) == true;
+    }
+
+    function relData(relationshipId) {
+      return get(/databases/$(database)/documents/relationships/$(relationshipId)).data;
+    }
+    function isMemberOf(relationshipId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/relationships/$(relationshipId))
+        && relData(relationshipId).get('users', {}).keys().hasAny([me()]);
+    }
+
+    // Só estes campos mudaram (no nível de cima do documento).
+    function onlyChanged(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    // Dentro de um mapa, só a chave do próprio usuário mudou.
+    function onlyOwnKeyIn(field) {
+      return request.resource.data.get(field, {}).diff(resource.data.get(field, {})).affectedKeys().hasOnly([me()]);
+    }
+
+    // ------------------------------------------------------------------
+    // Administração
+    // ------------------------------------------------------------------
+    match /admins/{uid} {
+      allow read: if signedIn() && (me() == uid || isAdmin());
+      allow write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Perfis
+    // ------------------------------------------------------------------
+    // Temas gratuitos: o app pode registrar como "seus" sem passar pelo Worker.
+    function freeThemes() { return ['akai','red','blue','green','museum','cinema','rustic']; }
+
+    function appearanceBefore() {
+      return resource == null ? {} : resource.data.get('appearance', {});
+    }
+    function appearanceAfter() {
+      return request.resource.data.get('appearance', {});
+    }
+    // Compras de aparência só aumentam pelo Worker. O app pode trocar o tema em uso,
+    // salvar a configuração do tema personalizado (já desbloqueado) e registrar temas grátis.
+    function appearanceIsHonest() {
+      return appearanceAfter() is map
+        && appearanceAfter().get('ownedThemes', []).toSet()
+             .difference(appearanceBefore().get('ownedThemes', []).toSet())
+             .hasOnly(freeThemes())
+        && appearanceAfter().get('customParticles', []).toSet()
+             .difference(appearanceBefore().get('customParticles', []).toSet())
+             .size() == 0
+        && appearanceAfter().get('customThemeUnlocked', false) == appearanceBefore().get('customThemeUnlocked', false);
+    }
+
+    function profileKeys() {
+      return ['uid','coupleId','name','displayName','email','photoUrl','updatedAt',
+              'notificationPrefs','appearance','relationshipRecoveredAt',
+              'pushPrimaryPlatform','pushPrimaryUpdatedAt',
+              'androidAppVersionName','androidAppVersionCode','androidAppRemovedAt'];
+    }
+    // O vínculo do perfil só pode apontar para um Elo do qual a pessoa faz parte (ou nenhum).
+    function coupleIdIsHonest() {
+      return !request.resource.data.keys().hasAny(['coupleId'])
+        || request.resource.data.coupleId == null
+        || (resource != null && request.resource.data.coupleId == resource.data.get('coupleId', null))
+        || (request.resource.data.coupleId is string && isMemberOf(request.resource.data.coupleId));
+    }
+
+    match /userProfiles/{uid} {
+      allow read: if signedIn() && (me() == uid || isAdmin());
+      allow create: if isAdmin() || (
+        signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(profileKeys())
+        && request.resource.data.get('uid', uid) == uid
+        && coupleIdIsHonest()
+        && appearanceIsHonest()
+      );
+      allow update: if isAdmin() || (
+        signedIn() && me() == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(profileKeys())
+        && request.resource.data.get('uid', uid) == uid
+        && coupleIdIsHonest()
+        && appearanceIsHonest()
+      );
+      allow delete: if isAdmin();
+
+      match /fcmTokens/{tokenId} {
+        allow read, write: if signedIn() && (me() == uid || isAdmin());
+      }
+    }
+
+    // Perfil público mínimo de amizade (escrito só pelo Worker).
+    match /socialProfiles/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow write: if isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // Convites
+    // ------------------------------------------------------------------
+    match /eloInvites/{code} {
+      // Ler um convite inexistente é permitido (o app confere antes de criar).
+      allow get: if signedIn() && (resource == null || resource.data.status == 'open' || isMemberOf(code) || isAdmin());
+      allow list: if isAdmin();
+      // O dono de um Elo ainda sem par pode (re)abrir o convite do próprio Elo.
+      allow create: if isAdmin() || (
+        signedIn()
+        && request.resource.data.keys().hasOnly(['relationshipId','createdBy','status','createdAt'])
+        && request.resource.data.relationshipId == code
+        && request.resource.data.createdBy == me()
+        && request.resource.data.status == 'open'
+        && isMemberOf(code)
+        && relData(code).users.keys().size() == 1
+      );
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || (signedIn() && resource.data.createdBy == me() && resource.data.status == 'open');
+    }
+
+    // ------------------------------------------------------------------
+    // Elo (relationship)
+    // ------------------------------------------------------------------
+    // Campos de cima que o app pode alterar. Todo o resto (inventory, streak,
+    // social, quests, schemaVersion, users.*.coins/xp…) só muda pelo Worker.
+    function clientRelationshipKeys() {
+      return ['users','moodCheckins','relationshipStartDate','relationshipStartDateUpdatedAt',
+              'dailyQuestion','quickGame','quickGameLastResult','quickGameSequence','quickGameModeSeq','quickStats',
+              'stats','achievements'];
+    }
+
+    // users: só a própria entrada, e só campos de perfil/presença legada.
+    function usersChangeIsHonest() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['users'])
+        || (
+          onlyOwnKeyIn('users')
+          && request.resource.data.users[me()] is map
+          && request.resource.data.users[me()].diff(resource.data.users[me()])
+               .affectedKeys().hasOnly(['name','character','photoUrl','typing','lastSeen'])
+        );
+    }
+
+    // stats: só a Sinergia, subindo pouco por vez (mensagens somam 0,25–0,5).
+    function statsChangeIsHonest() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['stats'])
+        || (
+          request.resource.data.stats.diff(resource.data.get('stats', {})).affectedKeys().hasOnly(['synergy'])
+          && request.resource.data.stats.synergy is number
+          && request.resource.data.stats.synergy >= resource.data.get('stats', {}).get('synergy', 0)
+          && request.resource.data.stats.synergy - resource.data.get('stats', {}).get('synergy', 0) <= 1
+        );
+    }
+
+    // Humor: só o próprio.
+    function moodChangeIsHonest() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['moodCheckins'])
+        || onlyOwnKeyIn('moodCheckins');
+    }
+
+    // Pergunta do dia: só a própria resposta; numa data nova, o mapa recomeça só com ela.
+    function dailyQuestionChangeIsHonest() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['dailyQuestion'])
+        || (
+          request.resource.data.dailyQuestion is map
+          && request.resource.data.dailyQuestion.get('answers', {}) is map
+          && (
+            (resource.data.get('dailyQuestion', {}).get('date', '') == request.resource.data.dailyQuestion.get('date', '')
+              && request.resource.data.dailyQuestion.get('answers', {}).diff(resource.data.dailyQuestion.get('answers', {})).affectedKeys().hasOnly([me()]))
+            || (resource.data.get('dailyQuestion', {}).get('date', '') != request.resource.data.dailyQuestion.get('date', '')
+              && request.resource.data.dailyQuestion.get('answers', {}).keys().hasOnly([me()]))
+          )
+        );
+    }
+
+    // Conquistas: só acrescentar, nunca mudar ou apagar.
+    function achievementsChangeIsHonest() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['achievements'])
+        || (
+          request.resource.data.achievements.diff(resource.data.get('achievements', {})).changedKeys().size() == 0
+          && request.resource.data.achievements.diff(resource.data.get('achievements', {})).removedKeys().size() == 0
+        );
+    }
+
+    match /relationships/{relationshipId} {
+      allow read: if isMemberOf(relationshipId) || isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isMemberOf(relationshipId)
+        && onlyChanged(clientRelationshipKeys())
+        && usersChangeIsHonest()
+        && statsChangeIsHonest()
+        && moodChangeIsHonest()
+        && dailyQuestionChangeIsHonest()
+        && achievementsChangeIsHonest()
+      );
+
+      // Presença e "lido até": cada um escreve só o próprio documento.
+      match /presence/{uid} {
+        allow read: if isMemberOf(relationshipId) || isAdmin();
+        allow write: if isAdmin() || (
+          isMemberOf(relationshipId) && me() == uid
+          && request.resource.data.keys().hasOnly(['lastSeen','typing','chatLastReadAt'])
+        );
+      }
+
+      // ----- Chat -----
+      // Presentes (gift) e vales (voucher) nascem só pelo Worker, que cobra as moedas.
+      function messageCreateIsHonest() {
+        return request.resource.data.senderId == me()
+          && request.resource.data.timestamp is number
+          && request.resource.data.type is string
+          && !(request.resource.data.type in ['gift','voucher'])
+          && !request.resource.data.keys().hasAny(['gift','voucher'])
+          && (!request.resource.data.keys().hasAny(['text']) || (request.resource.data.text is string && request.resource.data.text.size() <= 4000));
+      }
+      function messageUpdateIsHonest() {
+        let changed = request.resource.data.diff(resource.data).affectedKeys();
+        return (
+          // Editar o próprio texto.
+          (resource.data.senderId == me() && changed.hasOnly(['text','edited'])
+            && request.resource.data.text is string && request.resource.data.text.size() <= 4000)
+          // Fixar/desafixar (vale para o casal todo).
+          || (changed.hasOnly(['pinned']) && request.resource.data.pinned is bool)
+          // Mapas por pessoa: reações, favoritos, lido e ouvido.
+          || (changed.hasOnly(['reactions']) && onlyOwnKeyIn('reactions'))
+          || (changed.hasOnly(['favorites']) && onlyOwnKeyIn('favorites'))
+          || (changed.hasOnly(['readBy']) && onlyOwnKeyIn('readBy'))
+          || (changed.hasOnly(['heardBy']) && onlyOwnKeyIn('heardBy'))
+          // Abrir um presente recebido.
+          || (changed.hasOnly(['gift'])
+            && resource.data.get('recipientUid', '') == me()
+            && request.resource.data.gift.diff(resource.data.gift).affectedKeys().hasOnly(['openedBy'])
+            && request.resource.data.gift.get('openedBy', {}).diff(resource.data.gift.get('openedBy', {})).affectedKeys().hasOnly([me()]))
+        );
+      }
+      match /messages/{messageId} {
+        allow read: if isMemberOf(relationshipId) || isAdmin();
+        allow create: if isAdmin() || (isMemberOf(relationshipId) && messageCreateIsHonest());
+        allow update: if isAdmin() || (isMemberOf(relationshipId) && messageUpdateIsHonest());
+        allow delete: if isAdmin() || (isMemberOf(relationshipId) && resource.data.senderId == me()
+          && !(resource.data.get('type', '') in ['gift','voucher']));
+      }
+
+      // ----- Momentos -----
+      match /moments/{momentId} {
+        allow read: if isMemberOf(relationshipId) || isAdmin();
+        allow create: if isAdmin() || (
+          isMemberOf(relationshipId)
+          && request.resource.data.senderId == me()
+          && request.resource.data.caption is string && request.resource.data.caption.size() <= 160
+          && request.resource.data.url is string
+          && request.resource.data.timestamp is number
+        );
+        allow update: if isAdmin() || (
+          isMemberOf(relationshipId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+          && onlyOwnKeyIn('reactions')
+        );
+        allow delete: if isAdmin() || (isMemberOf(relationshipId) && resource.data.senderId == me());
+      }
+
+      // ----- Notificações (fila do push) -----
+      match /notifications/{notificationId} {
+        allow read: if isMemberOf(relationshipId) || isAdmin();
+        allow create: if isAdmin() || (
+          isMemberOf(relationshipId)
+          && request.resource.data.senderUid == me()
+          && request.resource.data.recipientUid is string
+          && request.resource.data.recipientUid != me()
+          && relData(relationshipId).users.keys().hasAny([request.resource.data.recipientUid])
+          && request.resource.data.get('pushStatus', 'pending') == 'pending'
+        );
+        allow update: if isAdmin() || (
+          isMemberOf(relationshipId)
+          && resource.data.recipientUid == me()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+          && request.resource.data.read == true
+        );
+        allow delete: if isAdmin() || (isMemberOf(relationshipId) && resource.data.recipientUid == me());
+      }
+
+      // ----- Cápsulas do tempo -----
+      match /capsules/{capsuleId} {
+        allow read: if isMemberOf(relationshipId) || isAdmin();
+        allow create: if isAdmin() || (
+          isMemberOf(relationshipId)
+          && request.resource.data.createdBy == me()
+          && request.resource.data.openAt is number
+          && request.resource.data.message is string && request.resource.data.message.size() <= 5000
+        );
+        allow update: if isAdmin();
+        allow delete: if isAdmin() || (isMemberOf(relationshipId) && resource.data.createdBy == me());
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Chat entre Elos amigos
+    // ------------------------------------------------------------------
+    function areFriends(a, b) {
+      return exists(/databases/$(database)/documents/relationships/$(a))
+        && relData(a).get('social', {}).get('friends', {}).keys().hasAny([b]);
+    }
+    // A pessoa participa da conversa se é membro de um dos dois Elos da lista.
+    function inSocialChat(members) {
+      return members is list && members.size() == 2
+        && (isMemberOf(members[0]) || isMemberOf(members[1]));
+    }
+    function socialChatMembers(chatId) {
+      return get(/databases/$(database)/documents/eloSocialChats/$(chatId)).data.members;
+    }
+
+    match /eloSocialChats/{chatId} {
+      allow read: if isAdmin() || (signedIn() && inSocialChat(resource.data.members));
+      allow create: if isAdmin() || (
+        signedIn()
+        && request.resource.data.members is list && request.resource.data.members.size() == 2
+        && (
+          (isMemberOf(request.resource.data.members[0]) && areFriends(request.resource.data.members[0], request.resource.data.members[1]))
+          || (isMemberOf(request.resource.data.members[1]) && areFriends(request.resource.data.members[1], request.resource.data.members[0]))
+        )
+      );
+      allow update: if isAdmin() || (
+        signedIn() && inSocialChat(resource.data.members)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','lastMessage','members'])
+        // Cada lado grava a lista na própria ordem; só não pode trocar os Elos da conversa.
+        && request.resource.data.members.toSet() == resource.data.members.toSet()
+      );
+      allow delete: if isAdmin();
+
+      match /messages/{messageId} {
+        allow read: if isAdmin() || (signedIn() && inSocialChat(socialChatMembers(chatId)));
+        allow create: if isAdmin() || (
+          signedIn()
+          && socialChatMembers(chatId).hasAny([request.resource.data.senderCoupleId])
+          && isMemberOf(request.resource.data.senderCoupleId)
+          && request.resource.data.text is string && request.resource.data.text.size() <= 1500
+          && request.resource.data.timestamp is number
+        );
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Legado e qualquer outro caminho: fechado.
+    // ------------------------------------------------------------------
     match /{document=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if false;
     }
   }
 }

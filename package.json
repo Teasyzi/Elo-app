@@ -6,7 +6,11 @@
     "prepare:android:web": "npm run build:css && node ./scripts/prepare-capacitor.mjs",
     "android:add": "npm run prepare:android:web && npx cap add android",
     "android:sync": "npm run prepare:android:web && npx cap sync android",
-    "android:open": "npm run android:sync && npx cap open android"
+    "android:open": "npm run android:sync && npx cap open android",
+    "check": "node --experimental-vm-modules --no-warnings scripts/check-syntax.mjs",
+    "test:worker": "node --no-warnings --test --test-timeout=60000 cloudflare-worker/test/economy.emulator.test.mjs cloudflare-worker/test/social.emulator.test.mjs cloudflare-worker/test/elo.emulator.test.mjs",
+    "test:rules": "npm --prefix database/tests test",
+    "test": "npm run check && npm run test:worker && npm run test:rules"
   },
   "devDependencies": {
     "tailwindcss": "4.1.10",

@@ -285,6 +285,26 @@ export async function handleEconomyAction(env, accessToken, uid, body) {
         Object.assign(result, { already: false, both: everyoneChecked, completed, streak: current, reward, milestone });
         return [patchWrite(tx.name(relPath), sets, { exists: true })];
       }
+      // Estados de missão: pedir aprovação (dono), desfazer (dono) e recusar (par).
+      case 'quest.request':
+      case 'quest.cancel':
+      case 'quest.reject': {
+        const questId = String(body.questId || '');
+        if (!/^[A-Za-z0-9_-]{1,120}$/.test(questId)) throw new EconomyError('Missão inválida.', 400, 'invalid_quest');
+        if (!getQuestByInstanceId(questId)) throw new EconomyError('Missão desconhecida.', 400, 'unknown_quest');
+        const ownerUid = action === 'quest.reject' ? String(body.partnerId || '') : uid;
+        if (action === 'quest.reject' && (!ownerUid || ownerUid === uid || ownerUid !== partnerUid)) throw new EconomyError('Só dá para recusar missões do seu par.', 403, 'forbidden');
+        const stateKey = `${questId}_${ownerUid}`;
+        const current = relationship.quests?.[stateKey];
+        if (action === 'quest.request') {
+          if (current === 'pending_approval' || current === 'completed') throw new EconomyError('Essa missão já mudou de estado.', 409, 'quest_changed');
+          Object.assign(result, { stateKey, state: 'pending_approval' });
+          return [patchWrite(tx.name(relPath), [[['quests', stateKey], 'pending_approval']], { exists: true })];
+        }
+        if (current !== 'pending_approval') throw new EconomyError('Essa missão já foi aprovada, recusada ou cancelada.', 409, 'quest_not_pending');
+        Object.assign(result, { stateKey, state: action === 'quest.cancel' ? null : 'rejected' });
+        return [patchWrite(tx.name(relPath), [[['quests', stateKey], action === 'quest.cancel' ? DELETE_FIELD : 'rejected']], { exists: true })];
+      }
       case 'quest.approve': {
         const questId = String(body.questId || '');
         const requesterUid = String(body.partnerId || '');

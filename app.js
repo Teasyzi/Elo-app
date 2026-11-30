@@ -1224,17 +1224,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebas
             return { ...streak, today: todayChecks, status, checkedUsers, bothChecked, hasPartner, today };
         };
 
-        const getNewEloCode = async () => {
-            for (let attempt = 0; attempt < 12; attempt++) {
-                const code = Math.floor(1000 + Math.random() * 9000).toString();
-                const [relationshipSnap, inviteSnap] = await Promise.all([
-                    getDoc(doc(db, 'relationships', code)),
-                    getDoc(doc(db, 'eloInvites', code))
-                ]);
-                if (!relationshipSnap.exists() && !inviteSnap.exists()) return code;
-            }
-            throw new Error('Não foi possível gerar um código único. Tente novamente.');
-        };
 
         const eloInviteRef = code => doc(db, 'eloInvites', String(code));
 
@@ -1483,43 +1472,15 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebas
             const name = document.getElementById('user-name')?.value.trim() || currentUser.displayName || 'Eu';
             document.getElementById('loading-screen').classList.remove('hidden');
             try {
-                const code = await getNewEloCode();
-                const relationshipRef = doc(db, 'relationships', code);
-                const inviteRef = eloInviteRef(code);
-                const batch = writeBatch(db);
-                batch.set(relationshipRef, {
-                    createdAt: Date.now(),
-                    schemaVersion: 4,
-                    users: { [currentUser.uid]: buildEloUserState(currentUser.uid, name) },
-                    streak: { current: 0, longest: 0, lastCompletedDate: '', status: 'waiting_partner', today: {} },
-                    stats: { synergy: 50, streak: 0, lives: 0, lastStreakDate: '', checkedInToday: false, streakVersion: 2 },
-                    inventory: [],
-                    quests: [],
-                    messages: []
-                });
-                batch.set(inviteRef, {
-                    relationshipId: code,
-                    createdBy: currentUser.uid,
-                    status: 'open',
-                    createdAt: serverTimestamp()
-                });
-                batch.set(doc(db, 'userProfiles', currentUser.uid), {
-                    uid: currentUser.uid,
-                    coupleId: code,
-                    name: name || 'Eu',
-                    updatedAt: serverTimestamp(),
-                    displayName: currentUser.displayName || '',
-                    email: currentUser.email || '',
-                    photoUrl: currentUser.photoURL || ''
-                }, { merge: true });
-                await batch.commit();
+                // V37 · O servidor gera o código, cria o Elo, o convite e vincula o perfil.
+                const { coupleId: code } = await callEloLifecycle('elo.create', { name, character: defaultCharacter() }, { needsCouple: false });
                 localStorage.setItem('elo_coupleId', code);
                 coupleId = code;
                 setupSync();
                 setTimeout(openProfileModal, 700);
             } catch (err) {
                 console.error('Criar Elo:', err);
-                showToast('Não foi possível criar o Elo.', 'error');
+                showToast(err?.message || 'Não foi possível criar o Elo.', 'error');
             } finally { document.getElementById('loading-screen').classList.add('hidden'); }
         };
 
@@ -1541,101 +1502,20 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebas
 
             document.getElementById('loading-screen').classList.remove('hidden');
             try {
-                const inviteSnap = await getDoc(eloInviteRef(code));
-                if (!inviteSnap.exists()) {
-                    return showToast('Não encontramos um convite com esse código. Confira os 4 dígitos.', 'error');
-                }
-
-                const invite = inviteSnap.data() || {};
-                if (invite.status && invite.status !== 'open') {
-                    return showToast('Este convite já foi utilizado ou encerrado.', 'error');
-                }
-                const relationshipId = String(invite.relationshipId || code);
-                if (relationshipId !== code) {
-                    return showToast('Este convite não é válido.', 'error');
-                }
-
-                // Um usuário que já possui outro Elo não troca de relacionamento
-                // silenciosamente pelo fluxo de convite. A troca existente continua
-                // sendo tratada pelo fluxo específico switchToPartnerElo().
-                try {
-                    const profileSnap = await getDoc(doc(db, 'userProfiles', currentUser.uid));
-                    const existingCoupleId = String(profileSnap.data()?.coupleId || '');
-                    if (existingCoupleId && existingCoupleId !== relationshipId) {
-                        return showToast('Sua conta já está vinculada a outro Elo. Saia/troque de Elo antes de entrar neste convite.', 'error');
-                    }
-                } catch (profileCheckError) {
-                    console.warn('Não foi possível conferir o vínculo atual antes do convite:', profileCheckError);
-                }
-
-                const docRef = doc(db, 'relationships', relationshipId);
-                const inviteRef = eloInviteRef(relationshipId);
-                const batch = writeBatch(db);
-                // O ingresso agora altera somente o mapa de usuários. O status da
-                // Chama será recalculado pelo listener; isso permite que as Rules
-                // validem a inclusão como uma operação atômica e isolada.
-                batch.update(docRef, {
-                    [`users.${currentUser.uid}`]: buildEloUserState(currentUser.uid, name)
-                });
-                batch.set(doc(db, 'userProfiles', currentUser.uid), {
-                    uid: currentUser.uid,
-                    coupleId: relationshipId,
-                    name: name || 'Eu',
-                    updatedAt: serverTimestamp(),
-                    displayName: currentUser.displayName || '',
-                    email: currentUser.email || '',
-                    photoUrl: currentUser.photoURL || ''
-                }, { merge: true });
-                // Impede que o mesmo convite continue aberto depois que a segunda
-                // pessoa entrou. A escrita faz parte do mesmo batch do ingresso.
-                batch.update(inviteRef, {
-                    status: 'closed',
-                    joinedBy: currentUser.uid,
-                    joinedAt: serverTimestamp()
-                });
-                await batch.commit();
-
+                // V37 · O servidor confere convite, vagas e vínculo atual, e entra no Elo.
+                const { coupleId: relationshipId } = await callEloLifecycle('elo.join', { code, name, character: defaultCharacter() }, { needsCouple: false });
                 localStorage.setItem('elo_coupleId', relationshipId);
                 coupleId = relationshipId;
                 setupSync();
                 setTimeout(openProfileModal, 700);
             } catch (err) {
                 console.error('Entrar no Elo:', err);
-                const detail = String(err?.code || err?.message || '').toLowerCase();
-                if (detail.includes('permission-denied') || detail.includes('permission denied')) {
-                    return showToast('Não foi possível entrar. O Elo pode estar completo ou o convite não está mais disponível.', 'error');
-                }
-                if (detail.includes('not-found')) {
-                    return showToast('Este convite aponta para um Elo que não existe mais.', 'error');
-                }
-                showToast('Não foi possível entrar no Elo.', 'error');
+                showToast(err?.message || 'Não foi possível entrar no Elo.', 'error');
             } finally { document.getElementById('loading-screen').classList.add('hidden'); }
         };
         const getNextStreakReward = current => {
             const next = Object.keys(STREAK_REWARDS).map(Number).sort((a,b)=>a-b).find(v=>v>Number(current||0));
             return next ? {days:next,reward:STREAK_REWARDS[next]} : null;
-        };
-        const grantStreakMilestone = async (streakValue) => {
-            const reward = STREAK_REWARDS[streakValue];
-            if (!reward) return;
-            try {
-                const ref = doc(db, 'relationships', coupleId);
-                let granted = false;
-                await runTransaction(db, async transaction => {
-                    const snap = await transaction.get(ref);
-                    if (!snap.exists()) return;
-                    const data = snap.data();
-                    if (data?.streak?.rewards?.[streakValue]) return;
-                    const ids = Object.keys(data?.users || {});
-                    const updates = {
-                        [`streak.rewards.${streakValue}`]: true
-                    };
-                    ids.forEach(uid => updates[`users.${uid}.coins`] = increment(reward));
-                    transaction.update(ref, updates);
-                    granted = true;
-                });
-                if (granted) showToast(`🔥 ${streakValue} dias! +${reward} Coins para cada um`,'reward');
-            } catch(e) { console.warn('Marco da chama:', e); }
         };
 
 window.checkInToday = async (buttonEl = null) => {
@@ -1662,59 +1542,14 @@ window.checkInToday = async (buttonEl = null) => {
             updateUI();
             showToast('Check-in registrado no seu aparelho ❤️', 'success');
 
-            const docRef = doc(db, 'relationships', coupleId);
             let result = null;
             try {
-                // V37 · Check-in, Chama e marcos calculados no servidor (moedas incluídas).
-                const server = await callEconomy('streak.checkin', { today });
-                if (!server.legacy) {
-                    result = server;
-                    if (!result.already) backgroundChatTask(createPartnerNotification({ title: '🔥 Check-in do casal', body: `${coupleData?.users?.[currentUser.uid]?.name || 'Seu amor'} fez o check-in de hoje.`, type: 'checkin' }), 'Push da chama');
-                    if (result.completed) showToast(`🔥 Chama ${result.streak}! +${result.reward} Elo Coins`, 'success');
-                    if (result.milestone) setTimeout(() => showToast(`🔥 ${result.streak} dias! +${result.milestone} Coins para cada um`, 'reward'), 1800);
-                    return;
-                }
-                await runTransaction(db, async transaction => {
-                    const snap = await transaction.get(docRef);
-                    if (!snap.exists()) throw new Error('Elo não encontrado.');
-                    const data = snap.data();
-                    const users = data.users || {};
-                    if (!users[currentUser.uid]) throw new Error('Usuário não pertence a este Elo.');
-                    const ids = Object.keys(users);
-                    const old = { ...createEmptyStreak(), ...(data.streak || {}) };
-                    const todayChecks = { ...(old.today || {}) };
-                    Object.keys(todayChecks).forEach(uid => { if (todayChecks[uid] !== today) delete todayChecks[uid]; });
-                    if (todayChecks[currentUser.uid] === today) {
-                        result = { already: true, streak: Number(old.current || data.stats?.streak || 0) }; return;
-                    }
-                    todayChecks[currentUser.uid] = today;
-                    const everyoneChecked = ids.length === 2 && ids.every(uid => todayChecks[uid] === today);
-                    let nextStreak = Number(old.current || data.stats?.streak || 0);
-                    let longest = Number(old.longest || nextStreak);
-                    let lastCompletedDate = old.lastCompletedDate || data.stats?.lastStreakDate || '';
-                    let reward = 0, completedNow = false;
-                    if (everyoneChecked && lastCompletedDate !== today) {
-                        nextStreak = lastCompletedDate === getYesterdayDateKey() ? nextStreak + 1 : Math.max(1, nextStreak);
-                        longest = Math.max(longest, nextStreak);
-                        lastCompletedDate = today;
-                        reward = nextStreak === 1 ? 20 : 50;
-                        completedNow = true;
-                    }
-                    transaction.update(docRef, {
-                        [`users.${currentUser.uid}.checkedInToday`]: true,
-                        [`users.${currentUser.uid}.lastCheckInDate`]: today,
-                        streak: { current: nextStreak, longest, lastCompletedDate, status: everyoneChecked ? 'completed' : 'at_risk', today: todayChecks },
-                        'stats.streak': nextStreak,
-                        'stats.lastStreakDate': lastCompletedDate,
-                        'stats.checkedInToday': everyoneChecked,
-                        ...(reward ? Object.fromEntries(ids.map(uid => [`users.${uid}.coins`, increment(reward)])) : {})
-                    });
-                    result = { already: false, completed: completedNow, both: everyoneChecked, streak: nextStreak, reward };
-                });
-                if (!result?.already) backgroundChatTask(createPartnerNotification({ title: '🔥 Check-in do casal', body: `${coupleData?.users?.[currentUser.uid]?.name || 'Seu amor'} fez o check-in de hoje.`, type: 'checkin' }), 'Push da chama');
-                if (result?.completed) {
+                // V37 · Check-in, Chama e marcos são calculados e pagos pelo servidor.
+                result = await callEconomy('streak.checkin', { today });
+                if (!result.already) backgroundChatTask(createPartnerNotification({ title: '🔥 Check-in do casal', body: `${coupleData?.users?.[currentUser.uid]?.name || 'Seu amor'} fez o check-in de hoje.`, type: 'checkin' }), 'Push da chama');
+                if (result.completed) {
                     showToast(`🔥 Chama ${result.streak}! +${result.reward} Elo Coins`, 'success');
-                    backgroundChatTask(grantStreakMilestone(result.streak),'Marco da chama');
+                    if (result.milestone) setTimeout(() => showToast(`🔥 ${result.streak} dias! +${result.milestone} Coins para cada um`, 'reward'), 1800);
                 }
             } catch (err) {
                 console.error(err);
@@ -1986,8 +1821,6 @@ window.checkInToday = async (buttonEl = null) => {
                 if(coins<theme.price)return showToast(`Você precisa de ${theme.price} Elo Coins para desbloquear ${theme.name}.`,'error');
                 try{
                     const server=await callEconomy('theme.buy',{themeId:id});
-                    const ref=doc(db,'relationships',coupleId);
-                    if(server.legacy) await runTransaction(db,async tx=>{const snap=await tx.get(ref);const data=snap.data();const balance=Number(data?.users?.[currentUser.uid]?.coins||0);if(balance<theme.price)throw new Error('coins');tx.update(ref,{[`users.${currentUser.uid}.coins`]:balance-theme.price});tx.set(appearanceProfileRef(),{appearance:{ownedThemes:arrayUnion(id),syncedAt:Date.now()}},{merge:true});});
                     owned.add(id); saveOwnedThemes(owned); showToast(server.alreadyOwned?`${theme.icon} ${theme.name} já era seu — restaurado!`:`${theme.icon} Tema ${theme.name} desbloqueado!`,'success');
                 }catch(e){return showToast(e?.code==='insufficient_funds'?`Você precisa de ${theme.price} Elo Coins para desbloquear ${theme.name}.`:'Não foi possível desbloquear o tema.','error');}
             }
@@ -2035,19 +1868,13 @@ window.checkInToday = async (buttonEl = null) => {
             const particlePrice=particle==='none'||owned.has(particle)?0:Number(ELO_CUSTOM_PARTICLES[particle]?.price||0), total=(existing?0:ELO_CUSTOM_THEME_PRICE)+particlePrice;
             if(total>0&&getSpendableCoins(coupleData,currentUser.uid)<total)return showToast(`Você precisa de ${total} Elo Coins para salvar esta criação.`,'error');
             // V37 · O servidor decide quanto cobrar (base + partícula) pelo que já está na nuvem.
-            let server={legacy:true};
+            let server;
             try{server=await callEconomy('theme.custom',{cfg});}
             catch(e){return showToast(e?.code==='insufficient_funds'?'Elo Coins insuficientes para esta criação.':'Não foi possível concluir a criação do tema.','error');}
-            if(!server.legacy){
-                if(particle!=='none'){owned.add(particle);localStorage.setItem(eloCustomParticleOwnedKey(),JSON.stringify([...owned]));}
-                const charged=Number(server.charged||0);
-                localStorage.setItem(eloCustomThemeKey(),JSON.stringify({...cfg,...(server.cfg||{})}));applyEloTheme('custom');closeGenericModal();updateUI();
-                return showToast(charged?`🎨 Tema salvo! ${charged} Elo Coins utilizados.`:'🎨 Seu tema foi atualizado!','success');
-            }
-            if(total>0){try{const ref=doc(db,'relationships',coupleId);await runTransaction(db,async tx=>{const snap=await tx.get(ref),data=snap.data(),balance=Number(data?.users?.[currentUser.uid]?.coins||0);if(balance<total)throw new Error('coins');tx.update(ref,{[`users.${currentUser.uid}.coins`]:balance-total});tx.set(appearanceProfileRef(),{appearance:{customThemeUnlocked:true,customTheme:cfg,...(particlePrice>0?{customParticles:arrayUnion(particle)}:{}),syncedAt:Date.now()}},{merge:true});});}catch(e){return showToast('Não foi possível concluir a criação do tema.','error');}}
-            else setDoc(appearanceProfileRef(),{appearance:{customTheme:cfg,syncedAt:Date.now()}},{merge:true}).catch(e=>console.warn('Salvar tema personalizado na nuvem:',e));
-            if(particlePrice>0){owned.add(particle);localStorage.setItem(eloCustomParticleOwnedKey(),JSON.stringify([...owned]));}
-            localStorage.setItem(eloCustomThemeKey(),JSON.stringify(cfg));applyEloTheme('custom');closeGenericModal();updateUI();showToast(total?`🎨 Tema salvo! ${total} Elo Coins utilizados.`:'🎨 Seu tema foi atualizado!','success');
+            if(particle!=='none'){owned.add(particle);localStorage.setItem(eloCustomParticleOwnedKey(),JSON.stringify([...owned]));}
+            const charged=Number(server.charged||0);
+            localStorage.setItem(eloCustomThemeKey(),JSON.stringify({...cfg,...(server.cfg||{})}));applyEloTheme('custom');closeGenericModal();updateUI();
+            showToast(charged?`🎨 Tema salvo! ${charged} Elo Coins utilizados.`:'🎨 Seu tema foi atualizado!','success');
         };
         window.openThemeStudio = () => {
             const current=localStorage.getItem(eloThemeKey())||'akai', owned=ownedThemes(), hasCustom=!!localStorage.getItem(eloCustomThemeKey());
@@ -2162,36 +1989,33 @@ window.checkInToday = async (buttonEl = null) => {
             setTimeout(()=>{el.classList.remove('is-visible');setTimeout(()=>el.remove(),350)},1800);
         };
 
-        // V37 · Economia no servidor (Worker /economy): o app pede, o Worker confere
-        // preço e saldo e grava numa transação. Se o Worker publicado ainda for o antigo
-        // (sem a rota), cai no fluxo antigo para não quebrar compras durante a transição.
-        const workerRouteAvailable = {};
-        const callEloWorker = async (route, action, payload = {}) => {
-            if (!currentUser || !coupleId) throw new Error('Entre no seu Elo primeiro.');
-            if (workerRouteAvailable[route] === false) return { legacy: true };
+        // V37 · Etapa 3: o Worker é OBRIGATÓRIO para tudo que vale moedas, cria/apaga Elos
+        // ou mexe no Elo de outro casal. As Rules do Firestore recusam essas escritas
+        // vindas do app, então não existe mais "fluxo antigo" de reserva.
+        const callEloWorker = async (route, action, payload = {}, { needsCouple = true } = {}) => {
+            if (!currentUser) throw new Error('Entre com sua conta Google primeiro.');
+            if (needsCouple && !coupleId) throw new Error('Entre no seu Elo primeiro.');
             const idToken = await currentUser.getIdToken();
             let res;
             try {
                 res = await fetch(`${ELO_MEDIA_ENDPOINT}${route}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
-                    body: JSON.stringify({ action, coupleId, ...payload })
+                    body: JSON.stringify({ action, ...(coupleId ? { coupleId } : {}), ...payload })
                 });
             } catch (_) {
                 throw new Error('Sem conexão com o servidor do Elo. Tente de novo.');
             }
             const data = await res.json().catch(() => ({}));
             if (res.status === 404 && /Rota não encontrada/i.test(String(data.error || ''))) {
-                workerRouteAvailable[route] = false;
-                console.info(`[Elo] Worker sem ${route}: usando o fluxo antigo.`);
-                return { legacy: true };
+                throw Object.assign(new Error('O servidor do Elo está desatualizado. Tente de novo mais tarde.'), { code: 'worker_outdated' });
             }
             if (!res.ok || !data.ok) throw Object.assign(new Error(data.error || 'Não foi possível concluir agora.'), { code: data.code });
-            workerRouteAvailable[route] = true;
             return data;
         };
         const callEconomy = (action, payload) => callEloWorker('/economy', action, payload);
         const callSocial = (action, payload) => callEloWorker('/social', action, payload);
+        const callEloLifecycle = (action, payload, options) => callEloWorker('/elo', action, payload, options);
         window.eloCallEconomy = callEconomy;
 
         window.buyStoreItem = async (id) => {
@@ -2205,21 +2029,7 @@ window.checkInToday = async (buttonEl = null) => {
             const balance = getUserCoins(coupleData, currentUser.uid);
             if (balance < price) return showToast("Moedas insuficientes!", "error");
             try {
-                const server = await callEconomy('store.buy', { itemId: item.id });
-                if (!server.legacy) {
-                    showPurchaseCelebration(item,'Guardado na sua Bolsa');
-                    return showToast("Item comprado! Olhe na sua Bolsa.", "success");
-                }
-                const inventoryId=`inv_${Date.now()}_${currentUser.uid.slice(0,6)}`;
-                await runTransaction(db, async tx => {
-                    const ref=doc(db,'relationships',coupleId); const snap=await tx.get(ref);
-                    if(!snap.exists()) throw new Error('Elo não encontrado.');
-                    const data=snap.data(); const coins=Number(data?.users?.[currentUser.uid]?.coins||0);
-                    if(coins < Number(price||0)) throw new Error('Moedas insuficientes!');
-                    const inventory=Array.isArray(data.inventory)?data.inventory.slice():[];
-                    inventory.push({id:inventoryId,itemId:String(id),title,owner:currentUser.uid,status:'available',purchasedAt:Date.now(),price:Number(price||0)});
-                    tx.update(ref,{[`users.${currentUser.uid}.coins`]:coins-Number(price||0),inventory});
-                });
+                await callEconomy('store.buy', { itemId: item.id });
                 showPurchaseCelebration(item,'Guardado na sua Bolsa');
                 showToast("Item comprado! Olhe na sua Bolsa.", "success");
             } catch(e){ console.error(e); showToast(e.message||'Não foi possível comprar.','error'); }
@@ -2239,15 +2049,7 @@ window.checkInToday = async (buttonEl = null) => {
             const note=typedNote || 'Um carinho para você ❤️';
             const msgRef=doc(chatCollection()); const now=Date.now();
             try{
-                const server=await callEconomy('store.gift',{itemId:item.id,note,messageId:msgRef.id});
-                if(server.legacy) await runTransaction(db,async tx=>{
-                    const relRef=doc(db,'relationships',coupleId); const snap=await tx.get(relRef);
-                    if(!snap.exists())throw new Error('Elo não encontrado.');
-                    const coins=Number(snap.data()?.users?.[currentUser.uid]?.coins||0);
-                    if(coins<item.price)throw new Error('Moedas insuficientes!');
-                    tx.update(relRef,{[`users.${currentUser.uid}.coins`]:coins-item.price});
-                    tx.set(msgRef,{id:msgRef.id,senderId:currentUser.uid,recipientUid:partner.uid,type:'gift',text:note,timestamp:now,reactions:{},readBy:{[currentUser.uid]:true},gift:{itemId:item.id,title:item.title,emoji:item.emoji||'💝',kind:item.giftKind||'gift',price:item.price,message:note}});
-                });
+                await callEconomy('store.gift',{itemId:item.id,note,messageId:msgRef.id});
                 closeGenericModal();
                 chatMessages=mergeChatMessages(chatMessages,[normalizeMessage({id:msgRef.id,senderId:currentUser.uid,recipientUid:partner.uid,type:'gift',text:note,timestamp:now,gift:{itemId:item.id,title:item.title,emoji:item.emoji||'💝',kind:item.giftKind||'gift',price:item.price,message:note},readBy:{[currentUser.uid]:true}})]);
                 showPurchaseCelebration(item,`Enviado para ${partner.name}`);
@@ -2267,22 +2069,9 @@ window.checkInToday = async (buttonEl = null) => {
             const balance=getUserCoins(coupleData,currentUser.uid);
             if(balance<item.price) return showToast('Moedas insuficientes!','error');
             const now=Date.now();
-            const inventoryId=`giftinv_${now}_${currentUser.uid.slice(0,6)}`;
             const msgRef=doc(chatCollection());
             try{
-                const server=await callEconomy('store.giftVoucher',{itemId:item.id,messageId:msgRef.id});
-                if(server.legacy) await runTransaction(db,async tx=>{
-                    const relRef=doc(db,'relationships',coupleId);
-                    const snap=await tx.get(relRef);
-                    if(!snap.exists()) throw new Error('Elo não encontrado.');
-                    const data=snap.data();
-                    const coins=Number(data?.users?.[currentUser.uid]?.coins||0);
-                    if(coins<item.price) throw new Error('Moedas insuficientes!');
-                    const inventory=Array.isArray(data.inventory)?data.inventory.slice():[];
-                    inventory.push({id:inventoryId,itemId:String(item.id),title:item.title,owner:currentUser.uid,status:'pending',purchasedAt:now,price:Number(item.price||0),gifted:true,giftedTo:partner.uid,activatedAt:now,voucherMessageId:msgRef.id,beneficiaryUid:partner.uid,debtorUid:currentUser.uid});
-                    tx.update(relRef,{[`users.${currentUser.uid}.coins`]:coins-item.price,inventory});
-                    tx.set(msgRef,{id:msgRef.id,senderId:currentUser.uid,recipientUid:partner.uid,type:'voucher',text:item.title,timestamp:now,reactions:{},readBy:{[currentUser.uid]:true},voucher:{invId:inventoryId,itemId:String(item.id),title:item.title,status:'pending',beneficiaryUid:partner.uid,debtorUid:currentUser.uid,activatedAt:now,gifted:true}});
-                });
+                await callEconomy('store.giftVoucher',{itemId:item.id,messageId:msgRef.id});
                 closeGenericModal();
                 showPurchaseCelebration(item,`Presenteado para ${partner.name}`);
                 createPartnerNotification({title:'🎁 Você ganhou um vale do Elo',body:`${getProfileName(currentUser.uid)} te deu: ${item.title}`,type:'vouchers',data:{chatMessageId:msgRef.id,voucher:true,giftedVoucher:true}});
@@ -2299,13 +2088,8 @@ window.checkInToday = async (buttonEl = null) => {
             title=item.title||title||'Voucher do Elo';
             const msgRef=doc(chatCollection()); const now=Date.now();
             try{
-                await runTransaction(db,async tx=>{
-                    const relRef=doc(db,'relationships',coupleId); const snap=await tx.get(relRef);
-                    if(!snap.exists())throw new Error('Elo não encontrado.');
-                    const inventory=(snap.data().inventory||[]).map(i=>i.id===invId?{...i,status:'pending',activatedAt:now,voucherMessageId:msgRef.id,beneficiaryUid:currentUser.uid,debtorUid:partner.uid}:i);
-                    tx.update(relRef,{inventory});
-                    tx.set(msgRef,{id:msgRef.id,senderId:currentUser.uid,type:'voucher',text:title,timestamp:now,reactions:{},readBy:{[currentUser.uid]:true},voucher:{invId,itemId:item.itemId||'',title,status:'pending',beneficiaryUid:currentUser.uid,debtorUid:partner.uid,activatedAt:now}});
-                });
+                // V37 · A Bolsa só muda pelo servidor.
+                await callEconomy('inventory.use',{invId,messageId:msgRef.id});
                 showPurchaseCelebration(getStoreItem(item.itemId)||{title},`${partner.name} recebeu a pendência`);
                 createPartnerNotification({title:'🎟️ Novo voucher usado',body:`Você está devendo: ${title}`,type:'vouchers',data:{chatMessageId:msgRef.id,voucher:true}});
                 showToast("Voucher ativado e enviado ao Chat!", "reward");
@@ -2343,7 +2127,7 @@ window.checkInToday = async (buttonEl = null) => {
 
         window.markVoucherCompleted = async messageId => {
             try{
-                const ref=messageDoc(messageId); await runTransaction(db,async tx=>{const snap=await tx.get(ref);if(!snap.exists())throw new Error('Voucher não encontrado.');const m=snap.data();if(m?.voucher?.debtorUid!==currentUser.uid||m?.voucher?.status!=='pending')throw new Error('Esta pendência mudou.');tx.update(ref,{'voucher.status':'awaiting_confirmation','voucher.claimedCompletedAt':Date.now()});});
+                await callEconomy('voucher.claim',{messageId});
                 createPartnerNotification({title:'✅ Voucher marcado como realizado',body:`${getProfileName(currentUser.uid)} informou que cumpriu o combinado. Confirme no Chat.`,type:'vouchers',data:{chatMessageId:messageId,voucherReview:true}});
                 showToast('Agora falta a confirmação do parceiro.','success');
             }catch(e){showToast(e.message||'Não foi possível atualizar.','error')}
@@ -2351,19 +2135,7 @@ window.checkInToday = async (buttonEl = null) => {
 
         window.reviewVoucherCompletion = async (messageId, accepted) => {
             try{
-                await runTransaction(db,async tx=>{
-                    const msgRef=messageDoc(messageId); const relRef=doc(db,'relationships',coupleId);
-                    const [msgSnap,relSnap]=await Promise.all([tx.get(msgRef),tx.get(relRef)]);
-                    if(!msgSnap.exists()||!relSnap.exists())throw new Error('Voucher não encontrado.');
-                    const m=msgSnap.data(); if(m?.voucher?.beneficiaryUid!==currentUser.uid||m?.voucher?.status!=='awaiting_confirmation')throw new Error('Esta confirmação mudou.');
-                    if(accepted){
-                        tx.update(msgRef,{'voucher.status':'completed','voucher.completedAt':Date.now()});
-                        const inventory=(relSnap.data().inventory||[]).map(i=>i.id===m.voucher.invId?{...i,status:'used',usedAt:Date.now()}:i);
-                        tx.update(relRef,{inventory});
-                    }else{
-                        tx.update(msgRef,{'voucher.status':'pending','voucher.rejectedAt':Date.now()});
-                    }
-                });
+                await callEconomy('voucher.review',{messageId,accepted:accepted===true});
                 createPartnerNotification({title:accepted?'❤️ Voucher concluído':'↩️ Ainda está pendente',body:accepted?'O combinado foi confirmado.':'O parceiro informou que o combinado ainda não foi concluído.',type:'vouchers',data:{chatMessageId:messageId}});
                 showToast(accepted?'Voucher concluído! ❤️':'Voltou para pendente.','reward');
             }catch(e){showToast(e.message||'Não foi possível confirmar.','error')}
@@ -2536,20 +2308,21 @@ window.checkInToday = async (buttonEl = null) => {
             });
         };
 
-        const migrateLegacyMessages = async () => {
-            if (!coupleData || !getLegacyMigrationState(coupleData).messages) return;
+        // V37 · Migração de Elos antigos (economia, Chama e chat em array) feita pelo servidor.
+        let legacyMigrationRequestedFor = '';
+        const runServerLegacyMigration = async () => {
+            if (!coupleId || legacyMigrationRequestedFor === coupleId) return;
+            legacyMigrationRequestedFor = coupleId;
             try {
-                const existing = await getDocs(query(chatCollection(), limit(1)));
-                if (existing.empty && Array.isArray(coupleData.messages) && coupleData.messages.length) {
-                    for (const raw of coupleData.messages) {
-                        const m = normalizeMessage(raw);
-                        await setDoc(messageDoc(m.id), m);
-                    }
-                }
-                await updateDoc(doc(db, 'relationships', coupleId), { messagesMigrated: true });
+                const r = await callEloLifecycle('elo.migrateLegacy', {});
+                if (r.legacyMessages) console.info(`[Elo] ${r.legacyMessages} mensagens antigas migradas.`);
             } catch (e) {
-                console.warn('Migração do chat legado:', e);
+                legacyMigrationRequestedFor = '';
+                console.warn('Migração do Elo antigo:', e);
             }
+        };
+        const migrateLegacyMessages = async () => {
+            if (coupleData && getLegacyMigrationState(coupleData).messages) await runServerLegacyMigration();
         };
 
         const startChatSync = async () => {
@@ -4861,9 +4634,7 @@ window.checkInToday = async (buttonEl = null) => {
             if (window.activeTab === 'quests') updateUI();
 
             try {
-                await updateDoc(doc(db, 'relationships', coupleId), {
-                    [`quests.${stateKey}`]: 'pending_approval'
-                });
+                await callEconomy('quest.request', { questId });
 
                 // A missão só é revelada ao parceiro depois desta confirmação.
                 backgroundChatTask(createPartnerNotification({
@@ -4939,9 +4710,7 @@ window.checkInToday = async (buttonEl = null) => {
             const quest = getQuestByInstanceId(questId, currentUser.uid);
 
             try {
-                await updateDoc(doc(db, 'relationships', coupleId), {
-                    [`quests.${stateKey}`]: deleteField()
-                });
+                await callEconomy('quest.cancel', { questId });
 
                 const nextQuests = {...(coupleData.quests || {})};
                 delete nextQuests[stateKey];
@@ -4974,39 +4743,12 @@ window.checkInToday = async (buttonEl = null) => {
             const ref = doc(db, 'relationships', coupleId);
 
             try {
-                let approved = false;
-
                 // V37 · Recompensa calculada e creditada pelo servidor a partir do catálogo.
-                let server = { legacy: true };
-                try { server = await callEconomy('quest.approve', { questId, partnerId }); }
+                try { await callEconomy('quest.approve', { questId, partnerId }); }
                 catch (serverErr) {
                     if (serverErr?.code === 'quest_not_pending') throw new Error('QUEST_NOT_PENDING');
                     throw serverErr;
                 }
-                if (!server.legacy) approved = true;
-
-                // Transação evita recompensa dupla em toque repetido / dois aparelhos.
-                if (server.legacy) await runTransaction(db, async transaction => {
-                    const snap = await transaction.get(ref);
-                    if (!snap.exists()) throw new Error('ELO_NOT_FOUND');
-
-                    const data = snap.data();
-                    if (data.quests?.[stateKey] !== 'pending_approval') {
-                        throw new Error('QUEST_NOT_PENDING');
-                    }
-
-                    if (!data.users?.[partnerId]) throw new Error('PARTNER_NOT_FOUND');
-
-                    transaction.update(ref, {
-                        [`quests.${stateKey}`]: 'completed',
-                        [`users.${partnerId}.coins`]: increment(safeReward),
-                        [`users.${partnerId}.xp`]: increment(safeXP)
-                    });
-
-                    approved = true;
-                });
-
-                if (!approved) return;
 
                 backgroundChatTask(createPartnerNotification({
                     title: '🏆 Missão aprovada!',
@@ -5019,7 +4761,7 @@ window.checkInToday = async (buttonEl = null) => {
             } catch (err) {
                 console.error('Aprovar missão:', err);
 
-                if (err?.message === 'QUEST_NOT_PENDING') {
+                if (err?.message === 'QUEST_NOT_PENDING' || err?.code === 'quest_not_pending') {
                     showToast('Essa missão já foi aprovada, recusada ou cancelada.', 'info');
                 } else {
                     showToast('Não foi possível aprovar a missão.', 'error');
@@ -5074,23 +4816,9 @@ window.checkInToday = async (buttonEl = null) => {
 
             const stateKey = `${questId}_${partnerId}`;
             const quest = getQuestByInstanceId(questId, partnerId);
-            const ref = doc(db, 'relationships', coupleId);
-
             try {
-                await runTransaction(db, async transaction => {
-                    const snap = await transaction.get(ref);
-                    if (!snap.exists()) throw new Error('ELO_NOT_FOUND');
-
-                    const data = snap.data();
-
-                    if (data.quests?.[stateKey] !== 'pending_approval') {
-                        throw new Error('QUEST_NOT_PENDING');
-                    }
-
-                    transaction.update(ref, {
-                        [`quests.${stateKey}`]: 'rejected'
-                    });
-                });
+                // V37 · O servidor confere se ainda está pendente e marca como recusada.
+                await callEconomy('quest.reject', { questId, partnerId });
 
                 closeGenericModal();
 
@@ -5105,7 +4833,7 @@ window.checkInToday = async (buttonEl = null) => {
             } catch (err) {
                 console.error('Recusar missão:', err);
 
-                if (err?.message === 'QUEST_NOT_PENDING') {
+                if (err?.message === 'QUEST_NOT_PENDING' || err?.code === 'quest_not_pending') {
                     closeGenericModal();
                     showToast('Essa missão já mudou de estado.', 'info');
                 } else {
@@ -5155,81 +4883,19 @@ window.checkInToday = async (buttonEl = null) => {
             return code;
         };
 
-        const findEloBySocialCode = async code => {
-            const normalized = normalizeSocialCode(code);
-            if (normalized.length !== 6) return null;
-
-            const result = await getDocs(
-                query(
-                    collection(db,'relationships'),
-                    where('social.code','==',normalized),
-                    limit(1)
-                )
-            );
-
-            if (result.empty) return null;
-
-            const snap = result.docs[0];
-            return {
-                coupleId: snap.id,
-                data: snap.data()
-            };
-        };
-
+        // V37 · Amizades entre Elos passam só pelo Worker (/social). O app nunca lê nem grava
+        // o documento de outro casal; o código público fica em socialProfiles/{código}.
         let socialProfileEnsuredFor = '';
         const ensureSocialProfile = async () => {
             if (!coupleId || !coupleData || !currentUser) return;
-
-            const users = coupleData.users || {};
-            if (Object.keys(users).length < 2) return;
-
-            const desiredName = getEloSocialName(coupleData);
-            const existingCode = normalizeSocialCode(coupleData?.social?.code || '');
-
-            // V37 · O Worker cria o código e publica socialProfiles/{código} (perfil público mínimo).
+            if (Object.keys(coupleData.users || {}).length < 2) return;
             // Roda uma vez por sessão/Elo, ou de novo quando o nome do casal muda.
-            const profileSignature = `${coupleId}|${existingCode}|${desiredName}`;
-            if (socialProfileEnsuredFor === profileSignature) return;
+            const signature = `${coupleId}|${normalizeSocialCode(coupleData?.social?.code || '')}|${getEloSocialName(coupleData)}`;
+            if (socialProfileEnsuredFor === signature) return;
             try {
                 const server = await callSocial('social.ensureProfile', {});
-                if (!server.legacy) { if (!server.pending) socialProfileEnsuredFor = profileSignature; return; }
-            } catch (e) { console.warn('Perfil social (servidor):', e); return; }
-
-            if (existingCode.length === 6) {
-                if (coupleData?.social?.displayName !== desiredName) {
-                    updateDoc(
-                        doc(db,'relationships',coupleId),
-                        {'social.displayName':desiredName}
-                    ).catch(()=>{});
-                }
-                return;
-            }
-
-            // Tenta alguns códigos até encontrar um que ainda não esteja em uso.
-            for (let attempt=0; attempt<12; attempt++) {
-                const candidate = makeRandomSocialCode();
-                const found = await findEloBySocialCode(candidate);
-                if (found) continue;
-
-                try {
-                    await updateDoc(
-                        doc(db,'relationships',coupleId),
-                        {
-                            'social.code':candidate,
-                            'social.displayName':desiredName,
-                            'social.createdAt':Date.now(),
-                            'social.enabled':true,
-                            'social.friends':{},
-                            'social.friendRequestsIncoming':{},
-                            'social.friendRequestsOutgoing':{}
-                        }
-                    );
-                    return;
-                } catch (e) {
-                    console.warn('Criar perfil social do Elo:', e);
-                    return;
-                }
-            }
+                if (!server.pending) socialProfileEnsuredFor = signature;
+            } catch (e) { console.warn('Perfil social:', e); }
         };
 
         window.copySocialCode = async () => {
@@ -5260,219 +4926,59 @@ window.checkInToday = async (buttonEl = null) => {
 
         window.sendEloFriendRequest = async () => {
             if (!coupleId || !coupleData) return;
-
             const input = document.getElementById('elo-friend-code');
             const code = normalizeSocialCode(input?.value || '');
-
             if (code.length !== 6) {
                 input?.focus({preventScroll:true});
                 return showToast('Digite os 6 caracteres do código de amizade.', 'info');
             }
-
             if (code === normalizeSocialCode(coupleData?.social?.code || '')) {
                 return showToast('Esse é o código do seu próprio Elo 😄', 'info');
             }
-
-            const alreadyFriend = getSocialFriends()
-                .some(friend => normalizeSocialCode(friend.code) === code);
-
-            if (alreadyFriend) {
+            if (getSocialFriends().some(friend => normalizeSocialCode(friend.code) === code)) {
                 return showToast('Vocês já são Elos amigos ❤️', 'info');
             }
-
             try {
-                // V37 · O servidor resolve o código e grava nos dois Elos; o app não lê mais
-                // o documento do outro casal.
-                let server = { legacy: true };
-                try { server = await callSocial('social.request', { code }); }
-                catch (serverErr) {
-                    const tone = ['already_friends','self','target_incomplete'].includes(serverErr?.code) ? 'info' : 'error';
-                    return showToast(serverErr.message || 'Não foi possível enviar o pedido agora.', tone);
-                }
-                if (!server.legacy) {
-                    if (input) input.value = '';
-                    return showToast(server.becameFriends ? `Agora vocês e ${server.displayName} são Elos amigos! ❤️` : `Pedido enviado para ${server.displayName}! 🤝`, 'success');
-                }
-
-                const target = await findEloBySocialCode(code);
-
-                if (!target) {
-                    return showToast('Não encontramos nenhum Elo com esse código.', 'error');
-                }
-
-                if (target.coupleId === coupleId) {
-                    return showToast('Esse é o seu próprio Elo.', 'info');
-                }
-
-                const targetUsers = Object.keys(target.data?.users || {});
-                if (targetUsers.length < 2) {
-                    return showToast('Esse Elo ainda não está completo.', 'info');
-                }
-
-                if (target.data?.social?.friends?.[coupleId]) {
-                    return showToast('Vocês já são amigos.', 'info');
-                }
-
-                const myCode = normalizeSocialCode(coupleData?.social?.code || '');
-                const myName = getEloSocialName(coupleData);
-                const targetName = getEloSocialName(target.data);
-                const now = Date.now();
-
-                const myRef = doc(db,'relationships',coupleId);
-                const targetRef = doc(db,'relationships',target.coupleId);
-
-                await runTransaction(db, async transaction => {
-                    const [mySnap,targetSnap] = await Promise.all([
-                        transaction.get(myRef),
-                        transaction.get(targetRef)
-                    ]);
-
-                    if (!mySnap.exists() || !targetSnap.exists()) {
-                        throw new Error('ELO_NOT_FOUND');
-                    }
-
-                    const myData = mySnap.data();
-                    const remoteData = targetSnap.data();
-
-                    if (myData?.social?.friends?.[target.coupleId] ||
-                        remoteData?.social?.friends?.[coupleId]) {
-                        throw new Error('ALREADY_FRIENDS');
-                    }
-
-                    transaction.update(targetRef,{
-                        [`social.friendRequestsIncoming.${coupleId}`]:{
-                            code:myCode,
-                            displayName:myName,
-                            sentAt:now
-                        }
-                    });
-
-                    transaction.update(myRef,{
-                        [`social.friendRequestsOutgoing.${target.coupleId}`]:{
-                            code,
-                            displayName:targetName,
-                            sentAt:now
-                        }
-                    });
-                });
-
+                const server = await callSocial('social.request', { code });
                 if (input) input.value = '';
-                showToast(`Pedido enviado para ${targetName}! 🤝`,'success');
+                showToast(server.becameFriends ? `Agora vocês e ${server.displayName} são Elos amigos! ❤️` : `Pedido enviado para ${server.displayName}! 🤝`, 'success');
             } catch (e) {
-                console.error('Pedido de amizade:',e);
-
-                if (e?.message === 'ALREADY_FRIENDS') {
-                    showToast('Vocês já são Elos amigos.', 'info');
-                } else {
-                    showToast('Não foi possível enviar o pedido agora.', 'error');
-                }
+                console.error('Pedido de amizade:', e);
+                const tone = ['already_friends','self','target_incomplete'].includes(e?.code) ? 'info' : 'error';
+                showToast(e.message || 'Não foi possível enviar o pedido agora.', tone);
             }
         };
 
         window.acceptEloFriendRequest = async fromCoupleId => {
             if (!coupleId || !fromCoupleId || fromCoupleId === coupleId) return;
-
-            const myRef = doc(db,'relationships',coupleId);
-            const fromRef = doc(db,'relationships',fromCoupleId);
-
             try {
-                const server = await callSocial('social.accept', { otherCoupleId: fromCoupleId });
-                if (!server.legacy) return showToast('Agora vocês são Elos amigos! ❤️','success');
-                await runTransaction(db, async transaction => {
-                    const [mySnap,fromSnap] = await Promise.all([
-                        transaction.get(myRef),
-                        transaction.get(fromRef)
-                    ]);
-
-                    if (!mySnap.exists() || !fromSnap.exists()) {
-                        throw new Error('ELO_NOT_FOUND');
-                    }
-
-                    const myData = mySnap.data();
-                    const fromData = fromSnap.data();
-                    const request = myData?.social?.friendRequestsIncoming?.[fromCoupleId];
-
-                    if (!request) throw new Error('REQUEST_NOT_FOUND');
-
-                    const mySocialCode = normalizeSocialCode(myData?.social?.code || '');
-                    const fromSocialCode = normalizeSocialCode(fromData?.social?.code || '');
-                    const now = Date.now();
-
-                    transaction.update(myRef,{
-                        [`social.friends.${fromCoupleId}`]:{
-                            code:fromSocialCode,
-                            displayName:getEloSocialName(fromData),
-                            friendsSince:now
-                        },
-                        [`social.friendRequestsIncoming.${fromCoupleId}`]:deleteField()
-                    });
-
-                    transaction.update(fromRef,{
-                        [`social.friends.${coupleId}`]:{
-                            code:mySocialCode,
-                            displayName:getEloSocialName(myData),
-                            friendsSince:now
-                        },
-                        [`social.friendRequestsOutgoing.${coupleId}`]:deleteField()
-                    });
-                });
-
+                await callSocial('social.accept', { otherCoupleId: fromCoupleId });
                 showToast('Agora vocês são Elos amigos! ❤️','success');
             } catch (e) {
-                console.error('Aceitar amizade:',e);
-                showToast('Não foi possível aceitar este pedido.','error');
+                console.error('Aceitar amizade:', e);
+                showToast(e.message || 'Não foi possível aceitar este pedido.','error');
             }
         };
 
         window.declineEloFriendRequest = async fromCoupleId => {
             if (!coupleId || !fromCoupleId) return;
-
-            const myRef = doc(db,'relationships',coupleId);
-            const fromRef = doc(db,'relationships',fromCoupleId);
-
             try {
-                const server = await callSocial('social.decline', { otherCoupleId: fromCoupleId });
-                if (!server.legacy) return showToast('Pedido recusado.','info');
-                await runTransaction(db, async transaction => {
-                    const [mySnap,fromSnap] = await Promise.all([
-                        transaction.get(myRef),
-                        transaction.get(fromRef)
-                    ]);
-
-                    if (!mySnap.exists()) return;
-
-                    transaction.update(myRef,{
-                        [`social.friendRequestsIncoming.${fromCoupleId}`]:deleteField()
-                    });
-
-                    if (fromSnap.exists()) {
-                        transaction.update(fromRef,{
-                            [`social.friendRequestsOutgoing.${coupleId}`]:deleteField()
-                        });
-                    }
-                });
-
+                await callSocial('social.decline', { otherCoupleId: fromCoupleId });
                 showToast('Pedido recusado.','info');
             } catch (e) {
-                console.error('Recusar amizade:',e);
-                showToast('Não foi possível recusar o pedido.','error');
+                console.error('Recusar amizade:', e);
+                showToast(e.message || 'Não foi possível recusar o pedido.','error');
             }
         };
 
         window.removeEloFriend = async friendId => {
             if (!coupleId || !friendId) return;
             openEloConfirm({title:'Remover Elo amigo?',message:'O casal será removido da lista de amigos dos dois lados. As conversas antigas não serão apagadas automaticamente.',confirmLabel:'Remover amizade',danger:true,onConfirm:async()=>{
-                const myRef=doc(db,'relationships',coupleId); const friendRef=doc(db,'relationships',friendId);
                 try{
-                    const server=await callSocial('social.remove',{otherCoupleId:friendId});
-                    if(server.legacy) await runTransaction(db,async transaction=>{
-                        const [mySnap,friendSnap]=await Promise.all([transaction.get(myRef),transaction.get(friendRef)]);
-                        if(mySnap.exists()) transaction.update(myRef,{[`social.friends.${friendId}`]:deleteField()});
-                        if(friendSnap.exists()) transaction.update(friendRef,{[`social.friends.${coupleId}`]:deleteField()});
-                    });
+                    await callSocial('social.remove',{otherCoupleId:friendId});
                     if(socialChatFriendId===friendId) closeSocialChat();
                     showToast('Amizade removida.','info');
-                }catch(e){console.error('Remover amizade:',e);showToast('Não foi possível remover a amizade.','error');}
+                }catch(e){console.error('Remover amizade:',e);showToast(e.message||'Não foi possível remover a amizade.','error');}
             }});
         };
 
@@ -5918,13 +5424,6 @@ const centerActiveStoreCategory = (smooth = true) => {
             return milestones.find(n => n > current) || current + 100;
         };
 
-        const deleteSubcollectionDocs = async (parentId, subcollection) => {
-            const snap = await getDocs(collection(db, 'relationships', parentId, subcollection));
-            const docs = snap.docs;
-            for (let i = 0; i < docs.length; i += 100) {
-                await Promise.all(docs.slice(i, i + 100).map(item => deleteDoc(item.ref)));
-            }
-        };
 
         window.leaveElo = async () => {
             if (!coupleId || !currentUser || !coupleData) return;
@@ -5937,25 +5436,12 @@ const centerActiveStoreCategory = (smooth = true) => {
             const loading = document.getElementById('loading-screen');
             if (loading) loading.classList.remove('hidden');
             try {
-                const snap = await getDoc(relationshipRef);
-                if (!snap.exists()) throw new Error('Este Elo já não existe.');
-                if (!snap.data()?.users?.[currentUser.uid]) throw new Error('Sua conta não pertence a este Elo.');
-
                 closeCoupleModal();
-                if (unsubscribeMessages) { unsubscribeMessages(); unsubscribeMessages = null; }
-                if (unsubscribeNotifications) { unsubscribeNotifications(); unsubscribeNotifications = null; }
-                if (unsubscribeMoments) { unsubscribeMoments(); unsubscribeMoments = null; }
-                if (unsubscribeSocialChat) { unsubscribeSocialChat(); unsubscribeSocialChat = null; }
-                if (unsubscribeSnapshot) { unsubscribeSnapshot(); unsubscribeSnapshot = null; }
+                stopSessionListeners();
                 socialView='list'; socialChatFriendId=''; socialChatMessages=[]; socialChatReady=false;
-
-                // Excluir o documento pai não exclui as subcoleções no Firestore.
-                await deleteSubcollectionDocs(oldCoupleId, 'messages');
-                await deleteSubcollectionDocs(oldCoupleId, 'notifications');
-                await deleteSubcollectionDocs(oldCoupleId, 'moments');
-                await deleteSubcollectionDocs(oldCoupleId, 'capsules');
-                await deleteDoc(relationshipRef);
-                await setDoc(doc(db, 'userProfiles', currentUser.uid), {coupleId: null, updatedAt: Date.now()}, {merge: true});
+                // V37 · O servidor apaga o Elo, as subcoleções, a mídia, o perfil social e as
+                // amizades nos outros Elos, e desvincula os perfis dos dois.
+                await callEloLifecycle('elo.leave', { coupleId: oldCoupleId });
 
                 localStorage.removeItem('elo_coupleId');
                 localStorage.removeItem('elo_chat_last_seen');
@@ -5969,7 +5455,9 @@ const centerActiveStoreCategory = (smooth = true) => {
                 showToast('Elo encerrado. Todo o progresso foi apagado.', 'success');
             } catch (e) {
                 console.error('Erro ao encerrar Elo:', e);
-                showToast(e.message === 'Este Elo já não existe.' ? e.message : 'Não foi possível encerrar o Elo. Tente novamente.', 'error');
+                showToast(e?.message || 'Não foi possível encerrar o Elo. Tente novamente.', 'error');
+                // Nada foi apagado: volta a sincronizar o Elo normalmente.
+                if (coupleId === oldCoupleId) setupSync();
             } finally {
                 if (loading) loading.classList.add('hidden');
             }
@@ -6147,106 +5635,23 @@ const centerActiveStoreCategory = (smooth = true) => {
             const myOldData = oldData.users?.[currentUser.uid] || {};
 
             try {
-                const oldRef = doc(db,'relationships',oldCode);
-                const targetRef = doc(db,'relationships',targetCode);
-
-                await runTransaction(db, async transaction => {
-                    const [oldSnap, targetSnap] = await Promise.all([
-                        transaction.get(oldRef),
-                        transaction.get(targetRef)
-                    ]);
-
-                    if (!targetSnap.exists()) {
-                        throw new Error('TARGET_NOT_FOUND');
-                    }
-
-                    const targetData = targetSnap.data() || {};
-                    const targetUsers = targetData.users || {};
-                    const targetIds = Object.keys(targetUsers);
-
-                    if (targetIds.length >= 2 && !targetUsers[currentUser.uid]) {
-                        throw new Error('TARGET_FULL');
-                    }
-
-                    if (oldSnap.exists()) {
-                        const freshOldUsers = oldSnap.data()?.users || {};
-                        const otherUsers = Object.keys(freshOldUsers).filter(uid => uid !== currentUser.uid);
-
-                        if (otherUsers.length) {
-                            throw new Error('CURRENT_HAS_PARTNER');
-                        }
-                    }
-
-                    if (!targetUsers[currentUser.uid]) {
-                        transaction.update(targetRef, {
-                            [`users.${currentUser.uid}`]: {
-                                name: myOldData.name || currentUser.displayName || 'Eu',
-                                photoUrl: myOldData.photoUrl || currentUser.photoURL || '',
-                                character: myOldData.character || defaultCharacter(),
-                                checkedInToday: false,
-                                lastCheckInDate: '',
-                                typing: false,
-                                lastSeen: Date.now(),
-                                coins: Number(myOldData.coins ?? 50),
-                                xp: Number(myOldData.xp ?? 0)
-                            },
-                            'streak.status': 'waiting'
-                        });
-                    }
-
-                    if (oldSnap.exists()) {
-                        transaction.delete(oldRef);
-                    }
-                });
-
-                // Encerra listeners do Elo antigo antes de mudar o código local.
-                if (unsubscribeSnapshot) {
-                    unsubscribeSnapshot();
-                    unsubscribeSnapshot = null;
-                }
-                if (unsubscribeMoments) {
-                    unsubscribeMoments();
-                    unsubscribeMoments = null;
-                }
-                if (unsubscribeNotifications) {
-                    unsubscribeNotifications();
-                    unsubscribeNotifications = null;
-                }
-                if (unsubscribeSocialChat) {
-                    unsubscribeSocialChat();
-                    unsubscribeSocialChat = null;
-                }
+                // V37 · A troca (com saldo, XP e personagem) é feita pelo servidor.
+                await callEloLifecycle('elo.switch', { code: targetCode });
+                stopSessionListeners();
                 socialView = 'list';
                 socialChatFriendId = '';
                 socialChatMessages = [];
                 socialChatReady = false;
-
                 coupleId = targetCode;
                 coupleData = null;
                 resetMomentsPagination();
                 localStorage.setItem('elo_coupleId', targetCode);
-
-                await saveUserProfile(
-                    currentUser.uid,
-                    targetCode,
-                    myOldData.name || currentUser.displayName || 'Eu'
-                );
-
                 closeGenericModal();
                 setupSync();
                 showToast('Vocês agora estão no mesmo Elo! ❤️', 'success');
             } catch (err) {
                 console.error('Troca de Elo:', err);
-
-                if (err?.message === 'TARGET_NOT_FOUND') {
-                    showToast('Não encontramos um Elo com esse código.', 'error');
-                } else if (err?.message === 'TARGET_FULL') {
-                    showToast('Esse Elo já possui duas pessoas.', 'error');
-                } else if (err?.message === 'CURRENT_HAS_PARTNER') {
-                    showToast('Seu Elo atual já possui um parceiro e não pode ser trocado automaticamente.', 'error');
-                } else {
-                    showToast('Não foi possível trocar de Elo agora. Tente novamente.', 'error');
-                }
+                showToast(err?.message || 'Não foi possível trocar de Elo agora. Tente novamente.', 'error');
             } finally {
                 if (loading) loading.classList.add('hidden');
             }
@@ -7309,27 +6714,6 @@ const centerActiveStoreCategory = (smooth = true) => {
             if (window.activeTab === 'chat') setTimeout(renderChatOnly, 0);
         };
 
-        const ensureIndividualEconomy = async (data) => {
-            if (!currentUser || !coupleId || !data?.users) return;
-            const updates = {};
-            const legacyShared = Number(data?.stats?.coins || 0);
-            for (const [uid, user] of Object.entries(data.users)) {
-                if (typeof user?.coins !== 'number') {
-                    // Versões antigas guardavam o saldo em stats.coins. Como a moeda sempre deveria
-                    // ser individual, preservamos esse saldo para cada perfil que ainda não foi migrado.
-                    updates[`users.${uid}.coins`] = legacyShared + Number(user?.missionCoins || 0);
-                } else if (Number(user?.missionCoins || 0) > 0) {
-                    updates[`users.${uid}.coins`] = Number(user.coins || 0) + Number(user.missionCoins || 0);
-                }
-                if (typeof user?.xp !== 'number') updates[`users.${uid}.xp`] = 0;
-                if ('missionCoins' in (user || {})) updates[`users.${uid}.missionCoins`] = deleteField();
-            }
-            if ('coins' in (data.stats || {})) updates['stats.coins'] = deleteField();
-            if (Object.keys(updates).length) {
-                try { await updateDoc(doc(db, 'relationships', coupleId), updates); }
-                catch (e) { console.warn('Migração de Elo Coins individuais:', e); }
-            }
-        };
 
         const setupSync = () => {
             if (unsubscribeSnapshot) unsubscribeSnapshot();
@@ -7383,51 +6767,8 @@ const centerActiveStoreCategory = (smooth = true) => {
                                 },{merge:true}).catch(()=>{});
                             }
 
-                            const legacyMigrationState = getLegacyMigrationState(coupleData);
-                            if (legacyMigrationState.economy) {
-                                ensureIndividualEconomy(coupleData);
-                            }
-
-                            const updates = {};
-
-                            // Migração legada: só executa quando há marcadores concretos
-                            // de dados antigos. Relacionamentos modernos não sofrem
-                            // qualquer escrita automática durante a abertura.
-                            if (legacyMigrationState.cleanup) {
-                                if ('logs' in parentData) {
-                                    updates.logs = deleteField();
-                                }
-
-                                Object.keys(users).forEach(uid => {
-                                    if (typeof users[uid].checkedInToday !== 'boolean') {
-                                        updates[`users.${uid}.checkedInToday`] = false;
-                                    }
-                                    if (typeof users[uid].lastCheckInDate !== 'string') {
-                                        updates[`users.${uid}.lastCheckInDate`] = '';
-                                    }
-                                });
-
-                                if (!coupleData.streak) {
-                                    updates.streak = createEmptyStreak();
-                                }
-                            }
-
-                            if (Object.keys(updates).length) {
-                                try {
-                                    await updateDoc(doc(db, 'relationships', coupleId), updates);
-                                    const topLevelUpdates = Object.fromEntries(
-                                        Object.entries(updates)
-                                            .filter(([k]) => !k.startsWith('users.') && k !== 'logs')
-                                    );
-                                    coupleData = {
-                                        ...coupleData,
-                                        ...topLevelUpdates
-                                    };
-                                    if ('logs' in coupleData) delete coupleData.logs;
-                                } catch (e) {
-                                    console.warn('Migração da Chama:', e);
-                                }
-                            }
+                            // V37 · Elos antigos (schema < 4) são migrados pelo servidor, uma vez.
+                            if (getLegacyMigrationState(coupleData).any) runServerLegacyMigration();
 
                             // V35: não serializa imagens dos Momentos nem estados voláteis só para
                             // decidir se a interface precisa redesenhar. Isso era especialmente caro

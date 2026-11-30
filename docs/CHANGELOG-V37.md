@@ -1,5 +1,40 @@
 # Elo V37 — Changelog
 
+## 37.0-rc1 · Etapa 3 (Worker obrigatório + Rules fechadas)
+
+### Worker
+- `POST /elo`:
+  - `elo.create`: o servidor gera o código.
+  - `elo.join`
+  - `elo.switch`: leva saldo, XP e personagem, e apaga o Elo vazio.
+  - `elo.leave`: apaga as subcoleções, o convite, o perfil social, as amizades nos outros Elos, o vínculo dos dois perfis e a mídia no R2.
+  - `elo.migrateLegacy`: economia, Chama e chat antigos de Elos com schema < 4.
+- `/economy`:
+  - `inventory.use`, `voucher.claim`, `voucher.review`
+  - `quest.request`, `quest.cancel`, `quest.reject`
+
+### App
+- O Worker é **obrigatório**. Todos os fluxos locais de reserva foram removidos: compras, presentes, vales, temas, Chama, missões, amizades, criar/entrar/trocar/encerrar Elo e migrações antigas.
+- Se o Worker publicado estiver desatualizado, o app mostra uma mensagem clara em vez de gravar direto.
+
+### Firestore Rules (`database/firestore.rules`)
+- Reescritas campo a campo. O resumo está em `docs/ETAPA3-PUBLICACAO.md`.
+- A regra permissiva antiga foi guardada em `database/rules-history/firestore.rules.baseline-permissiva-2026-10-06`.
+- Corrigido em relação ao candidato v5: no chat entre Elos, as mensagens liam `members` da própria mensagem (sempre negado).
+
+### Testes
+- `npm test` roda tudo:
+  - `npm run check`: sintaxe de todos os arquivos como **ES modules**. `node --check` não detectava erros no `app.js`; achei um assim nesta etapa.
+  - `npm run test:worker`: 23 cenários no emulador.
+  - `npm run test:rules`: 17 cenários das Rules (fraudes negadas e uso normal permitido).
+
+### Publicação
+Veja `docs/ETAPA3-PUBLICACAO.md`. A ordem é:
+1. Worker
+2. App novo + atualização obrigatória
+3. Rules no staging
+4. Rules em produção
+
 ## 37.0-rc1 · Etapa 2 (backend no Worker + dados reorganizados)
 
 ### Economia no servidor (S3, E3)

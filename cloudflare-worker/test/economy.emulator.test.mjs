@@ -169,3 +169,22 @@ test('quest.approve: paga a recompensa do catálogo uma única vez', async () =>
   await rejects(act(A, { action: 'quest.approve', coupleId: id, questId: instance, partnerId: B }), 'quest_not_pending');
   assert.equal((await get(`relationships/${id}`)).users[B].coins, 10 + quest.reward);
 });
+
+test('quest.request / cancel / reject: só o dono pede e desfaz; só o par recusa', async () => {
+  const quest = DAILY_QUEST_POOL[0];
+  const instance = `${dayKey()}_${quest.id}`;
+  const id = await freshCouple();
+  await act(B, { action: 'quest.request', coupleId: id, questId: instance });
+  assert.equal((await get(`relationships/${id}`)).quests[`${instance}_${B}`], 'pending_approval');
+  await rejects(act(B, { action: 'quest.request', coupleId: id, questId: instance }), 'quest_changed');
+  await act(B, { action: 'quest.cancel', coupleId: id, questId: instance });
+  assert.equal((await get(`relationships/${id}`)).quests?.[`${instance}_${B}`], undefined);
+  await rejects(act(B, { action: 'quest.cancel', coupleId: id, questId: instance }), 'quest_not_pending');
+  await act(B, { action: 'quest.request', coupleId: id, questId: instance });
+  await rejects(act(B, { action: 'quest.reject', coupleId: id, questId: instance, partnerId: B }), 'forbidden');
+  await act(A, { action: 'quest.reject', coupleId: id, questId: instance, partnerId: B });
+  assert.equal((await get(`relationships/${id}`)).quests[`${instance}_${B}`], 'rejected');
+  // Recusada pode ser enviada de novo.
+  await act(B, { action: 'quest.request', coupleId: id, questId: instance });
+  await rejects(act(B, { action: 'quest.request', coupleId: id, questId: 'x_naoexiste' }), 'unknown_quest');
+});

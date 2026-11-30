@@ -1,0 +1,221 @@
+// Testes das Firestore Rules do Elo (V37 · Etapa 3) no emulador.
+//   firebase emulators:start --only firestore --project demo-elo
+//   cd database/tests && npm install && npm test
+import test, { before, after, beforeEach } from 'node:test';
+import fs from 'node:fs';
+import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, increment, deleteField, arrayUnion } from 'firebase/firestore';
+
+const RULES = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080').split(':');
+let env;
+
+const ANA = 'anaUid', BETO = 'betoUid', ESTRANHO = 'estranhoUid', ADMIN = 'adminUid';
+const ELO = '7501', OUTRO = '8802', AMIGO = '9903';
+const as = uid => env.authenticatedContext(uid).firestore();
+const anon = () => env.unauthenticatedContext().firestore();
+
+before(async () => {
+  env = await initializeTestEnvironment({ projectId: 'demo-elo-rules', firestore: { rules: RULES, host, port: Number(port) } });
+});
+after(async () => { await env?.cleanup(); });
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    const user = (name, coins) => ({ name, coins, xp: 0, character: { hair: 'x' }, photoUrl: '', checkedInToday: false, lastCheckInDate: '' });
+    await setDoc(doc(db, 'relationships', ELO), {
+      schemaVersion: 4, users: { [ANA]: user('Ana', 100), [BETO]: user('Beto', 50) },
+      stats: { synergy: 50, streak: 3 }, streak: { current: 3 }, inventory: [], quests: {},
+      social: { code: 'ANABE2', friends: { [AMIGO]: { displayName: 'Amigos' } } },
+      dailyQuestion: { date: '2026-11-30', question: 'Q?', answers: { [BETO]: 'resposta do Beto' } },
+      achievements: { first_message: 1 }, moodCheckins: { [BETO]: { mood: 'feliz' } }
+    });
+    await setDoc(doc(db, 'relationships', OUTRO), { schemaVersion: 4, users: { [ESTRANHO]: user('Estranho', 10) } });
+    await setDoc(doc(db, 'relationships', AMIGO), { schemaVersion: 4, users: { amigoA: user('A', 0), amigoB: user('B', 0) }, social: { friends: { [ELO]: {} } } });
+    await setDoc(doc(db, 'userProfiles', ANA), { uid: ANA, coupleId: ELO, name: 'Ana', appearance: { ownedThemes: ['sakura'], themeId: 'sakura', customParticles: [] } });
+    await setDoc(doc(db, 'relationships', ELO, 'messages', 'msgBeto'), { senderId: BETO, type: 'text', text: 'oi', timestamp: 1, reactions: {}, readBy: { [BETO]: true } });
+    await setDoc(doc(db, 'relationships', ELO, 'messages', 'giftParaAna'), { senderId: BETO, recipientUid: ANA, type: 'gift', text: '🌹', timestamp: 2, gift: { itemId: '301', price: 100 } });
+    await setDoc(doc(db, 'relationships', ELO, 'notifications', 'n1'), { senderUid: BETO, recipientUid: ANA, title: 't', read: false });
+    await setDoc(doc(db, 'eloInvites', OUTRO), { relationshipId: OUTRO, createdBy: ESTRANHO, status: 'open' });
+    await setDoc(doc(db, 'socialProfiles', 'ANABE2'), { relationshipId: ELO, code: 'ANABE2', displayName: 'Ana & Beto' });
+    await setDoc(doc(db, 'admins', ADMIN), { enabled: true });
+    await setDoc(doc(db, 'users', 'legado'), { x: 1 });
+  });
+});
+
+const relAna = () => doc(as(ANA), 'relationships', ELO);
+
+// ---------------- Leitura e isolamento entre casais ----------------
+test('ninguém sem login lê nada; casal só lê o próprio Elo', async () => {
+  await assertFails(getDoc(doc(anon(), 'relationships', ELO)));
+  await assertSucceeds(getDoc(relAna()));
+  await assertFails(getDoc(doc(as(ESTRANHO), 'relationships', ELO)));
+  await assertFails(getDocs(collection(as(ESTRANHO), 'relationships')));
+  await assertFails(getDoc(doc(as(ESTRANHO), 'relationships', ELO, 'messages', 'msgBeto')));
+  await assertSucceeds(getDoc(doc(as(ANA), 'relationships', ELO, 'messages', 'msgBeto')));
+});
+
+test('perfis: só o próprio; caminhos legados e desconhecidos fechados', async () => {
+  await assertSucceeds(getDoc(doc(as(ANA), 'userProfiles', ANA)));
+  await assertFails(getDoc(doc(as(BETO), 'userProfiles', ANA)));
+  await assertFails(getDoc(doc(as(ANA), 'users', 'legado')));
+  await assertFails(setDoc(doc(as(ANA), 'qualquerCoisa', 'x'), { a: 1 }));
+});
+
+// ---------------- Economia: nada de moedas pelo app ----------------
+test('app não altera moedas, XP, Bolsa, Chama, missões nem social', async () => {
+  await assertFails(updateDoc(relAna(), { [`users.${ANA}.coins`]: 999999 }));
+  await assertFails(updateDoc(relAna(), { [`users.${ANA}.coins`]: increment(10) }));
+  await assertFails(updateDoc(relAna(), { [`users.${ANA}.xp`]: 500 }));
+  await assertFails(updateDoc(relAna(), { inventory: [{ id: 'x', owner: ANA, status: 'available' }] }));
+  await assertFails(updateDoc(relAna(), { 'streak.current': 365 }));
+  await assertFails(updateDoc(relAna(), { 'stats.streak': 365 }));
+  await assertFails(updateDoc(relAna(), { [`quests.q1_${ANA}`]: 'completed' }));
+  await assertFails(updateDoc(relAna(), { [`quests.q1_${ANA}`]: 'pending_approval' }));
+  await assertFails(updateDoc(relAna(), { 'social.friends.9999': { displayName: 'x' } }));
+  await assertFails(updateDoc(relAna(), { schemaVersion: 1 }));
+});
+
+test('app não mexe no perfil do parceiro dentro do Elo', async () => {
+  await assertFails(updateDoc(relAna(), { [`users.${BETO}.name`]: 'hackeado' }));
+  await assertFails(updateDoc(relAna(), { [`users.${BETO}.coins`]: 0 }));
+  await assertFails(updateDoc(relAna(), { [`moodCheckins.${BETO}`]: { mood: 'triste' } }));
+});
+
+test('presentes e vales não podem ser forjados no chat', async () => {
+  const msgs = collection(as(ANA), 'relationships', ELO, 'messages');
+  await assertFails(addDoc(msgs, { senderId: ANA, type: 'gift', text: '🌹', timestamp: 3 }));
+  await assertFails(addDoc(msgs, { senderId: ANA, type: 'text', text: 'oi', timestamp: 3, gift: { price: 9999 } }));
+  await assertFails(addDoc(msgs, { senderId: ANA, type: 'voucher', text: 'vale', timestamp: 3, voucher: { status: 'pending' } }));
+  await assertFails(updateDoc(doc(as(ANA), 'relationships', ELO, 'messages', 'giftParaAna'), { 'gift.price': 0 }));
+  await assertFails(deleteDoc(doc(as(BETO), 'relationships', ELO, 'messages', 'giftParaAna')));
+});
+
+test('compras de aparência: só temas grátis pelo app; pagos só pelo servidor', async () => {
+  const profile = doc(as(ANA), 'userProfiles', ANA);
+  await assertSucceeds(updateDoc(profile, { 'appearance.themeId': 'akai' }));
+  await assertSucceeds(updateDoc(profile, { 'appearance.ownedThemes': arrayUnion('museum') }));
+  await assertFails(updateDoc(profile, { 'appearance.ownedThemes': arrayUnion('celestial') }));
+  await assertFails(updateDoc(profile, { 'appearance.customParticles': arrayUnion('stars') }));
+  await assertFails(updateDoc(profile, { 'appearance.customThemeUnlocked': true }));
+  // Perfil novo também não nasce com tema pago.
+  await assertFails(setDoc(doc(as(BETO), 'userProfiles', BETO), { uid: BETO, appearance: { ownedThemes: ['midnight'] } }));
+  await assertSucceeds(setDoc(doc(as(BETO), 'userProfiles', BETO), { uid: BETO, name: 'Beto', appearance: { ownedThemes: ['akai'] } }));
+});
+
+test('perfil: vínculo só com o próprio Elo; campos desconhecidos recusados', async () => {
+  const profile = doc(as(ANA), 'userProfiles', ANA);
+  await assertFails(updateDoc(profile, { coupleId: OUTRO }));
+  await assertSucceeds(updateDoc(profile, { coupleId: null }));
+  await assertSucceeds(updateDoc(profile, { coupleId: ELO }));
+  await assertSucceeds(updateDoc(profile, { notificationPrefs: { messages: false } }));
+  await assertFails(updateDoc(profile, { isAdmin: true }));
+});
+
+// ---------------- O que o app PODE fazer ----------------
+test('perfil no Elo, humor, data, pergunta do dia, conquistas e jogos', async () => {
+  await assertSucceeds(updateDoc(relAna(), { [`users.${ANA}.name`]: 'Ana Clara', [`users.${ANA}.character`]: { hair: 'y' }, [`users.${ANA}.photoUrl`]: 'https://x/y.png' }));
+  await assertSucceeds(updateDoc(relAna(), { [`moodCheckins.${ANA}`]: { mood: 'feliz', date: '2026-11-30', updatedAt: 1 } }));
+  await assertSucceeds(updateDoc(relAna(), { relationshipStartDate: '2024-02-14', relationshipStartDateUpdatedAt: 1 }));
+  await assertSucceeds(updateDoc(relAna(), { [`dailyQuestion.answers.${ANA}`]: 'minha resposta', 'dailyQuestion.question': 'Q?' }));
+  await assertFails(updateDoc(relAna(), { [`dailyQuestion.answers.${BETO}`]: 'falsifiquei' }));
+  await assertSucceeds(updateDoc(relAna(), { dailyQuestion: { date: '2026-12-01', question: 'Nova?', answers: { [ANA]: 'oi' } } }));
+  await assertSucceeds(updateDoc(relAna(), { 'achievements.streak_7': 123 }));
+  await assertFails(updateDoc(relAna(), { 'achievements.first_message': 999 }));
+  await assertFails(updateDoc(relAna(), { 'achievements.first_message': deleteField() }));
+  await assertSucceeds(updateDoc(relAna(), { quickGame: { id: 'qg_1', choices: {}, status: 'open' }, quickGameSequence: 1, 'quickGameModeSeq.either': 1 }));
+  await assertSucceeds(updateDoc(relAna(), { [`quickGame.choices.${ANA}`]: 0, 'quickStats.rounds': increment(1) }));
+});
+
+test('Sinergia só sobe pouco por vez', async () => {
+  await assertSucceeds(updateDoc(relAna(), { 'stats.synergy': increment(0.25) }));
+  await assertSucceeds(updateDoc(relAna(), { 'stats.synergy': increment(0.5) }));
+  await assertFails(updateDoc(relAna(), { 'stats.synergy': increment(50) }));
+  await assertFails(updateDoc(relAna(), { 'stats.synergy': increment(-10) }));
+  await assertFails(updateDoc(relAna(), { 'stats.synergy': 100 }));
+});
+
+test('chat: mandar, reagir, favoritar, ler, editar o próprio e abrir presente', async () => {
+  const msgs = collection(as(ANA), 'relationships', ELO, 'messages');
+  await assertSucceeds(setDoc(doc(msgs, 'm2'), { id: 'm2', senderId: ANA, type: 'text', text: 'oi amor', timestamp: 3, reactions: {}, readBy: { [ANA]: true } }));
+  await assertSucceeds(addDoc(msgs, { senderId: ANA, type: 'image', text: '', mediaKey: 'relationships/7501/media/x.jpg', timestamp: 4 }));
+  await assertFails(addDoc(msgs, { senderId: BETO, type: 'text', text: 'me passando pelo Beto', timestamp: 3 }));
+  const beto = doc(as(ANA), 'relationships', ELO, 'messages', 'msgBeto');
+  await assertSucceeds(updateDoc(beto, { [`reactions.${ANA}`]: '❤️' }));
+  await assertFails(updateDoc(beto, { [`reactions.${BETO}`]: '😡' }));
+  await assertSucceeds(updateDoc(beto, { [`favorites.${ANA}`]: true }));
+  await assertSucceeds(updateDoc(beto, { [`readBy.${ANA}`]: true }));
+  await assertSucceeds(updateDoc(beto, { pinned: true }));
+  await assertFails(updateDoc(beto, { text: 'editei a mensagem do Beto', edited: true }));
+  await assertSucceeds(updateDoc(doc(msgs, 'm2'), { text: 'oi amor!', edited: true }));
+  await assertFails(deleteDoc(beto));
+  await assertSucceeds(deleteDoc(doc(msgs, 'm2')));
+  await assertSucceeds(updateDoc(doc(as(ANA), 'relationships', ELO, 'messages', 'giftParaAna'), { [`gift.openedBy.${ANA}`]: 5 }));
+  await assertFails(updateDoc(doc(as(BETO), 'relationships', ELO, 'messages', 'giftParaAna'), { [`gift.openedBy.${BETO}`]: 5 }));
+});
+
+test('presença: cada um a sua', async () => {
+  await assertSucceeds(setDoc(doc(as(ANA), 'relationships', ELO, 'presence', ANA), { lastSeen: 1, typing: true, chatLastReadAt: 1 }, { merge: true }));
+  await assertFails(setDoc(doc(as(ANA), 'relationships', ELO, 'presence', BETO), { typing: true }));
+  await assertFails(setDoc(doc(as(ANA), 'relationships', ELO, 'presence', ANA), { coins: 1 }, { merge: true }));
+  await assertSucceeds(getDoc(doc(as(BETO), 'relationships', ELO, 'presence', ANA)));
+  await assertFails(getDoc(doc(as(ESTRANHO), 'relationships', ELO, 'presence', ANA)));
+});
+
+test('notificações: só para o par, e só o destinatário marca como lida', async () => {
+  const col = collection(as(BETO), 'relationships', ELO, 'notifications');
+  await assertSucceeds(addDoc(col, { senderUid: BETO, recipientUid: ANA, title: 'oi', pushStatus: 'pending' }));
+  await assertFails(addDoc(col, { senderUid: ANA, recipientUid: BETO, title: 'forjada' }));
+  await assertFails(addDoc(col, { senderUid: BETO, recipientUid: ESTRANHO, title: 'spam' }));
+  await assertFails(addDoc(col, { senderUid: BETO, recipientUid: ANA, title: 'oi', pushStatus: 'sent' }));
+  await assertSucceeds(updateDoc(doc(as(ANA), 'relationships', ELO, 'notifications', 'n1'), { read: true }));
+  await assertFails(updateDoc(doc(as(ANA), 'relationships', ELO, 'notifications', 'n1'), { title: 'alterada' }));
+  await assertFails(updateDoc(doc(as(BETO), 'relationships', ELO, 'notifications', 'n1'), { read: true }));
+});
+
+test('Elos só nascem, mudam de dono e morrem pelo servidor', async () => {
+  await assertFails(setDoc(doc(as(ESTRANHO), 'relationships', '1234'), { users: { [ESTRANHO]: { coins: 50 } } }));
+  await assertFails(deleteDoc(relAna()));
+  // Entrar direto no Elo de alguém (sem passar pelo Worker) é recusado.
+  await assertFails(updateDoc(doc(as(ANA), 'relationships', OUTRO), { [`users.${ANA}`]: { name: 'Ana', coins: 50 } }));
+  await assertFails(updateDoc(doc(as(ESTRANHO), 'eloInvites', OUTRO), { status: 'closed', joinedBy: ESTRANHO }));
+});
+
+test('convites: ler aberto/inexistente; reabrir só no próprio Elo sem par', async () => {
+  await assertSucceeds(getDoc(doc(as(ANA), 'eloInvites', OUTRO)));
+  await assertSucceeds(getDoc(doc(as(ANA), 'eloInvites', '0000')));
+  await assertFails(getDocs(collection(as(ANA), 'eloInvites')));
+  await assertFails(setDoc(doc(as(ESTRANHO), 'eloInvites', 'tmp'), { relationshipId: 'tmp', createdBy: ESTRANHO, status: 'open' }));
+  await env.withSecurityRulesDisabled(ctx => deleteDoc(doc(ctx.firestore(), 'eloInvites', OUTRO)));
+  await assertSucceeds(setDoc(doc(as(ESTRANHO), 'eloInvites', OUTRO), { relationshipId: OUTRO, createdBy: ESTRANHO, status: 'open', createdAt: 1 }));
+  await assertFails(setDoc(doc(as(ANA), 'eloInvites', ELO), { relationshipId: ELO, createdBy: ANA, status: 'open' }));
+});
+
+test('perfil social público: dá para buscar um código, não para listar', async () => {
+  await assertSucceeds(getDoc(doc(as(ESTRANHO), 'socialProfiles', 'ANABE2')));
+  await assertFails(getDocs(collection(as(ESTRANHO), 'socialProfiles')));
+  await assertFails(setDoc(doc(as(ANA), 'socialProfiles', 'ANABE2'), { relationshipId: OUTRO }));
+});
+
+test('chat entre Elos amigos', async () => {
+  const chatId = [ELO, AMIGO].sort().join('__');
+  await assertSucceeds(setDoc(doc(as(ANA), 'eloSocialChats', chatId), { members: [ELO, AMIGO], updatedAt: 1 }, { merge: true }));
+  // O outro lado grava a lista na ordem dele: permitido.
+  await assertSucceeds(setDoc(doc(as('amigoA'), 'eloSocialChats', chatId), { members: [AMIGO, ELO], updatedAt: 2 }, { merge: true }));
+  await assertSucceeds(addDoc(collection(as(ANA), 'eloSocialChats', chatId, 'messages'), { senderCoupleId: ELO, text: 'oi casal', timestamp: 3 }));
+  await assertFails(addDoc(collection(as(ANA), 'eloSocialChats', chatId, 'messages'), { senderCoupleId: AMIGO, text: 'fingindo ser o outro', timestamp: 3 }));
+  await assertSucceeds(getDocs(collection(as('amigoB'), 'eloSocialChats', chatId, 'messages')));
+  await assertFails(getDocs(collection(as(ESTRANHO), 'eloSocialChats', chatId, 'messages')));
+  // Sem amizade, não abre conversa.
+  const strangerChat = [ELO, OUTRO].sort().join('__');
+  await assertFails(setDoc(doc(as(ANA), 'eloSocialChats', strangerChat), { members: [ELO, OUTRO], updatedAt: 1 }));
+  await assertFails(setDoc(doc(as(ANA), 'eloSocialChats', chatId), { members: [ELO, OUTRO] }, { merge: true }));
+});
+
+test('admin (admins/{uid}.enabled) tem acesso total', async () => {
+  await assertSucceeds(getDoc(doc(as(ADMIN), 'relationships', ELO)));
+  await assertSucceeds(updateDoc(doc(as(ADMIN), 'relationships', ELO), { [`users.${ANA}.coins`]: 1000 }));
+  await assertFails(setDoc(doc(as(ANA), 'admins', ANA), { enabled: true }));
+});
