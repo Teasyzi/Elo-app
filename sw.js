@@ -9,6 +9,7 @@ const CORE=[
   './android-rc2-guard.js',
   './android-distribution-v36-12.js',
   './elo-content-v37.js?v=37.0-rc1',
+  './elo-economy-v37.js?v=37.0-rc1',
   './app-fluidity-core-v36-11-14.js',
   './app-fluidity-hotfix-v36-11-16.js',
   './app-fluidity-hotfix-v36-11-17.js',

@@ -1,4 +1,5 @@
 import { importPKCS8, importX509, jwtVerify, SignJWT } from 'jose';
+import { handleEconomyAction, EconomyError } from './economy.js';
 
 const FIREBASE_CERTS = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 
@@ -87,6 +88,8 @@ async function serviceAccount(env) {
 let cachedGoogleToken = { token: '', expiresAt: 0 };
 
 async function getGoogleAccessToken(env) {
+  // Emulador local (testes): aceita o token especial "owner", que ignora as Rules.
+  if (env.FIRESTORE_EMULATOR_HOST) return 'owner';
   if (cachedGoogleToken.token && Date.now() < cachedGoogleToken.expiresAt - 5 * 60 * 1000) {
     return cachedGoogleToken.token;
   }
@@ -115,7 +118,7 @@ async function getGoogleAccessToken(env) {
   return data.access_token;
 }
 
-const firestoreBase = env => `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(env.FIREBASE_PROJECT_ID)}/databases/(default)/documents`;
+const firestoreBase = env => `${env.FIRESTORE_EMULATOR_HOST ? `http://${env.FIRESTORE_EMULATOR_HOST}` : 'https://firestore.googleapis.com'}/v1/projects/${encodeURIComponent(env.FIREBASE_PROJECT_ID)}/databases/(default)/documents`;
 
 async function fsGet(env, accessToken, path) {
   const res = await fetch(`${firestoreBase(env)}/${path}`, { headers:{Authorization:`Bearer ${accessToken}`} });
@@ -483,6 +486,19 @@ export default {
     if (url.pathname === '/media/upload') {
       if (request.method !== 'POST') return json(env,{ok:false,error:'Use POST /media/upload'},405);
       return handleMediaUpload(request, env, url);
+    }
+    if (url.pathname === '/economy') {
+      if (request.method !== 'POST') return json(env,{ok:false,error:'Use POST /economy'},405);
+      try {
+        const caller = await requireCaller(request, env);
+        const body = await request.json().catch(() => ({}));
+        const accessToken = await getGoogleAccessToken(env);
+        return json(env, await handleEconomyAction(env, accessToken, caller.sub, body));
+      } catch (err) {
+        if (err instanceof EconomyError) return json(env,{ok:false,error:err.message,code:err.code},err.status);
+        console.error('economy', err);
+        return json(env,{ok:false,error:'Não foi possível concluir agora. Tente de novo.',code:'internal'}, Number(err?.status || 500));
+      }
     }
     if (url.pathname === '/media') {
       if (!['GET','DELETE'].includes(request.method)) return json(env,{ok:false,error:'Use GET ou DELETE /media'},405);

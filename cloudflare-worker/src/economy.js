@@ -1,0 +1,236 @@
+// Elo V37 · Economia no servidor.
+// Toda operação que mexe em Elo Coins passa por aqui: o Worker lê o saldo, confere
+// preço no catálogo compartilhado e grava tudo numa transação do Firestore. O cliente
+// só pede ("quero comprar o item 42"); nunca diz quanto custa nem quanto sobrou.
+
+import {
+  getStoreItem, isStoreItemLive, THEME_PRICES, CUSTOM_THEME_PRICE, CUSTOM_PARTICLE_PRICES
+} from '../../elo-economy-v37.js';
+
+export class EconomyError extends Error {
+  constructor(message, status = 400, code = 'invalid') { super(message); this.status = status; this.code = code; }
+}
+
+// ---------- Firestore REST: valores e caminhos ----------
+
+export function toValue(value) {
+  if (value === null || value === undefined) return { nullValue: null };
+  if (typeof value === 'string') return { stringValue: value };
+  if (typeof value === 'boolean') return { booleanValue: value };
+  if (typeof value === 'number') return Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value };
+  if (Array.isArray(value)) return { arrayValue: { values: value.map(toValue) } };
+  if (typeof value === 'object') return { mapValue: { fields: toFields(value) } };
+  return { stringValue: String(value) };
+}
+export const toFields = obj => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, toValue(v)]));
+
+export function fromValue(v) {
+  if (!v) return undefined;
+  if ('stringValue' in v) return v.stringValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return Number(v.doubleValue);
+  if ('timestampValue' in v) return Date.parse(v.timestampValue) || 0;
+  if ('nullValue' in v) return null;
+  if ('mapValue' in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, val]) => [k, fromValue(val)]));
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(fromValue);
+  return undefined;
+}
+export const fromDoc = doc => doc ? Object.fromEntries(Object.entries(doc.fields || {}).map(([k, v]) => [k, fromValue(v)])) : null;
+
+// Segmentos que não são identificadores simples (ex.: UID começando com número) vão entre crases.
+const seg = s => /^[A-Za-z_][A-Za-z_0-9]*$/.test(s) ? s : '`' + String(s).replace(/\\/g, '\\\\').replace(/`/g, '\\`') + '`';
+export const fieldPath = (...parts) => parts.map(seg).join('.');
+
+const nestedFields = (parts, value) => {
+  const [head, ...rest] = parts;
+  return { [head]: rest.length ? { mapValue: { fields: nestedFields(rest, value) } } : toValue(value) };
+};
+const mergeFields = (a, b) => {
+  const out = { ...a };
+  for (const [k, v] of Object.entries(b)) {
+    out[k] = out[k]?.mapValue && v.mapValue
+      ? { mapValue: { fields: mergeFields(out[k].mapValue.fields || {}, v.mapValue.fields || {}) } }
+      : v;
+  }
+  return out;
+};
+
+// Monta um Write de "update parcial": só os caminhos listados são alterados.
+export function patchWrite(name, sets = [], { transforms = [], exists } = {}) {
+  let fields = {};
+  for (const [parts, value] of sets) fields = mergeFields(fields, nestedFields(parts, value));
+  const write = { update: { name, fields }, updateMask: { fieldPaths: sets.map(([parts]) => fieldPath(...parts)) } };
+  if (transforms.length) write.updateTransforms = transforms;
+  if (exists !== undefined) write.currentDocument = { exists };
+  return write;
+}
+export const createWrite = (name, data) => ({ update: { name, fields: toFields(data) }, currentDocument: { exists: false } });
+export const appendTransform = (parts, values) => ({ fieldPath: fieldPath(...parts), appendMissingElements: { values: values.map(toValue) } });
+
+// ---------- Transação ----------
+
+export function firestoreRoot(env) {
+  const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const host = env.FIRESTORE_EMULATOR_HOST ? `http://${env.FIRESTORE_EMULATOR_HOST}` : 'https://firestore.googleapis.com';
+  return { host, docsPrefix: `projects/${project}/databases/(default)/documents` };
+}
+
+const backoff = attempt => new Promise(r => setTimeout(r, Math.min(1500, 60 * 2 ** attempt) * (0.5 + Math.random())));
+
+export async function runFirestoreTransaction(env, accessToken, body, { attempts = 7 } = {}) {
+  const { host, docsPrefix } = firestoreRoot(env);
+  const headers = { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' };
+  const api = (path, payload) => fetch(`${host}/v1/${docsPrefix}${path}`, { method: 'POST', headers, body: JSON.stringify(payload) });
+  let lastError;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const begin = await api(':beginTransaction', { options: { readWrite: {} } });
+    if (!begin.ok) throw new Error(`beginTransaction ${begin.status}`);
+    const { transaction } = await begin.json();
+    const tx = {
+      name: path => `${docsPrefix}/${path}`,
+      // batchGet (o mesmo que os SDKs oficiais usam): o GET com ?transaction= trava no emulador.
+      async get(path) {
+        const res = await api(':batchGet', { documents: [`${docsPrefix}/${path}`], transaction });
+        if (!res.ok) throw new Error(`batchGet ${path}: ${res.status}`);
+        const [entry] = await res.json();
+        return entry?.found ? fromDoc(entry.found) : null;
+      }
+    };
+    let writes;
+    try {
+      writes = await body(tx);
+    } catch (err) {
+      await api(':rollback', { transaction }).catch(() => {});
+      throw err;
+    }
+    if (!writes?.length) { await api(':rollback', { transaction }).catch(() => {}); return; }
+    const commit = await api(':commit', { writes, transaction });
+    if (commit.ok) return;
+    const detail = await commit.text();
+    lastError = new Error(`commit ${commit.status}: ${detail.slice(0, 240)}`);
+    // ABORTED/contended: outra escrita mexeu nos mesmos documentos. Tenta de novo.
+    if (![409, 400].includes(commit.status) || !/ABORTED|contention|transaction/i.test(detail)) throw lastError;
+    await backoff(attempt);
+  }
+  throw new EconomyError('O Elo está muito movimentado agora. Tente de novo.', 409, 'contention');
+}
+
+// ---------- Regras de negócio ----------
+
+const isId = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,160}$/.test(v);
+const randomId = () => {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(20));
+  return Array.from(bytes, b => chars[b % chars.length]).join('');
+};
+const cleanText = (value, max) => String(value ?? '').replace(/\u0000/g, '').trim().slice(0, max);
+const HEX = /^#[0-9a-f]{6}$/i;
+
+function requireMember(relationship, uid) {
+  if (!relationship) throw new EconomyError('Elo não encontrado.', 404, 'not_found');
+  const users = relationship.users || {};
+  if (!users[uid]) throw new EconomyError('Você não faz parte deste Elo.', 403, 'forbidden');
+  const partnerUid = Object.keys(users).find(id => id !== uid) || '';
+  return { users, partnerUid, balance: Number(users[uid]?.coins || 0) };
+}
+function charge(balance, price) {
+  if (!Number.isFinite(price) || price < 0) throw new EconomyError('Preço inválido.', 400, 'invalid_price');
+  if (balance < price) throw new EconomyError('Moedas insuficientes!', 409, 'insufficient_funds');
+  return balance - price;
+}
+
+export async function handleEconomyAction(env, accessToken, uid, body) {
+  const action = String(body?.action || '');
+  const coupleId = String(body?.coupleId || '');
+  if (!isId(coupleId)) throw new EconomyError('Elo inválido.', 400, 'invalid_couple');
+  const relPath = `relationships/${coupleId}`;
+  const profilePath = `userProfiles/${uid}`;
+  const now = Date.now();
+  const result = { ok: true, action };
+
+  await runFirestoreTransaction(env, accessToken, async tx => {
+    const relationship = await tx.get(relPath);
+    const { partnerUid, balance } = requireMember(relationship, uid);
+    const coinsPath = ['users', uid, 'coins'];
+    const messageId = /^[A-Za-z0-9]{20}$/.test(String(body?.messageId || '')) ? body.messageId : randomId();
+    const messageName = tx.name(`${relPath}/messages/${messageId}`);
+
+    switch (action) {
+      case 'store.buy': {
+        const item = getStoreItem(body.itemId);
+        if (!item || !isStoreItemLive(item) || item.delivery === 'chat_gift') throw new EconomyError('Este item não está disponível na Loja.', 400, 'unavailable');
+        const next = charge(balance, Number(item.price));
+        const inventoryId = `inv_${now}_${uid.slice(0, 6)}`;
+        const entry = { id: inventoryId, itemId: String(item.id), title: item.title, owner: uid, status: 'available', purchasedAt: now, price: Number(item.price) };
+        Object.assign(result, { balance: next, inventoryId, item: { id: item.id, title: item.title } });
+        return [patchWrite(tx.name(relPath), [[coinsPath, next]], { transforms: [appendTransform(['inventory'], [entry])], exists: true })];
+      }
+      case 'store.gift': {
+        const item = getStoreItem(body.itemId);
+        if (!item || item.delivery !== 'chat_gift') throw new EconomyError('Presente indisponível.', 400, 'unavailable');
+        if (!partnerUid) throw new EconomyError('Seu Elo ainda não tem parceiro.', 409, 'no_partner');
+        const next = charge(balance, Number(item.price));
+        const note = cleanText(body.note, 500) || 'Um carinho para você ❤️';
+        const gift = { itemId: String(item.id), title: item.title, emoji: item.emoji || '💝', kind: item.giftKind || 'gift', price: Number(item.price), message: note };
+        const message = { id: messageId, senderId: uid, recipientUid: partnerUid, type: 'gift', text: note, timestamp: now, reactions: {}, readBy: { [uid]: true }, gift };
+        Object.assign(result, { balance: next, messageId, message });
+        return [patchWrite(tx.name(relPath), [[coinsPath, next]], { exists: true }), createWrite(messageName, message)];
+      }
+      case 'store.giftVoucher': {
+        const item = getStoreItem(body.itemId);
+        if (!item || item.delivery === 'chat_gift' || !isStoreItemLive(item)) throw new EconomyError('Este item não está disponível na Loja.', 400, 'unavailable');
+        if (!partnerUid) throw new EconomyError('Seu Elo ainda não tem parceiro.', 409, 'no_partner');
+        const next = charge(balance, Number(item.price));
+        const inventoryId = `giftinv_${now}_${uid.slice(0, 6)}`;
+        const entry = { id: inventoryId, itemId: String(item.id), title: item.title, owner: uid, status: 'pending', purchasedAt: now, price: Number(item.price), gifted: true, giftedTo: partnerUid, activatedAt: now, voucherMessageId: messageId, beneficiaryUid: partnerUid, debtorUid: uid };
+        const message = { id: messageId, senderId: uid, recipientUid: partnerUid, type: 'voucher', text: item.title, timestamp: now, reactions: {}, readBy: { [uid]: true }, voucher: { invId: inventoryId, itemId: String(item.id), title: item.title, status: 'pending', beneficiaryUid: partnerUid, debtorUid: uid, activatedAt: now, gifted: true } };
+        Object.assign(result, { balance: next, inventoryId, messageId, message });
+        return [
+          patchWrite(tx.name(relPath), [[coinsPath, next]], { transforms: [appendTransform(['inventory'], [entry])], exists: true }),
+          createWrite(messageName, message)
+        ];
+      }
+      case 'theme.buy': {
+        const themeId = String(body.themeId || '');
+        if (!(themeId in THEME_PRICES)) throw new EconomyError('Tema desconhecido.', 400, 'unknown_theme');
+        const profile = await tx.get(profilePath);
+        const owned = new Set(profile?.appearance?.ownedThemes || []);
+        const price = Number(THEME_PRICES[themeId]);
+        if (owned.has(themeId) || price === 0) {
+          Object.assign(result, { balance, alreadyOwned: true });
+          return [patchWrite(tx.name(profilePath), [[['appearance', 'syncedAt'], now]], { transforms: [appendTransform(['appearance', 'ownedThemes'], [themeId])] })];
+        }
+        const next = charge(balance, price);
+        Object.assign(result, { balance: next, themeId });
+        return [
+          patchWrite(tx.name(relPath), [[coinsPath, next]], { exists: true }),
+          patchWrite(tx.name(profilePath), [[['appearance', 'syncedAt'], now]], { transforms: [appendTransform(['appearance', 'ownedThemes'], [themeId])] })
+        ];
+      }
+      case 'theme.custom': {
+        const particle = String(body.cfg?.particle || 'none');
+        if (!(particle in CUSTOM_PARTICLE_PRICES)) throw new EconomyError('Partícula desconhecida.', 400, 'unknown_particle');
+        const raw = body.cfg || {};
+        const cfg = { particle };
+        for (const key of ['primary', 'background', 'surface', 'thread', 'particleColor']) if (HEX.test(String(raw[key] || ''))) cfg[key] = String(raw[key]).toLowerCase();
+        const profile = await tx.get(profilePath);
+        const appearance = profile?.appearance || {};
+        const particles = new Set(appearance.customParticles || []);
+        const baseCost = appearance.customThemeUnlocked === true ? 0 : CUSTOM_THEME_PRICE;
+        const particleCost = particle === 'none' || particles.has(particle) ? 0 : Number(CUSTOM_PARTICLE_PRICES[particle]);
+        const total = baseCost + particleCost;
+        const next = charge(balance, total);
+        Object.assign(result, { balance: next, charged: total, cfg });
+        const sets = [[['appearance', 'customThemeUnlocked'], true], [['appearance', 'customTheme'], cfg], [['appearance', 'syncedAt'], now]];
+        const transforms = particleCost > 0 ? [appendTransform(['appearance', 'customParticles'], [particle])] : [];
+        const writes = [patchWrite(tx.name(profilePath), sets, { transforms })];
+        if (total > 0) writes.unshift(patchWrite(tx.name(relPath), [[coinsPath, next]], { exists: true }));
+        return writes;
+      }
+      default:
+        throw new EconomyError('Ação desconhecida.', 400, 'unknown_action');
+    }
+  });
+  return result;
+}

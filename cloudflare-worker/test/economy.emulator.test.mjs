@@ -1,0 +1,119 @@
+// Testes de integração da economia contra o emulador do Firestore.
+// Uso (com o emulador rodando: firebase emulators:start --only firestore --project demo-elo):
+//   node --test cloudflare-worker/test/economy.emulator.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { handleEconomyAction, fromDoc } from '../src/economy.js';
+import { THEME_PRICES, CUSTOM_THEME_PRICE, CUSTOM_PARTICLE_PRICES, STORE_ITEMS, isStoreItemLive } from '../../elo-economy-v37.js';
+
+const env = { FIREBASE_PROJECT_ID: 'demo-elo', FIRESTORE_EMULATOR_HOST: process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080' };
+const base = `http://${env.FIRESTORE_EMULATOR_HOST}/v1/projects/demo-elo/databases/(default)/documents`;
+const H = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
+// UIDs começando com número exercitam o escape de caminhos (`users.\`9abc\`.coins`).
+const A = '9AliceUid000000000000000001', B = 'bobUid00000000000000000002', X = 'intruderUid000000000000003';
+
+const toFs = v => v === null ? { nullValue: null } : typeof v === 'string' ? { stringValue: v } : typeof v === 'boolean' ? { booleanValue: v }
+  : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
+  : Array.isArray(v) ? { arrayValue: { values: v.map(toFs) } } : { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toFs(x)])) } };
+const put = (path, data) => fetch(`${base}/${path}`, { method: 'PATCH', headers: H, body: JSON.stringify({ fields: toFs(data).mapValue.fields }) });
+const get = async path => { const r = await fetch(`${base}/${path}`, { headers: H }); return r.status === 404 ? null : fromDoc(await r.json()); };
+const act = (uid, body) => handleEconomyAction(env, 'owner', uid, body);
+const rejects = async (p, code) => { await assert.rejects(p, e => (assert.equal(e.code, code), true)); };
+
+let couple = 0;
+async function freshCouple({ alice = 5000, bob = 100, inventory = [] } = {}) {
+  const id = `T${Date.now()}${couple++}`;
+  await put(`relationships/${id}`, { users: { [A]: { name: 'Alice', coins: alice }, [B]: { name: 'Bob', coins: bob } }, inventory, stats: { synergy: 50 } });
+  await fetch(`${base}/userProfiles/${A}`, { method: 'DELETE', headers: H });
+  return id;
+}
+const coins = async (id, uid) => (await get(`relationships/${id}`)).users[uid].coins;
+const voucherItem = STORE_ITEMS.find(i => isStoreItemLive(i) && i.delivery !== 'chat_gift' && i.price <= 300);
+const giftItem = STORE_ITEMS.find(i => i.delivery === 'chat_gift');
+
+test('emulador está no ar', async () => {
+  const r = await fetch(`http://${env.FIRESTORE_EMULATOR_HOST}/`).catch(() => null);
+  assert.ok(r, 'Inicie o emulador: firebase emulators:start --only firestore --project demo-elo');
+});
+
+test('store.buy cobra o preço do catálogo e guarda na Bolsa', async () => {
+  const id = await freshCouple();
+  const r = await act(A, { action: 'store.buy', coupleId: id, itemId: voucherItem.id, price: 0 /* ignorado */ });
+  assert.equal(r.balance, 5000 - voucherItem.price);
+  const rel = await get(`relationships/${id}`);
+  assert.equal(rel.users[A].coins, 5000 - voucherItem.price);
+  assert.equal(rel.users[B].coins, 100, 'saldo do parceiro intacto');
+  assert.equal(rel.inventory.length, 1);
+  assert.deepEqual([rel.inventory[0].owner, rel.inventory[0].status, rel.inventory[0].itemId], [A, 'available', String(voucherItem.id)]);
+  assert.equal(rel.stats.synergy, 50, 'outros campos preservados');
+});
+
+test('store.buy recusa saldo insuficiente, item inexistente e quem não é do Elo', async () => {
+  const id = await freshCouple({ alice: 10 });
+  await rejects(act(A, { action: 'store.buy', coupleId: id, itemId: voucherItem.id }), 'insufficient_funds');
+  await rejects(act(A, { action: 'store.buy', coupleId: id, itemId: 'nao-existe' }), 'unavailable');
+  await rejects(act(X, { action: 'store.buy', coupleId: id, itemId: voucherItem.id }), 'forbidden');
+  await rejects(act(A, { action: 'store.buy', coupleId: 'nao-existe-123', itemId: voucherItem.id }), 'not_found');
+  await rejects(act(A, { action: 'store.buy', coupleId: '../../admins/x', itemId: voucherItem.id }), 'invalid_couple');
+  assert.equal(await coins(id, A), 10);
+  assert.equal((await get(`relationships/${id}`)).inventory.length, 0);
+});
+
+test('compras simultâneas não gastam mais do que o saldo', async () => {
+  const id = await freshCouple({ alice: voucherItem.price * 3 });
+  const results = await Promise.allSettled(Array.from({ length: 6 }, () => act(A, { action: 'store.buy', coupleId: id, itemId: voucherItem.id })));
+  const ok = results.filter(r => r.status === 'fulfilled').length;
+  const rel = await get(`relationships/${id}`);
+  assert.equal(ok, 3, JSON.stringify(results.map(r => r.reason?.code || 'ok')));
+  assert.equal(rel.users[A].coins, 0);
+  assert.equal(rel.inventory.length, 3, 'um item na Bolsa por compra aprovada');
+});
+
+test('store.gift cria a mensagem de presente e cobra', async () => {
+  const id = await freshCouple();
+  const r = await act(A, { action: 'store.gift', coupleId: id, itemId: giftItem.id, note: '  te amo  ', messageId: 'abcdefghijABCDEFGHIJ' });
+  assert.equal(r.messageId, 'abcdefghijABCDEFGHIJ');
+  const msg = await get(`relationships/${id}/messages/abcdefghijABCDEFGHIJ`);
+  assert.deepEqual([msg.type, msg.senderId, msg.recipientUid, msg.text, msg.gift.price], ['gift', A, B, 'te amo', giftItem.price]);
+  assert.equal(await coins(id, A), 5000 - giftItem.price);
+  // Repetir o mesmo messageId não pode cobrar de novo (mensagem já existe → commit falha).
+  await assert.rejects(act(A, { action: 'store.gift', coupleId: id, itemId: giftItem.id, messageId: 'abcdefghijABCDEFGHIJ' }));
+  assert.equal(await coins(id, A), 5000 - giftItem.price);
+});
+
+test('store.giftVoucher cria pendência para o parceiro', async () => {
+  const id = await freshCouple();
+  const r = await act(A, { action: 'store.giftVoucher', coupleId: id, itemId: voucherItem.id });
+  const rel = await get(`relationships/${id}`);
+  const inv = rel.inventory[0];
+  assert.deepEqual([inv.status, inv.beneficiaryUid, inv.debtorUid, inv.voucherMessageId], ['pending', B, A, r.messageId]);
+  const msg = await get(`relationships/${id}/messages/${r.messageId}`);
+  assert.equal(msg.voucher.invId, inv.id);
+});
+
+test('theme.buy cobra uma vez e registra na nuvem', async () => {
+  const id = await freshCouple();
+  await act(A, { action: 'theme.buy', coupleId: id, themeId: 'sakura' });
+  assert.equal(await coins(id, A), 5000 - THEME_PRICES.sakura);
+  const again = await act(A, { action: 'theme.buy', coupleId: id, themeId: 'sakura' });
+  assert.equal(again.alreadyOwned, true);
+  assert.equal(await coins(id, A), 5000 - THEME_PRICES.sakura, 'não cobra duas vezes');
+  assert.deepEqual((await get(`userProfiles/${A}`)).appearance.ownedThemes, ['sakura']);
+  await rejects(act(A, { action: 'theme.buy', coupleId: id, themeId: 'hacker' }), 'unknown_theme');
+});
+
+test('theme.custom cobra base + partícula só na primeira vez', async () => {
+  const id = await freshCouple();
+  const cfg = { primary: '#AABBCC', background: '#000000', surface: 'javascript:alert(1)', particle: 'hearts' };
+  const r1 = await act(A, { action: 'theme.custom', coupleId: id, cfg });
+  assert.equal(r1.charged, CUSTOM_THEME_PRICE + CUSTOM_PARTICLE_PRICES.hearts);
+  const profile = await get(`userProfiles/${A}`);
+  assert.equal(profile.appearance.customThemeUnlocked, true);
+  assert.equal(profile.appearance.customTheme.primary, '#aabbcc');
+  assert.equal(profile.appearance.customTheme.surface, undefined, 'valor inválido descartado');
+  const r2 = await act(A, { action: 'theme.custom', coupleId: id, cfg: { ...cfg, primary: '#112233' } });
+  assert.equal(r2.charged, 0);
+  const r3 = await act(A, { action: 'theme.custom', coupleId: id, cfg: { particle: 'stars' } });
+  assert.equal(r3.charged, CUSTOM_PARTICLE_PRICES.stars);
+  assert.equal(await coins(id, A), 5000 - CUSTOM_THEME_PRICE - CUSTOM_PARTICLE_PRICES.hearts - CUSTOM_PARTICLE_PRICES.stars);
+});
