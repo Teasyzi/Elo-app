@@ -1,5 +1,44 @@
 # Elo V37 — Changelog
 
+## 37.0-rc1 · Etapa 2 (backend no Worker + dados reorganizados)
+
+### Economia no servidor (S3, E3)
+- Novo `elo-economy-v37.js`: catálogo da Loja, preços de aparência, missões diárias e marcos da Chama. É a fonte **única** de preços, importada pelo app e pelo Worker.
+- Worker `POST /economy`. O cliente pede a ação e o servidor confere preço e saldo e grava numa transação do Firestore:
+  - `store.buy`, `store.gift`, `store.giftVoucher`
+  - `theme.buy` (não cobra duas vezes), `theme.custom` (base + partícula, só na primeira vez)
+  - `streak.checkin`: data local validada contra o relógio do servidor; os marcos são pagos uma vez por sequência e voltam a valer se a sequência recomeçar.
+  - `quest.approve`: só o par aprova, a recompensa vem do catálogo e nunca é paga duas vezes.
+- Corrigido: compras no mesmo milissegundo geravam o mesmo ID de inventário e itens pagos sumiam da Bolsa.
+- Transição segura: se o Worker publicado ainda não tiver a rota, o app usa o fluxo antigo.
+
+### Amizades entre Elos (S4)
+- `socialProfiles/{código}`: perfil **público e mínimo** (`relationshipId`, `code`, `displayName`, `updatedAt`).
+- Worker `POST /social`: `social.ensureProfile`, `social.request`, `social.accept`, `social.decline`, `social.cancel`, `social.remove`. O app não lê nem grava mais o documento de outro casal. Pedidos cruzados viram amizade direto, e Elos antigos sem perfil público continuam sendo encontrados pelo código.
+
+### Chat (C1, C3)
+- Presença (digitando/online) em `relationships/{id}/presence/{uid}`, fora do documento principal. Funciona com parceiro em versão antiga. O heartbeat só roda com o chat aberto.
+- "Lido até" (`presence/{uid}.chatLastReadAt`) fica na nuvem: as não lidas aparecem iguais em todos os aparelhos.
+
+### Testes
+- `cloudflare-worker/test/*.emulator.test.mjs`: 17 cenários no emulador do Firestore, incluindo compras simultâneas, intrusos, recompensas forjadas, datas no futuro e códigos legados.
+  ```powershell
+  firebase emulators:start --only firestore --project demo-elo
+  node --test cloudflare-worker/test/economy.emulator.test.mjs cloudflare-worker/test/social.emulator.test.mjs
+  ```
+
+### Ficou para depois
+- Inventário como subcoleção (E2), Momentos no R2 (P2), novo ID aleatório de Elo/convite (S2) e busca do chat sem baixar tudo (C2). Os três primeiros mudam o formato dos dados e pedem atualização obrigatória dos dois aparelhos, então entram junto com a Etapa 3.
+
+### Impacto nas Rules (Etapa 3)
+- O Worker usa a conta de serviço e não passa pelas Rules. Os clientes podem ser **proibidos** de alterar `users.*.coins`, `users.*.xp`, `inventory`, `streak`, `stats.streak*`, `quests.*` com valor `completed`, `social.*` e `socialProfiles/*`.
+- Clientes podem escrever em `presence/{uid}` apenas no próprio uid.
+- Antes de fechar as Rules, é preciso tornar o Worker **obrigatório** (remover o fluxo antigo de reserva no app).
+
+### Ordem de publicação
+1. Worker: `cd cloudflare-worker; npx wrangler deploy`.
+2. Web e APK: o app só começa a usar `/economy` e `/social` quando o Worker já responde.
+
 ## 37.0-rc1 · Etapa 1 (correções rápidas)
 
 Referências entre parênteses = itens de `docs/AUDITORIA-GERAL-2026-11.md`.

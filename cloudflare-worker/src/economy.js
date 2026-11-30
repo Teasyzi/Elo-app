@@ -72,9 +72,12 @@ const mergeFields = (a, b) => {
 };
 
 // Monta um Write de "update parcial": só os caminhos listados são alterados.
+// Valor especial: o caminho entra na máscara mas não nos campos → o Firestore apaga o campo.
+export const DELETE_FIELD = Symbol('delete');
+
 export function patchWrite(name, sets = [], { transforms = [], exists } = {}) {
   let fields = {};
-  for (const [parts, value] of sets) fields = mergeFields(fields, nestedFields(parts, value));
+  for (const [parts, value] of sets) if (value !== DELETE_FIELD) fields = mergeFields(fields, nestedFields(parts, value));
   const write = { update: { name, fields }, updateMask: { fieldPaths: sets.map(([parts]) => fieldPath(...parts)) } };
   if (transforms.length) write.updateTransforms = transforms;
   if (exists !== undefined) write.currentDocument = { exists };

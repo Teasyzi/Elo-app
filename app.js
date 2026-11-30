@@ -2165,15 +2165,14 @@ window.checkInToday = async (buttonEl = null) => {
         // V37 · Economia no servidor (Worker /economy): o app pede, o Worker confere
         // preço e saldo e grava numa transação. Se o Worker publicado ainda for o antigo
         // (sem a rota), cai no fluxo antigo para não quebrar compras durante a transição.
-        const ECONOMY_ENDPOINT = `${ELO_MEDIA_ENDPOINT}/economy`;
-        let economyServerAvailable = null;
-        const callEconomy = async (action, payload = {}) => {
+        const workerRouteAvailable = {};
+        const callEloWorker = async (route, action, payload = {}) => {
             if (!currentUser || !coupleId) throw new Error('Entre no seu Elo primeiro.');
-            if (economyServerAvailable === false) return { legacy: true };
+            if (workerRouteAvailable[route] === false) return { legacy: true };
             const idToken = await currentUser.getIdToken();
             let res;
             try {
-                res = await fetch(ECONOMY_ENDPOINT, {
+                res = await fetch(`${ELO_MEDIA_ENDPOINT}${route}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
                     body: JSON.stringify({ action, coupleId, ...payload })
@@ -2183,14 +2182,16 @@ window.checkInToday = async (buttonEl = null) => {
             }
             const data = await res.json().catch(() => ({}));
             if (res.status === 404 && /Rota não encontrada/i.test(String(data.error || ''))) {
-                economyServerAvailable = false;
-                console.info('[Elo] Worker sem /economy: usando o fluxo antigo de compras.');
+                workerRouteAvailable[route] = false;
+                console.info(`[Elo] Worker sem ${route}: usando o fluxo antigo.`);
                 return { legacy: true };
             }
             if (!res.ok || !data.ok) throw Object.assign(new Error(data.error || 'Não foi possível concluir agora.'), { code: data.code });
-            economyServerAvailable = true;
+            workerRouteAvailable[route] = true;
             return data;
         };
+        const callEconomy = (action, payload) => callEloWorker('/economy', action, payload);
+        const callSocial = (action, payload) => callEloWorker('/social', action, payload);
         window.eloCallEconomy = callEconomy;
 
         window.buyStoreItem = async (id) => {
@@ -2639,6 +2640,12 @@ window.checkInToday = async (buttonEl = null) => {
             localStorage.setItem('elo_chat_last_seen', String(chatLastSeenAt));
             chatUnreadCount = 0;
             updateChatBadge();
+            // V37 · "Lido até" também vai para a nuvem (presence/{uid}), então o contador de
+            // não lidas fica igual no celular, na web e depois de reinstalar.
+            if (chatLastSeenAt - chatReadSyncedAt > 15000) {
+                chatReadSyncedAt = chatLastSeenAt;
+                writeMyPresence({ chatLastReadAt: chatLastSeenAt });
+            }
 
             // A lista de mensagens exibida pela NotificationCompat.MessagingStyle é mantida
             // no Android. Sempre que o Chat é efetivamente visualizado, limpamos essa fila
@@ -2694,8 +2701,26 @@ window.checkInToday = async (buttonEl = null) => {
             clearInterval(presenceHeartbeat); presenceHeartbeat = null;
             partnerPresence = null; partnerPresenceUid = '';
         };
+        let chatReadSyncedAt = 0, chatReadRestoredFor = '';
+        const restoreChatReadState = async () => {
+            const key = `${coupleId}|${currentUser?.uid}`;
+            if (!coupleId || !currentUser || chatReadRestoredFor === key) return;
+            chatReadRestoredFor = key;
+            try {
+                const snap = await getDoc(presenceDocRef(currentUser.uid));
+                const cloudReadAt = Number(snap.data()?.chatLastReadAt || 0);
+                chatReadSyncedAt = Math.max(chatReadSyncedAt, cloudReadAt);
+                if (cloudReadAt > chatLastSeenAt) {
+                    chatLastSeenAt = cloudReadAt;
+                    localStorage.setItem('elo_chat_last_seen', String(chatLastSeenAt));
+                    chatUnreadCount = chatMessages.filter(m => m.senderId !== currentUser.uid && m.timestamp > chatLastSeenAt).length;
+                    updateChatBadge();
+                }
+            } catch (e) { chatReadRestoredFor = ''; console.warn('Leitura do chat na nuvem:', e); }
+        };
         const ensurePresenceSync = () => {
             if (!coupleId || !currentUser) return;
+            restoreChatReadState();
             const partnerUid = Object.keys(coupleData?.users || {}).find(id => id !== currentUser.uid) || '';
             if (partnerUid && partnerUid !== partnerPresenceUid) {
                 if (unsubscribePresence) unsubscribePresence();
@@ -5151,6 +5176,7 @@ window.checkInToday = async (buttonEl = null) => {
             };
         };
 
+        let socialProfileEnsuredFor = '';
         const ensureSocialProfile = async () => {
             if (!coupleId || !coupleData || !currentUser) return;
 
@@ -5159,6 +5185,15 @@ window.checkInToday = async (buttonEl = null) => {
 
             const desiredName = getEloSocialName(coupleData);
             const existingCode = normalizeSocialCode(coupleData?.social?.code || '');
+
+            // V37 · O Worker cria o código e publica socialProfiles/{código} (perfil público mínimo).
+            // Roda uma vez por sessão/Elo, ou de novo quando o nome do casal muda.
+            const profileSignature = `${coupleId}|${existingCode}|${desiredName}`;
+            if (socialProfileEnsuredFor === profileSignature) return;
+            try {
+                const server = await callSocial('social.ensureProfile', {});
+                if (!server.legacy) { if (!server.pending) socialProfileEnsuredFor = profileSignature; return; }
+            } catch (e) { console.warn('Perfil social (servidor):', e); return; }
 
             if (existingCode.length === 6) {
                 if (coupleData?.social?.displayName !== desiredName) {
@@ -5246,6 +5281,19 @@ window.checkInToday = async (buttonEl = null) => {
             }
 
             try {
+                // V37 · O servidor resolve o código e grava nos dois Elos; o app não lê mais
+                // o documento do outro casal.
+                let server = { legacy: true };
+                try { server = await callSocial('social.request', { code }); }
+                catch (serverErr) {
+                    const tone = ['already_friends','self','target_incomplete'].includes(serverErr?.code) ? 'info' : 'error';
+                    return showToast(serverErr.message || 'Não foi possível enviar o pedido agora.', tone);
+                }
+                if (!server.legacy) {
+                    if (input) input.value = '';
+                    return showToast(server.becameFriends ? `Agora vocês e ${server.displayName} são Elos amigos! ❤️` : `Pedido enviado para ${server.displayName}! 🤝`, 'success');
+                }
+
                 const target = await findEloBySocialCode(code);
 
                 if (!target) {
@@ -5328,6 +5376,8 @@ window.checkInToday = async (buttonEl = null) => {
             const fromRef = doc(db,'relationships',fromCoupleId);
 
             try {
+                const server = await callSocial('social.accept', { otherCoupleId: fromCoupleId });
+                if (!server.legacy) return showToast('Agora vocês são Elos amigos! ❤️','success');
                 await runTransaction(db, async transaction => {
                     const [mySnap,fromSnap] = await Promise.all([
                         transaction.get(myRef),
@@ -5381,6 +5431,8 @@ window.checkInToday = async (buttonEl = null) => {
             const fromRef = doc(db,'relationships',fromCoupleId);
 
             try {
+                const server = await callSocial('social.decline', { otherCoupleId: fromCoupleId });
+                if (!server.legacy) return showToast('Pedido recusado.','info');
                 await runTransaction(db, async transaction => {
                     const [mySnap,fromSnap] = await Promise.all([
                         transaction.get(myRef),
@@ -5412,7 +5464,8 @@ window.checkInToday = async (buttonEl = null) => {
             openEloConfirm({title:'Remover Elo amigo?',message:'O casal será removido da lista de amigos dos dois lados. As conversas antigas não serão apagadas automaticamente.',confirmLabel:'Remover amizade',danger:true,onConfirm:async()=>{
                 const myRef=doc(db,'relationships',coupleId); const friendRef=doc(db,'relationships',friendId);
                 try{
-                    await runTransaction(db,async transaction=>{
+                    const server=await callSocial('social.remove',{otherCoupleId:friendId});
+                    if(server.legacy) await runTransaction(db,async transaction=>{
                         const [mySnap,friendSnap]=await Promise.all([transaction.get(myRef),transaction.get(friendRef)]);
                         if(mySnap.exists()) transaction.update(myRef,{[`social.friends.${friendId}`]:deleteField()});
                         if(friendSnap.exists()) transaction.update(friendRef,{[`social.friends.${coupleId}`]:deleteField()});
