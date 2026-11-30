@@ -1,13 +1,14 @@
 /* Elo PWA + Firebase Cloud Messaging background notifications */
-const CACHE = 'elo-v36-12-rc6';
+const CACHE = 'elo-v37-0-rc1';
 const CORE=[
   './',
   './index.html',
-  './app.js?v=36.12-rc6',
-  './v36-11.js?v=36.12-rc6',
-  './app-fluidity.js?v=36.12-rc6',
+  './app.js?v=37.0-rc1',
+  './v36-11.js?v=37.0-rc1',
+  './app-fluidity.js?v=37.0-rc1',
   './android-rc2-guard.js',
   './android-distribution-v36-12.js',
+  './elo-content-v37.js?v=37.0-rc1',
   './app-fluidity-core-v36-11-14.js',
   './app-fluidity-hotfix-v36-11-16.js',
   './app-fluidity-hotfix-v36-11-17.js',
@@ -19,8 +20,8 @@ const CORE=[
   './app-fluidity-hotfix-v36-12-theme-exit.js',
   './app-fluidity-hotfix-v36-12-session-restore.js',
   './app-fluidity-hotfix-v36-12-login-stability.js',
-  './tailwind.css?v=36.12-rc6',
-  './styles.css?v=36.12-rc6',
+  './tailwind.css?v=37.0-rc1',
+  './styles.css?v=37.0-rc1',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png'

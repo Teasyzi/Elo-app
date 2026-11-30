@@ -82,7 +82,14 @@ async function serviceAccount(env) {
   return sa;
 }
 
+// V37 · O token OAuth vale 1h. Reaproveitar entre requisições do mesmo isolate
+// evita uma ida extra ao Google em cada push (~300–800 ms).
+let cachedGoogleToken = { token: '', expiresAt: 0 };
+
 async function getGoogleAccessToken(env) {
+  if (cachedGoogleToken.token && Date.now() < cachedGoogleToken.expiresAt - 5 * 60 * 1000) {
+    return cachedGoogleToken.token;
+  }
   const sa = await serviceAccount(env);
   const now = Math.floor(Date.now()/1000);
   const key = await importPKCS8(sa.private_key, 'RS256');
@@ -104,6 +111,7 @@ async function getGoogleAccessToken(env) {
   });
   const data = await res.json();
   if (!res.ok || !data.access_token) throw new Error(`OAuth Google falhou: ${data.error_description || data.error || res.status}`);
+  cachedGoogleToken = { token: data.access_token, expiresAt: Date.now() + Number(data.expires_in || 3600) * 1000 };
   return data.access_token;
 }
 
@@ -116,11 +124,71 @@ async function fsGet(env, accessToken, path) {
   return res.json();
 }
 
-async function fsList(env, accessToken, path) {
-  const res = await fetch(`${firestoreBase(env)}/${path}?pageSize=50`, { headers:{Authorization:`Bearer ${accessToken}`} });
-  if (!res.ok) throw new Error(`Firestore LIST ${res.status}`);
-  return (await res.json()).documents || [];
+async function fsList(env, accessToken, path, maxDocs = 300) {
+  const docs = [];
+  let pageToken = '';
+  do {
+    const qs = `pageSize=100${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
+    const res = await fetch(`${firestoreBase(env)}/${path}?${qs}`, { headers:{Authorization:`Bearer ${accessToken}`} });
+    if (!res.ok) throw new Error(`Firestore LIST ${res.status}`);
+    const page = await res.json();
+    docs.push(...(page.documents || []));
+    pageToken = page.nextPageToken || '';
+  } while (pageToken && docs.length < maxDocs);
+  return docs;
 }
+
+async function fsDeleteByName(accessToken, name) {
+  const res = await fetch(`https://firestore.googleapis.com/v1/${name}`, {
+    method:'DELETE', headers:{Authorization:`Bearer ${accessToken}`}
+  });
+  return res.ok || res.status === 404;
+}
+
+// V37 · Escolhe os tokens mais recentes (o app atualiza updatedAt ao abrir).
+// Antes eram os 20 primeiros em ordem alfabética: o aparelho atual podia ficar de fora.
+async function recipientTokens(env, accessToken, uid, max = 10) {
+  const docs = await fsList(env, accessToken, `userProfiles/${encodeURIComponent(uid)}/fcmTokens`);
+  return docs
+    .map(d => ({
+      name: d.name,
+      token: field(d,'token'),
+      platform: field(d,'platform') || 'web',
+      updatedAt: Number(field(d,'updatedAt') || Date.parse(d.updateTime || '') || 0)
+    }))
+    .filter(t => t.token)
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, max);
+}
+
+// Token que o FCM declarou morto (app desinstalado, dados limpos, token rotacionado).
+const isDeadFcmToken = result => {
+  if (result.ok) return false;
+  if (result.status === 404) return true;
+  return result.status === 400 && /registration token|UNREGISTERED|not a valid FCM/i.test(result.detail || '');
+};
+
+async function sendToTokens(env, accessToken, tokens, notification, coupleId, notificationId, hideContent, actionToken, actionEndpoint) {
+  const results = await Promise.all(tokens.map(tokenInfo =>
+    sendFcm(env, accessToken, tokenInfo, notification, coupleId, notificationId, hideContent, actionToken, actionEndpoint)
+      .catch(err => ({ ok:false, status:0, detail:String(err?.message || err), platform:tokenInfo.platform }))
+  ));
+  const dead = tokens.filter((_, i) => isDeadFcmToken(results[i]));
+  if (dead.length) await Promise.all(dead.map(t => fsDeleteByName(accessToken, t.name).catch(() => false)));
+  return { sent: results.filter(r => r.ok).length, total: results.length, removed: dead.length };
+}
+
+// Mesma tabela do app.js (NOTIFICATION_PREF_CATEGORY): tipo → chave de preferência.
+const PREF_CATEGORY = {
+  chat:'messages', chat_image:'messages', chat_audio:'messages', chat_file:'messages', messages:'messages',
+  quest:'quests', quests:'quests', quest_approved:'quests', quest_rejected:'quests', quest_cancelled:'quests',
+  checkin:'streak', streak:'streak',
+  gift:'vouchers', gifts:'vouchers', voucher:'vouchers', vouchers:'vouchers',
+  moment:'moments', moments:'moments',
+  achievement:'achievements', achievements:'achievements',
+  daily:'daily', daily_question:'daily', game:'games', games:'games', quick_game:'games'
+};
+const prefCategory = value => PREF_CATEGORY[String(value || '').toLowerCase()] || 'system';
 
 
 function fsValue(value) {
@@ -176,6 +244,7 @@ function field(doc, key) {
   if ('booleanValue' in v) return v.booleanValue;
   if ('integerValue' in v) return Number(v.integerValue);
   if ('doubleValue' in v) return Number(v.doubleValue);
+  if ('timestampValue' in v) return Date.parse(v.timestampValue) || 0;
   if ('mapValue' in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k,val])=>[k, unwrap(val)]));
   return undefined;
 }
@@ -482,8 +551,7 @@ export default {
 
         const targetProfile = await fsGet(env, accessToken, `userProfiles/${encodeURIComponent(senderUid)}`);
         const targetPrefs = field(targetProfile,'notificationPrefs') || {};
-        const tokenDocs = await fsList(env, accessToken, `userProfiles/${encodeURIComponent(senderUid)}/fcmTokens`);
-        const targetTokens = tokenDocs.map(d => ({token:field(d,'token'),platform:field(d,'platform') || 'web'})).filter(t=>t.token).slice(0,20);
+        const targetTokens = await recipientTokens(env, accessToken, senderUid);
         const actionPayload = await signActionToken(env, {
           coupleId,
           notificationId:replyNotificationId,
@@ -492,12 +560,11 @@ export default {
           exp:Date.now()+7*24*60*60*1000
         });
         const actionEndpoint = `${url.origin}/notification-action`;
-        const results = [];
-        for (const tokenInfo of targetTokens) {
-          results.push(await sendFcm(env, accessToken, tokenInfo, {fields:fsFields(replyNotification)}, coupleId, replyNotificationId, targetPrefs.hideContent === true, actionPayload, actionEndpoint));
-        }
-        const sent = results.filter(r=>r.ok).length;
-        await fsPatchStatus(env, accessToken, coupleId, replyNotificationId, sent ? 'sent' : (targetTokens.length ? 'failed' : 'no_token'));
+        const replyMessagesEnabled = targetPrefs.messages !== false;
+        const {sent} = replyMessagesEnabled
+          ? await sendToTokens(env, accessToken, targetTokens, {fields:fsFields(replyNotification)}, coupleId, replyNotificationId, targetPrefs.hideContent === true, actionPayload, actionEndpoint)
+          : {sent:0};
+        await fsPatchStatus(env, accessToken, coupleId, replyNotificationId, !replyMessagesEnabled ? 'disabled' : sent ? 'sent' : (targetTokens.length ? 'failed' : 'no_token'));
         return json(env,{ok:true,action:'reply',messageId,sent,total:targetTokens.length});
       } catch (err) {
         console.error('notification-action', err);
@@ -535,21 +602,20 @@ export default {
 
       const profile = await fsGet(env, accessToken, `userProfiles/${recipientUid}`);
       const prefs = field(profile,'notificationPrefs') || {};
-      const category = field(notification,'notificationCategory') || field(notification,'type') || 'system';
-      const prefKey = ['chat','chat_image','chat_audio','chat_file','messages'].includes(category) ? 'messages' : category;
+      // O tipo bruto (quest_approved, checkin, gift…) vem primeiro: notificações antigas
+      // guardavam o tipo em notificationCategory, as novas já guardam a chave normalizada.
+      const prefKey = prefCategory(field(notification,'type') || field(notification,'notificationCategory'));
       if (prefs[prefKey] === false) {
         await fsPatchStatus(env, accessToken, coupleId, notificationId, 'disabled');
         return json(env,{ok:true,disabledByPreference:true});
       }
 
-      const tokenDocs = await fsList(env, accessToken, `userProfiles/${encodeURIComponent(recipientUid)}/fcmTokens`);
-      const tokens = tokenDocs.map(d => ({token:field(d,'token'),platform:field(d,'platform') || 'web'})).filter(t=>t.token).slice(0,20);
+      const tokens = await recipientTokens(env, accessToken, recipientUid);
       if (!tokens.length) {
         await fsPatchStatus(env, accessToken, coupleId, notificationId, 'no_token');
         return json(env,{ok:true,noTokens:true});
       }
 
-      const results = [];
       const hideContent = prefs.hideContent === true;
       const actionToken = await signActionToken(env, {
         coupleId,
@@ -559,10 +625,9 @@ export default {
         exp:Date.now()+7*24*60*60*1000
       });
       const actionEndpoint = `${url.origin}/notification-action`;
-      for (const tokenInfo of tokens) results.push(await sendFcm(env, accessToken, tokenInfo, notification, coupleId, notificationId, hideContent, actionToken, actionEndpoint));
-      const successes = results.filter(r=>r.ok).length;
+      const {sent:successes, total, removed} = await sendToTokens(env, accessToken, tokens, notification, coupleId, notificationId, hideContent, actionToken, actionEndpoint);
       await fsPatchStatus(env, accessToken, coupleId, notificationId, successes ? 'sent' : 'failed');
-      return json(env,{ok:successes>0,sent:successes,total:results.length}, successes ? 200 : 502);
+      return json(env,{ok:successes>0,sent:successes,total,removedTokens:removed}, successes ? 200 : 502);
     } catch (err) {
       console.error(err);
       return json(env,{ok:false,error:err?.message || 'Erro interno'},500);

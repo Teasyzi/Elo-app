@@ -1,7 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithCredential } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, arrayUnion, increment, runTransaction, writeBatch, collection, getDocs, addDoc, query, where, orderBy, limit, startAfter, serverTimestamp, deleteDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, getDocFromServer, setDoc, updateDoc, onSnapshot, arrayUnion, increment, runTransaction, writeBatch, collection, getDocs, addDoc, query, where, orderBy, limit, startAfter, serverTimestamp, deleteDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging.js";
+        import { DAILY_QUESTIONS, QUICK_GAME_BANKS } from "./elo-content-v37.js?v=37.0-rc1";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAExc0XnqS2MjL3bTmvNNx2CnBbziiyJds",
@@ -60,6 +61,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebas
             moments: true,
             achievements: true,
             daily: true,
+            games: true,
             system: true,
             hideContent: false
         };
@@ -67,7 +69,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebas
 
         const appId = "elo-app-v2";
         // V36.7 · Chat Messenger: seleção múltipla, mídia em tela cheia, fixadas, favoritos, links e informações de mensagem.
-        const ELO_WEB_VERSION = '36.12-rc6';
+        const ELO_WEB_VERSION = '37.0-rc1';
+        // V37 · O modal de novidades só reaparece quando houver notas novas (ainda são as do V36.12).
+        const ELO_WHATSNEW_VERSION = '36.12-rc6';
         const ELO_RELEASE_NOTES = [
             '🌙 Midnight virou uma noite espacial viva: estrelas em profundidade, cintilação e meteoros sem uma lua cobrindo a interface.',
             '🕳️ Galáxia Celestial agora é uma galáxia negra própria, com nebulosa profunda e buraco negro interativo.',
@@ -133,6 +137,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebas
         let chatMediaViewerIds = [];
         let chatMediaViewerIndex = -1;
         let quickGameCreating = false;
+        let quickGameLastNotifyAt = 0;
         let chatUnreadCount = 0;
         // V36.2.2: páginas antigas carregadas ao subir não são mensagens novas.
         let chatSuppressNewMessageCounter = false;
@@ -2329,6 +2334,49 @@ window.checkInToday = async (buttonEl = null) => {
 
         const ownedThemes = () => { try { return new Set(['akai', ...JSON.parse(localStorage.getItem(eloThemeOwnedKey()) || '[]')]); } catch (_) { return new Set(['akai']); } };
         const saveOwnedThemes = set => localStorage.setItem(eloThemeOwnedKey(), JSON.stringify([...set].filter(x=>x!=='akai')));
+
+        // V37 · Compras de aparência valem pela nuvem (userProfiles/{uid}.appearance).
+        // O localStorage vira apenas cache: reinstalar ou trocar de aparelho não perde nada.
+        const appearanceProfileRef = () => doc(db, 'userProfiles', currentUser.uid);
+        const readLocalSet = key => { try { return new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch (_) { return new Set(); } };
+        const restoreCloudAppearanceEntitlements = async () => {
+            if (!currentUser) return;
+            try {
+                const snap = await getDoc(appearanceProfileRef());
+                const cloud = snap.exists() ? (snap.data().appearance || {}) : {};
+                const localThemes = ownedThemes();
+                const cloudThemes = new Set(Array.isArray(cloud.ownedThemes) ? cloud.ownedThemes : []);
+                const localParticles = readLocalSet(eloCustomParticleOwnedKey());
+                const cloudParticles = new Set(Array.isArray(cloud.customParticles) ? cloud.customParticles : []);
+                const localCustom = localStorage.getItem(eloCustomThemeKey());
+
+                // Nuvem → aparelho (união: nunca remove o que já existe aqui).
+                const validEntitlementId = id => /^[a-z0-9_-]{1,40}$/i.test(String(id || ""));
+                // Sem filtrar pelo catálogo: temas extras (red, blue, museum…) vivem nos hotfixes.
+                const mergedThemes = new Set([...localThemes, ...cloudThemes].filter(validEntitlementId));
+                saveOwnedThemes(mergedThemes);
+                const mergedParticles = new Set([...localParticles, ...cloudParticles].filter(validEntitlementId));
+                localStorage.setItem(eloCustomParticleOwnedKey(), JSON.stringify([...mergedParticles]));
+                if (!localCustom && cloud.customTheme && typeof cloud.customTheme === 'object') {
+                    localStorage.setItem(eloCustomThemeKey(), JSON.stringify(cloud.customTheme));
+                }
+
+                // Aparelho → nuvem: recupera compras antigas que só existiam neste aparelho.
+                const missingThemes = [...mergedThemes].filter(id => id !== 'akai' && !cloudThemes.has(id));
+                const missingParticles = [...mergedParticles].filter(id => !cloudParticles.has(id));
+                const patch = {};
+                if (missingThemes.length) patch.ownedThemes = arrayUnion(...missingThemes);
+                if (missingParticles.length) patch.customParticles = arrayUnion(...missingParticles);
+                if (localCustom && !cloud.customThemeUnlocked) {
+                    patch.customThemeUnlocked = true;
+                    try { patch.customTheme = JSON.parse(localCustom); } catch (_) {}
+                }
+                if (Object.keys(patch).length) {
+                    await setDoc(appearanceProfileRef(), { appearance: { ...patch, syncedAt: Date.now() } }, { merge: true });
+                }
+            } catch (e) { console.warn('Restaurar compras de aparência:', e); }
+        };
+        window.eloRestoreAppearanceEntitlements = restoreCloudAppearanceEntitlements;
         const hexSafe = (v, fallback) => /^#[0-9a-f]{6}$/i.test(String(v||'')) ? v : fallback;
         let eloThemePreviewState = null;
         const setEloThemeVisual = (id = 'akai') => {
@@ -2406,7 +2454,7 @@ window.checkInToday = async (buttonEl = null) => {
                 if(coins<theme.price)return showToast(`Você precisa de ${theme.price} Elo Coins para desbloquear ${theme.name}.`,'error');
                 try{
                     const ref=doc(db,'relationships',coupleId);
-                    await runTransaction(db,async tx=>{const snap=await tx.get(ref);const data=snap.data();const balance=Number(data?.users?.[currentUser.uid]?.coins||0);if(balance<theme.price)throw new Error('coins');tx.update(ref,{[`users.${currentUser.uid}.coins`]:balance-theme.price});});
+                    await runTransaction(db,async tx=>{const snap=await tx.get(ref);const data=snap.data();const balance=Number(data?.users?.[currentUser.uid]?.coins||0);if(balance<theme.price)throw new Error('coins');tx.update(ref,{[`users.${currentUser.uid}.coins`]:balance-theme.price});tx.set(appearanceProfileRef(),{appearance:{ownedThemes:arrayUnion(id),syncedAt:Date.now()}},{merge:true});});
                     owned.add(id); saveOwnedThemes(owned); showToast(`${theme.icon} Tema ${theme.name} desbloqueado!`,'success');
                 }catch(e){return showToast('Não foi possível desbloquear o tema.','error');}
             }
@@ -2452,7 +2500,8 @@ window.checkInToday = async (buttonEl = null) => {
             const cfg={primary:document.getElementById('elo-theme-primary')?.value,background:document.getElementById('elo-theme-background')?.value,surface:document.getElementById('elo-theme-surface')?.value,thread:document.getElementById('elo-theme-thread')?.value,particle,particleColor:document.getElementById('elo-theme-particle-color')?.value};
             const owned=(()=>{try{return new Set(JSON.parse(localStorage.getItem(eloCustomParticleOwnedKey())||'[]'))}catch(_){return new Set()}})();
             const particlePrice=particle==='none'||owned.has(particle)?0:Number(ELO_CUSTOM_PARTICLES[particle]?.price||0), total=(existing?0:ELO_CUSTOM_THEME_PRICE)+particlePrice;
-            if(total>0){if(getSpendableCoins(coupleData,currentUser.uid)<total)return showToast(`Você precisa de ${total} Elo Coins para salvar esta criação.`,'error');try{const ref=doc(db,'relationships',coupleId);await runTransaction(db,async tx=>{const snap=await tx.get(ref),data=snap.data(),balance=Number(data?.users?.[currentUser.uid]?.coins||0);if(balance<total)throw new Error('coins');tx.update(ref,{[`users.${currentUser.uid}.coins`]:balance-total});});}catch(e){return showToast('Não foi possível concluir a criação do tema.','error');}}
+            if(total>0){if(getSpendableCoins(coupleData,currentUser.uid)<total)return showToast(`Você precisa de ${total} Elo Coins para salvar esta criação.`,'error');try{const ref=doc(db,'relationships',coupleId);await runTransaction(db,async tx=>{const snap=await tx.get(ref),data=snap.data(),balance=Number(data?.users?.[currentUser.uid]?.coins||0);if(balance<total)throw new Error('coins');tx.update(ref,{[`users.${currentUser.uid}.coins`]:balance-total});tx.set(appearanceProfileRef(),{appearance:{customThemeUnlocked:true,customTheme:cfg,...(particlePrice>0?{customParticles:arrayUnion(particle)}:{}),syncedAt:Date.now()}},{merge:true});});}catch(e){return showToast('Não foi possível concluir a criação do tema.','error');}}
+            else setDoc(appearanceProfileRef(),{appearance:{customTheme:cfg,syncedAt:Date.now()}},{merge:true}).catch(e=>console.warn('Salvar tema personalizado na nuvem:',e));
             if(particlePrice>0){owned.add(particle);localStorage.setItem(eloCustomParticleOwnedKey(),JSON.stringify([...owned]));}
             localStorage.setItem(eloCustomThemeKey(),JSON.stringify(cfg));applyEloTheme('custom');closeGenericModal();updateUI();showToast(total?`🎨 Tema salvo! ${total} Elo Coins utilizados.`:'🎨 Seu tema foi atualizado!','success');
         };
@@ -2569,10 +2618,14 @@ window.checkInToday = async (buttonEl = null) => {
             setTimeout(()=>{el.classList.remove('is-visible');setTimeout(()=>el.remove(),350)},1800);
         };
 
-        window.buyStoreItem = async (id, price, title) => {
+        window.buyStoreItem = async (id) => {
             if (!coupleData || !currentUser) return;
-            const item=getStoreItem(id) || {id,title,price};
+            // V37 · Preço e título vêm sempre do catálogo, nunca do clique.
+            const item=getStoreItem(id);
+            if (!item || !isStoreItemLive(item)) return showToast('Este item não está disponível na Loja.', 'error');
             if (item.delivery === 'chat_gift') return openVirtualGiftComposer(item.id);
+            const price = Number(item.price || 0), title = item.title;
+            if (!Number.isFinite(price) || price <= 0) return showToast('Preço inválido para este item.', 'error');
             const balance = getUserCoins(coupleData, currentUser.uid);
             if (balance < price) return showToast("Moedas insuficientes!", "error");
             try {
@@ -4179,7 +4232,7 @@ window.checkInToday = async (buttonEl = null) => {
         window.stepChatMediaViewer = delta => {const next=chatMediaViewerIndex+Number(delta||0);if(next<0||next>=chatMediaViewerIds.length)return;chatMediaViewerIndex=next;renderChatMediaViewer();};
         window.downloadCurrentChatMedia = async () => {
             const id=chatMediaViewerIds[chatMediaViewerIndex];const m=(chatArchiveComplete?chatArchiveMessages:chatMessages).find(x=>x.id===id);if(!m)return;
-            try{const src=await resolveChatImageSrc(m);const a=document.createElement('a');a.href=src;a.download=`elo-foto-${new Date(m.timestamp).toISOString().slice(0,10)}.jpg`;document.body.appendChild(a);a.click();a.remove()}catch(_){showToast('Não foi possível salvar a foto.','error')}
+            try{const src=await resolveChatImageSrc(m);const a=document.createElement('a');a.href=src;a.download=`elo-foto-${getGameDateKey(new Date(m.timestamp))}.jpg`;document.body.appendChild(a);a.click();a.remove()}catch(_){showToast('Não foi possível salvar a foto.','error')}
         };
 
         const renderChatOnly = () => {
@@ -4487,6 +4540,19 @@ window.checkInToday = async (buttonEl = null) => {
             }
         };
 
+        // V37 · Os tipos de notificação (quest_approved, checkin, gift…) precisam cair na
+        // mesma chave das preferências (quests, streak, vouchers…). O Worker repete esta tabela.
+        const NOTIFICATION_PREF_CATEGORY = {
+            chat:'messages', chat_image:'messages', chat_audio:'messages', chat_file:'messages', messages:'messages',
+            quest:'quests', quests:'quests', quest_approved:'quests', quest_rejected:'quests', quest_cancelled:'quests',
+            checkin:'streak', streak:'streak',
+            gift:'vouchers', gifts:'vouchers', voucher:'vouchers', vouchers:'vouchers',
+            moment:'moments', moments:'moments',
+            achievement:'achievements', achievements:'achievements',
+            daily:'daily', daily_question:'daily', game:'games', games:'games', quick_game:'games'
+        };
+        const notificationPrefCategory = type => NOTIFICATION_PREF_CATEGORY[String(type || '').toLowerCase()] || 'system';
+
         const createPartnerNotification = async ({title, body, type='system', data={}}) => {
             const recipientUid = partnerUidOf();
             if (!recipientUid || !coupleId || !currentUser) return;
@@ -4508,7 +4574,7 @@ window.checkInToday = async (buttonEl = null) => {
                     senderPhotoUrl,
                     title, body, type,
                     data: {...data, senderName, senderPhotoUrl},
-                    notificationCategory: type || 'system',
+                    notificationCategory: notificationPrefCategory(type),
                     createdAt: Date.now(), read: false,
                     pushStatus: 'pending'
                 });
@@ -4816,7 +4882,7 @@ window.checkInToday = async (buttonEl = null) => {
         const whatsNewRuntime = () => isNativeApp
             ? 'android'
             : (isIOSWebRuntime() ? (isStandaloneWebRuntime() ? 'ios-pwa' : 'ios-safari') : 'web');
-        const whatsNewKey = () => `elo_whatsnew_seen_${currentUser?.uid || 'device'}_${whatsNewRuntime()}_${ELO_WEB_VERSION}`;
+        const whatsNewKey = () => `elo_whatsnew_seen_${currentUser?.uid || 'device'}_${whatsNewRuntime()}_${ELO_WHATSNEW_VERSION}`;
 
         const getNotificationPermissionState = async () => {
             if (isNativeApp) {
@@ -4990,6 +5056,7 @@ window.checkInToday = async (buttonEl = null) => {
                 ['moments','📸 Momentos','Novos momentos adicionados'],
                 ['achievements','🏆 Conquistas','Conquistas e recompensas'],
                 ['daily','💭 Pergunta do Dia','Respostas e novidades da pergunta'],
+                ['games','🎲 Jogos','Novas rodadas e desafios do seu amor'],
                 ['system','✨ Sistema','Avisos gerais do Elo'],
                 ['hideContent','🔐 Ocultar conteúdo','Mostra apenas “Você recebeu uma nova notificação no Elo” na tela bloqueada']
             ];
@@ -6125,7 +6192,7 @@ const centerActiveStoreCategory = (smooth = true) => {
             setStoreSearch('');
             if (input) input.focus({preventScroll:true});
         };
-        window.buyStoreItemFromDetails = (id) => { const item=getStoreItem(id); if(!item)return; if(item.delivery==='chat_gift'){closeGenericModal();return openVirtualGiftComposer(item.id);} closeGenericModal(); buyStoreItem(item.id,item.price,item.title); };
+        window.buyStoreItemFromDetails = (id) => { const item=getStoreItem(id); if(!item)return; if(item.delivery==='chat_gift'){closeGenericModal();return openVirtualGiftComposer(item.id);} closeGenericModal(); buyStoreItem(item.id); };
         window.openStoreItemDetails = (id) => {
             const item = getStoreItem(id);
             if (!item) return showToast('Item não encontrado.', 'error');
@@ -6553,7 +6620,7 @@ const centerActiveStoreCategory = (smooth = true) => {
         };
         window.openRelationshipDateModal = () => {
             const current = coupleData?.relationshipStartDate || '';
-            openGenericModal(`<div class="space-y-4"><div class="flex justify-between items-start"><div><p class="text-[10px] uppercase tracking-widest font-black text-pink-400">❤️ Nossa data</p><h3 class="text-xl font-black text-white">Início do relacionamento</h3></div><button onclick="closeGenericModal()" class="text-slate-500">✕</button></div><p class="text-xs text-slate-400">Essa data será usada para calcular os dias juntos, aniversários, retrospectivas e conquistas. Ela não depende da data em que vocês criaram o Elo.</p><input id="relationship-start-date" type="date" max="${new Date().toISOString().slice(0,10)}" value="${current}" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white"><button onclick="saveRelationshipStartDate()" class="w-full bg-pink-600 text-white font-black py-3 rounded-xl">Salvar nossa data</button></div>`);
+            openGenericModal(`<div class="space-y-4"><div class="flex justify-between items-start"><div><p class="text-[10px] uppercase tracking-widest font-black text-pink-400">❤️ Nossa data</p><h3 class="text-xl font-black text-white">Início do relacionamento</h3></div><button onclick="closeGenericModal()" class="text-slate-500">✕</button></div><p class="text-xs text-slate-400">Essa data será usada para calcular os dias juntos, aniversários, retrospectivas e conquistas. Ela não depende da data em que vocês criaram o Elo.</p><input id="relationship-start-date" type="date" max="${getGameDateKey()}" value="${current}" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white"><button onclick="saveRelationshipStartDate()" class="w-full bg-pink-600 text-white font-black py-3 rounded-xl">Salvar nossa data</button></div>`);
         };
         window.saveRelationshipStartDate = async () => {
             const value=document.getElementById('relationship-start-date')?.value;
@@ -6567,13 +6634,13 @@ const centerActiveStoreCategory = (smooth = true) => {
 
         const MOODS=[['amazing','🥰','Apaixonado(a)'],['happy','😊','Bem'],['calm','😌','Tranquilo(a)'],['low','😔','Pra baixo'],['angry','😤','Estressado(a)'],['talk','💬','Quero conversar']];
         window.openMoodCheckin=()=>{
-            const today=new Date().toISOString().slice(0,10); const mine=coupleData?.moodCheckins?.[currentUser.uid];
+            const today=getGameDateKey(); const mine=coupleData?.moodCheckins?.[currentUser.uid];
             openGenericModal(`<div class="space-y-4"><div class="flex justify-between"><div><p class="text-[10px] uppercase tracking-widest font-black text-pink-400">😊 Check-in</p><h3 class="text-xl font-black text-white">Como você está hoje?</h3></div><button onclick="closeGenericModal()">✕</button></div><div class="grid grid-cols-2 gap-2">${MOODS.map(m=>`<button onclick="saveMood('${m[0]}')" class="p-4 rounded-2xl border ${mine?.date===today&&mine?.mood===m[0]?'border-pink-500 bg-pink-500/15':'border-slate-800 bg-slate-900'} text-left"><div class="text-2xl">${m[1]}</div><p class="text-xs font-black text-white mt-1">${m[2]}</p></button>`).join('')}</div><p class="text-[10px] text-slate-500">Seu par poderá ver apenas o humor escolhido para hoje.</p></div>`);
         };
-        window.saveMood=async mood=>{const item=MOODS.find(m=>m[0]===mood);if(!item)return;try{await updateDoc(doc(db,'relationships',coupleId),{[`moodCheckins.${currentUser.uid}`]:{mood,date:new Date().toISOString().slice(0,10),updatedAt:Date.now()}});closeGenericModal();showToast('Humor compartilhado ❤️','success');}catch(e){showToast('Não foi possível salvar.','error')}};
+        window.saveMood=async mood=>{const item=MOODS.find(m=>m[0]===mood);if(!item)return;try{await updateDoc(doc(db,'relationships',coupleId),{[`moodCheckins.${currentUser.uid}`]:{mood,date:getGameDateKey(),updatedAt:Date.now()}});closeGenericModal();showToast('Humor compartilhado ❤️','success');}catch(e){showToast('Não foi possível salvar.','error')}};
 
         window.openCapsulesModal=async()=>{try{const snap=await getDocs(query(collection(db,'relationships',coupleId,'capsules'),orderBy('openAt','asc')));const now=Date.now();const caps=snap.docs.map(d=>({id:d.id,...d.data()}));openGenericModal(`<div class="space-y-4"><div class="flex justify-between"><div><p class="text-[10px] uppercase tracking-widest font-black text-pink-400">💌 Surpresas</p><h3 class="text-xl font-black text-white">Cápsula do Tempo</h3></div><button onclick="closeGenericModal()">✕</button></div><button onclick="openCreateCapsule()" class="w-full bg-pink-600 text-white font-black py-3 rounded-xl">Criar cápsula</button><div class="space-y-2">${caps.map(c=>{const locked=now<Number(c.openAt||0);return `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="flex justify-between gap-3"><div><p class="text-sm font-black text-white">${locked?'🔒 Cápsula fechada':'💌 '+escapeHTML(c.title||'Para nós')}</p><p class="text-[10px] text-slate-500 mt-1">${locked?'Abre em '+new Date(c.openAt).toLocaleDateString('pt-BR'):new Date(c.openAt).toLocaleDateString('pt-BR')}</p></div>${locked?'':`<button onclick="openCapsule('${c.id}')" class="text-pink-400 font-black text-xs">Abrir</button>`}</div></div>`}).join('')||'<p class="text-sm text-slate-500 text-center py-6">Nenhuma cápsula ainda.</p>'}</div></div>`)}catch(e){console.error(e);showToast('Não foi possível carregar as cápsulas.','error')}};
-        window.openCreateCapsule=()=>openGenericModal(`<div class="space-y-4"><div class="flex justify-between"><h3 class="text-xl font-black text-white">Nova cápsula 💌</h3><button onclick="closeGenericModal()">✕</button></div><input id="caps-title" maxlength="50" placeholder="Título" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white"><textarea id="caps-message" maxlength="1500" placeholder="Escreva algo para o futuro..." class="w-full h-32 bg-slate-900 border border-slate-800 rounded-xl p-3 text-white"></textarea><input id="caps-date" type="date" min="${new Date(Date.now()+86400000).toISOString().slice(0,10)}" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white"><button onclick="createCapsule()" class="w-full bg-pink-600 text-white font-black py-3 rounded-xl">Selar cápsula</button></div>`);
+        window.openCreateCapsule=()=>openGenericModal(`<div class="space-y-4"><div class="flex justify-between"><h3 class="text-xl font-black text-white">Nova cápsula 💌</h3><button onclick="closeGenericModal()">✕</button></div><input id="caps-title" maxlength="50" placeholder="Título" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white"><textarea id="caps-message" maxlength="1500" placeholder="Escreva algo para o futuro..." class="w-full h-32 bg-slate-900 border border-slate-800 rounded-xl p-3 text-white"></textarea><input id="caps-date" type="date" min="${getGameDateKey(new Date(Date.now()+86400000))}" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white"><button onclick="createCapsule()" class="w-full bg-pink-600 text-white font-black py-3 rounded-xl">Selar cápsula</button></div>`);
         window.createCapsule=async()=>{const title=document.getElementById('caps-title')?.value.trim()||'Para nós';const message=document.getElementById('caps-message')?.value.trim();const date=document.getElementById('caps-date')?.value;if(!message||!date)return showToast('Escreva a mensagem e escolha a data.','error');const openAt=new Date(`${date}T00:00:00`).getTime();if(openAt<=Date.now())return showToast('Escolha uma data futura.','error');try{await addDoc(collection(db,'relationships',coupleId,'capsules'),{title,message,openAt,createdAt:Date.now(),createdBy:currentUser.uid});showToast('Cápsula selada! 🔒','success');openCapsulesModal()}catch(e){showToast('Não foi possível criar a cápsula.','error')}};
         window.openCapsule=async id=>{try{const snap=await getDoc(doc(db,'relationships',coupleId,'capsules',id));if(!snap.exists())return;const c=snap.data();if(Date.now()<Number(c.openAt||0))return showToast('Essa cápsula ainda está fechada.','info');openGenericModal(`<div class="space-y-4 text-center"><div class="text-5xl">💌</div><h3 class="text-2xl font-black text-white">${escapeHTML(c.title||'Para nós')}</h3><div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-left text-sm text-slate-200 whitespace-pre-wrap">${escapeHTML(c.message||'')}</div><p class="text-[10px] text-slate-500">Selada em ${new Date(c.createdAt).toLocaleDateString('pt-BR')}</p><button onclick="closeGenericModal()" class="w-full bg-pink-600 text-white font-black py-3 rounded-xl">Fechar</button></div>`)}catch(e){showToast('Não foi possível abrir.','error')}};
 
@@ -6631,13 +6698,16 @@ const centerActiveStoreCategory = (smooth = true) => {
         window.openGenericModal = html => { let m=document.getElementById('generic-modal'); if(!m){m=document.createElement('div');m.id='generic-modal';m.className='elo-modal-backdrop fixed inset-0 z-[100] bg-black/70 flex items-end sm:items-center justify-center sm:p-4';m.addEventListener('click',e=>{if(e.target===m)closeGenericModal();});document.body.appendChild(m);} delete m.dataset.eloModal; m.innerHTML=`<div class="elo-bottom-sheet w-full sm:max-w-md max-h-[88dvh] overflow-y-auto bg-slate-950 border border-slate-800 rounded-t-[2rem] sm:rounded-3xl p-5 shadow-2xl">${html}</div>`; };
         window.closeGenericModal=()=>{document.getElementById('generic-modal')?.remove()};
         document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('generic-modal'))closeGenericModal();});
-        const QUESTIONS=['Qual foi o momento em que você percebeu que estava apaixonado?','Qual viagem você gostaria de fazer comigo?','Qual é meu prato favorito?','Quem sobreviveria mais tempo em uma ilha deserta?','Qual carinho você mais gosta de receber?','Qual sonho você quer realizar comigo?','Qual música lembra nosso relacionamento?','Qual foi nosso encontro mais inesquecível?'];
-        window.openDailyQuestion=()=>{ const idx=Math.floor(Date.now()/86400000)%QUESTIONS.length; const q=QUESTIONS[idx]; const date=new Date().toISOString().slice(0,10); const dq=coupleData?.dailyQuestion?.date===date?coupleData.dailyQuestion:null; const answers=dq?.answers||{}; const mine=answers[currentUser.uid]; const ids=Object.keys(coupleData?.users||{}); const partnerUid=ids.find(id=>id!==currentUser.uid); const other=partnerUid?answers[partnerUid]:null; const both=!!mine&&!!other; openGenericModal(`<div class="space-y-4"><button onclick="closeGenericModal()" class="float-right text-slate-500">✕</button><p class="text-[10px] uppercase tracking-widest font-black text-pink-400">💭 Pergunta do casal</p><h3 class="text-2xl font-black text-white">${escapeHTML(q)}</h3>${mine?`<div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><p class="text-[9px] text-slate-500 uppercase font-black">Sua resposta</p><p class="text-sm text-white mt-1">${escapeHTML(mine)}</p></div>${both?`<div class="bg-pink-500/10 border border-pink-500/20 rounded-2xl p-4"><p class="text-[9px] text-pink-400 uppercase font-black">Resposta do seu amor</p><p class="text-sm text-white mt-1">${escapeHTML(other)}</p></div>`:'<p class="text-xs text-slate-400 text-center">🔒 A resposta do seu amor será revelada quando os dois responderem.</p>'}`:`<textarea id="daily-answer" class="w-full h-28 bg-slate-900 border border-slate-800 rounded-2xl p-3 text-white text-sm" placeholder="Escreva sua resposta..."></textarea><button onclick="saveDailyAnswer('${encodeURIComponent(q)}')" class="w-full bg-pink-600 text-white font-black py-3 rounded-xl">Salvar resposta</button>`}</div>`); };
-        window.saveDailyAnswer=async encoded=>{const answer=document.getElementById('daily-answer')?.value.trim();if(!answer)return;const date=new Date().toISOString().slice(0,10);const question=decodeURIComponent(encoded);try{const payload=coupleData?.dailyQuestion?.date===date?{[`dailyQuestion.answers.${currentUser.uid}`]:answer,'dailyQuestion.question':question}:{dailyQuestion:{date,question,answers:{[currentUser.uid]:answer}}};await updateDoc(doc(db,'relationships',coupleId),payload);closeGenericModal();showToast('Resposta salva! ❤️','success');}catch(e){showToast('Não foi possível salvar.','error')}};
+        // V37 · Banco grande em elo-content-v37.js. Ordem embaralhada por casal, sem repetir até acabar.
+        const QUESTIONS=DAILY_QUESTIONS;
+        const localDayNumber=dateKey=>{const [y,m,d]=String(dateKey).split('-').map(Number);return Math.floor(Date.UTC(y,(m||1)-1,d||1)/86400000);};
+        const dailyQuestionFor=dateKey=>{const order=seededShuffle(QUESTIONS.map((_,i)=>i),`${coupleId||'elo'}|daily-questions`);return QUESTIONS[order[localDayNumber(dateKey)%order.length]];};
+        window.openDailyQuestion=()=>{ const date=getGameDateKey(); const dq=coupleData?.dailyQuestion?.date===date?coupleData.dailyQuestion:null; const q=dq?.question||dailyQuestionFor(date); const answers=dq?.answers||{}; const mine=answers[currentUser.uid]; const ids=Object.keys(coupleData?.users||{}); const partnerUid=ids.find(id=>id!==currentUser.uid); const other=partnerUid?answers[partnerUid]:null; const both=!!mine&&!!other; openGenericModal(`<div class="space-y-4"><button onclick="closeGenericModal()" class="float-right text-slate-500">✕</button><p class="text-[10px] uppercase tracking-widest font-black text-pink-400">💭 Pergunta do casal</p><h3 class="text-2xl font-black text-white">${escapeHTML(q)}</h3>${mine?`<div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><p class="text-[9px] text-slate-500 uppercase font-black">Sua resposta</p><p class="text-sm text-white mt-1">${escapeHTML(mine)}</p></div>${both?`<div class="bg-pink-500/10 border border-pink-500/20 rounded-2xl p-4"><p class="text-[9px] text-pink-400 uppercase font-black">Resposta do seu amor</p><p class="text-sm text-white mt-1">${escapeHTML(other)}</p></div>`:'<p class="text-xs text-slate-400 text-center">🔒 A resposta do seu amor será revelada quando os dois responderem.</p>'}`:`<textarea id="daily-answer" class="w-full h-28 bg-slate-900 border border-slate-800 rounded-2xl p-3 text-white text-sm" placeholder="Escreva sua resposta..."></textarea><button onclick="saveDailyAnswer('${encodeURIComponent(q)}')" class="w-full bg-pink-600 text-white font-black py-3 rounded-xl">Salvar resposta</button>`}</div>`); };
+        window.saveDailyAnswer=async encoded=>{const answer=document.getElementById('daily-answer')?.value.trim();if(!answer)return;const date=getGameDateKey();const question=decodeURIComponent(encoded);try{const payload=coupleData?.dailyQuestion?.date===date?{[`dailyQuestion.answers.${currentUser.uid}`]:answer,'dailyQuestion.question':question}:{dailyQuestion:{date,question,answers:{[currentUser.uid]:answer}}};await updateDoc(doc(db,'relationships',coupleId),payload);closeGenericModal();showToast('Resposta salva! ❤️','success');const partnerId=partnerUidOf();const partnerAnswered=!!(partnerId&&coupleData?.dailyQuestion?.date===date&&coupleData.dailyQuestion.answers?.[partnerId]);const myName=getProfileName(currentUser.uid);backgroundChatTask(createPartnerNotification({title:'💭 Pergunta do dia',body:partnerAnswered?`${myName} respondeu. Abram juntos as respostas!`:`${myName} respondeu a pergunta de hoje. Sua vez!`,type:'daily'}),'Push da pergunta do dia');}catch(e){showToast('Não foi possível salvar.','error')}};
         const QUICK_GAME_MODES={
-            either:{title:'Isso ou Aquilo',subtitle:'Escolham uma opção',rounds:[['Praia 🏖️','Montanha 🏔️'],['Pizza 🍕','Hambúrguer 🍔'],['Filme 🎬','Série 📺'],['Viagem ✈️','Ficar em casa 🏠'],['Abraço 🤗','Beijo 💋'],['Planejar 📋','Improvisar 🎲']]},
-            likely:{title:'Quem é mais provável?',subtitle:'Quem combina mais com a frase?',rounds:[['Você','Seu amor','esquecer onde colocou o celular?'],['Você','Seu amor','planejar uma viagem surpresa?'],['Você','Seu amor','rir no momento errado?'],['Você','Seu amor','dormir durante um filme?']]},
-            know:{title:'Você me conhece?',subtitle:'Tentem combinar a resposta',rounds:[['Doce 🍫','Salgado 🍟'],['Manhã ☀️','Noite 🌙'],['Sair 🎉','Ficar em casa 🏠'],['Presente 🎁','Experiência ✈️']]}
+            either:{title:'Isso ou Aquilo',subtitle:'Escolham uma opção',rounds:QUICK_GAME_BANKS.either},
+            likely:{title:'Quem é mais provável?',subtitle:'Quem combina mais com a frase?',rounds:QUICK_GAME_BANKS.likely},
+            know:{title:'Você me conhece?',subtitle:'Tentem combinar a resposta',rounds:QUICK_GAME_BANKS.know}
         };
         const quickGameRef=()=>doc(db,'relationships',coupleId);
         const quickGameNames = () => { const ids=Object.keys(coupleData?.users||{}); const partnerUid=ids.find(id=>id!==currentUser?.uid); return {myUid:currentUser?.uid,myName:getProfileName(currentUser?.uid),partnerUid,partnerName:partnerUid?getProfileName(partnerUid):'Seu amor'}; };
@@ -6713,19 +6783,22 @@ const centerActiveStoreCategory = (smooth = true) => {
                 if(!coupleData?.quickGame&&!quickGamePendingResult())window.openQuickGameModePicker();
             }
         };
-        const quickRoundIndex=(modeId,sequence)=>{
+        // V37 · Implementação única do jogo rápido (antes o v36-11.js substituía esta).
+        // Cada modo percorre uma ordem embaralhada por casal: nenhuma rodada se repete
+        // até o banco inteiro ter sido jogado.
+        const quickModeSequence=(modeId,data=coupleData)=>Math.max(0,Number(data?.quickGameModeSeq?.[modeId]||0))+1;
+        const quickRoundIndex=(modeId,modeSequence)=>{
             const rounds=(QUICK_GAME_MODES[modeId]||QUICK_GAME_MODES.either).rounds;
-            const seed=`${coupleId}|${modeId}|${sequence}`;
-            let hash=2166136261;
-            for(let i=0;i<seed.length;i++){hash^=seed.charCodeAt(i);hash=Math.imul(hash,16777619);}
-            return (hash>>>0)%rounds.length;
+            const order=seededShuffle(rounds.map((_,i)=>i),`${coupleId||'elo'}|${modeId}|quick-game`);
+            return order[(Math.max(1,modeSequence)-1)%order.length];
         };
         const buildQuickGameCandidate=(modeId,sequence,data=coupleData)=>{
             const mode=QUICK_GAME_MODES[modeId]||QUICK_GAME_MODES.either;
-            const roundIndex=quickRoundIndex(modeId,sequence),round=mode.rounds[roundIndex];
+            const modeSequence=quickModeSequence(modeId,data);
+            const roundIndex=quickRoundIndex(modeId,modeSequence),round=mode.rounds[roundIndex];
             const ids=Object.keys(data?.users||{}),partnerUid=ids.find(id=>id!==currentUser.uid);
             const optionUserIds=modeId==='likely'?[currentUser.uid,partnerUid].filter(Boolean):null;
-            return {id:`qg_${sequence}_${modeId}`,sequence,roundIndex,mode:modeId,options:round.slice(0,2),...(optionUserIds?.length===2?{optionUserIds}:{}),prompt:round[2]||'',choices:{},status:'open',createdAt:Date.now(),createdBy:currentUser.uid};
+            return {id:`qg_${sequence}_${modeId}`,sequence,modeSequence,roundIndex,mode:modeId,options:round.slice(0,2),...(optionUserIds?.length===2?{optionUserIds}:{}),prompt:round[2]||'',choices:{},status:'open',createdAt:Date.now(),createdBy:currentUser.uid};
         };
         const yieldQuickGamePaint=()=>new Promise(resolve=>requestAnimationFrame(()=>resolve()));
         window.newCoupleGame=async(modeId='either',forceMode=false)=>{
@@ -6733,22 +6806,30 @@ const centerActiveStoreCategory = (smooth = true) => {
             quickGameCreating=true;
             const known=coupleData?.quickGame||null;
             if(known?.status==='done')markQuickGameResultSeen(known.id);
-            const optimisticSequence=Math.max(0,Number(known?.sequence||0))+1;
+            const optimisticSequence=Math.max(0,Number(known?.sequence||0),Number(coupleData?.quickGameSequence||0))+1;
             const optimistic=buildQuickGameCandidate(modeId,optimisticSequence,coupleData);
             coupleData={...coupleData,quickGame:optimistic};openGenericModal(quickGameHtml(optimistic));
             await yieldQuickGamePaint();
             try{
-                let selected=null;
+                let selected=null,created=false;
                 await runTransaction(db,async tx=>{
                     const ref=quickGameRef();const snap=await tx.get(ref);
                     if(!snap.exists())throw new Error('Elo não encontrado.');
                     const data=snap.data(); const existing=data?.quickGame||null;
+                    created=false;
                     if(existing&&existing.status==='open'&&!forceMode){selected=existing;return;}
-                    const sequence=Math.max(0,Number(existing?.sequence||0))+1;
+                    const sequence=Math.max(0,Number(existing?.sequence||0),Number(data?.quickGameSequence||0))+1;
                     selected=buildQuickGameCandidate(modeId,sequence,data);
-                    tx.update(ref,{quickGame:selected});
+                    created=true;
+                    tx.update(ref,{quickGame:selected,quickGameSequence:sequence,[`quickGameModeSeq.${modeId}`]:selected.modeSequence});
                 });
                 coupleData={...coupleData,quickGame:selected};renderCoupleGameModal();
+                // V37 · Avisa o parceiro, no máximo uma vez a cada 10 min (várias rodadas seguidas não viram spam).
+                if(created&&Date.now()-quickGameLastNotifyAt>10*60*1000){
+                    quickGameLastNotifyAt=Date.now();
+                    const mode=QUICK_GAME_MODES[modeId]||QUICK_GAME_MODES.either;
+                    backgroundChatTask(createPartnerNotification({title:'🎲 Nova rodada no Elo',body:`${getProfileName(currentUser.uid)} começou "${mode.title}". Sua vez de responder!`,type:'quick_game',data:{quickGameId:selected.id}}),'Push do jogo rápido');
+                }
             }catch(e){
                 console.error(e);showToast('Não foi possível sincronizar a rodada.','error');
                 try{const snap=await getDoc(quickGameRef());if(snap.exists()){const data=snap.data();coupleData={...coupleData,quickGame:data.quickGame||null,quickGameLastResult:data.quickGameLastResult||coupleData?.quickGameLastResult};}}
@@ -7169,8 +7250,8 @@ const centerActiveStoreCategory = (smooth = true) => {
                 const streakUrgent = streakRemainingMs <= 3*60*60*1000;
                 const partnerCheckedToday = partnerData?.lastCheckInDate === today;
                 const relationshipDays = getRelationshipDays(coupleData);
-                const todayMood = coupleData?.moodCheckins?.[currentUser.uid]?.date===new Date().toISOString().slice(0,10)?coupleData.moodCheckins[currentUser.uid]:null;
-                const partnerMood = partnerUid&&coupleData?.moodCheckins?.[partnerUid]?.date===new Date().toISOString().slice(0,10)?coupleData.moodCheckins[partnerUid]:null;
+                const todayMood = coupleData?.moodCheckins?.[currentUser.uid]?.date===getGameDateKey()?coupleData.moodCheckins[currentUser.uid]:null;
+                const partnerMood = partnerUid&&coupleData?.moodCheckins?.[partnerUid]?.date===getGameDateKey()?coupleData.moodCheckins[partnerUid]:null;
                 const statusText = !partnerData
                     ? 'Conecte seu amor para começar a jornada.'
                     : streak.bothChecked
@@ -7716,12 +7797,32 @@ const centerActiveStoreCategory = (smooth = true) => {
                                 ensureSocialProfile().catch(()=>{});
                             }
                         } else {
+                            // V37 · Um snapshot vindo do cache (app aberto offline ou rede ruim)
+                            // chega "sem documento" mesmo quando o Elo existe. Só desfazemos o
+                            // vínculo depois que o servidor confirmar que o Elo realmente sumiu.
+                            if (snap.metadata?.fromCache) return;
+                            const missingCoupleId = coupleId;
+                            let confirmedMissing = false;
+                            try {
+                                const fresh = await getDocFromServer(doc(db, 'relationships', missingCoupleId));
+                                confirmedMissing = !fresh.exists();
+                            } catch (confirmError) {
+                                console.warn('Confirmação do Elo ausente:', confirmError);
+                            }
+                            if (!confirmedMissing || coupleId !== missingCoupleId) return;
+
                             localStorage.removeItem('elo_coupleId');
                             const staleUid = currentUser?.uid;
                             coupleId = null;
                             googlePhotoSyncedForCouple = '';
                             if (staleUid) {
-                                setDoc(doc(db,'userProfiles',staleUid),{coupleId:null,updatedAt:Date.now()},{merge:true}).catch(()=>{});
+                                // Só limpa o perfil se ele ainda aponta para o Elo que sumiu.
+                                getDocFromServer(doc(db,'userProfiles',staleUid))
+                                    .then(profileSnap => {
+                                        if (String(profileSnap.data()?.coupleId || '') !== String(missingCoupleId)) return;
+                                        return setDoc(doc(db,'userProfiles',staleUid),{coupleId:null,updatedAt:Date.now()},{merge:true});
+                                    })
+                                    .catch(()=>{});
                             }
                             if (unsubscribeSnapshot) {
                                 unsubscribeSnapshot();
@@ -7775,6 +7876,11 @@ const centerActiveStoreCategory = (smooth = true) => {
                 await auth.signOut();
                 return;
             }
+
+            // V37 · Em segundo plano: preferências salvas (antes nunca eram lidas, então a
+            // tela abria tudo ligado e sobrescrevia as escolhas) e compras de aparência.
+            loadNotificationPrefs().catch(()=>{});
+            restoreCloudAppearanceEntitlements().then(()=>{ try { applyEloTheme(); } catch (_) {} }).catch(()=>{});
 
             try {
                 // V36.12 / Fase 30: quando já temos um coupleId local previamente validado
