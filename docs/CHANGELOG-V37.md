@@ -82,7 +82,8 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
     - joystick;
     - canteiro: arar, plantar, regar, crescer, colher e vender;
     - dia de 20 min e estação semanal;
-    - níveis de qualidade Baixo, Médio e Alto, com Automático.
+    - níveis de qualidade Baixo, Médio e Alto, com Automático;
+    - jogado deitado e em tela cheia: em pé, pausa e mostra "Gire o celular"; botão de tela cheia no computador.
     - Progresso salvo só no aparelho.
   - Dependências novas: `three` 0.187 (pedaço separado do build, carregado só ao abrir o jogo) e `@gltf-transform/cli` 4.5.1 (dev).
   - `src/runtime.js` redesenha a aba atual depois da verificação de ADM. Antes, cards só de ADM apareciam só depois de trocar de aba.

@@ -318,3 +318,15 @@ body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(button,
 .recanto-body-option span{font-size:2rem}
 .recanto-body-option:active{transform:scale(.96)}
 body.recanto-open #elo-admin-fab,body.recanto-open.elo-admin-sandbox::after{display:none}
+.recanto-hud-top{left:max(.7rem,env(safe-area-inset-left,0px));right:max(.7rem,env(safe-area-inset-right,0px))}
+.recanto-joystick{left:max(1.1rem,env(safe-area-inset-left,0px))}
+.recanto-action-wrap{right:max(1.3rem,env(safe-area-inset-right,0px))}
+.recanto-settings{max-height:calc(100% - 5rem);overflow:auto}
+.recanto-rotate{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;padding:2rem;text-align:center;background:linear-gradient(160deg,#1e1b2e,#4a1d3f);color:#fff}
+.recanto-rotate.is-hidden{display:none}
+.recanto-rotate i{font-size:3.4rem;color:#f9a8d4;animation:recanto-rotate-hint 1.8s ease-in-out infinite}
+.recanto-rotate b{font-size:1.1rem;font-weight:900}
+.recanto-rotate small{font-size:.75rem;color:#cbd5e1;max-width:16rem}
+.recanto-rotate .recanto-pill{margin-top:.8rem}
+@keyframes recanto-rotate-hint{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media (max-height:480px){.recanto-joystick{width:7rem;height:7rem;bottom:calc(env(safe-area-inset-bottom,0px) + .9rem)}.recanto-joystick-knob{width:2.8rem;height:2.8rem;margin:-1.4rem 0 0 -1.4rem}.recanto-action{width:4.2rem;height:4.2rem;font-size:1.7rem}.recanto-action-wrap{bottom:calc(env(safe-area-inset-bottom,0px) + .9rem)}.recanto-fps{top:calc(env(safe-area-inset-top,0px) + 3.6rem)}}

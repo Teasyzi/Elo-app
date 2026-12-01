@@ -24,6 +24,7 @@ Estado: **Fase 0 (protótipo técnico) pronta para teste no Sandbox de ADM** (se
 | Energia | Barra que recarrega com o tempo real (cheia em ~2 h) e mais rápido comendo o que se planta/cozinha. |
 | Economia | **Moeda própria da fazenda.** Câmbio **10 moedas da fazenda = 1 Elo Coin**, **até 50 Elo Coins por dia por pessoa**, pelo Worker. Depois do limite, a moeda continua valendo dentro do jogo. **Vales** só como prêmios raros (festivais, missões da fazenda). |
 | Qualidade | Presets **Baixo / Médio / Alto** + **Automático** (padrão), salvos **no aparelho**. |
+| Tela | **Celular deitado (paisagem)**; em pé, o jogo pausa e mostra "Gire o celular". Abre em **tela cheia** (celular e computador), com botão para sair/voltar. |
 
 ## 2. O mundo e o tempo
 
@@ -206,6 +207,13 @@ O dono recebe notificação ("Fulano visitou sua fazenda e regou 12 plantas") pe
 | `src/recanto/character.js` | Personagem provisório (formas simples + rosto desenhado), animação de andar, piscar e expressão feliz |
 | `src/recanto/appearance.js` | Avatar do app (DiceBear ou o antigo) → aparência do jogo |
 | `src/recanto/quality.js` | Níveis Baixo, Médio e Alto, medição e preferência salva no aparelho |
+| `src/recanto/immersive.js` | Tela cheia (pedida no clique do card) e trava em paisagem onde o navegador deixa |
+
+**Tela:**
+- O jogo pede tela cheia no próprio clique do card (o navegador exige um gesto do usuário) e tenta travar em paisagem (Chrome/Android, só em tela cheia).
+- Em aparelho de toque segurado em pé, o jogo pausa e mostra **"Gire o celular"**. No iPhone isso é o normal, porque o Safari não tem tela cheia nem trava de orientação; com a trava de rotação do iPhone ligada, a pessoa precisa desligar.
+- No computador nunca aparece o aviso. O botão ⛶ entra e sai da tela cheia; Esc sai da tela cheia primeiro e, fora dela, fecha o jogo.
+- No APK a tela não está travada em retrato no `AndroidManifest`, então gira com o sensor. Se a tela cheia do WebView não travar a orientação, uma opção para a publicação é o plugin `@capacitor/screen-orientation` (exige APK novo).
 
 **O que dá para fazer:**
 - Escolher o corpo na primeira entrada; a aparência vem do avatar.
@@ -236,4 +244,9 @@ O dono recebe notificação ("Fulano visitou sua fazenda e regou 12 plantas") pe
 - dia, entardecer e noite;
 - ADM e "MODO ADM" escondidos durante o jogo.
 
-**Não testado:** FPS num celular de verdade (o navegador embutido estava em segundo plano e freou o desenho), APK.
+- celular em pé (aviso "Gire o celular") e deitado (740×360), com o HUD cabendo.
+
+**Não testado:**
+- FPS num celular de verdade (o navegador embutido estava em segundo plano e freou o desenho);
+- tela cheia e trava de orientação (o navegador embutido recusa tela cheia: "Permissions check failed");
+- APK.

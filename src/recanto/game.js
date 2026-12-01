@@ -10,6 +10,7 @@ import {
 } from '../../shared/recanto.js';
 import { buildCharacter } from './character.js';
 import { lookFromAvatar } from './appearance.js';
+import { isRecantoFullscreen, toggleRecantoFullscreen } from './immersive.js';
 import {
     QUALITY_PRESETS, lowerQuality, pixelRatioFor, qualityFromFrameTime, readQualitySetting, saveQualitySetting
 } from './quality.js';
@@ -50,6 +51,7 @@ function createGame({ uid, avatarCharacter, onClose }) {
             <button class="recanto-btn" data-click="recantoClose()" aria-label="Sair do Recanto"><i class="ph-bold ph-arrow-left"></i></button>
             <div class="recanto-chip" data-recanto="clock">☀️ --:--</div>
             <div class="recanto-chip" data-recanto="coins">🪙 0</div>
+            <button class="recanto-btn" data-click="recantoToggleFullscreen()" data-recanto="fullscreen" aria-label="Tela cheia"><i class="ph-bold ph-corners-out"></i></button>
             <button class="recanto-btn" data-click="recantoToggleSettings()" aria-label="Configurações"><i class="ph-bold ph-gear-six"></i></button>
         </div>
         <div class="recanto-chip recanto-fps" data-recanto="fps">-- fps</div>
@@ -60,7 +62,13 @@ function createGame({ uid, avatarCharacter, onClose }) {
             <span class="recanto-action-label" data-recanto="actionLabel"></span>
         </div>
         <div class="recanto-toast" data-recanto="toast"></div>
-        <div class="recanto-modal is-hidden" data-recanto="chooser"></div>`;
+        <div class="recanto-modal is-hidden" data-recanto="chooser"></div>
+        <div class="recanto-rotate is-hidden" data-recanto="rotate">
+            <i class="ph-bold ph-device-rotate"></i>
+            <b>Gire o celular</b>
+            <small>O Recanto é jogado com o celular deitado.</small>
+            <button class="recanto-pill" data-click="recantoClose()">Sair</button>
+        </div>`;
     document.body.appendChild(root);
     document.body.classList.add('recanto-open');
     const $ = name => root.querySelector(`[data-recanto="${name}"]`);
@@ -314,11 +322,15 @@ function createGame({ uid, avatarCharacter, onClose }) {
         throw error;
     }
 
+    // Em celular (toque), o jogo só roda deitado; em pé, mostra "Gire o celular" e pausa.
+    const touchDevice = !!window.matchMedia?.('(pointer: coarse)').matches;
+    let rotateBlocked = false;
     const resize = () => {
         const w = host.clientWidth || 1, h = host.clientHeight || 1;
+        rotateBlocked = touchDevice && h > w;
+        $('rotate').classList.toggle('is-hidden', !rotateBlocked);
         renderer.setSize(w, h);
         camera.aspect = w / h;
-        // Em tela de celular em pé, afasta um pouco a câmera para caber a fazenda.
         camera.fov = w < h ? 46 : 38;
         camera.updateProjectionMatrix();
     };
@@ -402,12 +414,21 @@ function createGame({ uid, avatarCharacter, onClose }) {
     const KEY_DIRS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
     const onKeyDown = e => {
         if (e.target?.closest?.('input, textarea')) return;
-        if (e.code === 'Escape') { e.preventDefault(); if (settingsOpen) window.recantoToggleSettings(); else window.recantoClose(); return; }
+        if (e.code === 'Escape') { e.preventDefault(); if (isRecantoFullscreen()) toggleRecantoFullscreen(); else if (settingsOpen) window.recantoToggleSettings(); else window.recantoClose(); return; }
         if (e.code === 'Space' || e.code === 'KeyE') { e.preventDefault(); if (!e.repeat) window.recantoAction(); return; }
         if (KEY_DIRS[e.code]) { e.preventDefault(); input.keys.add(e.code); }
     };
     const onKeyUp = e => input.keys.delete(e.code);
     window.addEventListener('keydown', onKeyDown);
+    const fullscreenSupported = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+    const onFullscreenChange = () => {
+        const btn = $('fullscreen');
+        btn.style.display = fullscreenSupported ? "" : "none";
+        btn.innerHTML = `<i class="ph-bold ${isRecantoFullscreen() ? 'ph-corners-in' : 'ph-corners-out'}"></i>`;
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+    onFullscreenChange();
     window.addEventListener('keyup', onKeyUp);
 
     // ---------- Regras do canteiro ----------
@@ -605,7 +626,7 @@ function createGame({ uid, avatarCharacter, onClose }) {
     const bench = { start: last, samples: [] };
     const loop = now => {
         raf = requestAnimationFrame(loop);
-        if (document.hidden) { last = now; return; }
+        if (document.hidden || rotateBlocked) { last = now; return; }
         if (!benchmarking && now - last < 1000 / preset.fps - 2) return;
         const dt = Math.min(0.1, (now - last) / 1000);
         // Quadros acima de 200 ms indicam página em segundo plano (o navegador freia o desenho): não contam.
@@ -684,6 +705,8 @@ function createGame({ uid, avatarCharacter, onClose }) {
             resizeObserver.disconnect();
             window.removeEventListener('keydown', onKeyDown);
             window.removeEventListener('keyup', onKeyUp);
+            document.removeEventListener('fullscreenchange', onFullscreenChange);
+            document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
             player.char?.dispose();
             scene.traverse(o => {
                 o.geometry?.dispose?.();
@@ -712,6 +735,7 @@ window.recantoToggleSettings = () => G?.toggleSettings();
 window.recantoSetQuality = id => G?.setQuality(id);
 window.recantoToggleFast = () => G?.toggleFast();
 window.recantoShiftClock = () => G?.shiftClock();
+window.recantoToggleFullscreen = () => toggleRecantoFullscreen();
 window.recantoRemakeCharacter = () => G?.remakeCharacter();
 window.recantoResetFarm = () => G?.resetFarm();
 window.recantoChooseBody = body => G?.chooseBody(body);

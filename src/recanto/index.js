@@ -2,6 +2,7 @@
 // carregado só quando a pessoa abre o Recanto. Fase 0: aparece apenas no Sandbox de ADM.
 
 import { isAdminSandboxActive } from '../admin/admin.js';
+import { enterRecantoImmersive, exitRecantoImmersive } from './immersive.js';
 
 let opening = false;
 
@@ -18,15 +19,18 @@ export const recantoEntryHTML = () => {
 window.openRecanto = async () => {
     if (opening) return;
     opening = true;
+    // Ainda dentro do clique: tela cheia e paisagem precisam do gesto do usuário.
+    enterRecantoImmersive();
     try {
         const { startRecanto } = await import('./game.js');
         const uid = window.currentUser?.uid || '';
         startRecanto({
             uid,
             avatarCharacter: window.coupleData?.users?.[uid]?.character || null,
-            onClose: () => {}
+            onClose: exitRecantoImmersive
         });
     } catch (error) {
+        exitRecantoImmersive();
         console.error('Recanto do Elo: não foi possível abrir', error);
         window.showToast?.('Não foi possível abrir o Recanto neste aparelho.', 'error');
     } finally {
