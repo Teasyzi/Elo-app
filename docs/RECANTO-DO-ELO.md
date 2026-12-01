@@ -1,7 +1,7 @@
 # Recanto do Elo — documento de desenho
 
 Jogo de fazenda em 3D dentro do Elo. Substitui o item "Jardim do Elo" do backlog da Etapa 5.
-Estado: **Fase 0 (protótipo técnico) pronta para teste no Sandbox de ADM** (seção 11). O personagem ainda é provisório, feito em código.
+Estado: **Fase 0 (protótipo técnico) pronta para teste no Sandbox de ADM** (seção 11), já com os personagens **Ultimate Modular** (seção 12).
 
 É um jogo **original** do gênero "fazendinha aconchegante" (plantar, colher, vender, decorar, criar animais, pescar). Nada de mapas, personagens, arte, itens ou música de jogos existentes.
 
@@ -180,10 +180,18 @@ O dono recebe notificação ("Fulano visitou sua fazenda e regou 12 plantas") pe
 ### Downloads do protótipo (Fase 0)
 1. ✅ `three` 0.187 (npm): motor 3D.
 2. ✅ `@gltf-transform/cli` 4.5.1 (npm, dev): compressão dos modelos.
-3. ⏸️ Quaternius *Universal Base Characters* (CC0):
-   - o download (versão grátis ou paga) fica no itch.io, que o navegador embutido recusa nesta máquina (certificado não confiável);
-   - pela página, o kit tem 6 corpos (homem e mulher, em 3 proporções), 20 penteados, esqueleto humanoide e ~13 mil triângulos por personagem; "uma parte do kit" é grátis;
-   - pendente: baixar pelo navegador do usuário e colocar o zip numa pasta do projeto.
+3. ✅ Pacotes do Quaternius (CC0), baixados pelo usuário em `Elo-NEW/assets-quaternius/`:
+   - em uso: Ultimate Modular Men/Women (seção 12);
+   - para as próximas fases:
+     - Stylized Nature MegaKit (versão grátis, 68 de 116 modelos);
+     - Nature Crops;
+     - Farm Buildings;
+     - House Interior;
+     - Furniture;
+     - Animated Animals;
+     - Universal Animation Library 1 e 2;
+   - Universal Base Characters: grátis só com os corpos "super-herói", não será usado.
+   - Pelas pastas do Google Drive, o download sem login dá "cota excedida"; precisa baixar pelo navegador do usuário.
 
 ## 10. Ainda a definir (com o protótipo em mãos)
 - Lista de culturas por estação, preços e tempos exatos.
@@ -250,3 +258,53 @@ O dono recebe notificação ("Fulano visitou sua fazenda e regou 12 plantas") pe
 - FPS num celular de verdade (o navegador embutido estava em segundo plano e freou o desenho);
 - tela cheia e trava de orientação (o navegador embutido recusa tela cheia: "Permissions check failed");
 - APK.
+
+## 12. Personagens: Ultimate Modular (Quaternius, CC0)
+
+**Decisão:** base **Ultimate Modular Men** e **Ultimate Modular Women**. A outra opção era o Universal Base Characters, mas a versão grátis dele só traz corpos "super-herói", semirrealistas e sem roupa.
+
+**Como os pacotes vêm:**
+- low poly com cores chapadas, **sem texturas**: as cores ficam em materiais com nome (`Skin`, `Hair…`, `Eyebrows`, `Moustache`);
+- 11 roupas masculinas e 10 femininas, cada uma em 4 partes (`*_Head`, `*_Body`, `*_Legs`/`*_Pants`, `*_Feet`);
+- o **mesmo esqueleto** de 62 ossos para homens e mulheres;
+- 24 animações (usamos Idle, Walk, Run, Interact e Wave);
+- de 5 a 6 mil triângulos por personagem.
+
+**Arquivos originais** (fora do repositório):
+- `Elo-NEW/assets-quaternius/`: zips baixados;
+- `Elo-NEW/assets-work/men|women/`: os `.gltf` de "Individual Characters/glTF".
+
+**Preparação:** `npm run recanto:assets` (`scripts/recanto-assets.mjs`) gera `public/recanto/models/`:
+- `<m|f>-<roupa>.glb`: sem armas, mochila nem animações, comprimido com meshopt, ~180 KB cada;
+- `<m|f>-anims.glb`: só as animações do jogo, ~190 KB;
+- roupas incluídas:
+  - homens: Farmer, Casual_2, Casual_Hoodie, Suit, Worker, Beach, Adventurer e Punk;
+  - mulheres: Casual, Formal, Suit, Worker, Adventurer, Punk, Medieval e Witch;
+  - ficaram de fora: King, Swat, Spacesuit e SciFi/Soldier.
+- Total ~3,4 MB. Cada jogador baixa só 2 roupas + animações (~550 KB).
+
+**No jogo** (`src/recanto/character-gltf.js`):
+- o corpo vem da roupa do avatar e a **cabeça vem do arquivo do cabelo**: a malha é religada ao esqueleto do corpo pelos nomes dos ossos;
+- as cores do avatar entram pelos nomes dos materiais. A roupa principal é o material com mais triângulos no `*_Body`; a calça só muda com o avatar antigo, que tem cor de calça;
+- a altura é padronizada (1,55);
+- animações: parado, andar ou correr (conforme o joystick) e "interagir" nas ações do canteiro;
+- o personagem provisório aparece na hora e é trocado quando o modelo termina de carregar. Se o carregamento falhar, o provisório fica.
+
+**Mapa de roupas e cabelos:** chute inicial, a refinar vendo as cabeças lado a lado.
+
+| Avatar | Homem | Mulher |
+|---|---|---|
+| camiseta / suéter | Casual_2 | Casual |
+| moletom | Casual_Hoodie | Casual |
+| blazer | Suit | Suit |
+| macacão | Farmer | Worker |
+| vestido | Casual_2 | Formal |
+
+**Cabeças** (arquivo de onde vem cada cabelo):
+- homem: curto → Suit; longo/coque/hijab/turbante → Adventurer; cacheado/black/dreads → Beach; chapéu → Farmer; gorro → Worker;
+- mulher: longo → Casual; chanel → Suit; coque → Formal; cacheado/black/dreads/hijab/turbante → Medieval; chapéu → Witch; gorro → Worker; curto → Adventurer.
+
+**Ainda não feito:**
+- óculos e barba sobre o modelo novo (o provisório tinha; dá para prender no osso da cabeça);
+- cabelos como peças separadas (Blender);
+- rosto com expressões.

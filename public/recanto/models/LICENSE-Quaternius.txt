@@ -1,0 +1,9 @@
+Modelos 3D do Recanto do Elo
+
+Ultimate Modular Men Pack (fev/2022) e Ultimate Modular Women Pack (abr/2022)
+por Quaternius — https://quaternius.com
+
+Licença: CC0 1.0 Universal (domínio público)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Arquivos gerados por scripts/recanto-assets.mjs (sem armas, animações separadas, compressão meshopt).

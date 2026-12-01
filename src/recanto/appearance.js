@@ -80,6 +80,7 @@ export const lookFromAvatar = (character, body = 'm') => {
     look.facialHairColor = look.hairColor;
     look.topColor = hex(character.shirtColor, look.topColor);
     look.pantsColor = hex(character.pantsColor, look.pantsColor);
+    look.pantsCustom = !!character.pantsColor; // o avatar novo (DiceBear) não tem calça: fica a cor do modelo
     look.hair = HAIR_BY_LEGACY[character.hair] || look.hair;
     look.top = TOP_BY_LEGACY[character.shirt] || look.top;
     look.eyes = character.eyes === 'happy' ? 'happy' : character.eyes === 'big' ? 'surprised' : 'default';

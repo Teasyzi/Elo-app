@@ -9,6 +9,7 @@ import {
     recantoDayFraction, recantoSeasonIndex, recantoSeasonName
 } from '../../shared/recanto.js';
 import { buildCharacter } from './character.js';
+import { loadCharacter } from './character-gltf.js';
 import { lookFromAvatar } from './appearance.js';
 import { isRecantoFullscreen, toggleRecantoFullscreen } from './immersive.js';
 import {
@@ -261,13 +262,25 @@ function createGame({ uid, avatarCharacter, onClose }) {
 
     // ---------- Jogador ----------
     const player = { x: 0.3, z: 3.9, dir: new THREE.Vector3(0, 0, 1), char: null };
-    const setCharacter = look => {
+    const placeCharacter = next => {
+        const rotation = player.char?.group.rotation.y || 0;
         if (player.char) { scene.remove(player.char.group); player.char.dispose(); }
-        player.char = buildCharacter(look);
-        player.char.group.scale.setScalar(1.3); // mais legível na tela do celular
-        player.char.group.position.set(player.x, 0, player.z);
-        scene.add(player.char.group);
+        player.char = next;
+        next.group.position.set(player.x, 0, player.z);
+        next.group.rotation.y = rotation;
+        scene.add(next.group);
         if (renderer) applyShadowFlags();
+    };
+    // O provisório aparece na hora; o modelo 3D (Quaternius) entra quando terminar de carregar.
+    let characterToken = 0;
+    const setCharacter = look => {
+        const token = ++characterToken;
+        const placeholder = buildCharacter(look);
+        placeholder.group.scale.setScalar(1.3);
+        placeCharacter(placeholder);
+        loadCharacter(look)
+            .then(model => { if (token !== characterToken || !root.isConnected) { model.dispose(); return; } placeCharacter(model); })
+            .catch(error => console.warn('Recanto: modelo 3D indisponível, seguindo com o provisório', error));
     };
 
     // ---------- Renderizador e qualidade ----------
@@ -591,7 +604,7 @@ function createGame({ uid, avatarCharacter, onClose }) {
             let diff = targetRot - g.rotation.y;
             diff = Math.atan2(Math.sin(diff), Math.cos(diff));
             g.rotation.y += diff * Math.min(1, dt * 14);
-            player.char.update(dt, moving);
+            player.char.update(dt, moving, Math.min(1, len));
         }
         blob.position.set(player.x, 0.02, player.z);
 
