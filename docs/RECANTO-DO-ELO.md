@@ -1,0 +1,189 @@
+# Recanto do Elo — documento de desenho
+
+Jogo de fazenda em 3D dentro do Elo. Substitui o item "Jardim do Elo" do backlog da Etapa 5.
+Estado: **desenho fechado, sem código.** Próximo passo: protótipo técnico (Fase 0).
+
+É um jogo **original** do gênero "fazendinha aconchegante" (plantar, colher, vender, decorar, criar animais, pescar). Nada de mapas, personagens, arte, itens ou música de jogos existentes.
+
+---
+
+## 1. Decisões tomadas
+
+| Tema | Decisão |
+|---|---|
+| Visual | **3D low poly**, câmera fixa em 3/4 (estilo maquete), **Three.js**. A lógica do mundo é em grade (canteiros, cercas, caminhos). |
+| Peso no app | O jogo é **carregado só quando a pessoa entra** no Recanto (import dinâmico); o resto do app não fica mais pesado. |
+| Personagens | **2 corpos (homem e mulher)** com o **mesmo esqueleto** (as mesmas animações servem para os dois) e a **mesma cabeça** (cabelos, chapéus, barbas e óculos são modelados uma vez só). |
+| Rosto | **Desenhado sobre a cabeça 3D** (textura): cobre todos os olhos, sobrancelhas e bocas do avatar e permite expressões (piscar, feliz ao colher). |
+| Nascimento | Na **primeira entrada**, o personagem é montado a partir do avatar do app. O jogo pergunta o corpo (homem/mulher) uma vez, porque o app não guarda gênero. Depois disso é **independente** do avatar. |
+| Guarda-roupa | Móvel **comprado para a casa** com a moeda da fazenda. Antes dele, o visual fica o de nascimento. Com ele: trocar roupas, cabelo, cores, acessórios e o corpo. **Tudo o que existe no avatar do app é grátis** no guarda-roupa; itens exclusivos do jogo (chapéu de palha, botas, avental, roupas de festival) são comprados. |
+| Fazendas | **Cada pessoa tem a sua**, salva na conta dela (não no Elo). Se o Elo acabar, a fazenda continua. |
+| Portal | Aparece na fazenda **quando a pessoa está num Elo** e leva à fazenda do parceiro. Num Elo novo, liga ao novo parceiro; sem Elo, fica apagado. |
+| Sem Elo | **Joga normalmente** e junta moeda da fazenda; só troca por Elo Coins dentro de um Elo. |
+| Tempo | **Um dia no jogo = 20 min reais** (~15 de dia, ~5 de noite), relógio global igual para todos, correndo mesmo com o app fechado. **Plantas crescem em horas reais.** **Estação = 1 semana real.** Sem "dormir para passar o dia". |
+| Energia | Barra que recarrega com o tempo real (cheia em ~2 h) e mais rápido comendo o que se planta/cozinha. |
+| Economia | **Moeda própria da fazenda.** Câmbio **10 moedas da fazenda = 1 Elo Coin**, **até 50 Elo Coins por dia por pessoa**, pelo Worker. Depois do limite, a moeda continua valendo dentro do jogo. **Vales** só como prêmios raros (festivais, missões da fazenda). |
+| Qualidade | Presets **Baixo / Médio / Alto** + **Automático** (padrão), salvos **no aparelho**. |
+
+## 2. O mundo e o tempo
+
+- **Relógio do dia:** calculado do horário do servidor (UTC), `(agora mod 20 min)`. O casal sempre vê a mesma hora do jogo, em qualquer fuso.
+- O dia controla luz e rotina: lojas que abrem e fecham, peixes e vaga-lumes noturnos, animais que dormem.
+- **Plantas** (valores iniciais, ajustar no protótipo):
+  - rápidas: 1 a 2 h
+  - médias: 4 a 8 h
+  - especiais: 12 a 24 h
+- **Estações:** primavera, verão, outono e inverno, uma por semana real, em ciclo de 4 semanas. Cada estação tem culturas próprias.
+- Os números (tempos, preços, câmbio, limite) ficam em `shared/` para ajustar sem mexer no jogo.
+
+## 3. Personagem e itens do avatar
+
+Base: avatar **DiceBear avataaars** (`src/profile/avatar.js`). Conversão para 3D:
+
+| No avatar | Quantidade | No jogo |
+|---|---|---|
+| Cores (pele, cabelo, barba, roupa, acessório) | livres | Pintadas no material das peças |
+| Olhos / sobrancelhas / boca | 12 / 13 / 12 | Textura do rosto |
+| Cabelos e chapéus (`topVariant`, inclui hijab, turbante, gorros, chapéu) | 34 | ~22 modelos com variações (dreads ×3, gorros ×4, lisos ×2…) |
+| Barba e bigode | 5 | Modelos |
+| Óculos e tapa-olho | 7 | Modelos |
+| Roupas | 9 | Modelos, 1 versão por corpo (18) |
+| Estampas | 10 | Textura aplicada na roupa |
+
+- Quem usa o **avatar antigo** (SVG manual) é convertido para o item mais parecido.
+- O catálogo é entregue **em ondas**; enquanto uma peça não existe, o jogo usa a mais parecida.
+
+## 4. Portal e visitas
+
+Visitas **assíncronas** (o dono não precisa estar online). Jogar juntos ao mesmo tempo é a Fase 5.
+
+| O visitante pode | O visitante não pode |
+|---|---|
+| Regar as plantas ("regado com carinho": crescem um pouco mais rápido) | Colher |
+| Fazer carinho nos animais | Vender |
+| Deixar presentes na caixa de correio | Pegar itens |
+| Deixar um bilhete numa placa | Mexer na plantação ou na casa |
+
+O dono recebe notificação ("Fulano visitou sua fazenda e regou 12 plantas") pelo `createPartnerNotification`, com um tipo novo na tabela de preferências (app e Worker).
+
+## 5. Economia e segurança
+
+- O jogo roda no aparelho, então o que ele grava pode ser forjado. A proteção principal é o **limite**: Elo Coins só entram pelo Worker, no câmbio, com teto de 50 por dia por pessoa. Assim, quem trapacear ganha no máximo o mesmo que um jogador honesto.
+- **Recomendação:** o Worker faz só o que mexe em Elo Coins ou na fazenda de outra pessoa:
+  - o câmbio, com o limite;
+  - uma checagem de plausibilidade (a moeda trocada não pode passar do que daria para ganhar no tempo desde a última troca);
+  - as ações de visita.
+
+  Plantar, colher e vender ficam no app, validados por formato nas Rules. Validar cada colheita no servidor fica como opção se aparecer abuso.
+- As Elo Coins continuam em `relationships/{id}.users.{uid}.coins`, como hoje.
+
+## 6. Qualidade gráfica
+
+| | Baixo | Médio | Alto |
+|---|---|---|---|
+| Resolução | 70% | 100% | até 2× (telas nítidas) |
+| Sombras | "mancha" sob personagens | sol nos personagens (mapa 1024) | suaves em tudo (2048) |
+| Iluminação | já pintada no cenário | + dia/noite | + brilho e reflexo leve na água |
+| Efeitos | nenhum | poucos | vaga-lumes, partículas, brilho |
+| Bordas serrilhadas | sem correção | FXAA | MSAA/SMAA |
+| FPS | 30 | 30 | 60 |
+
+- **Automático:** mede uns 3 s na primeira abertura e escolhe o nível. Se o jogo travar por um tempo, baixa um nível.
+- Em todos os níveis:
+  - luz do cenário pintada nos modelos;
+  - objetos repetidos desenhados juntos (instancing);
+  - o jogo para de desenhar quando há um menu aberto;
+  - opção de economia de bateria.
+
+## 7. Arquitetura (proposta)
+
+- **App:** `src/recanto/` com:
+  - `index.js` (entrada leve, abre o jogo com `import()`);
+  - `engine/` (renderizador, qualidade, câmera, entrada por toque: joystick e botão de ação);
+  - `world/` (mapa, plantas, relógio);
+  - `player/` (personagem, montagem a partir do avatar);
+  - `ui/` (inventário, lojas, guarda-roupa).
+
+  Segue as regras do projeto: nada roda no topo dos módulos; eventos com `data-click`; CSS no fim de `runtime.css` com as variáveis do tema.
+- **Compartilhado:** `shared/recanto.js` com:
+  - catálogo de culturas e itens;
+  - tempos e preços;
+  - relógio;
+  - câmbio e limite.
+- **Dados:**
+  - `userProfiles/{uid}/recanto/*`: estado da fazenda, personagem, casa e inventário. O dono lê e grava; o parceiro do Elo atual só lê.
+  - Caixa de correio e regas de visitante: gravadas pelo Worker.
+- **Worker:** `cloudflare-worker/src/recanto.js` (`/recanto`):
+  - `recanto.exchange`
+  - `recanto.visit.water`
+  - `recanto.visit.gift`
+  - `recanto.visit.note`
+
+  Tudo dentro de `runFirestoreTransaction`. Testes em `cloudflare-worker/test/recanto.emulator.test.mjs`.
+- **Modelos 3D:**
+  - formato glTF/GLB comprimido (`gltf-transform`);
+  - servidos com o app, baixados na primeira entrada e guardados no aparelho;
+  - a decidir: incluir no APK ou buscar no R2.
+
+## 8. Fases
+
+0. **Protótipo técnico:**
+   - um pedaço de terra;
+   - os dois corpos com alguns cabelos e roupas, pintados a partir do avatar;
+   - joystick;
+   - plantar e colher uma cultura;
+   - presets de qualidade com medição de FPS.
+
+   Sem salvar no servidor. Objetivo: aprovar o visual e o desempenho no celular.
+1. **Base:**
+   - mapa da fazenda e ferramentas (enxada, regador, foice);
+   - ~8 culturas, estações, energia;
+   - loja de sementes, caixa de venda, inventário;
+   - casa simples e ciclo dia/noite;
+   - save no Firestore.
+2. **Ligação com o Elo:**
+   - câmbio por Elo Coins (Worker, limite);
+   - portal e visitas, com notificações;
+   - guarda-roupa com o catálogo do avatar (primeiras ondas).
+3. **Vida na fazenda:**
+   - animais e máquinas (geleia, queijo);
+   - cozinhar (recupera energia);
+   - casa decorável e itens exclusivos.
+4. **Mundo:**
+   - pesca (minigame);
+   - mina ou área de coleta;
+   - vila com personagens originais;
+   - festivais de estação com vales.
+5. **Juntos:**
+   - os dois na mesma fazenda ao mesmo tempo;
+   - visitar fazendas de Elos amigos (conversa com Liga de Casais / Batalha de Elos).
+
+## 9. Arte e ferramentas
+
+- **Base CC0** (grátis, uso comercial, sem crédito obrigatório):
+  - Quaternius *Universal Base Characters*: corpos-base, esqueleto humanoide, 20 penteados, glTF;
+  - *Modular Character Outfits – Fantasy*: roupas de fantasia/festival;
+  - KayKit: animações;
+  - Quaternius *LowPoly Animated Animals*: animais de fazenda, em FBX, precisa converter.
+- **O que falta fazer ou adaptar:**
+  - roupas do dia a dia;
+  - hijab, turbante, gorros, chapéu;
+  - barbas, óculos;
+  - parte dos cabelos.
+- **Ferramentas:**
+  - Blender portátil, operado por scripts (só a partir da Fase 2);
+  - IAs de 3D (Tripo, Meshy, Hunyuan3D) para peças pontuais, conferindo a licença;
+  - `gltf-transform` para comprimir.
+- **Downloads só com aprovação do usuário**, informando arquivo, origem e tamanho.
+
+### Downloads previstos para o protótipo (Fase 0)
+1. `three` (npm): motor 3D. No jogo entra só a parte usada.
+2. `@gltf-transform/cli` (npm, dev): compressão dos modelos.
+3. Quaternius *Universal Base Characters* (quaternius.com, CC0): tamanho conferido na página antes de baixar.
+
+## 10. Ainda a definir (com o protótipo em mãos)
+- Lista de culturas por estação, preços e tempos exatos.
+- Layout do mapa da fazenda e da casa.
+- Estilo de sombreamento (cores chapadas ou "toon").
+- Onde ficam os modelos (APK ou R2) e o tamanho máximo do download.
+- Como o app trata hoje quem está sem Elo (confirmar antes da Fase 1).

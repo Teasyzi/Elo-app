@@ -76,6 +76,7 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - Push para o parceiro no desafio, no aceite e no fim do jogo (preferência "Jogos").
   - Testes: Worker 28 (novos: partida completa com vale, jogadas inválidas, empate, recusa e cancelamento) e Rules 22.
   - ⚠️ Depende do deploy do Worker V37. Até lá, o app mostra "servidor desatualizado".
+- **Recanto do Elo** (desenho, ainda sem código): jogo de fazenda em 3D que substitui o "Jardim do Elo". Decisões, arquitetura e fases em `docs/RECANTO-DO-ELO.md`. Próximo passo: protótipo técnico.
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite` e os Elos com ID aleatório.
