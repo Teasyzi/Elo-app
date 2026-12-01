@@ -25,3 +25,6 @@ www/
 
 # Firebase emulator logs
 *-debug.log
+
+# Build do Vite (GitHub Pages publica via Actions)
+dist/

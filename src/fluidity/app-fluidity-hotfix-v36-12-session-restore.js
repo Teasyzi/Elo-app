@@ -48,8 +48,8 @@
       stage('Conta autenticada. Verificando seu vínculo…');
 
       const [appApi, fsApi] = await withTimeout(Promise.all([
-        import('https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js'),
-        import('https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js')
+        import('firebase/app'),
+        import('firebase/firestore')
       ]), 7000, 'Módulos do Firestore');
       if (!appApi.getApps().length) throw new Error('Firebase ainda não foi inicializado.');
       const db = fsApi.getFirestore(appApi.getApp());
@@ -177,8 +177,8 @@
     observer.observe(document.documentElement, {subtree:true, attributes:true, attributeFilter:['class']});
 
     Promise.all([
-      import('https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js'),
-      import('https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js')
+      import('firebase/app'),
+      import('firebase/auth')
     ]).then(([appApi, authApi]) => {
       if (!appApi.getApps().length) return;
       authUnsubscribe?.();

@@ -1,32 +1,7 @@
 /* Elo PWA + Firebase Cloud Messaging background notifications */
-const CACHE = 'elo-v37-0-rc1';
-const CORE=[
-  './',
-  './index.html',
-  './app.js?v=37.0-rc1',
-  './v36-11.js?v=37.0-rc1',
-  './app-fluidity.js?v=37.0-rc1',
-  './android-rc2-guard.js',
-  './android-distribution-v36-12.js',
-  './elo-content-v37.js?v=37.0-rc1',
-  './elo-economy-v37.js?v=37.0-rc1',
-  './app-fluidity-core-v36-11-14.js',
-  './app-fluidity-hotfix-v36-11-16.js',
-  './app-fluidity-hotfix-v36-11-17.js',
-  './app-fluidity-hotfix-v36-11-18.js',
-  './app-fluidity-hotfix-v36-11-19.js',
-  './app-fluidity-hotfix-v36-11-20.js',
-  './app-fluidity-hotfix-v36-11-22.js',
-  './app-fluidity-hotfix-v36-11-27.js',
-  './app-fluidity-hotfix-v36-12-theme-exit.js',
-  './app-fluidity-hotfix-v36-12-session-restore.js',
-  './app-fluidity-hotfix-v36-12-login-stability.js',
-  './tailwind.css?v=37.0-rc1',
-  './styles.css?v=37.0-rc1',
-  './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png'
-];
+// Template: o build (scripts/vite-plugins.mjs) troca os marcadores pelo nome do cache e pela lista de arquivos com hash.
+const CACHE = __ELO_SW_CACHE__;
+const CORE = __ELO_SW_CORE__;
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));});
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{

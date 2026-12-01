@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handleEconomyAction, fromDoc } from '../src/economy.js';
-import { THEME_PRICES, CUSTOM_THEME_PRICE, CUSTOM_PARTICLE_PRICES, STORE_ITEMS, isStoreItemLive } from '../../elo-economy-v37.js';
+import { THEME_PRICES, CUSTOM_THEME_PRICE, CUSTOM_PARTICLE_PRICES, STORE_ITEMS, isStoreItemLive } from '../../shared/elo-economy-v37.js';
 
 const env = { FIREBASE_PROJECT_ID: 'demo-elo', FIRESTORE_EMULATOR_HOST: process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080' };
 const base = `http://${env.FIRESTORE_EMULATOR_HOST}/v1/projects/demo-elo/databases/(default)/documents`;
@@ -119,7 +119,7 @@ test('theme.custom cobra base + partícula só na primeira vez', async () => {
 });
 
 // ---------- Chama e missões ----------
-import { STREAK_REWARDS, CHECKIN_REWARD, CHECKIN_REWARD_FIRST_DAY, DAILY_QUEST_POOL } from '../../elo-economy-v37.js';
+import { STREAK_REWARDS, CHECKIN_REWARD, CHECKIN_REWARD_FIRST_DAY, DAILY_QUEST_POOL } from '../../shared/elo-economy-v37.js';
 const dayKey = (offset = 0) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
 test('streak.checkin: só completa quando os dois fazem, e paga os dois', async () => {

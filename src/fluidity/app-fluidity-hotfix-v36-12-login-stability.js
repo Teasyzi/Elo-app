@@ -71,8 +71,8 @@
 
       window.eloSetAuthStage('Conta escolhida. Conectando ao Firebase…');
       const [appApi, authApi] = await timeout(Promise.all([
-        import('https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js'),
-        import('https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js')
+        import('firebase/app'),
+        import('firebase/auth')
       ]), 8000, 'Carregamento do Firebase Auth');
       if (!appApi.getApps().length) throw new Error('Firebase ainda não foi inicializado.');
 

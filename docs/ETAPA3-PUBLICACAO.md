@@ -29,7 +29,8 @@ cd C:\Users\aqueiroz\Desktop\Elo-NEW\Elo-app\cloudflare-worker; npx wrangler dep
 
 ## 2. App novo (web + APK)
 
-1. Fazer o merge das branches da V37 no `main` (Etapas 0 → 3). O GitHub Pages publica a web.
+1. Fazer o merge das branches da V37 no `main` (Etapas 0 → 3, ou até a 4). O GitHub Pages publica a web.
+   - **A partir da Etapa 4 (Vite):** antes do merge, mude em *Settings → Pages → Build and deployment → Source* para **GitHub Actions**. O workflow `.github/workflows/pages.yml` gera e publica o `dist/`. Se a fonte continuar em "Deploy from a branch", o Pages serve a raiz do repositório, que não roda mais sem build (o `index.html` aponta para `src/main.js`).
 2. Subir a versão do APK em `android/app/build.gradle` (ex.: `versionCode 41`, `versionName "0.10.0"`) e gerar a build (`gerar-apk.ps1`).
 3. Publicar o APK e atualizar `android-version.json` com a versão nova.
 

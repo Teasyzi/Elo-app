@@ -1,5 +1,5 @@
 // Elo V37 · Catálogo econômico compartilhado.
-// Fonte ÚNICA de preços: importado pelo app (index.html → app.js) e pelo Worker
+// Fonte ÚNICA de preços: importado pelo app (src/app.js) e pelo Worker
 // (cloudflare-worker/src/index.js), que valida e cobra as compras no servidor.
 // Não coloque aqui nada que dependa do navegador (DOM, window, localStorage).
 

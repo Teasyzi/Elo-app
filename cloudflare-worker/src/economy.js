@@ -6,7 +6,7 @@
 import {
   getStoreItem, isStoreItemLive, THEME_PRICES, CUSTOM_THEME_PRICE, CUSTOM_PARTICLE_PRICES,
   getQuestByInstanceId, STREAK_REWARDS, CHECKIN_REWARD_FIRST_DAY, CHECKIN_REWARD
-} from '../../elo-economy-v37.js';
+} from '../../shared/elo-economy-v37.js';
 
 // Datas do jogo chegam como a data LOCAL do aparelho (YYYY-MM-DD). Aceitamos só datas
 // a até ~1 dia do relógio do servidor (cobre todos os fusos, bloqueia "check-in no futuro").

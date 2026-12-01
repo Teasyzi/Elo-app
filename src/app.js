@@ -1,9 +1,9 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithCredential } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-        import { getFirestore, doc, getDoc, getDocFromServer, setDoc, updateDoc, onSnapshot, arrayUnion, increment, runTransaction, writeBatch, collection, getDocs, addDoc, query, where, orderBy, limit, startAfter, serverTimestamp, deleteDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-        import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging.js";
-        import { DAILY_QUESTIONS, QUICK_GAME_BANKS } from "./elo-content-v37.js?v=37.0-rc1";
-        import { STORE_ITEMS, VIRTUAL_GIFTS, STORE_LIVE_CATEGORIES, isStoreItemLive, getStoreItem, THEME_PRICES, CUSTOM_THEME_PRICE, CUSTOM_PARTICLE_PRICES, DAILY_QUEST_POOL, STREAK_REWARDS } from "./elo-economy-v37.js?v=37.0-rc1";
+import { initializeApp } from "firebase/app";
+        import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithCredential } from "firebase/auth";
+        import { getFirestore, doc, getDoc, getDocFromServer, setDoc, updateDoc, onSnapshot, arrayUnion, increment, runTransaction, writeBatch, collection, getDocs, addDoc, query, where, orderBy, limit, startAfter, serverTimestamp, deleteDoc, deleteField } from "firebase/firestore";
+        import { getMessaging, getToken, onMessage } from "firebase/messaging";
+        import { DAILY_QUESTIONS, QUICK_GAME_BANKS } from "./content/elo-content-v37.js";
+        import { STORE_ITEMS, VIRTUAL_GIFTS, STORE_LIVE_CATEGORIES, isStoreItemLive, getStoreItem, THEME_PRICES, CUSTOM_THEME_PRICE, CUSTOM_PARTICLE_PRICES, DAILY_QUEST_POOL, STREAK_REWARDS } from "../shared/elo-economy-v37.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAExc0XnqS2MjL3bTmvNNx2CnBbziiyJds",

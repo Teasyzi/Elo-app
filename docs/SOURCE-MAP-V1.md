@@ -1,36 +1,30 @@
 # Mapa da fonte ativa — V1
 
-## Entrada Web/PWA
+## Entrada Web/PWA (Vite, Etapa 4)
 
-- `index.html`
-- `sw.js`
-- `manifest.json`
+- `index.html` → `src/main.js`
+- `src/sw.js` (template do Service Worker; o build gera `sw.js`)
+- `public/` (`manifest.json`, `404.html`, `icons/`)
+- `android-version.json` (fica na raiz; o build copia)
 
 ## Runtime ativo
 
-- `app.js`
-- `v36-11.js`
-- `app-fluidity.js`
-- `app-fluidity-core-v36-11-14.js`
-- `app-fluidity-hotfix-v36-11-16.js`
-- `app-fluidity-hotfix-v36-11-17.js`
-- `app-fluidity-hotfix-v36-11-18.js`
-- `app-fluidity-hotfix-v36-11-19.js`
-- `app-fluidity-hotfix-v36-11-20.js`
-- `app-fluidity-hotfix-v36-11-22.js`
-- `app-fluidity-hotfix-v36-11-27.js`
-- `app-fluidity-hotfix-v36-12-theme-exit.js`
-- `app-fluidity-hotfix-v36-12-session-restore.js`
-- `app-fluidity-hotfix-v36-12-login-stability.js`
-- `android-rc2-guard.js`
-- `android-distribution-v36-12.js`
+- `src/app.js`
+- `src/v36-11.js`
+- `src/fluidity/app-fluidity.js` + 11 hotfixes em `src/fluidity/`
+- `src/android/android-rc2-guard.js`
+- `src/android/android-distribution-v36-12.js`
+- `src/content/elo-content-v37.js`
+- `shared/elo-economy-v37.js` (também usado pelo Worker)
+- `src/styles/tailwind.css`, `src/styles/styles.css`
 
 ## Build
 
-- `scripts/prepare-capacitor.mjs`
+- `vite.config.mjs` + `scripts/vite-plugins.mjs`
+- `scripts/prepare-capacitor.mjs` (`vite build --mode android` → `www/`)
 - `gerar-apk.ps1`
 - `gerar-apk.cmd`
-- `tailwind-input.css` → `tailwind.css`
+- `.github/workflows/pages.yml` (`dist/` → GitHub Pages)
 
 ## Banco/backend
 

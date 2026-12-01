@@ -8,13 +8,17 @@ Aplicativo de relacionamento com Web/PWA + Capacitor Android, Firebase e Cloudfl
 - APK local: `versionName 0.9.1-rc6`, `versionCode 40`
 - Pet V1: aposentado do runtime e preservado em `archive/retired-features/pet-v1/`
 - Firebase Functions: aposentado; o push atual usa Cloudflare Worker + FCM.
-- `www/`: artefato gerado, não é fonte e não deve ser versionado.
+- `www/` e `dist/`: artefatos gerados pelo Vite, não são fonte e não devem ser versionados.
 
 ## Estrutura principal
 
-- `app.js` — runtime principal do produto.
-- `v36-11.js` — funcionalidades auxiliares.
-- `app-fluidity.js` — agregador dos módulos de fluidez/hotfixes.
+- `index.html` + `src/main.js` — entrada do Vite.
+- `src/app.js` — runtime principal do produto.
+- `src/v36-11.js` — funcionalidades auxiliares.
+- `src/fluidity/` — agregador dos módulos de fluidez/hotfixes.
+- `src/android/`, `src/content/`, `src/styles/` — distribuição Android, conteúdo e CSS.
+- `shared/` — código usado pelo app e pelo Worker (catálogo e preços).
+- `public/` — arquivos estáticos copiados como estão para o build.
 - `android/` — projeto Capacitor/Android.
 - `cloudflare-worker/` — Worker ativo.
 - `database/` — Rules, índices, schema e migrações.
@@ -48,10 +52,13 @@ Para uma build automatizada no Windows, use `gerar-apk.ps1` ou `gerar-apk.cmd`.
 
 ## Desenvolvimento
 
-### CSS
+### Web (Vite)
 
-- `npm run dev:css`
-- `npm run build:css`
+- `npm run dev` — servidor local com recarga.
+- `npm run build` — gera `dist/` (publicado no GitHub Pages por `.github/workflows/pages.yml`).
+- `npm test` — sintaxe, build, testes do Worker e das Rules (precisa do emulador).
+
+Detalhes em `docs/ETAPA4-VITE.md`.
 
 ### Android
 
