@@ -36,6 +36,9 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
 - **Fonte Inter local** (`@fontsource/inter` 5.1.1, só o alfabeto latino, pesos 400/500/700/900): o app não chama mais o Google Fonts e a fonte funciona offline. São 224 KB no bundle/APK; o navegador baixa só o peso usado.
 - **`ui/render.js` dividido por aba**: o HTML de cada aba está em `src/ui/tabs/{home,store,quests,friends,inventory}.js`; o `updateUI` ficou com cabeçalho, navegação e montagem (461 → 98 linhas). Mesmo HTML, sem mudança de comportamento.
 
+- **`onclick=` inline → ações declarativas** (`src/ui/actions.js`): 246 handlers viraram `data-click`/`data-input`/`data-change`/`data-enter`, tratados por um único listener. O valor não é executado como código: um parser aceita só chamadas a funções globais com argumentos literais, então um texto que quebre as aspas é recusado. Auditoria no Sandbox: 1.186 ações em todas as abas e modais, todas válidas.
+- **Fio do Akai Ito volta a reagir ao toque** (`pulseEloThread`): a função saiu junto com o código dos Pets (fase 25) e o toque não fazia nada.
+
 ### Backlog de dados (parte 3)
 - **(N7) TTL nas notificações:** cada notificação nova grava `expiresAt` (Timestamp, +30 dias), no app e no Worker. A política de TTL está em `database/firestore.indexes.json` (`fieldOverrides`, `ttl: true`) e passa a valer com `firebase deploy --only firestore:indexes`. Notificações antigas (sem `expiresAt`) não são apagadas pelo TTL.
 - **(C2) Histórico do chat sem baixar tudo** (`src/chat/history.js`):

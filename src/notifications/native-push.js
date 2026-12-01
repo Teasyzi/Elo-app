@@ -231,7 +231,7 @@ export const initNativePush = async ({requestPermission=false, silent=false}={})
 };
 
 window.openPushDiagnostics = async () => {
-    openGenericModal(`<div class="space-y-4"><h3 class="text-xl font-black text-white">🩺 Diagnóstico de notificações</h3><div id="push-diag" class="text-sm text-slate-400">Verificando…</div><button onclick="enablePushNotifications();setTimeout(openPushDiagnostics,1500)" class="w-full bg-pink-600 text-white font-black py-3 rounded-xl">Registrar/atualizar este aparelho</button></div>`);
+    openGenericModal(`<div class="space-y-4"><h3 class="text-xl font-black text-white">🩺 Diagnóstico de notificações</h3><div id="push-diag" class="text-sm text-slate-400">Verificando…</div><button data-click="enablePushNotifications();setTimeout(openPushDiagnostics,1500)" class="w-full bg-pink-600 text-white font-black py-3 rounded-xl">Registrar/atualizar este aparelho</button></div>`);
     const rows=[]; const add=(n,ok,d)=>rows.push([n,ok,d]);
     if (isNativeApp) {
         add('Plataforma nativa', !!nativePush, nativePush ? `Android / ${nativePlatform}` : 'Plugin PushNotifications não carregado');

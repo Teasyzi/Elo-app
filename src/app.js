@@ -73,6 +73,11 @@ import { consumeDeferredNativeAction, consumeNativeNotificationAction, consumePe
 import { refreshDailyQuests, startDailyQuestTimer, stopDailyQuestTimer } from './quests/daily-quests.js';
 import { startHomeStreakCountdown, stopHomeStreakCountdown } from './streak/countdown.js';
 import { reapplyPersistedTheme, restoreCloudAppearanceEntitlements } from './themes/themes.js';
+import { installActionDelegation } from './ui/actions.js';
+
+// Etapa 5 · Cliques, digitação e Enter do HTML (data-click, data-input, data-change, data-enter)
+// passam por um único listener, antes de qualquer tela ser desenhada.
+installActionDelegation();
 
 refreshDailyQuests();
 document.addEventListener('visibilitychange', () => {

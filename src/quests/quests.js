@@ -37,7 +37,7 @@ window.requestQuestApproval = (questId) => {
                             <p class="text-[10px] uppercase tracking-widest font-black text-orange-400">Confirmar conclusão</p>
                             <h3 class="text-xl font-black text-white mt-1">Você realmente concluiu?</h3>
                         </div>
-                        <button onclick="closeGenericModal()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-300 shrink-0">✕</button>
+                        <button data-click="closeGenericModal()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-300 shrink-0">✕</button>
                     </div>
 
                     <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
@@ -54,10 +54,10 @@ window.requestQuestApproval = (questId) => {
                     </p>
 
                     <div class="grid grid-cols-2 gap-2">
-                        <button onclick="closeGenericModal()" class="bg-slate-800 border border-slate-700 text-slate-300 font-black py-3 rounded-xl">
+                        <button data-click="closeGenericModal()" class="bg-slate-800 border border-slate-700 text-slate-300 font-black py-3 rounded-xl">
                             Ainda não fiz
                         </button>
-                        <button onclick="confirmQuestCompletion('${questId}')" class="bg-gradient-to-r from-orange-500 to-pink-600 text-white font-black py-3 rounded-xl">
+                        <button data-click="confirmQuestCompletion('${questId}')" class="bg-gradient-to-r from-orange-500 to-pink-600 text-white font-black py-3 rounded-xl">
                             Sim, concluí
                         </button>
                     </div>
@@ -150,10 +150,10 @@ window.openCancelQuestApprovalModal = (questId) => {
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
-                        <button onclick="closeGenericModal()" class="bg-slate-800 border border-slate-700 text-slate-300 font-black py-3 rounded-xl">
+                        <button data-click="closeGenericModal()" class="bg-slate-800 border border-slate-700 text-slate-300 font-black py-3 rounded-xl">
                             Manter envio
                         </button>
-                        <button onclick="cancelQuestApproval('${questId}')" class="bg-red-500/15 border border-red-500/25 text-red-300 font-black py-3 rounded-xl">
+                        <button data-click="cancelQuestApproval('${questId}')" class="bg-red-500/15 border border-red-500/25 text-red-300 font-black py-3 rounded-xl">
                             Desfazer
                         </button>
                     </div>
@@ -250,7 +250,7 @@ window.openRejectQuestModal = (questId, partnerId) => {
                             <p class="text-[10px] uppercase tracking-widest font-black text-red-400">Recusar conclusão</p>
                             <h3 class="text-xl font-black text-white mt-1">A missão não foi concluída?</h3>
                         </div>
-                        <button onclick="closeGenericModal()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-300 shrink-0">✕</button>
+                        <button data-click="closeGenericModal()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-300 shrink-0">✕</button>
                     </div>
 
                     <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
@@ -263,10 +263,10 @@ window.openRejectQuestModal = (questId, partnerId) => {
                     </p>
 
                     <div class="grid grid-cols-2 gap-2">
-                        <button onclick="closeGenericModal()" class="bg-slate-800 border border-slate-700 text-slate-300 font-black py-3 rounded-xl">
+                        <button data-click="closeGenericModal()" class="bg-slate-800 border border-slate-700 text-slate-300 font-black py-3 rounded-xl">
                             Voltar
                         </button>
-                        <button onclick="rejectQuest('${questId}','${partnerId}')" class="bg-red-600 text-white font-black py-3 rounded-xl">
+                        <button data-click="rejectQuest('${questId}','${partnerId}')" class="bg-red-600 text-white font-black py-3 rounded-xl">
                             Recusar
                         </button>
                     </div>

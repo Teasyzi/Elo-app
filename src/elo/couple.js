@@ -138,19 +138,19 @@ window.openCoupleModal = () => {
                     <p class="text-[9px] uppercase tracking-widest text-slate-500 font-black mb-2">Código do convite</p>
                     <div class="flex gap-2">
                         <div class="flex-1 bg-slate-900 rounded-xl px-4 py-3 font-mono text-xl font-black tracking-[0.35em] text-indigo-300 text-center border border-slate-800">${escapeHTML(code)}</div>
-                        <button onclick="copyEloCode()" class="w-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center"><i class="ph-bold ph-copy"></i></button>
+                        <button data-click="copyEloCode()" class="w-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center"><i class="ph-bold ph-copy"></i></button>
                     </div>
-                    ${!partner && coupleData.inviteExpiresAt ? `<p class="text-[10px] mt-2 ${inviteExpired ? 'text-amber-400' : 'text-slate-500'}">${inviteExpired ? 'Este código expirou.' : `Vale até ${new Date(coupleData.inviteExpiresAt).toLocaleDateString('pt-BR')}.`} <button onclick="renewEloInvite()" class="font-black text-indigo-300 underline">Gerar novo código</button></p>` : ''}
+                    ${!partner && coupleData.inviteExpiresAt ? `<p class="text-[10px] mt-2 ${inviteExpired ? 'text-amber-400' : 'text-slate-500'}">${inviteExpired ? 'Este código expirou.' : `Vale até ${new Date(coupleData.inviteExpiresAt).toLocaleDateString('pt-BR')}.`} <button data-click="renewEloInvite()" class="font-black text-indigo-300 underline">Gerar novo código</button></p>` : ''}
                 </div>
 
-                <button onclick="openRelationshipDateModal()" class="w-full bg-pink-500/10 border border-pink-500/20 rounded-2xl p-4 text-left"><p class="text-[9px] uppercase tracking-widest text-pink-400 font-black">Data do relacionamento</p><p class="text-lg font-black text-white mt-1">${coupleData.relationshipStartDate ? new Date(`${coupleData.relationshipStartDate}T12:00:00`).toLocaleDateString('pt-BR') : 'Definir nossa data'}</p><p class="text-xs text-slate-400 mt-1">${relationshipDurationText(coupleData)}</p></button>
+                <button data-click="openRelationshipDateModal()" class="w-full bg-pink-500/10 border border-pink-500/20 rounded-2xl p-4 text-left"><p class="text-[9px] uppercase tracking-widest text-pink-400 font-black">Data do relacionamento</p><p class="text-lg font-black text-white mt-1">${coupleData.relationshipStartDate ? new Date(`${coupleData.relationshipStartDate}T12:00:00`).toLocaleDateString('pt-BR') : 'Definir nossa data'}</p><p class="text-xs text-slate-400 mt-1">${relationshipDurationText(coupleData)}</p></button>
                 ${createdAt ? `<p class="text-center text-[10px] text-slate-600">Elo criado em ${createdAt.toLocaleDateString('pt-BR')} · esta data não entra no cálculo do relacionamento.</p>` : ''}
-                ${partner ? '' : `<button onclick="openJoinPartnerEloModal()" class="w-full bg-gradient-to-r from-pink-600 to-purple-600 text-white font-black py-3.5 rounded-xl shadow-lg active:scale-95 flex items-center justify-center gap-2"><i class="ph-bold ph-sign-in"></i> Entrar no Elo do meu amor</button>`}
-                ${partner ? '' : `<button onclick="copyEloCode()" class="w-full bg-slate-800 text-white font-black py-3 rounded-xl border border-slate-700 active:scale-95">🔢 Copiar meu código de convite</button>`}
-                ${partner ? '' : `<button onclick="copyInviteLink()" class="w-full bg-slate-900 text-slate-300 font-black py-3 rounded-xl border border-slate-800 active:scale-95">🔗 Copiar link direto (opcional)</button>`}
-                <button onclick="shareElo()" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-black py-3 rounded-xl active:scale-95 flex items-center justify-center gap-2"><i class="ph-fill ph-share-network"></i> Compartilhar convite</button>
+                ${partner ? '' : `<button data-click="openJoinPartnerEloModal()" class="w-full bg-gradient-to-r from-pink-600 to-purple-600 text-white font-black py-3.5 rounded-xl shadow-lg active:scale-95 flex items-center justify-center gap-2"><i class="ph-bold ph-sign-in"></i> Entrar no Elo do meu amor</button>`}
+                ${partner ? '' : `<button data-click="copyEloCode()" class="w-full bg-slate-800 text-white font-black py-3 rounded-xl border border-slate-700 active:scale-95">🔢 Copiar meu código de convite</button>`}
+                ${partner ? '' : `<button data-click="copyInviteLink()" class="w-full bg-slate-900 text-slate-300 font-black py-3 rounded-xl border border-slate-800 active:scale-95">🔗 Copiar link direto (opcional)</button>`}
+                <button data-click="shareElo()" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-black py-3 rounded-xl active:scale-95 flex items-center justify-center gap-2"><i class="ph-fill ph-share-network"></i> Compartilhar convite</button>
                 <div class="pt-2 border-t border-slate-800">
-                    <button onclick="leaveElo()" class="w-full bg-red-950/40 hover:bg-red-950/60 border border-red-500/30 text-red-300 font-black py-3 rounded-xl active:scale-95 flex items-center justify-center gap-2">
+                    <button data-click="leaveElo()" class="w-full bg-red-950/40 hover:bg-red-950/60 border border-red-500/30 text-red-300 font-black py-3 rounded-xl active:scale-95 flex items-center justify-center gap-2">
                         <i class="ph-bold ph-heart-break"></i> Sair e encerrar este Elo
                     </button>
                     <p class="text-[9px] text-red-300/60 text-center mt-2">Isso apaga o progresso, missões, moedas, mensagens e demais dados deste casal para os dois.</p>
@@ -178,7 +178,7 @@ window.openJoinPartnerEloModal = () => {
                             <h3 class="text-xl font-black text-white mt-1">Entrar em outro Elo</h3>
                             <p class="text-xs text-slate-400 mt-2">Como seu Elo atual ainda está vazio, você pode trocar para o código do seu amor sem precisar criar outro vínculo.</p>
                         </div>
-                        <button onclick="closeGenericModal()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-300 shrink-0">✕</button>
+                        <button data-click="closeGenericModal()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-300 shrink-0">✕</button>
                     </div>
 
                     <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
@@ -191,8 +191,8 @@ window.openJoinPartnerEloModal = () => {
                             autocomplete="off"
                             maxlength="6"
                             placeholder="ABC234"
-                            oninput="normalizeEloCodeInput(this)"
-                            onkeydown="if(event.key==='Enter'){event.preventDefault();switchToPartnerElo();}"
+                            data-input="normalizeEloCodeInput(this)"
+                            data-enter="switchToPartnerElo()"
                             class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-4 text-center text-3xl font-black tracking-[0.3em] text-white focus:outline-none focus:border-purple-500"
                         />
                     </div>
@@ -201,7 +201,7 @@ window.openJoinPartnerEloModal = () => {
                         <p class="text-[10px] text-amber-200/80 leading-relaxed">Seu Elo solo atual será removido depois que a conexão com o novo código for confirmada. Seus dados pessoais, como Coins, XP, nome, foto e personagem, serão preservados.</p>
                     </div>
 
-                    <button onclick="switchToPartnerElo()" class="w-full bg-gradient-to-r from-pink-600 to-purple-600 text-white font-black py-3.5 rounded-xl">
+                    <button data-click="switchToPartnerElo()" class="w-full bg-gradient-to-r from-pink-600 to-purple-600 text-white font-black py-3.5 rounded-xl">
                         Entrar nesse Elo
                     </button>
                 </div>
@@ -319,7 +319,7 @@ const relationshipDurationText = data => {
 };
 window.openRelationshipDateModal = () => {
     const current = coupleData?.relationshipStartDate || '';
-    openGenericModal(`<div class="space-y-4"><div class="flex justify-between items-start"><div><p class="text-[10px] uppercase tracking-widest font-black text-pink-400">❤️ Nossa data</p><h3 class="text-xl font-black text-white">Início do relacionamento</h3></div><button onclick="closeGenericModal()" class="text-slate-500">✕</button></div><p class="text-xs text-slate-400">Essa data será usada para calcular os dias juntos, aniversários, retrospectivas e conquistas. Ela não depende da data em que vocês criaram o Elo.</p><input id="relationship-start-date" type="date" max="${getGameDateKey()}" value="${current}" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white"><button onclick="saveRelationshipStartDate()" class="w-full bg-pink-600 text-white font-black py-3 rounded-xl">Salvar nossa data</button></div>`);
+    openGenericModal(`<div class="space-y-4"><div class="flex justify-between items-start"><div><p class="text-[10px] uppercase tracking-widest font-black text-pink-400">❤️ Nossa data</p><h3 class="text-xl font-black text-white">Início do relacionamento</h3></div><button data-click="closeGenericModal()" class="text-slate-500">✕</button></div><p class="text-xs text-slate-400">Essa data será usada para calcular os dias juntos, aniversários, retrospectivas e conquistas. Ela não depende da data em que vocês criaram o Elo.</p><input id="relationship-start-date" type="date" max="${getGameDateKey()}" value="${current}" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white"><button data-click="saveRelationshipStartDate()" class="w-full bg-pink-600 text-white font-black py-3 rounded-xl">Salvar nossa data</button></div>`);
 };
 window.saveRelationshipStartDate = async () => {
     const value=document.getElementById('relationship-start-date')?.value;

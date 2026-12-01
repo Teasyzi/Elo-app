@@ -317,7 +317,7 @@ window.updateAvatarFields = async (savedOptions = null) => {
                                 data-avatar-option="${colorKey}"
                                 type="color"
                                 value="${normalizeColor(savedValue)}"
-                                onchange="updateCharacterPreview()"
+                                data-change="updateCharacterPreview()"
                                 class="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 cursor-pointer p-0.5 shadow-inner"
                             />
                         </div>`;
@@ -352,7 +352,7 @@ window.updateAvatarFields = async (savedOptions = null) => {
                                     <select
                                         id="${id}"
                                         data-avatar-option="${key}"
-                                        onchange="${key === 'facialHairVariant' ? "handleFacialHairChange()" : key === 'accessoriesVariant' ? "handleAccessoriesChange()" : 'updateCharacterPreview()'}"
+                                        data-change="${key === 'facialHairVariant' ? "handleFacialHairChange()" : key === 'accessoriesVariant' ? "handleAccessoriesChange()" : 'updateCharacterPreview()'}"
                                         class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-white text-[11px] font-bold outline-none focus:border-pink-500 shadow-inner"
                                     >
                                         ${key === 'facialHairVariant' ? `<option value="none" ${(!savedValue || savedValue === 'none') ? 'selected' : ''}>Nenhum</option>` : ''}

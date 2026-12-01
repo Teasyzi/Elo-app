@@ -38,8 +38,8 @@ export function renderFriendsTab({ users }) {
                             <p class="text-[9px] uppercase tracking-widest font-black text-slate-500">Código de amizade do Elo</p>
                             ${socialCode ? `
                             <div class="flex items-center gap-2 mt-2">
-                                <button onclick="copySocialCode()" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-3 text-center font-mono text-xl font-black tracking-widest text-purple-300 active:scale-[.99]">${escapeHTML(socialCode)}</button>
-                                <button onclick="copySocialCode()" class="w-11 h-11 rounded-xl bg-purple-600 text-white grid place-items-center"><i class="ph-bold ph-copy"></i></button>
+                                <button data-click="copySocialCode()" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-3 text-center font-mono text-xl font-black tracking-widest text-purple-300 active:scale-[.99]">${escapeHTML(socialCode)}</button>
+                                <button data-click="copySocialCode()" class="w-11 h-11 rounded-xl bg-purple-600 text-white grid place-items-center"><i class="ph-bold ph-copy"></i></button>
                             </div>` : `
                             <div class="mt-2 flex items-center gap-2 text-xs text-slate-400"><i class="ph-bold ph-spinner-gap animate-spin text-purple-400"></i> Preparando código social…</div>`}
                         </div>` : `
@@ -56,8 +56,8 @@ export function renderFriendsTab({ users }) {
                         <i class="ph-bold ph-user-plus text-xl text-purple-400"></i>
                     </div>
                     <div class="flex gap-2">
-                        <input id="elo-friend-code" maxlength="6" placeholder="ABC234" oninput="normalizeSocialCodeInput(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();sendEloFriendRequest();}" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-3 text-center uppercase tracking-[.15em] font-black text-white focus:outline-none focus:border-purple-500">
-                        <button onclick="sendEloFriendRequest()" class="px-4 rounded-xl bg-purple-600 text-white font-black text-xs">Adicionar</button>
+                        <input id="elo-friend-code" maxlength="6" placeholder="ABC234" data-input="normalizeSocialCodeInput(this)" data-enter="sendEloFriendRequest()" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-3 text-center uppercase tracking-[.15em] font-black text-white focus:outline-none focus:border-purple-500">
+                        <button data-click="sendEloFriendRequest()" class="px-4 rounded-xl bg-purple-600 text-white font-black text-xs">Adicionar</button>
                     </div>
                     <p class="text-[9px] text-slate-500 mt-2">Use o código de amizade da aba Amigos — não o código de convite do Elo.</p>
                 </section>` : ''}
@@ -72,8 +72,8 @@ export function renderFriendsTab({ users }) {
                             <div class="min-w-0 flex-1"><p class="font-black text-white truncate">${escapeHTML(request.displayName||'Outro Elo')}</p><p class="text-[9px] text-slate-500">Código ${escapeHTML(request.code||'')}</p></div>
                         </div>
                         <div class="grid grid-cols-2 gap-2 mt-3">
-                            <button onclick="declineEloFriendRequest('${request.coupleId}')" class="py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs font-black">Recusar</button>
-                            <button onclick="acceptEloFriendRequest('${request.coupleId}')" class="py-2.5 rounded-xl bg-pink-600 text-white text-xs font-black">Aceitar</button>
+                            <button data-click="declineEloFriendRequest('${request.coupleId}')" class="py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs font-black">Recusar</button>
+                            <button data-click="acceptEloFriendRequest('${request.coupleId}')" class="py-2.5 rounded-xl bg-pink-600 text-white text-xs font-black">Aceitar</button>
                         </div>
                     </div>`).join('')}
                 </section>` : ''}
@@ -84,7 +84,7 @@ export function renderFriendsTab({ users }) {
                     </div>
 
                     ${friends.length ? friends.map(friend=>`
-                    <button onclick="openSocialChat('${friend.coupleId}')" class="w-full bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center gap-3 text-left active:scale-[.99] shadow-md">
+                    <button data-click="openSocialChat('${friend.coupleId}')" class="w-full bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center gap-3 text-left active:scale-[.99] shadow-md">
                         <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500/15 to-pink-500/10 border border-purple-500/20 text-purple-300 grid place-items-center shrink-0"><i class="ph-fill ph-users-three text-2xl"></i></div>
                         <div class="min-w-0 flex-1">
                             <p class="font-black text-white truncate">${escapeHTML(friend.displayName||'Elo amigo')}</p>

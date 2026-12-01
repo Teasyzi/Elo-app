@@ -89,7 +89,7 @@ export const renderChatText = text => {
         const url=match[0];
         let label=url,host='';
         try{host=new URL(url).hostname.replace(/^www\./,'');}catch(_){}
-        out += `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" class="elo-chat-link" onclick="event.stopPropagation()"><i class="ph-bold ph-link-simple"></i><span>${escapeHTML(label)}</span>${host?`<small>${escapeHTML(host)}</small>`:''}</a>`;
+        out += `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" class="elo-chat-link" data-click="event.stopPropagation()"><i class="ph-bold ph-link-simple"></i><span>${escapeHTML(label)}</span>${host?`<small>${escapeHTML(host)}</small>`:''}</a>`;
         last=match.index+url.length;
     }
     out += escapeHTML(raw.slice(last));
@@ -133,7 +133,7 @@ window.openChatMessageInfo = id => {
     const mine=m.senderId===currentUser.uid;
     const read=mine && Object.keys(m.readBy||{}).some(uid=>uid!==currentUser.uid);
     const sentAt=new Date(m.timestamp).toLocaleString('pt-BR');
-    openGenericModal(`<div class="space-y-4"><div class="flex items-center justify-between"><div><p class="text-[10px] uppercase tracking-widest font-black text-pink-400">Informações</p><h3 class="text-xl font-black text-white">Mensagem</h3></div><button onclick="closeGenericModal()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-400">✕</button></div><div class="elo-message-info-preview">${escapeHTML(chatMessagePreviewText(m))}</div><div class="space-y-2"><div class="elo-message-info-row"><i class="ph-bold ph-clock"></i><span><b>Enviada</b><small>${escapeHTML(sentAt)}</small></span></div>${mine?`<div class="elo-message-info-row ${read?'read':''}"><i class="ph-bold ph-checks"></i><span><b>${read?'Lida pelo seu amor':'Ainda não lida'}</b><small>${read?'A confirmação de leitura chegou ao Elo.':'A mensagem foi enviada, mas ainda não foi marcada como lida.'}</small></span></div>`:''}${m.edited?'<div class="elo-message-info-row"><i class="ph-bold ph-pencil-simple"></i><span><b>Editada</b><small>Esta mensagem foi alterada após o envio.</small></span></div>':''}</div></div>`);
+    openGenericModal(`<div class="space-y-4"><div class="flex items-center justify-between"><div><p class="text-[10px] uppercase tracking-widest font-black text-pink-400">Informações</p><h3 class="text-xl font-black text-white">Mensagem</h3></div><button data-click="closeGenericModal()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-400">✕</button></div><div class="elo-message-info-preview">${escapeHTML(chatMessagePreviewText(m))}</div><div class="space-y-2"><div class="elo-message-info-row"><i class="ph-bold ph-clock"></i><span><b>Enviada</b><small>${escapeHTML(sentAt)}</small></span></div>${mine?`<div class="elo-message-info-row ${read?'read':''}"><i class="ph-bold ph-checks"></i><span><b>${read?'Lida pelo seu amor':'Ainda não lida'}</b><small>${read?'A confirmação de leitura chegou ao Elo.':'A mensagem foi enviada, mas ainda não foi marcada como lida.'}</small></span></div>`:''}${m.edited?'<div class="elo-message-info-row"><i class="ph-bold ph-pencil-simple"></i><span><b>Editada</b><small>Esta mensagem foi alterada após o envio.</small></span></div>':''}</div></div>`);
 };
 
 export const mergeChatMessages = (...groups) => {

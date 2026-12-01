@@ -61,10 +61,10 @@ export function ensureProfileLayout() {
     if (!quick) {
         quick = document.createElement('div');
         quick.className = 'elo-profile-quickbar';
-        quick.innerHTML = '<button type="button" onclick="eloProfileGo(\'profile\')"><i class="ph-bold ph-user"></i> Perfil</button><button type="button" onclick="eloProfileGo(\'avatar\')"><i class="ph-bold ph-smiley"></i> Avatar</button><button type="button" onclick="eloProfileGo(\'themes\')"><i class="ph-bold ph-palette"></i> Temas</button>';
+        quick.innerHTML = '<button type="button" data-click="eloProfileGo(\'profile\')"><i class="ph-bold ph-user"></i> Perfil</button><button type="button" data-click="eloProfileGo(\'avatar\')"><i class="ph-bold ph-smiley"></i> Avatar</button><button type="button" data-click="eloProfileGo(\'themes\')"><i class="ph-bold ph-palette"></i> Temas</button>';
         scroll.prepend(quick);
     } else if (scroll.firstElementChild !== quick) scroll.prepend(quick);
-    const photo = document.getElementById('profile-photo-img')?.parentElement, googleBtn = modal.querySelector('button[onclick="useGoogleProfilePhoto()"]');
+    const photo = document.getElementById('profile-photo-img')?.parentElement, googleBtn = modal.querySelector('button[data-click="useGoogleProfilePhoto()"]');
     if (photo && googleBtn && !photo.parentElement?.classList.contains('elo-profile-photo-stack')) {
         const stack = document.createElement('div');
         stack.className = 'elo-profile-photo-stack';
@@ -112,7 +112,7 @@ export function startFluidityUi() {
             setTimeout(() => nav.classList.remove('elo-nav-pressed'), 130);
             return;
         }
-        if (e.target.closest?.('[onclick*="openProfileModal"]')) markInteractionBusy(220);
+        if (e.target.closest?.('[data-click*="openProfileModal"]')) markInteractionBusy(220);
     }, { passive: true });
     document.addEventListener('focusin', e => { if (isTextInput(e.target)) document.body.classList.add('elo-input-active'); });
     document.addEventListener('focusout', e => {

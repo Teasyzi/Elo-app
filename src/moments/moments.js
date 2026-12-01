@@ -43,7 +43,7 @@ const momentCardsHTML = () => {
                     <div class="p-2">
                         <p class="text-xs text-white font-bold">${escapeHTML(m.caption||'Momento de vocês ❤️')}</p>
                         <p class="text-[9px] text-slate-500 mt-1">${new Date(m.timestamp).toLocaleDateString('pt-BR')} · ${Math.round((m.bytes||0)/1024)} KB</p>
-                        <div class="flex gap-1 mt-2">${['❤️','🥰','😂'].map(r=>`<button onclick="reactMoment('${m.id}','${r}')" class="text-xs px-2 py-1 rounded-lg bg-slate-800 border ${m.reactions?.[currentUser.uid]===r?'border-pink-500':'border-slate-700'}">${r}</button>`).join('')}</div>
+                        <div class="flex gap-1 mt-2">${['❤️','🥰','😂'].map(r=>`<button data-click="reactMoment('${m.id}','${r}')" class="text-xs px-2 py-1 rounded-lg bg-slate-800 border ${m.reactions?.[currentUser.uid]===r?'border-pink-500':'border-slate-700'}">${r}</button>`).join('')}</div>
                     </div>
                 </div>
             `).join('');
@@ -162,16 +162,16 @@ window.openMomentsModal = () => {
                             <h3 class="text-xl font-black text-white">Nossos Momentos</h3>
                             <p class="text-[9px] text-slate-500 mt-1">A galeria agora carrega aos poucos para deixar o Elo mais leve.</p>
                         </div>
-                        <button onclick="closeGenericModal()" class="text-slate-500">✕</button>
+                        <button data-click="closeGenericModal()" class="text-slate-500">✕</button>
                     </div>
 
                     <label class="w-full flex items-center justify-center gap-2 bg-pink-600 text-white font-black py-3 rounded-xl cursor-pointer">
                         <i class="ph-bold ph-camera"></i> Adicionar momento
-                        <input type="file" accept="image/*" class="hidden" onchange="addMoment(event)">
+                        <input type="file" accept="image/*" class="hidden" data-change="addMoment(event)">
                     </label>
 
                     <div id="moments-grid" class="grid grid-cols-2 gap-2">${momentCardsHTML()}</div>
-                    <button id="moments-load-more" onclick="loadOlderMoments()" class="${S.momentsHasMore&&S.momentsCache.length?'':'hidden'} w-full bg-slate-900 border border-slate-800 text-slate-300 text-xs font-black py-3 rounded-xl">
+                    <button id="moments-load-more" data-click="loadOlderMoments()" class="${S.momentsHasMore&&S.momentsCache.length?'':'hidden'} w-full bg-slate-900 border border-slate-800 text-slate-300 text-xs font-black py-3 rounded-xl">
                         <i class="ph-bold ph-images mr-1"></i>Carregar momentos antigos
                     </button>
                 </div>
@@ -193,7 +193,7 @@ window.addMoment = async e => {
         showToast('Preparando momento...','info');
         const dataUrl=await compressChatImage(file);
         pendingMomentUpload={dataUrl,bytes:dataUrlBytes(dataUrl)};
-        openGenericModal(`<div class="space-y-4"><div class="flex items-start justify-between gap-3"><div><p class="text-[10px] uppercase tracking-widest font-black text-pink-400">📸 Novo momento</p><h3 class="text-xl font-black text-white">Como vocês vão lembrar disso?</h3></div><button onclick="closeGenericModal()" class="text-slate-500">✕</button></div><img src="${dataUrl}" class="w-full max-h-64 object-cover rounded-2xl border border-slate-800" alt="Prévia do momento"><div><label class="text-[10px] uppercase tracking-widest font-black text-slate-500">Legenda opcional</label><input id="moment-caption-input" maxlength="160" value="Momento de vocês ❤️" class="mt-2 w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-pink-500"></div><button onclick="confirmAddMoment()" class="w-full bg-pink-600 text-white font-black py-3 rounded-xl">Guardar momento ❤️</button></div>`);
+        openGenericModal(`<div class="space-y-4"><div class="flex items-start justify-between gap-3"><div><p class="text-[10px] uppercase tracking-widest font-black text-pink-400">📸 Novo momento</p><h3 class="text-xl font-black text-white">Como vocês vão lembrar disso?</h3></div><button data-click="closeGenericModal()" class="text-slate-500">✕</button></div><img src="${dataUrl}" class="w-full max-h-64 object-cover rounded-2xl border border-slate-800" alt="Prévia do momento"><div><label class="text-[10px] uppercase tracking-widest font-black text-slate-500">Legenda opcional</label><input id="moment-caption-input" maxlength="160" value="Momento de vocês ❤️" class="mt-2 w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-pink-500"></div><button data-click="confirmAddMoment()" class="w-full bg-pink-600 text-white font-black py-3 rounded-xl">Guardar momento ❤️</button></div>`);
     }catch(err){console.error(err);showToast('Não foi possível preparar o momento.','error');}
 };
 window.confirmAddMoment = async () => {

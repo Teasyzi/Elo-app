@@ -39,3 +39,9 @@ window.switchTab = (tab) => {
         }
     });
 };
+
+// Botão "Chama" do cabeçalho: vai para o Início e centraliza o card da Chama.
+window.eloGoToStreakCard = () => {
+    window.switchTab('home');
+    setTimeout(() => document.getElementById('elo-streak-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+};

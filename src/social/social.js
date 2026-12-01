@@ -387,7 +387,7 @@ export const renderSocialChatOnly = () => {
         : true;
 
     const historyControl = S.socialChatHasMore
-        ? `<div class="flex justify-center py-1"><button ${S.socialChatLoadingOlder?'disabled':''} onclick="loadOlderSocialMessages()" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-[9px] font-black text-slate-400 disabled:opacity-60">${S.socialChatLoadingOlder?'<i class="ph-bold ph-spinner-gap animate-spin mr-1"></i>Carregando…':'↑ Mensagens anteriores'}</button></div>`
+        ? `<div class="flex justify-center py-1"><button ${S.socialChatLoadingOlder?'disabled':''} data-click="loadOlderSocialMessages()" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-[9px] font-black text-slate-400 disabled:opacity-60">${S.socialChatLoadingOlder?'<i class="ph-bold ph-spinner-gap animate-spin mr-1"></i>Carregando…':'↑ Mensagens anteriores'}</button></div>`
         : (S.socialChatMessages.length ? '<p class="text-center text-[8px] text-slate-700 py-1">Início da conversa</p>' : '');
 
     const messagesHTML = S.socialChatMessages.length
@@ -410,13 +410,13 @@ export const renderSocialChatOnly = () => {
     main.innerHTML=`
                 <div class="h-[calc(100dvh-175px)] flex flex-col">
                     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 flex items-center gap-3 shadow-lg">
-                        <button onclick="closeSocialChat()" class="w-9 h-9 rounded-xl bg-slate-800 text-slate-300 grid place-items-center"><i class="ph-bold ph-arrow-left"></i></button>
+                        <button data-click="closeSocialChat()" class="w-9 h-9 rounded-xl bg-slate-800 text-slate-300 grid place-items-center"><i class="ph-bold ph-arrow-left"></i></button>
                         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500/20 to-pink-500/20 border border-purple-500/20 grid place-items-center text-purple-300"><i class="ph-fill ph-users-three text-xl"></i></div>
                         <div class="min-w-0 flex-1">
                             <p class="font-black text-white truncate">${escapeHTML(friend.displayName||'Elo amigo')}</p>
                             <p class="text-[9px] text-slate-500">Chat entre Elos · ${escapeHTML(friend.code||'')}</p>
                         </div>
-                        <button onclick="removeEloFriend('${S.socialChatFriendId}')" class="w-9 h-9 rounded-xl bg-slate-800 text-slate-500 grid place-items-center" title="Remover amizade"><i class="ph-bold ph-dots-three-vertical"></i></button>
+                        <button data-click="removeEloFriend('${S.socialChatFriendId}')" class="w-9 h-9 rounded-xl bg-slate-800 text-slate-500 grid place-items-center" title="Remover amizade"><i class="ph-bold ph-dots-three-vertical"></i></button>
                     </div>
 
                     <div id="social-chat-messages" class="flex-1 min-h-0 overflow-y-auto hide-scrollbar space-y-2 px-1 py-3 overscroll-contain">
@@ -430,11 +430,11 @@ export const renderSocialChatOnly = () => {
                             rows="1"
                             maxlength="1500"
                             placeholder="Mensagem para este Elo…"
-                            oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,100)+'px'"
-                            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendSocialMessage();}"
+                            data-input="eloAutoGrow(this, 100)"
+                            data-enter="sendSocialMessage()"
                             class="flex-1 min-w-0 resize-none bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500 max-h-[100px]"
                         >${escapeHTML(draft)}</textarea>
-                        <button onclick="sendSocialMessage()" class="w-11 h-11 shrink-0 rounded-xl bg-purple-600 text-white grid place-items-center active:scale-95"><i class="ph-fill ph-paper-plane-right text-xl"></i></button>
+                        <button data-click="sendSocialMessage()" class="w-11 h-11 shrink-0 rounded-xl bg-purple-600 text-white grid place-items-center active:scale-95"><i class="ph-fill ph-paper-plane-right text-xl"></i></button>
                     </div>
                 </div>
             `;
