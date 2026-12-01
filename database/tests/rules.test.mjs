@@ -115,6 +115,19 @@ test('Contagem regressiva: título e data válidos, quem definiu; pode apagar', 
   await assertSucceeds(updateDoc(relAna(), { countdown: deleteField() }));
 });
 
+test('Duelos: o app não cria nem mexe no tabuleiro (só o Worker)', async () => {
+  const msgs = uid => collection(as(uid), 'relationships', ELO, 'messages');
+  await assertFails(addDoc(msgs(ANA), { senderId: ANA, type: 'duel', text: 'x', timestamp: 1 }));
+  await assertFails(addDoc(msgs(ANA), { senderId: ANA, type: 'text', text: 'x', timestamp: 1, duel: { status: 'done', winner: ANA } }));
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'relationships', ELO, 'messages', 'duelo1'), { senderId: BETO, recipientUid: ANA, type: 'duel', text: '⭕', timestamp: 3, duel: { status: 'active', turn: ANA, board: '.........' } });
+  });
+  const d = uid => doc(as(uid), 'relationships', ELO, 'messages', 'duelo1');
+  await assertFails(updateDoc(d(ANA), { 'duel.board': 'XXX......' }));
+  await assertFails(updateDoc(d(ANA), { 'duel.winner': ANA }));
+  await assertSucceeds(getDoc(d(ANA)));
+});
+
 // ---------------- Economia: nada de moedas pelo app ----------------
 test('app não altera moedas, XP, Bolsa, Chama, missões nem social', async () => {
   await assertFails(updateDoc(relAna(), { [`users.${ANA}.coins`]: 999999 }));

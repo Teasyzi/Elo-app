@@ -246,3 +246,31 @@ body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(button,
 .elo-home-countdown.is-today{border-color:color-mix(in srgb,var(--elo-primary) 60%,var(--elo-border))}
 .elo-home-countdown.is-past .elo-home-countdown-days strong{color:var(--elo-muted)}
 @media (prefers-reduced-motion:reduce){.elo-home-thinking.is-received .elo-home-thinking-icon{animation:none}}
+
+/* ── Etapa 5 · Duelos no chat ── */
+.elo-attach-grid span.duel{background:rgba(168,85,247,.14);font-size:22px}
+.elo-chat-duel{min-width:15rem;max-width:17rem;padding:.85rem;border-radius:1.1rem;background:var(--elo-surface-2,#111827);border:1px solid var(--elo-border,rgba(148,163,184,.2));color:var(--elo-text,#f1f5f9)}
+.elo-chat-duel.is-my-turn{border-color:color-mix(in srgb,var(--elo-primary,#ec4899) 60%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--elo-primary,#ec4899) 14%,transparent)}
+.elo-chat-duel.is-busy{opacity:.7;pointer-events:none}
+.elo-duel-head{display:flex;align-items:center;gap:.55rem}
+.elo-duel-head>span{width:2rem;height:2rem;border-radius:.7rem;display:grid;place-items:center;background:rgba(168,85,247,.16);font-size:1rem}
+.elo-duel-head small{display:block;font-size:.5rem;text-transform:uppercase;letter-spacing:.12em;font-weight:950;color:var(--elo-primary,#ec4899)}
+.elo-duel-head b{display:block;font-size:.8rem}
+.elo-duel-stake-line{margin:.55rem 0 0;font-size:.62rem;color:var(--elo-muted,#94a3b8)}
+.elo-duel-stake-line b{color:var(--elo-text,#f1f5f9)}
+.elo-duel-board{margin-top:.65rem;display:grid;grid-template-columns:repeat(3,1fr);gap:.3rem}
+.elo-duel-cell{aspect-ratio:1;border-radius:.7rem;font-size:1.5rem;font-weight:950;line-height:1;display:grid;place-items:center;background:var(--elo-surface-3,#1f2937);border:1px solid var(--elo-border,rgba(148,163,184,.2));color:var(--elo-text,#f1f5f9);touch-action:manipulation}
+.elo-duel-cell:not([disabled]){cursor:pointer;border-style:dashed;border-color:color-mix(in srgb,var(--elo-primary,#ec4899) 45%,transparent)}
+.elo-duel-cell:not([disabled]):active{transform:scale(.94)}
+.elo-duel-cell.is-x{color:var(--elo-primary,#ec4899)}
+.elo-duel-cell.is-o{color:#38bdf8}
+.elo-duel-cell.is-win{background:color-mix(in srgb,var(--elo-primary,#ec4899) 22%,var(--elo-surface-3,#1f2937))}
+.elo-duel-status{margin:.6rem 0 0;font-size:.7rem;font-weight:900;text-align:center}
+.elo-duel-actions{margin-top:.55rem;display:flex;gap:.4rem}
+.elo-duel-actions button{flex:1;padding:.55rem;border-radius:.75rem;font-size:.66rem;font-weight:950}
+.elo-duel-actions .primary{background:var(--elo-primary,#ec4899);color:#fff}
+.elo-duel-actions .secondary{background:var(--elo-surface-3,#1f2937);color:var(--elo-muted,#94a3b8);border:1px solid var(--elo-border,rgba(148,163,184,.2))}
+.elo-duel-stake{display:flex;align-items:center;gap:.5rem;padding:.6rem;border-radius:.9rem;text-align:left;background:#0f172a;border:1px solid #1e293b;color:#e2e8f0}
+.elo-duel-stake span{font-size:1.1rem}
+.elo-duel-stake b{font-size:.66rem;line-height:1.25}
+.elo-duel-stake.is-picked{border-color:#ec4899;background:rgba(236,72,153,.1)}

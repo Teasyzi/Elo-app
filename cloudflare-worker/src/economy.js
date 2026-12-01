@@ -7,6 +7,7 @@ import {
   getStoreItem, isStoreItemLive, THEME_PRICES, CUSTOM_THEME_PRICE, CUSTOM_PARTICLE_PRICES,
   getQuestByInstanceId, STREAK_REWARDS, CHECKIN_REWARD_FIRST_DAY, CHECKIN_REWARD
 } from '../../shared/elo-economy-v37.js';
+import { DUEL_GAMES, EMPTY_BOARD, getDuelStake, applyVelhaMove } from '../../shared/elo-duels.js';
 
 // Datas do jogo chegam como a data LOCAL do aparelho (YYYY-MM-DD). Aceitamos só datas
 // a até ~1 dia do relógio do servidor (cobre todos os fusos, bloqueia "check-in no futuro").
@@ -384,6 +385,66 @@ export async function handleEconomyAction(env, accessToken, uid, body) {
           ...migrate(),
           patchWrite(tx.name(msgPath), [[['voucher', 'status'], 'completed'], [['voucher', 'completedAt'], now]], { exists: true }),
           ...(item ? [setWrite(invName(item.id), { ...item, status: 'used', usedAt: now })] : [])
+        ];
+      }
+      // ---------- Duelos no chat (Etapa 5) ----------
+      // O estado vive na mensagem (type 'duel'); o servidor valida turno, casa e vencedor.
+      // Com aposta, quem perde fica devendo o vale a quem ganhou (fluxo normal de vales).
+      case 'duel.create': {
+        if (!partnerUid) throw new EconomyError('Seu Elo ainda não tem parceiro.', 409, 'no_partner');
+        const game = String(body.game || 'velha');
+        if (!DUEL_GAMES[game]) throw new EconomyError('Jogo desconhecido.', 400, 'unknown_game');
+        const stake = body.stakeId ? getDuelStake(body.stakeId) : null;
+        if (body.stakeId && !stake) throw new EconomyError('Aposta desconhecida.', 400, 'unknown_stake');
+        const duel = {
+          game, status: 'pending', challenger: uid, opponent: partnerUid,
+          marks: { [uid]: 'X', [partnerUid]: 'O' }, board: EMPTY_BOARD, turn: null,
+          stake: stake ? { id: stake.id, title: stake.title, emoji: stake.emoji } : null,
+          winner: null, line: null, createdAt: now, updatedAt: now
+        };
+        const message = { id: messageId, senderId: uid, recipientUid: partnerUid, type: 'duel', text: `${DUEL_GAMES[game].emoji} Desafio: ${DUEL_GAMES[game].name}`, timestamp: now, reactions: {}, readBy: { [uid]: true }, duel };
+        Object.assign(result, { messageId, message });
+        return [createWrite(messageName, message)];
+      }
+      case 'duel.respond':
+      case 'duel.cancel':
+      case 'duel.move': {
+        const id = String(body.messageId || '');
+        if (!/^[A-Za-z0-9_-]{1,160}$/.test(id)) throw new EconomyError('Duelo inválido.', 400, 'invalid_duel');
+        const msgPath = `${relPath}/messages/${id}`;
+        const msg = await tx.get(msgPath);
+        const duel = msg?.type === 'duel' ? msg.duel : null;
+        if (!duel) throw new EconomyError('Duelo não encontrado.', 404, 'not_found');
+        const setDuel = next => patchWrite(tx.name(msgPath), [[['duel'], { ...next, updatedAt: now }]], { exists: true });
+        if (action === 'duel.respond') {
+          if (duel.opponent !== uid) throw new EconomyError('Só quem foi desafiado pode responder.', 403, 'forbidden');
+          if (duel.status !== 'pending') throw new EconomyError('Este desafio já foi respondido.', 409, 'duel_changed');
+          const accepted = body.accept === true;
+          Object.assign(result, { accepted });
+          return [setDuel({ ...duel, status: accepted ? 'active' : 'declined', turn: accepted ? duel.challenger : null })];
+        }
+        if (action === 'duel.cancel') {
+          if (duel.challenger !== uid) throw new EconomyError('Só quem desafiou pode cancelar.', 403, 'forbidden');
+          if (duel.status !== 'pending') throw new EconomyError('O desafio já foi respondido.', 409, 'duel_changed');
+          return [setDuel({ ...duel, status: 'cancelled' })];
+        }
+        let next;
+        try { next = applyVelhaMove(duel, uid, body.cell); }
+        catch (e) { throw new EconomyError(e.message, 409, e.code || 'invalid_move'); }
+        Object.assign(result, { status: next.status, winner: next.winner || null, board: next.board });
+        if (next.status !== 'done' || next.winner === 'draw' || !next.stake) return [setDuel(next)];
+        // Vitória com aposta: o vale nasce pendente, devido por quem perdeu.
+        const winner = next.winner, loser = winner === duel.challenger ? duel.opponent : duel.challenger;
+        const invId = `duelinv_${now}_${winner.slice(0, 6)}_${randomId().slice(0, 6)}`;
+        const voucherMessageId = randomId();
+        const entry = { id: invId, itemId: `duel_${next.stake.id}`, title: next.stake.title, owner: winner, status: 'pending', purchasedAt: now, price: 0, fromDuel: id, activatedAt: now, voucherMessageId, beneficiaryUid: winner, debtorUid: loser };
+        const voucherMessage = { id: voucherMessageId, senderId: winner, recipientUid: loser, type: 'voucher', text: next.stake.title, timestamp: now + 1, reactions: {}, readBy: { [winner]: true }, voucher: { invId, itemId: entry.itemId, title: next.stake.title, status: 'pending', beneficiaryUid: winner, debtorUid: loser, activatedAt: now, fromDuel: id } };
+        Object.assign(result, { voucherMessageId, inventoryId: invId });
+        return [
+          ...migrate(),
+          setDuel({ ...next, voucherMessageId }),
+          createWrite(invName(invId), entry),
+          createWrite(tx.name(`${relPath}/messages/${voucherMessageId}`), voucherMessage)
         ];
       }
       case 'inventory.migrate': {

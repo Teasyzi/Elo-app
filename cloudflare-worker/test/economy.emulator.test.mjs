@@ -213,3 +213,67 @@ test('quest.request / cancel / reject: só o dono pede e desfaz; só o par recus
   await act(B, { action: 'quest.request', coupleId: id, questId: instance });
   await rejects(act(B, { action: 'quest.request', coupleId: id, questId: 'x_naoexiste' }), 'unknown_quest');
 });
+
+// ---------------- Duelos no chat (Etapa 5) ----------------
+const play = (uid, id, messageId, cell) => act(uid, { action: 'duel.move', coupleId: id, messageId, cell });
+
+test('duelo: desafiar → aceitar → jogadas validadas → vitória cria o vale devido por quem perdeu', async () => {
+  const id = await freshCouple();
+  await rejects(act(A, { action: 'duel.create', coupleId: id, game: 'xadrez' }), 'unknown_game');
+  await rejects(act(A, { action: 'duel.create', coupleId: id, stakeId: 'carro-novo' }), 'unknown_stake');
+  const { messageId } = await act(A, { action: 'duel.create', coupleId: id, game: 'velha', stakeId: 'massagem' });
+  let msg = await get(`relationships/${id}/messages/${messageId}`);
+  assert.deepEqual([msg.type, msg.duel.status, msg.duel.challenger, msg.duel.opponent, msg.duel.stake.id], ['duel', 'pending', A, B, 'massagem']);
+
+  await rejects(play(A, id, messageId, 0), 'duel_not_active');
+  await rejects(act(A, { action: 'duel.respond', coupleId: id, messageId, accept: true }), 'forbidden');
+  await rejects(act(X, { action: 'duel.respond', coupleId: id, messageId, accept: true }), 'forbidden');
+  await act(B, { action: 'duel.respond', coupleId: id, messageId, accept: true });
+  await rejects(act(B, { action: 'duel.respond', coupleId: id, messageId, accept: true }), 'duel_changed');
+
+  // A começa (X). B tenta jogar fora da vez; casa ocupada; casa inválida.
+  await rejects(play(B, id, messageId, 4), 'not_your_turn');
+  await play(A, id, messageId, 0);
+  await rejects(play(B, id, messageId, 0), 'cell_taken');
+  await rejects(play(B, id, messageId, 9), 'invalid_cell');
+  await play(B, id, messageId, 3);
+  await play(A, id, messageId, 1);
+  await play(B, id, messageId, 4);
+  const last = await play(A, id, messageId, 2); // X X X na primeira linha
+  assert.deepEqual([last.status, last.winner], ['done', A]);
+  await rejects(play(B, id, messageId, 5), 'duel_not_active');
+
+  msg = await get(`relationships/${id}/messages/${messageId}`);
+  assert.deepEqual([msg.duel.board, msg.duel.winner, msg.duel.line], ['XXXOO....', A, [0, 1, 2]]);
+  const voucherMsg = await get(`relationships/${id}/messages/${last.voucherMessageId}`);
+  assert.deepEqual([voucherMsg.type, voucherMsg.voucher.status, voucherMsg.voucher.beneficiaryUid, voucherMsg.voucher.debtorUid, voucherMsg.voucher.title],
+    ['voucher', 'pending', A, B, 'Massagem de 10 minutos']);
+  const [inv] = await bag(id);
+  assert.deepEqual([inv.id, inv.status, inv.beneficiaryUid, inv.debtorUid, inv.price], [last.inventoryId, 'pending', A, B, 0]);
+  assert.equal(await coins(id, A), 5000, 'duelo não mexe em Elo Coins');
+
+  // O vale segue o fluxo normal: quem perdeu marca feito, quem ganhou confirma.
+  await act(B, { action: 'voucher.claim', coupleId: id, messageId: last.voucherMessageId });
+  await act(A, { action: 'voucher.review', coupleId: id, messageId: last.voucherMessageId, accepted: true });
+  assert.equal((await bag(id))[0].status, 'used');
+});
+
+test('duelo: empate não cria vale; recusar e cancelar', async () => {
+  const id = await freshCouple();
+  const { messageId } = await act(A, { action: 'duel.create', coupleId: id, stakeId: 'louca' });
+  await act(B, { action: 'duel.respond', coupleId: id, messageId, accept: true });
+  // X O X / X O O / O X X → empate
+  for (const [who, cell] of [[A, 0], [B, 1], [A, 2], [B, 4], [A, 3], [B, 5], [A, 7], [B, 6], [A, 8]]) await play(who, id, messageId, cell);
+  const msg = await get(`relationships/${id}/messages/${messageId}`);
+  assert.deepEqual([msg.duel.status, msg.duel.winner], ['done', 'draw']);
+  assert.equal((await bag(id)).length, 0, 'empate: ninguém deve nada');
+
+  const second = await act(A, { action: 'duel.create', coupleId: id });
+  await act(B, { action: 'duel.respond', coupleId: id, messageId: second.messageId, accept: false });
+  assert.equal((await get(`relationships/${id}/messages/${second.messageId}`)).duel.status, 'declined');
+
+  const third = await act(A, { action: 'duel.create', coupleId: id });
+  await rejects(act(B, { action: 'duel.cancel', coupleId: id, messageId: third.messageId }), 'forbidden');
+  await act(A, { action: 'duel.cancel', coupleId: id, messageId: third.messageId });
+  assert.equal((await get(`relationships/${id}/messages/${third.messageId}`)).duel.status, 'cancelled');
+});

@@ -31,6 +31,7 @@ export const normalizeMessage = (m, idFallback = null) => ({
     pinned: !!m.pinned,
     gift: m.gift || null,
     voucher: m.voucher || null,
+    duel: m.duel || null,
     readBy: m.readBy || {},
     heardBy: m.heardBy || {},
     fileName: m.fileName || m.name || '',
@@ -77,6 +78,7 @@ export const chatMessagePreviewText = m => {
     if(['document','file'].includes(m.type))return `📎 ${m.fileName||'Documento'}`;
     if(m.type==='gift')return `${m.gift?.emoji||'🎁'} ${m.gift?.title||'Presente'}`;
     if(m.type==='voucher')return `🎟️ ${m.voucher?.title||m.text||'Voucher'}`;
+    if(m.type==='duel')return '⚔️ Duelo: jogo da velha';
     return String(m.text||'Mensagem');
 };
 

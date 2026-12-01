@@ -13,6 +13,7 @@ import { effectivePartnerPresence } from './presence.js';
 import { getProfileName } from '../core/people.js';
 import { applyChatAppearance } from '../themes/chat-appearance.js';
 import { escapeHTML } from '../ui/html.js';
+import { duelCardHTML } from '../games/duel.js';
 
 export const renderChatOnly = () => {
     if (window.activeTab !== 'chat') return;
@@ -128,6 +129,9 @@ export const renderChatOnly = () => {
             const g=m.gift||{}; const senderName=getProfileName(m.senderId); const giftText=g.message||m.text||'';
             const giftOpened=isChatGiftOpened(m);
             content=`<button type="button" data-chat-gift-id="${escapeHTML(m.id)}" data-click="openChatGiftMessage('${m.id}',event)" class="elo-chat-gift elo-gift-${escapeHTML(g.kind||'gift')} ${giftOpened?'is-open':''}" aria-label="${giftOpened?'Reproduzir animação do presente':'Abrir presente'}"><div class="elo-chat-gift-sparkles"><i>✦</i><i>♡</i><i>✦</i></div><div class="elo-chat-gift-sealed"><div class="elo-chat-gift-box">🎁</div><p>${escapeHTML(senderName)} enviou um presente</p><span>Toque para abrir</span></div><div class="elo-chat-gift-reveal"><div class="elo-chat-gift-emoji">${escapeHTML(g.emoji||'💝')}</div><p class="elo-chat-gift-label">${escapeHTML(senderName)} enviou</p><h4>${escapeHTML(g.title||'Um presente')}</h4><div class="elo-chat-gift-note">“${escapeHTML(giftText)}”</div><span class="elo-chat-gift-replay">Toque novamente para reviver ✨</span></div></button>`;
+            mediaClass=' media special-card';
+        } else if(m.type==='duel') {
+            content=duelCardHTML(m);
             mediaClass=' media special-card';
         } else if(m.type==='voucher') {
             const v=m.voucher||{}; const status=v.status||'pending'; const debtorName=getProfileName(v.debtorUid); const beneficiaryName=getProfileName(v.beneficiaryUid); const isDebtor=currentUser?.uid===v.debtorUid; const isBeneficiary=currentUser?.uid===v.beneficiaryUid;

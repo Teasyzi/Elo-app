@@ -268,13 +268,13 @@ service cloud.firestore {
       }
 
       // ----- Chat -----
-      // Presentes (gift) e vales (voucher) nascem só pelo Worker, que cobra as moedas.
+      // Presentes (gift), vales (voucher) e duelos (duel) nascem só pelo Worker.
       function messageCreateIsHonest() {
         return request.resource.data.senderId == me()
           && request.resource.data.timestamp is number
           && request.resource.data.type is string
-          && !(request.resource.data.type in ['gift','voucher'])
-          && !request.resource.data.keys().hasAny(['gift','voucher'])
+          && !(request.resource.data.type in ['gift','voucher','duel'])
+          && !request.resource.data.keys().hasAny(['gift','voucher','duel'])
           && (!request.resource.data.keys().hasAny(['text']) || (request.resource.data.text is string && request.resource.data.text.size() <= 4000));
       }
       function messageUpdateIsHonest() {
