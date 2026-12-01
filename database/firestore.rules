@@ -276,6 +276,10 @@ service cloud.firestore {
           && request.resource.data.caption is string && request.resource.data.caption.size() <= 160
           && request.resource.data.url is string
           && request.resource.data.timestamp is number
+          // P2 · Foto no R2: a chave tem que ser da pasta deste Elo e de quem envia.
+          && (!('mediaKey' in request.resource.data)
+              || (request.resource.data.mediaKey is string
+                  && request.resource.data.mediaKey.matches('relationships/' + relationshipId + '/media/image/' + me() + '/[A-Za-z0-9_.-]{1,200}')))
         );
         allow update: if isAdmin() || (
           isMemberOf(relationshipId)

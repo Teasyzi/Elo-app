@@ -5,7 +5,7 @@ import { db } from '../core/firebase.js';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { setupSync } from '../core/sync.js';
 import { callEloLifecycle } from '../core/worker-client.js';
-import { normalizeEloJoinCode } from './invite.js';
+import { normalizeEloJoinCode, isValidEloJoinCode } from './invite.js';
 
 export const defaultCharacter = () => ({
     skin: 'fcd34d', face: 'round', eyes: 'normal', mouth: 'smile',
@@ -41,7 +41,8 @@ const saveUserProfile = async (uid, code, name, extra = {}) => {
 };
 
 const ensureEloInvite = async (uid, code) => {
-    if (!uid || !code || uid === 'anonymous') return false;
+    // Só Elos antigos (ID = código de 4 dígitos). Elos novos têm o convite criado pelo Worker.
+    if (!uid || !code || uid === 'anonymous' || !/^\d{4}$/.test(String(code))) return false;
     try {
         const inviteRef = eloInviteRef(code);
         const existingInvite = await getDoc(inviteRef);
@@ -118,13 +119,13 @@ window.joinElo = async (directCode = '') => {
     const source = directCode || document.getElementById('elo-code')?.value || '';
     const code = normalizeEloJoinCode(source);
 
-    if (code.length !== 4) {
+    if (!isValidEloJoinCode(code)) {
         const input = document.getElementById('elo-code');
         if (input) {
             input.value = code;
             input.focus({preventScroll:true});
         }
-        return showToast('Digite os 4 dígitos do código do Elo.', 'info');
+        return showToast('Digite o código do convite (6 letras e números, ou os 4 dígitos de um Elo antigo).', 'info');
     }
 
     document.getElementById('loading-screen').classList.remove('hidden');

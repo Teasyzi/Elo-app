@@ -79,6 +79,18 @@ test('Bolsa: o casal lê os próprios vales; ninguém grava pelo app (só ADM/Wo
   await assertSucceeds(updateDoc(inv(ADMIN), { status: 'used' }));
 });
 
+// ---------------- Momentos (P2): foto no R2 só com chave do próprio Elo e de quem envia ----------------
+test('Momentos: mediaKey precisa ser da pasta deste Elo e de quem envia', async () => {
+  const moments = uid => collection(as(uid), 'relationships', ELO, 'moments');
+  const base = { caption: 'nós', timestamp: 1, senderId: ANA, url: '' };
+  await assertSucceeds(addDoc(moments(ANA), { ...base, mediaKey: `relationships/${ELO}/media/image/${ANA}/1_abc.jpg` }));
+  await assertSucceeds(addDoc(moments(ANA), { ...base, url: 'data:image/jpeg;base64,AAAA' }));
+  await assertFails(addDoc(moments(ANA), { ...base, mediaKey: `relationships/${OUTRO}/media/image/${ANA}/1.jpg` }));
+  await assertFails(addDoc(moments(ANA), { ...base, mediaKey: `relationships/${ELO}/media/image/${BETO}/1.jpg` }));
+  await assertFails(addDoc(moments(ANA), { ...base, mediaKey: `relationships/${ELO}/media/image/${ANA}/../../x` }));
+  await assertFails(addDoc(moments(ESTRANHO), { ...base, senderId: ESTRANHO, mediaKey: `relationships/${ELO}/media/image/${ESTRANHO}/1.jpg` }));
+});
+
 // ---------------- Economia: nada de moedas pelo app ----------------
 test('app não altera moedas, XP, Bolsa, Chama, missões nem social', async () => {
   await assertFails(updateDoc(relAna(), { [`users.${ANA}.coins`]: 999999 }));

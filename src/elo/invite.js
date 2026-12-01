@@ -13,9 +13,17 @@ export const normalizeEloJoinCode = (value = '') => {
         }
     } catch (_) {}
 
-    // Os Elos atuais usam exatamente 4 dígitos.
-    return raw.replace(/\D/g, '').slice(0, 4);
+    // S2 · Convites novos: 6 letras/números (sem I, O, 0, 1). Elos antigos: 4 dígitos.
+    const cleaned = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (/^\d{1,4}$/.test(cleaned)) return cleaned;
+    return cleaned.slice(0, 6);
 };
+export const isValidEloJoinCode = code => /^\d{4}$/.test(code) || /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(code);
+
+// Código que o casal compartilha: o convite de 6 caracteres (Elos novos) ou o próprio ID
+// de 4 dígitos (Elos antigos). Elos novos têm ID aleatório, que não serve como convite.
+export const myEloInviteCode = () => coupleData?.inviteCode || (/^\d{4}$/.test(String(coupleId || '')) ? String(coupleId) : '');
+export const myEloInviteExpired = () => !!coupleData?.inviteExpiresAt && Number(coupleData.inviteExpiresAt) < Date.now();
 
 window.normalizeEloCodeInput = input => {
     if (!input) return;
@@ -27,7 +35,7 @@ export const inviteCode = normalizeEloJoinCode(
     new URLSearchParams(window.location.search).get('join') || ''
 );
 
-export const getInviteUrl = (code = coupleId) => {
+export const getInviteUrl = (code = myEloInviteCode()) => {
     if (!code) return window.location.href;
     const url = new URL(window.location.href);
     url.search = '';

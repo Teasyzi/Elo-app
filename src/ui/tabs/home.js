@@ -107,7 +107,7 @@ export function renderHomeTab({ stats, myData, streak, today, myCheckedToday, pa
                     ` : `
                     <section class="elo-home-panel elo-home-connect">
                         <span>🧵</span><div><p class="elo-home-eyebrow">O fio ainda está solto</p><h3>Conecte seu amor</h3><p>Compartilhe o código e comecem a construir esse Elo juntos.</p></div>
-                        <button onclick="openCoupleModal()">Ver código do Elo</button>
+                        <button onclick="openCoupleModal()">Ver código do convite</button>
                     </section>`}
 
                     <!-- JUNTOS -->

@@ -59,7 +59,7 @@ export function renderFriendsTab({ users }) {
                         <input id="elo-friend-code" maxlength="6" placeholder="ABC234" oninput="normalizeSocialCodeInput(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();sendEloFriendRequest();}" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-3 text-center uppercase tracking-[.15em] font-black text-white focus:outline-none focus:border-purple-500">
                         <button onclick="sendEloFriendRequest()" class="px-4 rounded-xl bg-purple-600 text-white font-black text-xs">Adicionar</button>
                     </div>
-                    <p class="text-[9px] text-slate-500 mt-2">Use o código de 6 caracteres da aba Amigos — não o código de 4 dígitos do casal.</p>
+                    <p class="text-[9px] text-slate-500 mt-2">Use o código de amizade da aba Amigos — não o código de convite do Elo.</p>
                 </section>` : ''}
 
                 ${incoming.length ? `

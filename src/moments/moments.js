@@ -4,7 +4,8 @@
 import { db } from '../core/firebase.js';
 import { addDoc, collection, doc, getDocs, limit, onSnapshot, orderBy, query, startAfter, updateDoc } from 'firebase/firestore';
 import { S } from '../core/state.js';
-import { compressChatImage, dataUrlBytes } from '../chat/media.js';
+import { compressChatImage, dataUrlBytes, dataUrlToBlob, fetchPrivateChatMedia, uploadChatMedia } from '../chat/media.js';
+import { callEloLifecycle } from '../core/worker-client.js';
 import { MOMENTS_PAGE_SIZE } from '../core/state.js';
 import { runEloIdle } from '../home/extras.js';
 import { escapeHTML } from '../ui/html.js';
@@ -36,7 +37,9 @@ const momentCardsHTML = () => {
 
     return moments.map(m=>`
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-                    <img src="${escapeHTML(m.url)}" loading="lazy" decoding="async" class="w-full aspect-square object-cover" alt="Momento do casal">
+                    ${m.mediaKey
+                        ? `<img data-moment-key="${escapeHTML(m.mediaKey)}" decoding="async" class="w-full aspect-square object-cover bg-slate-800" alt="Momento do casal">`
+                        : `<img src="${escapeHTML(m.url)}" loading="lazy" decoding="async" class="w-full aspect-square object-cover" alt="Momento do casal">`}
                     <div class="p-2">
                         <p class="text-xs text-white font-bold">${escapeHTML(m.caption||'Momento de vocês ❤️')}</p>
                         <p class="text-[9px] text-slate-500 mt-1">${new Date(m.timestamp).toLocaleDateString('pt-BR')} · ${Math.round((m.bytes||0)/1024)} KB</p>
@@ -46,12 +49,31 @@ const momentCardsHTML = () => {
             `).join('');
 };
 
+// P2 · Fotos no R2: o documento guarda só mediaKey; a imagem vem do Worker (com cache em memória).
+const hydrateMomentImages = root => {
+    root?.querySelectorAll('img[data-moment-key]:not([src])').forEach(img => {
+        fetchPrivateChatMedia(img.dataset.momentKey).then(src => { img.src = src; }).catch(() => img.classList.add('opacity-40'));
+    });
+};
+// Momentos antigos (base64 no Firestore) migram para o R2 aos poucos, pelo Worker.
+let momentsMigrationFor = '';
+const migrateLegacyMoments = async () => {
+    if (momentsMigrationFor === coupleId || !S.momentsCache.some(m => String(m.url || '').startsWith('data:'))) return;
+    momentsMigrationFor = coupleId;
+    try {
+        for (let i = 0; i < 20; i++) {
+            const r = await callEloLifecycle('moments.migrate', {});
+            if (!r?.more) break;
+        }
+    } catch (e) { console.warn('Migração dos Momentos:', e?.message || e); }
+};
+
 const renderMomentsGridOnly = () => {
     const modal = document.getElementById('generic-modal');
     if (modal?.dataset?.eloModal !== 'moments') return;
 
     const grid = document.getElementById('moments-grid');
-    if (grid) grid.innerHTML = momentCardsHTML();
+    if (grid) { grid.innerHTML = momentCardsHTML(); hydrateMomentImages(grid); }
 
     const more = document.getElementById('moments-load-more');
     if (more) {
@@ -157,6 +179,8 @@ window.openMomentsModal = () => {
 
     const modal = document.getElementById('generic-modal');
     if (modal) modal.dataset.eloModal = 'moments';
+    hydrateMomentImages(document.getElementById('moments-grid'));
+    runEloIdle(migrateLegacyMoments);
 };
 window.reactMoment=async(id,reaction)=>{try{await updateDoc(doc(db,'relationships',coupleId,'moments',id),{[`reactions.${currentUser.uid}`]:reaction});showToast('Reação salva ❤️','success')}catch(e){showToast('Não foi possível reagir.','error')}};
 let pendingMomentUpload = null;
@@ -175,5 +199,9 @@ window.addMoment = async e => {
 window.confirmAddMoment = async () => {
     if(!pendingMomentUpload)return showToast('Selecione a foto novamente.','error');
     const upload=pendingMomentUpload; const caption=(document.getElementById('moment-caption-input')?.value||'').trim()||'Momento de vocês ❤️';
-    try{await addDoc(collection(db,'relationships',coupleId,'moments'),{url:upload.dataUrl,caption:caption.slice(0,160),timestamp:Date.now(),senderId:currentUser.uid,bytes:upload.bytes});pendingMomentUpload=null;closeGenericModal();showToast(`Momento salvo! ❤️ (${Math.round(upload.bytes/1024)} KB)`,'success');if(!coupleData?.achievements?.first_moment)runEloIdle(()=>unlockAchievement('first_moment'));}catch(err){console.error(err);showToast('Não foi possível salvar o momento.','error');}
+    try{
+        let media={url:upload.dataUrl};
+        try{const r=await uploadChatMedia(dataUrlToBlob(upload.dataUrl),'image','momento.jpg');media={url:'',mediaKey:r.key};}
+        catch(e){console.warn('Momento no R2 (usando o modo antigo):',e?.message||e);}
+        await addDoc(collection(db,'relationships',coupleId,'moments'),{...media,caption:caption.slice(0,160),timestamp:Date.now(),senderId:currentUser.uid,bytes:upload.bytes});pendingMomentUpload=null;closeGenericModal();showToast(`Momento salvo! ❤️ (${Math.round(upload.bytes/1024)} KB)`,'success');if(!coupleData?.achievements?.first_moment)runEloIdle(()=>unlockAchievement('first_moment'));}catch(err){console.error(err);showToast('Não foi possível salvar o momento.','error');}
 };

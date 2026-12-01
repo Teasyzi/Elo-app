@@ -7,7 +7,18 @@ import {
   EconomyError as EloError, toFields
 } from './economy.js';
 
-const isCode = v => /^\d{4}$/.test(String(v || ''));
+// S2 · Elos novos: ID aleatório (não dá para listar nem adivinhar) e convite de 6 caracteres,
+// sem letras/números ambíguos (I, O, 0, 1), válido por 7 dias. Elos antigos de 4 dígitos
+// continuam entrando pelo código de sempre (o ID do Elo é o próprio código).
+const isLegacyCode = v => /^\d{4}$/.test(String(v || ''));
+const INVITE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const isInviteCode = v => /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(String(v || ''));
+const isCode = v => isLegacyCode(v) || isInviteCode(v);
+// Sem cortar: um ID de Elo colado no campo (20 caracteres) não vira um "código" de 6.
+const normalizeCode = v => String(v || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const randomFrom = (alphabet, size) => Array.from(crypto.getRandomValues(new Uint32Array(size)), n => alphabet[n % alphabet.length]).join('');
+const newRelationshipId = () => randomFrom('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', 20);
 const cleanName = (value, fallback) => String(value ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40) || fallback;
 
 // Personagem DiceBear: só strings/números curtos, no máximo 30 chaves.
@@ -72,14 +83,15 @@ async function getDocument(root, accessToken, path) {
   return fromDoc(await res.json());
 }
 
-async function reserveNewCode(env, accessToken, tx) {
-  for (let i = 0; i < 25; i++) {
-    const code = String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000));
-    const [rel, invite] = [await tx.get(`relationships/${code}`), await tx.get(`eloInvites/${code}`)];
-    if (!rel && !invite) return code;
+async function reserveInviteCode(tx) {
+  for (let i = 0; i < 10; i++) {
+    const code = randomFrom(INVITE_ALPHABET, 6);
+    if (!await tx.get(`eloInvites/${code}`)) return code;
   }
   throw new EloError('Não foi possível gerar um código único agora. Tente de novo.', 503, 'code_exhausted');
 }
+// Convites de um Elo: o antigo (ID = código de 4 dígitos) e/ou o de 6 caracteres guardado no Elo.
+const inviteIdsOf = (relationshipId, rel) => [...new Set([relationshipId, rel?.inviteCode].filter(Boolean).map(String))];
 
 export async function handleEloAction(env, accessToken, uid, claims, body, { bucket } = {}) {
   const action = String(body?.action || '');
@@ -97,17 +109,19 @@ export async function handleEloAction(env, accessToken, uid, claims, body, { buc
           const rel = await tx.get(`relationships/${current}`);
           if (rel?.users?.[uid]) throw new EloError('Sua conta já está em um Elo. Saia dele antes de criar outro.', 409, 'already_linked');
         }
-        const code = await reserveNewCode(env, accessToken, tx);
+        const code = newRelationshipId();
+        const inviteCode = await reserveInviteCode(tx);
+        const inviteExpiresAt = now + INVITE_TTL_MS;
         const user = newUserState(claims, body, now);
-        Object.assign(result, { coupleId: code });
+        Object.assign(result, { coupleId: code, inviteCode, inviteExpiresAt });
         return [
           createWrite(tx.name(`relationships/${code}`), {
-            createdAt: now, schemaVersion: 4, users: { [uid]: user },
+            createdAt: now, schemaVersion: 4, users: { [uid]: user }, inviteCode, inviteExpiresAt,
             streak: { current: 0, longest: 0, lastCompletedDate: '', status: 'waiting_partner', today: {} },
             stats: { synergy: 50, streak: 0, lives: 0, lastStreakDate: '', checkedInToday: false, streakVersion: 2 },
             inventoryVersion: 2, quests: {}
           }),
-          createWrite(tx.name(`eloInvites/${code}`), { relationshipId: code, createdBy: uid, status: 'open', createdAt: now }),
+          createWrite(tx.name(`eloInvites/${inviteCode}`), { relationshipId: code, createdBy: uid, status: 'open', createdAt: now, expiresAt: inviteExpiresAt }),
           patchWrite(tx.name(profilePath), profileSets(uid, claims, code, user.name, now))
         ];
       });
@@ -116,11 +130,15 @@ export async function handleEloAction(env, accessToken, uid, claims, body, { buc
 
     case 'elo.join':
     case 'elo.switch': {
-      const code = String(body?.code || '');
-      if (!isCode(code)) throw new EloError('Digite os 4 dígitos do código do Elo.', 400, 'invalid_code');
+      const inviteId = normalizeCode(body?.code);
+      if (!isCode(inviteId)) throw new EloError('Digite o código do convite (6 letras e números, ou os 4 dígitos de um Elo antigo).', 400, 'invalid_code');
       await runFirestoreTransaction(env, accessToken, async tx => {
-        const [profile, target, invite] = [await tx.get(profilePath), await tx.get(`relationships/${code}`), await tx.get(`eloInvites/${code}`)];
-        if (!target) throw new EloError('Não encontramos um Elo com esse código. Confira os 4 dígitos.', 404, 'not_found');
+        const invite = await tx.get(`eloInvites/${inviteId}`);
+        // Elo antigo: o ID é o próprio código. Elo novo: o convite aponta para o ID aleatório.
+        const code = isLegacyCode(inviteId) ? inviteId : String(invite?.relationshipId || '');
+        if (!code) throw new EloError('Não encontramos um Elo com esse código. Confira o código do convite.', 404, 'not_found');
+        const [profile, target] = [await tx.get(profilePath), await tx.get(`relationships/${code}`)];
+        if (!target) throw new EloError('Não encontramos um Elo com esse código. Confira o código do convite.', 404, 'not_found');
         const targetIds = Object.keys(target.users || {});
         if (target.users?.[uid]) {
           Object.assign(result, { coupleId: code, alreadyMember: true });
@@ -129,6 +147,9 @@ export async function handleEloAction(env, accessToken, uid, claims, body, { buc
         if (targetIds.length >= 2) throw new EloError('Este Elo já está completo.', 409, 'full');
         if (!invite || invite.status !== 'open' || String(invite.relationshipId || code) !== code) {
           throw new EloError('Este convite já foi utilizado ou encerrado.', 409, 'invite_closed');
+        }
+        if (Number(invite.expiresAt || 0) && Number(invite.expiresAt) < now) {
+          throw new EloError('Este convite expirou. Peça um código novo ao seu amor.', 410, 'invite_expired');
         }
 
         const currentId = String(profile?.coupleId || '');
@@ -141,14 +162,13 @@ export async function handleEloAction(env, accessToken, uid, claims, body, { buc
           if (Object.keys(current.users).some(id => id !== uid)) throw new EloError('Seu Elo atual já possui um parceiro e não pode ser trocado automaticamente.', 409, 'current_has_partner');
           carry = current.users[uid] || {};
           writes.push({ delete: tx.name(`relationships/${currentId}`) });
-          const oldInvite = await tx.get(`eloInvites/${currentId}`);
-          if (oldInvite) writes.push({ delete: tx.name(`eloInvites/${currentId}`) });
+          for (const id of inviteIdsOf(currentId, current)) if (await tx.get(`eloInvites/${id}`)) writes.push({ delete: tx.name(`eloInvites/${id}`) });
           Object.assign(result, { previousCoupleId: currentId });
         }
         const user = newUserState(claims, body, now, carry);
         writes.push(
           patchWrite(tx.name(`relationships/${code}`), [[['users', uid], user], [['streak', 'status'], 'waiting']], { exists: true }),
-          patchWrite(tx.name(`eloInvites/${code}`), [[['status'], 'closed'], [['joinedBy'], uid], [['joinedAt'], now]], { exists: true }),
+          patchWrite(tx.name(`eloInvites/${inviteId}`), [[['status'], 'closed'], [['joinedBy'], uid], [['joinedAt'], now]], { exists: true }),
           patchWrite(tx.name(profilePath), profileSets(uid, claims, code, user.name, now))
         );
         Object.assign(result, { coupleId: code });
@@ -168,7 +188,7 @@ export async function handleEloAction(env, accessToken, uid, claims, body, { buc
       const friends = Object.keys(rel.social?.friends || {});
       const pending = [...Object.keys(rel.social?.friendRequestsIncoming || {}), ...Object.keys(rel.social?.friendRequestsOutgoing || {})];
       await purgeRelationshipData(root, accessToken, coupleId, bucket);
-      const writes = [{ delete: `${root.docsPrefix}/relationships/${coupleId}` }, { delete: `${root.docsPrefix}/eloInvites/${coupleId}` }];
+      const writes = [{ delete: `${root.docsPrefix}/relationships/${coupleId}` }, ...inviteIdsOf(coupleId, rel).map(id => ({ delete: `${root.docsPrefix}/eloInvites/${id}` }))];
       const code = String(rel.social?.code || '');
       if (/^[A-Z0-9]{6}$/.test(code)) writes.push({ delete: `${root.docsPrefix}/socialProfiles/${code}` });
       for (const other of new Set([...friends, ...pending])) {
@@ -228,6 +248,78 @@ export async function handleEloAction(env, accessToken, uid, claims, body, { buc
         await commitBatches(root, accessToken, writes);
         Object.assign(result, { legacyMessages: writes.length });
       }
+      return result;
+    }
+
+    case 'elo.renewInvite': {
+      // S2 · Novo código de convite (o anterior expirou ou vazou). Só enquanto o Elo não tem par.
+      const coupleId = String(body?.coupleId || '');
+      if (!/^[A-Za-z0-9_-]{1,160}$/.test(coupleId)) throw new EloError('Elo inválido.', 400, 'invalid_couple');
+      const relPath = `relationships/${coupleId}`;
+      await runFirestoreTransaction(env, accessToken, async tx => {
+        const rel = await tx.get(relPath);
+        if (!rel) throw new EloError('Elo não encontrado.', 404, 'not_found');
+        if (!rel.users?.[uid]) throw new EloError('Sua conta não pertence a este Elo.', 403, 'forbidden');
+        if (Object.keys(rel.users).length >= 2) throw new EloError('Este Elo já está completo.', 409, 'full');
+        if (isLegacyCode(coupleId)) throw new EloError('Este Elo usa o código de 4 dígitos, que não expira.', 409, 'legacy_code');
+        const inviteCode = await reserveInviteCode(tx);
+        const inviteExpiresAt = now + INVITE_TTL_MS;
+        const writes = [];
+        if (rel.inviteCode && await tx.get(`eloInvites/${rel.inviteCode}`)) writes.push({ delete: tx.name(`eloInvites/${rel.inviteCode}`) });
+        writes.push(
+          createWrite(tx.name(`eloInvites/${inviteCode}`), { relationshipId: coupleId, createdBy: uid, status: 'open', createdAt: now, expiresAt: inviteExpiresAt }),
+          patchWrite(tx.name(relPath), [[['inviteCode'], inviteCode], [['inviteExpiresAt'], inviteExpiresAt]], { exists: true })
+        );
+        Object.assign(result, { coupleId, inviteCode, inviteExpiresAt });
+        return writes;
+      });
+      return result;
+    }
+
+    case 'moments.migrate': {
+      // P2 · Momentos antigos guardam a foto em base64 dentro do Firestore (o listener baixava
+      // todas). Aqui, 5 por chamada, a foto vai para o R2 (mesma chave da mídia do chat) e o
+      // documento passa a ter só mediaKey. O app chama ao abrir a galeria, enquanto houver.
+      const coupleId = String(body?.coupleId || '');
+      if (!/^[A-Za-z0-9_-]{1,160}$/.test(coupleId)) throw new EloError('Elo inválido.', 400, 'invalid_couple');
+      if (!bucket?.put) throw new EloError('R2 não configurado no Worker.', 503, 'r2_unavailable');
+      const relPath = `relationships/${coupleId}`;
+      const rel = await getDocument(root, accessToken, relPath);
+      if (!rel) throw new EloError('Elo não encontrado.', 404, 'not_found');
+      if (!rel.users?.[uid]) throw new EloError('Sua conta não pertence a este Elo.', 403, 'forbidden');
+      const BATCH = 5;
+      const res = await fetch(`${root.host}/v1/${root.docsPrefix}/${relPath}:runQuery`, {
+        method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ structuredQuery: {
+          from: [{ collectionId: 'moments' }],
+          where: { compositeFilter: { op: 'AND', filters: [
+            { fieldFilter: { field: { fieldPath: 'url' }, op: 'GREATER_THAN_OR_EQUAL', value: { stringValue: 'data:image/' } } },
+            { fieldFilter: { field: { fieldPath: 'url' }, op: 'LESS_THAN', value: { stringValue: 'data:image0' } } }
+          ] } },
+          limit: BATCH
+        } })
+      });
+      if (!res.ok) throw new Error(`moments.migrate query: ${res.status} ${(await res.text()).slice(0, 200)}`);
+      const docs = (await res.json()).filter(r => r.document).map(r => r.document);
+      const writes = [];
+      for (const d of docs) {
+        const m = fromDoc(d);
+        const id = d.name.split('/').pop();
+        const match = /^data:(image\/[A-Za-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/.exec(String(m.url || ''));
+        if (!match) continue;
+        const bin = atob(match[2].replace(/\s+/g, ''));
+        const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+        const owner = /^[A-Za-z0-9_-]{1,160}$/.test(String(m.senderId || '')) ? String(m.senderId) : uid;
+        const ext = match[1] === 'image/png' ? 'png' : match[1] === 'image/webp' ? 'webp' : 'jpg';
+        const key = `relationships/${coupleId}/media/image/${owner}/moment_${id}.${ext}`;
+        await bucket.put(key, bytes, {
+          httpMetadata: { contentType: match[1] },
+          customMetadata: { coupleId, ownerUid: owner, kind: 'image', fileName: `momento.${ext}` }
+        });
+        writes.push(patchWrite(d.name, [[['url'], ''], [['mediaKey'], key], [['bytes'], bytes.length], [['migratedAt'], now]], { exists: true }));
+      }
+      if (writes.length) await commitBatches(root, accessToken, writes);
+      Object.assign(result, { migrated: writes.length, more: docs.length === BATCH });
       return result;
     }
 

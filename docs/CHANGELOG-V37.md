@@ -50,6 +50,23 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - Rules: o casal lê `inventory/`; só ADM/Worker grava. Apagar o Elo também apaga a subcoleção.
   - Testes: Worker 24 (novo: migração do array) e Rules 18 (novo: Bolsa só de leitura).
   - ⚠️ Compatibilidade: um APK/PWA antigo (V36) não lê a subcoleção. Como o Worker V37 já exige a atualização do app, isso entra junto.
+- **(P2) Momentos no R2:**
+  - Foto nova sobe pelo `/media/upload` (o mesmo do chat, já em produção) e o documento guarda só `mediaKey` (+ `url: ''`, para passar nas Rules atuais e nas novas). Se o R2 falhar, o momento é salvo do jeito antigo (base64) para não se perder.
+  - A galeria carrega as fotos do R2 pelo Worker (`GET /media`, só membros do Elo), com cache em memória.
+  - Migração gradual: ao abrir a galeria, se houver fotos em base64, o app chama `moments.migrate` (Worker, rota `/elo`), que manda 5 por vez para o R2 e troca o documento para `mediaKey`.
+  - Rules V37: `mediaKey` só é aceito se for da pasta deste Elo e de quem envia.
+- **(S2) ID aleatório e convite de 6 caracteres:**
+  - Elos novos: ID de 20 caracteres aleatórios (não dá para listar nem adivinhar) e convite `eloInvites/{código}` de 6 letras/números, sem I, O, 0 e 1, válido por 7 dias. O Elo guarda `inviteCode`/`inviteExpiresAt`.
+  - Elos antigos de 4 dígitos continuam funcionando igual (o ID é o próprio código, que não expira).
+  - Nova ação `elo.renewInvite`: o dono de um Elo ainda sem par gera outro código (o anterior é apagado). O modal do casal mostra a validade e o botão **Gerar novo código**.
+  - App: o campo de código aceita os dois formatos (maiúsculas, sem traço, link colado); a troca de Elo usa o ID que o servidor devolve; textos de "4 dígitos" viraram "código do convite".
+  - Testes: Worker 26 (novos: convite novo/expirado/renovado e Elo antigo de 4 dígitos).
+
+### Para publicar (Etapa 5)
+1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite` e os Elos com ID aleatório.
+2. **Índices e TTL** (`firebase deploy --only firestore:indexes`): índice `messages (type, timestamp)` e TTL de `notifications.expiresAt`. Pode ir antes do app.
+3. **App** (web + APK), depois do Worker.
+4. **Rules** (staging → produção), como na Etapa 3.
 
 ## 37.0-rc1 · Etapa 3 (Worker obrigatório + Rules fechadas)
 
