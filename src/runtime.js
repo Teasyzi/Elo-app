@@ -8,6 +8,7 @@ import { startAppearanceSync, onAppearanceUser } from './themes/appearance-sync.
 import { onAdminUser } from './admin/admin.js';
 import { startSessionRestore } from './core/auth-recovery.js';
 import { startAndroidSidecars } from './android/index.js';
+import { updateUI } from './ui/render.js';
 
 startFluidityUi();
 startAppearanceSync();
@@ -15,6 +16,8 @@ startAppearanceSync();
 onAuthStateChanged(auth, async user => {
     await onAppearanceUser(user);
     await onAdminUser(user);
+    // Cards só de ADM (ex.: Recanto do Elo) dependem dessa verificação: redesenha a aba atual.
+    if (user && window.coupleData) updateUI();
 });
 startSessionRestore();
 startAndroidSidecars();

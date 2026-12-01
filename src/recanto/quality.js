@@ -1,0 +1,44 @@
+// Recanto do Elo: níveis de qualidade gráfica. A escolha fica salva no aparelho (localStorage),
+// não na conta. "Automático" mede o desempenho na primeira abertura e baixa um nível se o jogo travar.
+
+const STORAGE_KEY = 'elo_recanto_quality_v1';
+
+export const QUALITY_PRESETS = {
+    low: {
+        id: 'low', label: 'Baixo', resolution: 0.7, maxPixelRatio: 1, antialias: false,
+        shadows: 'blob', shadowMapSize: 0, fps: 30, effects: 0, grass: 60
+    },
+    medium: {
+        id: 'medium', label: 'Médio', resolution: 1, maxPixelRatio: 1, antialias: true,
+        shadows: 'characters', shadowMapSize: 1024, fps: 30, effects: 1, grass: 150
+    },
+    high: {
+        id: 'high', label: 'Alto', resolution: 1, maxPixelRatio: 2, antialias: true,
+        shadows: 'all', shadowMapSize: 2048, fps: 60, effects: 2, grass: 320
+    }
+};
+export const QUALITY_ORDER = ['low', 'medium', 'high'];
+
+export const readQualitySetting = () => {
+    try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && (saved.pref === 'auto' || QUALITY_PRESETS[saved.pref])) {
+            return { pref: saved.pref, resolved: QUALITY_PRESETS[saved.resolved] ? saved.resolved : null };
+        }
+    } catch (_) {}
+    return { pref: 'auto', resolved: null };
+};
+
+export const saveQualitySetting = setting => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...setting, savedAt: Date.now() })); } catch (_) {}
+};
+
+// Converte a média de intervalo entre quadros (sem limite de FPS) num nível.
+export const qualityFromFrameTime = avgMs => (avgMs <= 20 ? 'high' : avgMs <= 40 ? 'medium' : 'low');
+
+export const lowerQuality = id => QUALITY_ORDER[Math.max(0, QUALITY_ORDER.indexOf(id) - 1)];
+
+export const pixelRatioFor = preset => {
+    const dpr = Math.max(1, Number(window.devicePixelRatio) || 1);
+    return Math.min(dpr, preset.maxPixelRatio) * preset.resolution;
+};

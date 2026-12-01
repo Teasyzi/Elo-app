@@ -1,0 +1,94 @@
+// Recanto do Elo: converte o avatar do app (DiceBear avataaars ou o SVG antigo) na aparência
+// do personagem 3D. Só é usado na primeira entrada; depois o personagem é independente.
+
+const hex = (value, fallback) => {
+    const raw = Array.isArray(value) ? value[0] : value;
+    if (typeof raw !== 'string' || !/^#?[0-9a-f]{6}$/i.test(raw.trim())) return fallback;
+    return `#${raw.trim().replace(/^#/, '').toLowerCase()}`;
+};
+const first = value => (Array.isArray(value) ? value[0] : value) || '';
+
+// topVariant (avataaars) → estilo de cabelo do jogo.
+const HAIR_BY_TOP = {
+    shortFlat: 'short', shortRound: 'short', shortWaved: 'short', shortCurly: 'curly', theCaesar: 'short',
+    theCaesarAndSidePart: 'short', sides: 'short', shavedSides: 'short', frizzle: 'curly',
+    longButNotTooLong: 'long', straight01: 'long', straight02: 'long', straightAndStrand: 'long', bigHair: 'long',
+    miaWallace: 'long', curvy: 'long', shaggy: 'long', shaggyMullet: 'long', bob: 'bob',
+    bun: 'bun', curly: 'curly', fro: 'afro', froBand: 'afro',
+    dreads: 'dreads', dreads01: 'dreads', dreads02: 'dreads', frida: 'dreads',
+    hat: 'hat', winterHat1: 'beanie', winterHat02: 'beanie', winterHat03: 'beanie', winterHat04: 'beanie',
+    hijab: 'hijab', turban: 'turban'
+};
+// Cabelos do avatar antigo (SVG manual).
+const HAIR_BY_LEGACY = {
+    spiky: 'short', short: 'short', mohawk: 'short', long: 'long', bangs: 'bob', curly: 'curly',
+    afro: 'afro', braids: 'dreads', ponytail: 'bun'
+};
+const TOP_BY_CLOTHES = {
+    blazerAndShirt: 'blazer', blazerAndSweater: 'blazer', collarAndSweater: 'sweater', hoodie: 'hoodie',
+    overall: 'overall', graphicShirt: 'tshirt', shirtCrewNeck: 'tshirt', shirtScoopNeck: 'tshirt', shirtVNeck: 'tshirt'
+};
+const TOP_BY_LEGACY = { tshirt: 'tshirt', tank: 'tshirt', longsleeve: 'sweater', hoodie: 'hoodie', jacket: 'blazer', dress: 'dress' };
+
+const EYES = new Set(['default', 'happy', 'closed', 'hearts', 'wink', 'surprised', 'squint']);
+const eyesFrom = v => {
+    const value = first(v);
+    if (value === 'winkWacky') return 'wink';
+    if (value === 'xDizzy' || value === 'cry' || value === 'eyeRoll' || value === 'side') return 'default';
+    return EYES.has(value) ? value : 'default';
+};
+const mouthFrom = v => {
+    const value = first(v);
+    if (['screamOpen', 'disbelief', 'eating'].includes(value)) return 'open';
+    if (['serious', 'concerned', 'sad', 'grimace'].includes(value)) return 'serious';
+    if (value === 'tongue') return 'tongue';
+    return 'smile';
+};
+
+// Aparência padrão (também usada quando o avatar não define uma cor).
+export const defaultRecantoLook = () => ({
+    body: 'm', skin: '#edb98a', hair: 'short', hairColor: '#4a312c', eyes: 'default', mouth: 'smile',
+    top: 'tshirt', topColor: '#3b82f6', pantsColor: '#334155', facialHair: 'none', facialHairColor: '#4a312c',
+    glasses: 'none', glassesColor: '#1f2937'
+});
+
+export const lookFromAvatar = (character, body = 'm') => {
+    const look = { ...defaultRecantoLook(), body: body === 'f' ? 'f' : 'm' };
+    if (!character || typeof character !== 'object') return look;
+
+    if (character.provider === 'dicebear') {
+        const o = character.options || {};
+        look.skin = hex(o.skinColor, look.skin);
+        look.hairColor = hex(o.hairColor, look.hairColor);
+        look.facialHairColor = hex(o.facialHairColor, look.hairColor);
+        look.topColor = hex(o.clothesColor, look.topColor);
+        look.glassesColor = hex(o.accessoriesColor, look.glassesColor);
+        look.hair = HAIR_BY_TOP[first(o.topVariant)] || look.hair;
+        look.top = TOP_BY_CLOTHES[first(o.clothesVariant)] || look.top;
+        look.eyes = eyesFrom(o.eyesVariant);
+        look.mouth = mouthFrom(o.mouthVariant);
+        const beard = String(o.facialHairProbability) === '0' ? '' : first(o.facialHairVariant);
+        look.facialHair = beard.startsWith('beard') ? (beard === 'beardLight' ? 'beardLight' : 'beard') : beard.startsWith('moustache') ? 'moustache' : 'none';
+        const acc = String(o.accessoriesProbability) === '0' ? '' : first(o.accessoriesVariant);
+        look.glasses = acc === 'sunglasses' ? 'sunglasses' : acc === 'eyepatch' ? 'eyepatch' : acc && acc !== 'none' ? 'glasses' : 'none';
+        return look;
+    }
+
+    // Avatar antigo (SVG manual).
+    look.skin = hex(character.skin, look.skin);
+    look.hairColor = hex(character.hairColor, look.hairColor);
+    look.facialHairColor = look.hairColor;
+    look.topColor = hex(character.shirtColor, look.topColor);
+    look.pantsColor = hex(character.pantsColor, look.pantsColor);
+    look.hair = HAIR_BY_LEGACY[character.hair] || look.hair;
+    look.top = TOP_BY_LEGACY[character.shirt] || look.top;
+    look.eyes = character.eyes === 'happy' ? 'happy' : character.eyes === 'big' ? 'surprised' : 'default';
+    look.mouth = character.mouth === 'open' ? 'open' : 'smile';
+    const acc = character.accessory;
+    if (acc === 'glasses' || acc === 'sunglasses') look.glasses = acc;
+    if (acc === 'beard') look.facialHair = 'beard';
+    if (acc === 'mustache') look.facialHair = 'moustache';
+    if (acc === 'cap') look.hair = 'hat';
+    if (character.pants === 'skirt') look.top = look.top === 'dress' ? 'dress' : look.top;
+    return look;
+};

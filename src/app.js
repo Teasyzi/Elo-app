@@ -51,6 +51,7 @@ import './home/achievements.js';
 import './ui/modal.js';
 import './games/daily-question.js';
 import './games/quick-game.js';
+import './recanto/index.js';
 import './moments/moments.js';
 import './chat/search.js';
 import './chat/partner-profile.js';

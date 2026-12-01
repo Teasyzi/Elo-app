@@ -1,7 +1,7 @@
 # Recanto do Elo — documento de desenho
 
 Jogo de fazenda em 3D dentro do Elo. Substitui o item "Jardim do Elo" do backlog da Etapa 5.
-Estado: **desenho fechado, sem código.** Próximo passo: protótipo técnico (Fase 0).
+Estado: **Fase 0 (protótipo técnico) pronta para teste no Sandbox de ADM** (seção 11). O personagem ainda é provisório, feito em código.
 
 É um jogo **original** do gênero "fazendinha aconchegante" (plantar, colher, vender, decorar, criar animais, pescar). Nada de mapas, personagens, arte, itens ou música de jogos existentes.
 
@@ -85,7 +85,7 @@ O dono recebe notificação ("Fulano visitou sua fazenda e regou 12 plantas") pe
 | Sombras | "mancha" sob personagens | sol nos personagens (mapa 1024) | suaves em tudo (2048) |
 | Iluminação | já pintada no cenário | + dia/noite | + brilho e reflexo leve na água |
 | Efeitos | nenhum | poucos | vaga-lumes, partículas, brilho |
-| Bordas serrilhadas | sem correção | FXAA | MSAA/SMAA |
+| Bordas serrilhadas | sem correção | MSAA (antialias do WebGL) | MSAA |
 | FPS | 30 | 30 | 60 |
 
 - **Automático:** mede uns 3 s na primeira abertura e escolhe o nível. Se o jogo travar por um tempo, baixa um nível.
@@ -176,10 +176,13 @@ O dono recebe notificação ("Fulano visitou sua fazenda e regou 12 plantas") pe
   - `gltf-transform` para comprimir.
 - **Downloads só com aprovação do usuário**, informando arquivo, origem e tamanho.
 
-### Downloads previstos para o protótipo (Fase 0)
-1. `three` (npm): motor 3D. No jogo entra só a parte usada.
-2. `@gltf-transform/cli` (npm, dev): compressão dos modelos.
-3. Quaternius *Universal Base Characters* (quaternius.com, CC0): tamanho conferido na página antes de baixar.
+### Downloads do protótipo (Fase 0)
+1. ✅ `three` 0.187 (npm): motor 3D.
+2. ✅ `@gltf-transform/cli` 4.5.1 (npm, dev): compressão dos modelos.
+3. ⏸️ Quaternius *Universal Base Characters* (CC0):
+   - o download (versão grátis ou paga) fica no itch.io, que o navegador embutido recusa nesta máquina (certificado não confiável);
+   - pela página, o kit tem 6 corpos (homem e mulher, em 3 proporções), 20 penteados, esqueleto humanoide e ~13 mil triângulos por personagem; "uma parte do kit" é grátis;
+   - pendente: baixar pelo navegador do usuário e colocar o zip numa pasta do projeto.
 
 ## 10. Ainda a definir (com o protótipo em mãos)
 - Lista de culturas por estação, preços e tempos exatos.
@@ -187,3 +190,50 @@ O dono recebe notificação ("Fulano visitou sua fazenda e regou 12 plantas") pe
 - Estilo de sombreamento (cores chapadas ou "toon").
 - Onde ficam os modelos (APK ou R2) e o tamanho máximo do download.
 - Como o app trata hoje quem está sem Elo (confirmar antes da Fase 1).
+
+## 11. Protótipo (Fase 0)
+
+**Onde fica:**
+- Card **"Recanto do Elo · protótipo"** na Home, seção "Juntos", visível só no Sandbox de ADM.
+- `three` entra num pedaço separado do build (`game-*.js`, ~145 KB comprimido), baixado só ao abrir o Recanto.
+
+**Arquivos:**
+| Arquivo | O que faz |
+|---|---|
+| `shared/recanto.js` | Relógio (dia de 20 min, estação semanal), câmbio, limite, cultura de teste |
+| `src/recanto/index.js` | Card da Home e `openRecanto()` (import dinâmico) |
+| `src/recanto/game.js` | Cena, HUD, joystick e teclado, canteiro, dia e noite, laço com limite de FPS e qualidade automática |
+| `src/recanto/character.js` | Personagem provisório (formas simples + rosto desenhado), animação de andar, piscar e expressão feliz |
+| `src/recanto/appearance.js` | Avatar do app (DiceBear ou o antigo) → aparência do jogo |
+| `src/recanto/quality.js` | Níveis Baixo, Médio e Alto, medição e preferência salva no aparelho |
+
+**O que dá para fazer:**
+- Escolher o corpo na primeira entrada; a aparência vem do avatar.
+- Andar com o joystick (ou WASD / setas no computador).
+- No canteiro 4×3: **Arar → Plantar → Regar → Crescendo x% → Colher**.
+- **Vender** na caixa (+45 moedas da fazenda por rabanete-rosa).
+- Ver o portal (aviso "Fase 2").
+- Tecla Espaço ou E para a ação; Esc para sair.
+
+**Configurações (engrenagem):**
+- qualidade (Automático, Baixo, Médio, Alto), com FPS, resolução e tipo de sombra;
+- só no protótipo:
+  - **Crescimento ×60**: a planta de 1 h cresce em 1 min;
+  - **Avançar 5 min**: adianta o relógio do jogo para ver dia e noite;
+  - **Refazer personagem**;
+  - **Limpar canteiro**.
+
+**Salvamento:** só no aparelho (`localStorage`, chave `elo_recanto_proto_v1_<uid>`); nada vai para o servidor.
+
+**Qualidade automática:**
+- mede 3 s sem limite de FPS e escolhe o nível;
+- quadros acima de 200 ms não contam, porque indicam a página em segundo plano;
+- baixa um nível depois de 5 s seguidos abaixo de 70% do limite (ignorando leituras abaixo de 5 fps, que também indicam segundo plano).
+
+**Testado no Sandbox (tela de celular):**
+- ciclo completo arar → colher → vender;
+- troca dos 3 níveis sem erro;
+- dia, entardecer e noite;
+- ADM e "MODO ADM" escondidos durante o jogo.
+
+**Não testado:** FPS num celular de verdade (o navegador embutido estava em segundo plano e freou o desenho), APK.

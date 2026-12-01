@@ -274,3 +274,47 @@ body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(button,
 .elo-duel-stake span{font-size:1.1rem}
 .elo-duel-stake b{font-size:.66rem;line-height:1.25}
 .elo-duel-stake.is-picked{border-color:#ec4899;background:rgba(236,72,153,.1)}
+
+/* ---------- Recanto do Elo (protótipo, Fase 0) ---------- */
+.recanto-entry{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.7rem;margin-top:.6rem;text-align:left;color:var(--elo-text);touch-action:manipulation}
+.recanto-entry>div{min-width:0}
+.recanto-entry b{display:block;margin-top:.15rem;font-size:.78rem}
+.recanto-entry small{display:block;margin-top:.12rem;font-size:.55rem;color:var(--elo-muted)}
+.recanto-entry-icon{width:2.5rem;height:2.5rem;border-radius:.85rem;display:grid;place-items:center;font-size:1.25rem;background:color-mix(in srgb,#22c55e 16%,var(--elo-surface-3))}
+.recanto-root{position:fixed;inset:0;z-index:9500;background:#a7dcff;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;font-family:inherit;color:#1e1b2e}
+.recanto-canvas-host{position:absolute;inset:0}
+.recanto-canvas-host canvas{display:block;width:100%!important;height:100%!important}
+.recanto-hud-top{position:absolute;top:calc(env(safe-area-inset-top,0px) + .7rem);left:.7rem;right:.7rem;display:flex;align-items:center;gap:.45rem;pointer-events:none}
+.recanto-hud-top>*{pointer-events:auto}
+.recanto-hud-top [data-recanto="clock"]{margin-right:auto}
+.recanto-btn{width:2.6rem;height:2.6rem;border-radius:999px;display:grid;place-items:center;font-size:1.1rem;background:rgba(255,255,255,.88);color:#1e1b2e;box-shadow:0 4px 14px rgba(15,23,42,.18);border:0}
+.recanto-btn.is-small{width:2rem;height:2rem;font-size:.9rem;box-shadow:none;background:rgba(15,23,42,.06)}
+.recanto-chip{padding:.45rem .75rem;border-radius:999px;background:rgba(255,255,255,.88);font-size:.72rem;font-weight:800;box-shadow:0 4px 14px rgba(15,23,42,.15);white-space:nowrap}
+.recanto-fps{position:absolute;top:calc(env(safe-area-inset-top,0px) + 3.8rem);right:.7rem;font-size:.6rem;padding:.3rem .55rem;opacity:.85}
+.recanto-joystick{position:absolute;left:1.1rem;bottom:calc(env(safe-area-inset-bottom,0px) + 1.4rem);width:8.5rem;height:8.5rem;border-radius:999px;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.6);touch-action:none}
+.recanto-joystick-knob{position:absolute;left:50%;top:50%;width:3.4rem;height:3.4rem;margin:-1.7rem 0 0 -1.7rem;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 4px 14px rgba(15,23,42,.25);pointer-events:none}
+.recanto-action-wrap{position:absolute;right:1.3rem;bottom:calc(env(safe-area-inset-bottom,0px) + 1.6rem);display:flex;flex-direction:column;align-items:center;gap:.35rem}
+.recanto-action{width:5rem;height:5rem;border-radius:999px;border:0;display:grid;place-items:center;font-size:2rem;color:#fff;background:linear-gradient(145deg,#f472b6,#db2777);box-shadow:0 8px 22px rgba(219,39,119,.4);touch-action:manipulation;transition:transform .12s,opacity .2s}
+.recanto-action:active{transform:scale(.92)}
+.recanto-action.is-disabled{opacity:.45;background:linear-gradient(145deg,#94a3b8,#64748b);box-shadow:none}
+.recanto-action-label{min-height:1.1rem;padding:.2rem .6rem;border-radius:999px;background:rgba(255,255,255,.88);font-size:.68rem;font-weight:800;white-space:nowrap}
+.recanto-action-label:empty{visibility:hidden}
+.recanto-toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 4.2rem);transform:translate(-50%,-.5rem);padding:.55rem .9rem;border-radius:999px;background:rgba(30,27,46,.88);color:#fff;font-size:.72rem;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap}
+.recanto-toast.is-visible{opacity:1;transform:translate(-50%,0)}
+.recanto-settings{position:absolute;top:calc(env(safe-area-inset-top,0px) + 3.8rem);right:.7rem;width:min(19rem,calc(100% - 1.4rem));padding:.9rem;border-radius:1.1rem;background:rgba(255,255,255,.96);box-shadow:0 12px 32px rgba(15,23,42,.25)}
+.recanto-settings.is-hidden,.recanto-modal.is-hidden{display:none}
+.recanto-settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem;font-size:.85rem}
+.recanto-settings-label{margin:.6rem 0 .35rem;font-size:.6rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#64748b}
+.recanto-settings-note{margin-top:.45rem;font-size:.62rem;color:#64748b}
+.recanto-pills{display:flex;flex-wrap:wrap;gap:.35rem}
+.recanto-pill{padding:.42rem .7rem;border-radius:999px;border:1px solid #e2e8f0;background:#f8fafc;font-size:.66rem;font-weight:700;color:#334155}
+.recanto-pill.is-active{background:#db2777;border-color:#db2777;color:#fff}
+.recanto-modal{position:absolute;inset:0;display:grid;place-items:center;padding:1.2rem;background:rgba(15,23,42,.35)}
+.recanto-modal-card{width:min(22rem,100%);padding:1.2rem;border-radius:1.3rem;background:#fff;text-align:center;box-shadow:0 18px 40px rgba(15,23,42,.3)}
+.recanto-modal-card h3{margin-top:.2rem;font-size:1.05rem;font-weight:900}
+.recanto-eyebrow{font-size:.6rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#db2777}
+.recanto-body-options{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:1rem}
+.recanto-body-option{display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:1rem .5rem;border-radius:1rem;border:2px solid #fbcfe8;background:#fdf2f8;font-size:.8rem;color:#1e1b2e}
+.recanto-body-option span{font-size:2rem}
+.recanto-body-option:active{transform:scale(.96)}
+body.recanto-open #elo-admin-fab,body.recanto-open.elo-admin-sandbox::after{display:none}

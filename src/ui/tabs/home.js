@@ -10,6 +10,7 @@ import { getNextStreakReward } from '../../streak/streak.js';
 import { escapeHTML } from '../html.js';
 import { countdownCardHTML } from '../../home/countdown.js';
 import { thinkingCardHTML } from '../../home/thinking.js';
+import { recantoEntryHTML } from '../../recanto/index.js';
 
 export function renderHomeTab({ stats, myData, streak, today, myCheckedToday, partnerUid, partnerData }) {
     let html = '';
@@ -127,6 +128,7 @@ ${thinkingCardHTML({ partnerUid, partnerData })}
                             <button data-click="openMoodCheckin()" class="elo-home-activity"><span>${todayMood?MOODS.find(m=>m[0]===todayMood.mood)?.[1]||'😊':'😊'}</span><div><b>Como estou</b><p>${partnerMood?'Seu amor também respondeu':'Um check-in só de vocês'}</p></div></button>
                             <button data-click="openMomentsModal()" class="elo-home-activity"><span>📸</span><div><b>Nossos momentos</b><p>Fotos e lembranças do casal</p></div></button>
                         </div>
+${recantoEntryHTML()}
                         <div class="elo-home-mini-actions">
                             <button data-click="openCapsulesModal()"><span>💌</span><div><b>Cápsula do tempo</b><small>Para o futuro</small></div></button>
                             <button data-click="openWeeklyRecap()"><span>📊</span><div><b>Resumo do Elo</b><small>Como vocês estão</small></div></button>

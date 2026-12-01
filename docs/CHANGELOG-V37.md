@@ -76,7 +76,17 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - Push para o parceiro no desafio, no aceite e no fim do jogo (preferência "Jogos").
   - Testes: Worker 28 (novos: partida completa com vale, jogadas inválidas, empate, recusa e cancelamento) e Rules 22.
   - ⚠️ Depende do deploy do Worker V37. Até lá, o app mostra "servidor desatualizado".
-- **Recanto do Elo** (desenho, ainda sem código): jogo de fazenda em 3D que substitui o "Jardim do Elo". Decisões, arquitetura e fases em `docs/RECANTO-DO-ELO.md`. Próximo passo: protótipo técnico.
+- **Recanto do Elo**: jogo de fazenda em 3D que substitui o "Jardim do Elo". Decisões, arquitetura e fases em `docs/RECANTO-DO-ELO.md`.
+  - **Fase 0 (protótipo técnico)**, só no Sandbox de ADM (card na Home → "Juntos"):
+    - personagem provisório pintado a partir do avatar;
+    - joystick;
+    - canteiro: arar, plantar, regar, crescer, colher e vender;
+    - dia de 20 min e estação semanal;
+    - níveis de qualidade Baixo, Médio e Alto, com Automático.
+    - Progresso salvo só no aparelho.
+  - Dependências novas: `three` 0.187 (pedaço separado do build, carregado só ao abrir o jogo) e `@gltf-transform/cli` 4.5.1 (dev).
+  - `src/runtime.js` redesenha a aba atual depois da verificação de ADM. Antes, cards só de ADM apareciam só depois de trocar de aba.
+  - Sem mudanças no Worker nem nas Rules.
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite` e os Elos com ID aleatório.
