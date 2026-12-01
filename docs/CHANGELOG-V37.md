@@ -65,6 +65,11 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - App: o campo de código aceita os dois formatos (maiúsculas, sem traço, link colado); a troca de Elo usa o ID que o servidor devolve; textos de "4 dígitos" viraram "código do convite".
   - Testes: Worker 26 (novos: convite novo/expirado/renovado e Elo antigo de 4 dígitos).
 
+### Features novas
+- **Pensando em você** (`src/home/thinking.js`): card na Home com o botão **Enviar 💭**. Avisa o parceiro por push ("Fulano está pensando em você") e, com o app aberto, por um aviso na hora. O card mostra quem pensou por último ("pensou em você há 5 min" → **Pensar de volta**) e quantas vezes o casal já pensou um no outro. Intervalo mínimo de 1 min no app; as Rules exigem a hora do servidor (±1 min), 30 s entre envios e o total subindo de 1 em 1. A notificação entra na preferência "Mensagens".
+- **Contagem regressiva** (`src/home/countdown.js`): card na Home para uma data do casal (reencontro, viagem, aniversário), com nome, ícone e data. Mostra quantos dias faltam, "Chegou o dia! 🎉" na data e quanto tempo passou depois. Qualquer um dos dois define, troca ou remove. Rules: título de 1 a 40 caracteres, data AAAA-MM-DD, `setBy` = quem salvou.
+- Funcionam com as Rules atuais de produção (testado no Sandbox) e com as Rules V37 (testes 21/21).
+
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite` e os Elos com ID aleatório.
 2. **Índices e TTL** (`firebase deploy --only firestore:indexes`): índice `messages (type, timestamp)` e TTL de `notifications.expiresAt`. Pode ir antes do app.

@@ -91,6 +91,30 @@ test('Momentos: mediaKey precisa ser da pasta deste Elo e de quem envia', async 
   await assertFails(addDoc(moments(ESTRANHO), { ...base, senderId: ESTRANHO, mediaKey: `relationships/${ELO}/media/image/${ESTRANHO}/1.jpg` }));
 });
 
+// ---------------- Pensando em você e contagem regressiva (Etapa 5) ----------------
+test('Pensando em você: só o próprio registro, hora atual, intervalo e total +1', async () => {
+  const now = Date.now();
+  await assertSucceeds(updateDoc(relAna(), { [`thinkingOfYou.${ANA}`]: { at: now, total: 1 } }));
+  await assertFails(updateDoc(relAna(), { [`thinkingOfYou.${ANA}`]: { at: now + 1000, total: 2 } }), 'menos de 30 s depois');
+  await assertFails(updateDoc(relAna(), { [`thinkingOfYou.${BETO}`]: { at: now, total: 1 } }), 'registro do outro');
+  await assertFails(updateDoc(doc(as(BETO), 'relationships', ELO), { [`thinkingOfYou.${BETO}`]: { at: now - 3600000, total: 1 } }), 'hora antiga');
+  await assertFails(updateDoc(doc(as(BETO), 'relationships', ELO), { [`thinkingOfYou.${BETO}`]: { at: now, total: 50 } }), 'pular o total');
+  await assertFails(updateDoc(doc(as(BETO), 'relationships', ELO), { [`thinkingOfYou.${BETO}`]: { at: now, total: 1, coins: 9 } }), 'campo extra');
+  await assertSucceeds(updateDoc(doc(as(BETO), 'relationships', ELO), { [`thinkingOfYou.${BETO}`]: { at: now, total: 1 } }));
+  await assertFails(updateDoc(doc(as(ESTRANHO), 'relationships', ELO), { [`thinkingOfYou.${ESTRANHO}`]: { at: now, total: 1 } }));
+});
+
+test('Contagem regressiva: título e data válidos, quem definiu; pode apagar', async () => {
+  const ok = { title: 'Nosso reencontro', date: '2027-01-15', emoji: '✈️', setBy: ANA, updatedAt: Date.now() };
+  await assertSucceeds(updateDoc(relAna(), { countdown: ok }));
+  await assertFails(updateDoc(relAna(), { countdown: { ...ok, setBy: BETO } }));
+  await assertFails(updateDoc(relAna(), { countdown: { ...ok, date: '15/01/2027' } }));
+  await assertFails(updateDoc(relAna(), { countdown: { ...ok, title: '' } }));
+  await assertFails(updateDoc(relAna(), { countdown: { ...ok, title: 'x'.repeat(41) } }));
+  await assertFails(updateDoc(relAna(), { countdown: { ...ok, extra: 1 } }));
+  await assertSucceeds(updateDoc(relAna(), { countdown: deleteField() }));
+});
+
 // ---------------- Economia: nada de moedas pelo app ----------------
 test('app não altera moedas, XP, Bolsa, Chama, missões nem social', async () => {
   await assertFails(updateDoc(relAna(), { [`users.${ANA}.coins`]: 999999 }));

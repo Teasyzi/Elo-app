@@ -8,6 +8,8 @@ import { MOODS } from '../../home/extras.js';
 import { formatDailyQuestCountdown, getDailyQuestsForUser, getGameDateKey, getTimeUntilNextDay } from '../../quests/daily-quests.js';
 import { getNextStreakReward } from '../../streak/streak.js';
 import { escapeHTML } from '../html.js';
+import { countdownCardHTML } from '../../home/countdown.js';
+import { thinkingCardHTML } from '../../home/thinking.js';
 
 export function renderHomeTab({ stats, myData, streak, today, myCheckedToday, partnerUid, partnerData }) {
     let html = '';
@@ -85,6 +87,9 @@ export function renderHomeTab({ stats, myData, streak, today, myCheckedToday, pa
                         </div>
                     </section>
 
+                    <!-- PENSANDO EM VOCÊ -->
+${thinkingCardHTML({ partnerUid, partnerData })}
+
                     <!-- CHAMA -->
                     ${partnerData ? `
                     <section id="elo-streak-card" class="elo-home-panel elo-home-fire">
@@ -127,6 +132,9 @@ export function renderHomeTab({ stats, myData, streak, today, myCheckedToday, pa
                             <button data-click="openWeeklyRecap()"><span>📊</span><div><b>Resumo do Elo</b><small>Como vocês estão</small></div></button>
                         </div>
                     </section>
+
+                    <!-- CONTAGEM REGRESSIVA -->
+${partnerData ? countdownCardHTML() : ''}
 
                     <!-- HISTÓRIA -->
                     <section class="elo-home-story">

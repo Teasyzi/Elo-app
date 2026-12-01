@@ -46,7 +46,8 @@ const NOTIFICATION_PREF_CATEGORY = {
     gift:'vouchers', gifts:'vouchers', voucher:'vouchers', vouchers:'vouchers',
     moment:'moments', moments:'moments',
     achievement:'achievements', achievements:'achievements',
-    daily:'daily', daily_question:'daily', game:'games', games:'games', quick_game:'games'
+    daily:'daily', daily_question:'daily', game:'games', games:'games', quick_game:'games',
+    thinking:'messages'
 };
 const NOTIFICATION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const notificationPrefCategory = type => NOTIFICATION_PREF_CATEGORY[String(type || '').toLowerCase()] || 'system';

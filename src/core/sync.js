@@ -19,6 +19,7 @@ import { consumeDeferredNativeAction, consumeNativeNotificationAction } from '..
 import { initForegroundPush, scheduleFirstEntryExperience } from '../notifications/onboarding.js';
 import { ensureSocialProfile } from '../social/social.js';
 import { inventoryForSnapshot, startInventorySync } from '../store/inventory.js';
+import { noticePartnerThinking } from '../home/thinking.js';
 import { updateUI } from '../ui/render.js';
 
 export const setupSync = () => {
@@ -77,6 +78,9 @@ export const setupSync = () => {
 
                     // V37 · Elos antigos (schema < 4) são migrados pelo servidor, uma vez.
                     if (getLegacyMigrationState(coupleData).any) runServerLegacyMigration();
+
+                    // "Pensando em você": aviso na hora se o parceiro acabou de mandar.
+                    noticePartnerThinking(coupleData);
 
                     // V35: não serializa imagens dos Momentos nem estados voláteis só para
                     // decidir se a interface precisa redesenhar. Isso era especialmente caro

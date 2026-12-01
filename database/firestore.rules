@@ -152,7 +152,43 @@ service cloud.firestore {
     function clientRelationshipKeys() {
       return ['users','moodCheckins','relationshipStartDate','relationshipStartDateUpdatedAt',
               'dailyQuestion','quickGame','quickGameLastResult','quickGameSequence','quickGameModeSeq','quickStats',
-              'stats','achievements'];
+              'stats','achievements','thinkingOfYou','countdown'];
+    }
+
+    // "Pensando em você" (Etapa 5): cada um mexe só no próprio registro, com a hora do
+    // servidor (±1 min), no mínimo 30 s depois do anterior e o total subindo de 1 em 1.
+    function thinkingChangeIsHonest() {
+      let before = resource.data.get('thinkingOfYou', {}).get(me(), {});
+      let after = request.resource.data.get('thinkingOfYou', {}).get(me(), {});
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['thinkingOfYou'])
+        || (
+          onlyOwnKeyIn('thinkingOfYou')
+          && after is map
+          && after.keys().hasOnly(['at','total'])
+          && after.at is int && after.total is int
+          && after.at >= request.time.toMillis() - 60000
+          && after.at <= request.time.toMillis() + 60000
+          && after.at >= before.get('at', 0) + 30000
+          && after.total == before.get('total', 0) + 1
+        );
+    }
+
+    // Contagem regressiva do casal: título curto, data AAAA-MM-DD, quem definiu. Pode ser apagada.
+    function countdownChangeIsHonest() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['countdown'])
+        || !('countdown' in request.resource.data)
+        || (
+          request.resource.data.countdown is map
+          && request.resource.data.countdown.keys().hasOnly(['title','date','emoji','setBy','updatedAt'])
+          && request.resource.data.countdown.title is string
+          && request.resource.data.countdown.title.size() >= 1 && request.resource.data.countdown.title.size() <= 40
+          && request.resource.data.countdown.date is string
+          && request.resource.data.countdown.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.countdown.get('emoji', '') is string
+          && request.resource.data.countdown.get('emoji', '').size() <= 8
+          && request.resource.data.countdown.setBy == me()
+          && request.resource.data.countdown.updatedAt is int
+        );
     }
 
     // users: só a própria entrada, e só campos de perfil/presença legada.
@@ -218,6 +254,8 @@ service cloud.firestore {
         && moodChangeIsHonest()
         && dailyQuestionChangeIsHonest()
         && achievementsChangeIsHonest()
+        && thinkingChangeIsHonest()
+        && countdownChangeIsHonest()
       );
 
       // Presença e "lido até": cada um escreve só o próprio documento.

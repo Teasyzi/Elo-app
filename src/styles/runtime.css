@@ -225,3 +225,24 @@ body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(button,
 .elo-gravity-v11-clone{position:fixed!important;margin:0!important;right:auto!important;bottom:auto!important;pointer-events:none!important;z-index:2147481760!important;animation:none!important;transition:none!important;will-change:transform,opacity,filter!important;transform-origin:50% 50%!important}
 .elo-theme-celestial .elo-black-hole.is-feeding .elo-bh-photon{opacity:.72!important;filter:brightness(1.12)!important}
 .elo-theme-celestial .elo-black-hole.is-feeding .elo-bh-disk-near{filter:brightness(1.10) drop-shadow(0 0 5px rgba(255,220,165,.32))!important}
+
+/* ── Etapa 5 · "Pensando em você" e contagem regressiva (usam as variáveis do tema) ── */
+.elo-home-thinking{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.7rem}
+.elo-home-thinking-icon,.elo-home-countdown-emoji{width:2.5rem;height:2.5rem;border-radius:.85rem;display:grid;place-items:center;font-size:1.25rem;background:color-mix(in srgb,var(--elo-primary) 12%,var(--elo-surface-3))}
+.elo-home-thinking-text{min-width:0}
+.elo-home-thinking-text b,.elo-home-countdown b{display:block;margin-top:.15rem;font-size:.78rem;color:var(--elo-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.elo-home-thinking-text small,.elo-home-countdown small{display:block;margin-top:.12rem;font-size:.55rem;color:var(--elo-muted)}
+.elo-home-thinking-action{padding:.6rem .8rem;border-radius:.85rem;font-size:.62rem;font-weight:950;white-space:nowrap;color:#fff;background:var(--elo-primary);touch-action:manipulation}
+.elo-home-thinking-action:active{transform:scale(.96)}
+.elo-home-thinking.is-received{border-color:color-mix(in srgb,var(--elo-primary) 55%,var(--elo-border))}
+.elo-home-thinking.is-received .elo-home-thinking-icon{animation:elo-thinking-pop 1.6s ease-in-out infinite}
+@keyframes elo-thinking-pop{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.elo-home-countdown{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.7rem;text-align:left;color:var(--elo-text);touch-action:manipulation}
+.elo-home-countdown>div:nth-child(2){min-width:0}
+.elo-home-countdown.is-empty>i{color:var(--elo-muted)}
+.elo-home-countdown-days{text-align:right;line-height:1}
+.elo-home-countdown-days strong{display:block;font-size:1.6rem;font-weight:950;color:var(--elo-primary)}
+.elo-home-countdown-days span{display:block;margin-top:.2rem;font-size:.5rem;text-transform:uppercase;letter-spacing:.08em;font-weight:900;color:var(--elo-muted)}
+.elo-home-countdown.is-today{border-color:color-mix(in srgb,var(--elo-primary) 60%,var(--elo-border))}
+.elo-home-countdown.is-past .elo-home-countdown-days strong{color:var(--elo-muted)}
+@media (prefers-reduced-motion:reduce){.elo-home-thinking.is-received .elo-home-thinking-icon{animation:none}}
