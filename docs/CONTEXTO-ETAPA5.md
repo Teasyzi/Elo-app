@@ -1,0 +1,131 @@
+# Elo — contexto para continuar a Etapa 5 (em qualquer PC)
+
+Para começar um chat novo (neste PC ou no de casa):
+
+> Leia `docs/CONTEXTO-ETAPA5.md` e vamos continuar a Etapa 5 na branch `feat/etapa5`.
+
+O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido sozinho pelo Claude Code.
+
+---
+
+## 1. Como trabalhar nesta fase
+1. **Primeiro conversar e desenhar.** Ideias novas viram lista (o que é, para quem, por que), com escopo enxuto e ordem. Só programar depois do "ok".
+2. **Uma feature por vez**, cada uma com commit próprio na `feat/etapa5`, registrada em `docs/CHANGELOG-V37.md` (seção "Features novas").
+3. **Cada feature com teste:**
+   - Worker e Rules no emulador, quando mexer em dados;
+   - interface no Sandbox de ADM;
+   - o Recanto também no celular (seção 6).
+4. **Consultar antes** de corrigir algo quebrado que apareça no caminho, e registrar a correção no changelog.
+
+## 2. Onde está tudo
+- **Repositório:** `github.com/Teasyzi/Elo-app`.
+  - Branch de trabalho: **`feat/etapa5`**.
+  - Branches anteriores, empilhadas e sem merge: `reorg/v37` → `fix/etapa1-correcoes` → `feat/etapa2-backend` → `feat/etapa3-rules` → `feat/etapa4-vite` → `feat/etapa5`.
+- **O `main` (produção) continua na V36.12-rc6.** Nada da V37 foi publicado: nem Worker, nem índices, nem app, nem Rules, nem APK.
+- **Commits:** mensagens em português, terminando com a linha `Co-Authored-By`. Push na branch da etapa. **Sem merge no `main` sem pedir.**
+
+### Features da Etapa 5 (detalhes no changelog)
+| Commit | O quê |
+|---|---|
+| `a50d7c1` | "Pensando em você" + contagem regressiva |
+| `8380907` | Duelos no chat (jogo da velha) com aposta de vale |
+| `34554f1` → atual | **Recanto do Elo** (jogo de fazenda 3D): desenho e Fase 0 |
+
+Testes no emulador: **Worker 28/28, Rules 22/22** (o Recanto ainda não mexe no Worker nem nas Rules).
+
+## 3. Backlog
+- 🟢 **Recanto do Elo**: documento completo em **`docs/RECANTO-DO-ELO.md`**.
+  - Fase 0 (protótipo) pronta e testada num celular de verdade (Infinix X6831, 50–60 fps no nível Alto).
+  - Já tem: personagens Ultimate Modular com as cores do avatar, botões coloridos por ação, partículas, vitrine do ADM, tela deitada e tela cheia.
+  - Próximo: **Fase 1** (mapa da fazenda, ~8 culturas, energia, loja de sementes, inventário, save no Firestore).
+  - Fase 2: câmbio por Elo Coins pelo Worker (10:1, até 50 por dia), portal e visitas, guarda-roupa, skins temáticas compráveis.
+- Liga de Casais e, depois, Batalha de Elos.
+- Widget, retrospectiva, mapa e lista de desejos.
+- Ideias soltas:
+  - mais jogos de turno nos duelos (forca, batalha naval, "quem conhece mais");
+  - o parceiro técnico do Sandbox responder duelos.
+
+## 4. Preparar um PC novo (ex.: o de casa)
+1. **Git** + clonar: `git clone https://github.com/Teasyzi/Elo-app.git`, depois `git checkout feat/etapa5`.
+2. **Node 24** (nesta máquina ele fica fora do PATH, em `Desktop/node-v24.20.0-win-x64`; em casa, pode instalar normal).
+3. `npm ci`, que instala tudo, inclusive `three` e `@gltf-transform/cli`.
+4. **Firebase CLI** (`npm i -g firebase-tools`, ou local em `.tools/`, como aqui) e **JDK 21**, para o emulador.
+5. **Android SDK platform-tools** (`adb`), para testar no celular. Android Studio, só se for gerar APK.
+6. **Contas de teste:** a conta de ADM (Sandbox `__admin_<uid>`) entra pelo Google, e o login só funciona em `localhost`.
+
+### Configuração do navegador embutido (`.claude/launch.json`, fica fora do repositório)
+Na pasta que você abrir no Claude Code, crie `.claude/launch.json` ajustando os caminhos:
+
+```json
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "elo-dev-adm", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "--port", "5175", "--strictPort"], "port": 5175 },
+    { "name": "elo-preview", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "preview", "--port", "4173", "--host", "127.0.0.1"], "port": 4173 }
+  ]
+}
+```
+- `elo-dev-adm`: desenvolvimento. Use a **conta de ADM** para cair no Sandbox.
+- `elo-preview`: serve o `dist/` (rode `npm run build` antes). O **`--host 127.0.0.1`** é obrigatório para o teste no celular.
+- Neste PC também existe `elo-dev` (porta 5174), que abre o **Elo real `8862`, com dados de produção**: não compre, não envie mensagens, não grave nada lá.
+
+### Arquivos que NÃO estão no repositório
+- `assets-quaternius/` (zips do Quaternius) e `assets-work/` (os `.gltf` extraídos) ficam fora do repo, em `Elo-NEW/` neste PC.
+- **Os modelos prontos do jogo estão no repo** (`public/recanto/models/`). Só precisa dos originais para gerar de novo ou acrescentar roupas.
+- Para baixar de novo: quaternius.com → pacote → Download. No Google Drive, faça o download logado, porque sem login dá "cota excedida".
+- Para gerar os modelos: extraia `Individual Characters/glTF/*` de cada pacote Ultimate Modular para `../assets-work/men` e `../assets-work/women` e rode `npm run recanto:assets`.
+
+## 5. Comandos
+| Comando | Para quê |
+|---|---|
+| `npm run check` | Sintaxe. Não use `node --check`. |
+| `npm run build` | Build. |
+| `npm run test:worker` / `npm run test:rules` | Testes no emulador; precisam do emulador no ar. |
+| `npm test` | Roda tudo. |
+| `npm run recanto:assets` | Regera os modelos 3D. |
+
+- **Emulador:** `firebase emulators:start --only firestore --project demo-elo`, de dentro do repositório, com JDK 21 no PATH. Ao terminar, libere as portas 8080, 4000, 4400, 4500 e 9150.
+- Neste PC, o Firebase CLI fica em `Elo-NEW/.tools/node_modules/.bin/firebase.cmd`. Não use `npx firebase`.
+
+## 6. Testar o Recanto no celular (sem publicar)
+1. `npm run build`, depois suba o `elo-preview` (porta 4173, com `--host 127.0.0.1`).
+2. No celular: Opções do desenvolvedor → **Depuração USB**; ligue o cabo e aceite a permissão.
+3. `adb reverse tcp:4173 tcp:4173`.
+4. No Chrome do celular: **http://localhost:4173** → conta de ADM → card do Recanto na Home.
+5. O cabo precisa ficar ligado. Se a página "não funcionar", confira se o servidor responde em `127.0.0.1` e não só em `::1`.
+
+## 7. Arquitetura (o que importa para criar features)
+- **Entrada:** `index.html` → `src/main.js` → `src/app.js` (boot) → `src/runtime.js`.
+- **Regras:**
+  - módulos de domínio não executam nada no topo além de definir funções e `window.*`;
+  - nada de `onclick=` inline: use `data-click="funcao('arg')"`, `data-input`, `data-change`, `data-enter` (parser em `src/ui/actions.js`);
+  - CSS de features novas vai no fim de `src/styles/runtime.css`, com as variáveis do tema.
+- **Estado:** `S` em `src/core/state.js`; `currentUser`, `coupleId` e `coupleData` são globais de `window`.
+- **Dados:**
+  - dados simples do casal ficam em `relationships/{id}`, com `xxxChangeIsHonest()` nas Rules;
+  - tudo que mexe em Elo Coins, vales, Bolsa ou no Elo de outra pessoa passa pelo **Worker** (`cloudflare-worker/src/*.js`, `runFirestoreTransaction`);
+  - lógica dos dois lados fica em `shared/`.
+- **Recanto:** `src/recanto/` (index, game, character, character-gltf, appearance, quality, immersive, showcase) e `shared/recanto.js`. three.js é carregado só ao abrir o jogo. No `npm run dev` existe `window.__recanto` (`debugPlace`, `debugState`) para testes automáticos.
+- **Dicas de teste no navegador embutido:**
+  - deixe a aba em primeiro plano, porque em segundo plano o jogo cai para 1 fps;
+  - feche o aviso "Elo para Android" ("Agora não") antes de clicar;
+  - como o Worker V37 não está publicado, `/economy`, `/social` e `/elo` respondem "servidor desatualizado" no dev.
+
+## 8. Publicação da V37 (quando decidir)
+Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
+1. Worker (`npx wrangler deploy`).
+2. Índices e TTL (`firebase deploy --only firestore:indexes`).
+3. App (web + APK, atualização obrigatória do APK; antes do merge no `main`, trocar *Settings → Pages → Source* para GitHub Actions).
+4. Rules (staging → produção).
+
+## 9. Versões
+- `ELO_WEB_VERSION = '37.0-rc1'`; `ELO_WHATSNEW_VERSION = '37.0'`.
+- APK `versionCode 40`, `versionName 0.9.1-rc6`.
+
+## 10. Preferências do usuário
+- Conversa em português (Brasil).
+- Liberdade para rodar npm e as ferramentas locais.
+- Commit e push na branch da etapa, sem merge no `main` sem pedir.
+- Corrigir o que estiver claramente quebrado, mas consultar antes e registrar cada diferença no changelog.
+- Nada de compras, mensagens ou gravações no Elo real `8862`.
+- Gosta de detalhes visuais caprichados (cores, ícones, partículas, animações): "esses mínimos detalhes fazem a diferença".

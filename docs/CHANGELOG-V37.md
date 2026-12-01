@@ -84,7 +84,14 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
     - dia de 20 min e estação semanal;
     - níveis de qualidade Baixo, Médio e Alto, com Automático;
     - jogado deitado e em tela cheia: em pé, pausa e mostra "Gire o celular"; botão de tela cheia no computador;
-    - personagens Ultimate Modular (Quaternius, CC0) com as cores do avatar e animações de parado, andar, correr e interagir. Modelos em `public/recanto/models/` (~3,4 MB no total, ~550 KB por jogador), gerados por `npm run recanto:assets`.
+    - personagens Ultimate Modular (Quaternius, CC0) com as cores do avatar e animações de parado, andar, correr e interagir. Modelos em `public/recanto/models/` (~3,4 MB no total, ~550 KB por jogador), gerados por `npm run recanto:assets`;
+    - vitrine do ADM com todas as roupas e skins temáticas (King, Swat, Spacesuit, SciFi, Soldier), que ficam para comprar na Fase 2;
+    - depois do teste no celular (Infinix X6831, 50–60 fps no Alto):
+      - seleção do canteiro mais estável (o mais perto à frente, sem ficar pulando), com quadrado na cor da ação;
+      - botão colorido por ação: arar marrom com pá, plantar verde com planta, regar azul com gota, colher laranja com cesta, vender dourado com moedas;
+      - partículas: terra, folhas, gotas, brilho e moedas;
+      - o personagem vira para o canteiro antes de agir.
+  - `CLAUDE.md` e `docs/CONTEXTO-ETAPA5.md` no repositório, para continuar em outro PC.
     - Progresso salvo só no aparelho.
   - Dependências novas: `three` 0.187 (pedaço separado do build, carregado só ao abrir o jogo) e `@gltf-transform/cli` 4.5.1 (dev).
   - `src/runtime.js` redesenha a aba atual depois da verificação de ADM. Antes, cards só de ADM apareciam só depois de trocar de aba.

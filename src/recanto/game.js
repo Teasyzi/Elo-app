@@ -27,7 +27,8 @@ const SEASON_GROUND = ['#7cc46a', '#93cf5c', '#a9b45a', '#dce6ec'];
 const SKY = { day: new THREE.Color('#a7dcff'), dusk: new THREE.Color('#f5ad86'), night: new THREE.Color('#1c2445') };
 const SOIL_DRY = new THREE.Color('#8b5a3c');
 const SOIL_WET = new THREE.Color('#5b3a26');
-const PROTO_SPEED = 60; // crescimento acelerado no Sandbox de ADM (1 h → 1 min)
+const PROTO_SPEED = 60;
+const CURSOR_COLORS = { till: '#b45309', plant: '#22c55e', water: '#0ea5e9', harvest: '#f59e0b', wait: '#e2e8f0' }; // crescimento acelerado no Sandbox de ADM (1 h → 1 min)
 
 let G = null;
 
@@ -213,8 +214,13 @@ function createGame({ uid, avatarCharacter, onClose }) {
         return { g, soil, seedDot, sprout, bulb };
     });
 
-    const cursor = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.58, 4, 1).rotateX(-Math.PI / 2).rotateY(Math.PI / 4),
-        new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55 }));
+    // Seleção do canteiro: quadrado na cor da ação (marrom = arar, verde = plantar, azul = regar…), pulsando.
+    const cursor = new THREE.Group();
+    const cursorFill = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.92).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.28, depthWrite: false }));
+    const cursorEdge = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.68, 4, 1).rotateX(-Math.PI / 2).rotateY(Math.PI / 4),
+        new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, depthWrite: false }));
+    cursor.add(cursorFill, cursorEdge);
     cursor.position.y = 0.1;
     cursor.visible = false;
     scene.add(cursor);
@@ -246,19 +252,56 @@ function createGame({ uid, avatarCharacter, onClose }) {
     const fireflies = new THREE.Points(fireflyGeo, new THREE.PointsMaterial({ color: '#fde68a', size: 0.14, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
     scene.add(fireflies);
 
-    // Partículas da colheita.
-    const sparkMat = new THREE.MeshBasicMaterial({ color: '#f9a8d4' });
-    const sparkGeo = new THREE.SphereGeometry(0.05, 6, 4);
-    const sparks = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(sparkGeo, sparkMat); m.visible = false; m.userData.v = new THREE.Vector3(); m.userData.life = 0; scene.add(m); return m; });
-    const burst = pos => {
-        if (preset.effects < 1) return;
-        const count = preset.effects >= 2 ? 16 : 8;
-        sparks.slice(0, count).forEach(s => {
-            s.visible = true;
-            s.position.copy(pos).setY(0.35);
-            s.userData.v.set((Math.random() - 0.5) * 2.4, 2 + Math.random() * 1.5, (Math.random() - 0.5) * 2.4);
-            s.userData.life = 0.7;
-        });
+    // Partículas das ações: terra ao arar, folhas ao plantar, gotas ao regar, brilho ao colher, moedas ao vender.
+    const PARTICLE_KINDS = {
+        till: { colors: ['#7c4a2a', '#a0673f', '#5b3a26'], geo: 'box', up: [1.6, 2.4], spread: 1.6, gravity: 9, life: 0.6, size: 1 },
+        plant: { colors: ['#4ade80', '#86efac', '#a16207'], geo: 'leaf', up: [1.4, 2.2], spread: 1.2, gravity: 7, life: 0.7, size: 1 },
+        water: { colors: ['#38bdf8', '#7dd3fc', '#e0f2fe'], geo: 'drop', rain: true, spread: 0.5, gravity: 10, life: 0.65, size: 0.9 },
+        harvest: { colors: ['#f472b6', '#fde047', '#4ade80'], geo: 'star', up: [2.4, 3.4], spread: 2.2, gravity: 6, life: 0.9, size: 1.1 },
+        sell: { colors: ['#facc15', '#eab308'], geo: 'coin', up: [2.6, 3.4], spread: 1.4, gravity: 7, life: 0.9, size: 1 }
+    };
+    const PARTICLE_GEOS = {
+        box: new THREE.BoxGeometry(0.07, 0.07, 0.07),
+        leaf: new THREE.SphereGeometry(0.06, 6, 4).scale(1, 0.4, 0.7),
+        drop: new THREE.SphereGeometry(0.045, 6, 4).scale(0.8, 1.4, 0.8),
+        star: new THREE.OctahedronGeometry(0.06, 0),
+        coin: new THREE.CylinderGeometry(0.06, 0.06, 0.02, 10).rotateX(Math.PI / 2)
+    };
+    const particleMats = new Map();
+    const particleMat = color => {
+        if (!particleMats.has(color)) particleMats.set(color, new THREE.MeshBasicMaterial({ color }));
+        return particleMats.get(color);
+    };
+    const PARTICLE_MAX = 40;
+    const sparks = Array.from({ length: PARTICLE_MAX }, () => {
+        const m = new THREE.Mesh(PARTICLE_GEOS.box, particleMat('#ffffff'));
+        m.visible = false; m.userData.v = new THREE.Vector3(); m.userData.life = 0; m.userData.gravity = 7; m.userData.spin = 0;
+        scene.add(m);
+        return m;
+    });
+    let sparkCursor = 0;
+    // O nível Baixo também tem partículas (menos); Médio e Alto, mais.
+    const burst = (pos, kind = 'harvest') => {
+        const k = PARTICLE_KINDS[kind] || PARTICLE_KINDS.harvest;
+        const count = preset.effects >= 2 ? 18 : preset.effects >= 1 ? 12 : 6;
+        for (let n = 0; n < count; n++) {
+            const p = sparks[sparkCursor];
+            sparkCursor = (sparkCursor + 1) % PARTICLE_MAX;
+            p.geometry = PARTICLE_GEOS[k.geo];
+            p.material = particleMat(k.colors[n % k.colors.length]);
+            p.scale.setScalar(k.size * (0.7 + Math.random() * 0.6));
+            p.visible = true;
+            if (k.rain) {
+                p.position.set(pos.x + (Math.random() - 0.5) * 0.7, 0.9 + Math.random() * 0.6, pos.z + (Math.random() - 0.5) * 0.7);
+                p.userData.v.set((Math.random() - 0.5) * k.spread, -1.5 - Math.random(), (Math.random() - 0.5) * k.spread);
+            } else {
+                p.position.set(pos.x + (Math.random() - 0.5) * 0.3, 0.2, pos.z + (Math.random() - 0.5) * 0.3);
+                p.userData.v.set((Math.random() - 0.5) * k.spread, k.up[0] + Math.random() * (k.up[1] - k.up[0]), (Math.random() - 0.5) * k.spread);
+            }
+            p.userData.gravity = k.gravity;
+            p.userData.life = k.life * (0.8 + Math.random() * 0.4);
+            p.userData.spin = (Math.random() - 0.5) * 12;
+        }
     };
 
     // ---------- Jogador ----------
@@ -455,11 +498,26 @@ function createGame({ uid, avatarCharacter, onClose }) {
         saveTimer = setTimeout(() => { try { localStorage.setItem(storageKey(uid), JSON.stringify(save)); } catch (_) {} }, 300);
     };
 
+    const nearestTile = (x, z, maxDist) => {
+        let best = -1, bestD = maxDist;
+        for (let j = 0; j < PLOT.rows; j++) for (let i = 0; i < PLOT.cols; i++) {
+            const d = Math.hypot(PLOT.x0 + i - x, PLOT.z0 + j - z);
+            if (d < bestD) { bestD = d; best = j * PLOT.cols + i; }
+        }
+        return best;
+    };
+    // O canteiro escolhido é o mais perto de um ponto um pouco à frente do personagem.
+    // Ele "gruda" no anterior enquanto continuar perto, para a seleção não ficar pulando.
+    let stickyTile = -1;
     const targetTileIndex = () => {
-        const fx = player.x + player.dir.x * 0.75, fz = player.z + player.dir.z * 0.75;
-        const i = Math.round(fx - PLOT.x0), j = Math.round(fz - PLOT.z0);
-        if (i < 0 || j < 0 || i >= PLOT.cols || j >= PLOT.rows) return -1;
-        return j * PLOT.cols + i;
+        const fx = player.x + player.dir.x * 0.6, fz = player.z + player.dir.z * 0.6;
+        if (stickyTile >= 0) {
+            const i = stickyTile % PLOT.cols, j = Math.floor(stickyTile / PLOT.cols);
+            if (Math.hypot(PLOT.x0 + i - fx, PLOT.z0 + j - fz) < 0.62) return stickyTile;
+        }
+        stickyTile = nearestTile(fx, fz, 0.8);
+        if (stickyTile < 0) stickyTile = nearestTile(player.x, player.z, 0.55);
+        return stickyTile;
     };
     const near = (x, z, d) => Math.hypot(player.x - x, player.z - z) < d;
 
@@ -467,34 +525,37 @@ function createGame({ uid, avatarCharacter, onClose }) {
         if (!player.char) return { label: '', disabled: true };
         if (near(7, 1, 1.5)) {
             return save.harvest > 0
-                ? { label: `Vender ${save.harvest}`, icon: 'ph-coins', run: () => {
+                ? { kind: 'sell', label: `Vender ${save.harvest}`, icon: 'ph-coins', run: () => {
                     const earned = save.harvest * CROP.sellPrice;
                     save.coins += earned; save.harvest = 0; updateCoins(); persist();
-                    player.char.setMood('happy'); toast(`+${earned} moedas da fazenda`);
+                    burst({ x: 7, z: 1 }, 'sell');
+                    player.char.setMood('wave'); toast(`+${earned} moedas da fazenda`);
                 } }
-                : { label: 'Caixa de venda', icon: 'ph-package', disabled: true };
+                : { kind: 'idle', label: 'Caixa de venda', icon: 'ph-package', disabled: true };
         }
-        if (near(7, -4.5, 2)) return { label: 'Portal (em breve)', icon: 'ph-sparkle', run: () => toast('O portal liga sua fazenda à do seu amor (Fase 2).') };
+        if (near(7, -4.5, 2)) return { kind: 'portal', label: 'Portal (em breve)', icon: 'ph-sparkle', run: () => toast('O portal liga sua fazenda à do seu amor (Fase 2).') };
         const idx = targetTileIndex();
         if (idx < 0) return { label: '', disabled: true };
         const t = save.tiles[idx];
-        if (t.s === 'grass') return { label: 'Arar', icon: 'ph-shovel', idx, run: () => { t.s = 'tilled'; } };
-        if (t.s === 'tilled') return { label: 'Plantar', icon: 'ph-plant', idx, run: () => { t.s = 'planted'; } };
-        if (t.s === 'planted') return { label: 'Regar', icon: 'ph-drop', idx, run: () => { t.s = 'growing'; t.w = Date.now(); } };
+        const at = tileVisuals[idx].g.position;
+        if (t.s === 'grass') return { kind: 'till', label: 'Arar', icon: 'ph-shovel', idx, run: () => { t.s = 'tilled'; burst(at, 'till'); } };
+        if (t.s === 'tilled') return { kind: 'plant', label: 'Plantar', icon: 'ph-plant', idx, run: () => { t.s = 'planted'; burst(at, 'plant'); } };
+        if (t.s === 'planted') return { kind: 'water', label: 'Regar', icon: 'ph-drop', idx, run: () => { t.s = 'growing'; t.w = Date.now(); burst(at, 'water'); } };
         const p = tileProgress(t);
-        if (p < 1) return { label: `Crescendo ${Math.floor(p * 100)}%`, icon: 'ph-hourglass', idx, disabled: true };
-        return { label: 'Colher', icon: 'ph-hand-grabbing', idx, run: () => {
+        if (p < 1) return { kind: 'wait', label: `Crescendo ${Math.floor(p * 100)}%`, icon: 'ph-hourglass-medium', idx, disabled: true };
+        return { kind: 'harvest', label: 'Colher', icon: 'ph-basket', idx, run: () => {
             t.s = 'tilled'; t.w = 0; save.harvest += 1; updateCoins();
-            burst(tileVisuals[idx].g.position); player.char.setMood('happy');
+            burst(at, 'harvest'); player.char.setMood('happy');
         } };
     };
 
     let lastActionKey = '';
     const refreshActionButton = action => {
-        const key = `${action.label}|${action.icon}|${action.disabled ? 1 : 0}`;
+        const key = `${action.kind}|${action.label}|${action.icon}|${action.disabled ? 1 : 0}`;
         if (key === lastActionKey) return;
         lastActionKey = key;
         const btn = $('action');
+        btn.parentElement.dataset.kind = action.kind || 'idle';
         btn.classList.toggle('is-disabled', !!action.disabled || !action.label);
         btn.innerHTML = `<i class="ph-fill ${action.icon || 'ph-hand-pointing'}"></i>`;
         $('actionLabel').textContent = action.label || '';
@@ -618,7 +679,15 @@ function createGame({ uid, avatarCharacter, onClose }) {
         const action = currentAction();
         refreshActionButton(action);
         cursor.visible = action.idx !== undefined;
-        if (cursor.visible) cursor.position.set(tileVisuals[action.idx].g.position.x, 0.1, tileVisuals[action.idx].g.position.z);
+        if (cursor.visible) {
+            cursor.position.set(tileVisuals[action.idx].g.position.x, 0.1, tileVisuals[action.idx].g.position.z);
+            const color = CURSOR_COLORS[action.kind] || '#ffffff';
+            cursorFill.material.color.set(color);
+            cursorEdge.material.color.set(color);
+            const pulse = 1 + Math.sin(time * 6) * 0.04;
+            cursor.scale.set(pulse, 1, pulse);
+            cursorFill.material.opacity = 0.22 + Math.sin(time * 6) * 0.08;
+        }
         G.action = action;
 
         updateTiles(time);
@@ -629,8 +698,10 @@ function createGame({ uid, avatarCharacter, onClose }) {
         sparks.forEach(s => {
             if (s.userData.life <= 0) { s.visible = false; return; }
             s.userData.life -= dt;
-            s.userData.v.y -= 7 * dt;
+            s.userData.v.y -= s.userData.gravity * dt;
             s.position.addScaledVector(s.userData.v, dt);
+            if (s.position.y < 0.05) { s.position.y = 0.05; s.userData.v.set(0, 0, 0); }
+            s.rotation.y += s.userData.spin * dt;
         });
     };
 
@@ -682,6 +753,12 @@ function createGame({ uid, avatarCharacter, onClose }) {
         doAction() {
             const a = G.action;
             if (!a || a.disabled || !a.run) return;
+            // Vira para o canteiro antes de agir.
+            if (a.idx !== undefined) {
+                const tp = tileVisuals[a.idx].g.position;
+                const dx = tp.x - player.x, dz = tp.z - player.z, len = Math.hypot(dx, dz);
+                if (len > 0.05) player.dir.set(dx / len, 0, dz / len);
+            }
             a.run();
             player.char?.swing();
             persist();
@@ -735,6 +812,13 @@ function createGame({ uid, avatarCharacter, onClose }) {
             onClose?.();
         }
     };
+
+    // Só no `npm run dev`: posiciona o personagem nos testes automáticos (some do build de produção).
+    if (import.meta.env.DEV) {
+        G.debugPlace = (x, z, dx = 0, dz = -1) => { player.x = x; player.z = z; player.dir.set(dx, 0, dz).normalize(); };
+        G.debugState = () => ({ x: player.x, z: player.z, action: G.action && { kind: G.action.kind, label: G.action.label, idx: G.action.idx } });
+        window.__recanto = G;
+    }
 
     updateCoins();
     if (save.look) setCharacter(save.look); else showChooser();
