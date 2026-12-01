@@ -4,6 +4,7 @@
 // isAdminSandboxActive() diretamente.
 import { doc, getDoc, setDoc, updateDoc, runTransaction, increment, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { db } from '../core/firebase.js';
+import { getQuestByInstanceId } from '../core/progress.js';
 import { resetAppearanceByAdmin } from '../themes/appearance-sync.js';
 
 const state = { user: null, isAdmin: false, adminDoc: null };
@@ -90,22 +91,16 @@ export async function adminAnswerGamePartner(expectedId = '') {
     } catch (e) { console.warn('Resposta técnica do jogo:', e); }
 }
 
-function missionRewardFromDom(questId) {
-    for (const el of document.querySelectorAll('[onclick]')) {
-        const a = el.getAttribute('onclick') || '';
-        if (!a.includes(questId)) continue;
-        let card = el;
-        for (let i = 0; i < 7 && card; i++, card = card.parentElement) {
-            const t = card.innerText || '', c = t.match(/\+(\d+)\s*Coins/i), x = t.match(/\+(\d+)\s*XP/i);
-            if (c || x) return { reward: Number(c?.[1] || 0), xp: Number(x?.[1] || 0) };
-        }
-    }
-    return { reward: 0, xp: 0 };
+// Recompensa vem do catálogo (mesma fonte do fluxo normal de aprovação). Antes era lida do
+// texto do card com /\+N Coins/, mas o card mostra só o ícone de moeda e "+N": as Coins saíam 0.
+function missionReward(questId) {
+    const q = getQuestByInstanceId(questId, uid());
+    return { reward: Number(q?.reward || 0), xp: Number(q?.xp || 0) };
 }
 // Missões no Sandbox: concluir já finaliza e recompensa a conta ADM.
 export async function adminCompleteMission(questId) {
     if (!state.isAdmin || !isSandbox() || !questId) return;
-    const key = `${questId}_${uid()}`, rx = missionRewardFromDom(questId);
+    const key = `${questId}_${uid()}`, rx = missionReward(questId);
     try {
         let awarded = false;
         await runTransaction(db, async tx => {

@@ -231,7 +231,7 @@ window.selectEloTheme = async id => {
         try{
             const server=await callEconomy('theme.buy',{themeId:id});
             owned.add(id); saveOwnedThemes(owned); showToast(server.alreadyOwned?`${theme.icon} ${theme.name} já era seu — restaurado!`:`${theme.icon} Tema ${theme.name} desbloqueado!`,'success');
-        }catch(e){return showToast(e?.code==='insufficient_funds'?`Você precisa de ${theme.price} Elo Coins para desbloquear ${theme.name}.`:'Não foi possível desbloquear o tema.','error');}
+        }catch(e){return showToast(e?.code==='insufficient_funds'?`Você precisa de ${theme.price} Elo Coins para desbloquear ${theme.name}.`:e?.code==='worker_outdated'?e.message:'Não foi possível desbloquear o tema.','error');}
     }
     eloThemePreviewState=null; removeEloThemePreviewDock(); applyEloTheme(id); closeThemeStudioV2(); closeGenericModal(); updateUI();
     setTimeout(pushAppearanceIfChanged, 80);
@@ -264,7 +264,7 @@ window.saveCustomEloTheme = async () => {
     // V37 · O servidor decide quanto cobrar (base + partícula) pelo que já está na nuvem.
     let server;
     try{server=await callEconomy('theme.custom',{cfg});}
-    catch(e){return showToast(e?.code==='insufficient_funds'?'Elo Coins insuficientes para esta criação.':'Não foi possível concluir a criação do tema.','error');}
+    catch(e){return showToast(e?.code==='insufficient_funds'?'Elo Coins insuficientes para esta criação.':e?.code==='worker_outdated'?e.message:'Não foi possível concluir a criação do tema.','error');}
     if(particle!=='none'){owned.add(particle);localStorage.setItem(eloCustomParticleOwnedKey(),JSON.stringify([...owned]));}
     const charged=Number(server.charged||0);
     localStorage.setItem(eloCustomThemeKey(),JSON.stringify({...cfg,...(server.cfg||{})}));applyEloTheme('custom');closeGenericModal();updateUI();

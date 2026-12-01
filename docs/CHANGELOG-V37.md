@@ -23,6 +23,11 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
 - Tocar no texto de um tema premium bloqueado não compra mais: só os botões **Testar** e **Comprar** agem.
 - Trocar de um tema com partículas (ex.: Sakura) para um tema grátis remove as partículas.
 
+### Correções aprovadas na Etapa 5
+- **Missão concluída pelo ADM no Sandbox** credita as Coins. Antes, só o XP entrava: `adminCompleteMission` lia a recompensa do texto do card procurando "+N Coins", mas o card mostra o ícone de moeda e "+N". Agora a recompensa vem do catálogo de missões (`getQuestByInstanceId`), a mesma fonte da aprovação normal. O bug já existia no `main` (V36.11).
+- **Atalho "Avatar" do perfil** para logo abaixo da barra de atalhos. Antes, a conta usava `offsetTop`, medido a partir do overlay do modal e não da área que rola: a rolagem passava ~110px e o título "Crie seu personagem" ficava escondido atrás da barra. Também existia no `main`.
+- **Compra de tema e criador de tema** mostram "O servidor do Elo está desatualizado…" quando o Worker não tem a rota (antes, o genérico "Não foi possível desbloquear o tema."), como a Loja e os vouchers já faziam.
+
 ## 37.0-rc1 · Etapa 3 (Worker obrigatório + Rules fechadas)
 
 ### Worker

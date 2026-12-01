@@ -84,7 +84,9 @@ window.eloProfileGo = target => {
     const scroll = modal?.querySelector('.overflow-y-auto');
     const el = target === 'avatar' ? modal?.querySelector('.character-glow') : scroll?.querySelector('.elo-profile-quickbar')?.nextElementSibling;
     if (!scroll || !el) return;
-    scroll.scrollTo({ top: Math.max(0, el.offsetTop - 58), behavior: 'smooth' });
+    // Posição dentro da área que rola (offsetTop mede a partir do overlay e passava ~110px do ponto).
+    const top = el.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop;
+    scroll.scrollTo({ top: Math.max(0, top - 66), behavior: 'smooth' });
 };
 
 let domTuneQueued = false;
