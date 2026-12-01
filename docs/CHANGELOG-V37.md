@@ -36,6 +36,21 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
 - **Fonte Inter local** (`@fontsource/inter` 5.1.1, só o alfabeto latino, pesos 400/500/700/900): o app não chama mais o Google Fonts e a fonte funciona offline. São 224 KB no bundle/APK; o navegador baixa só o peso usado.
 - **`ui/render.js` dividido por aba**: o HTML de cada aba está em `src/ui/tabs/{home,store,quests,friends,inventory}.js`; o `updateUI` ficou com cabeçalho, navegação e montagem (461 → 98 linhas). Mesmo HTML, sem mudança de comportamento.
 
+### Backlog de dados (parte 3)
+- **(N7) TTL nas notificações:** cada notificação nova grava `expiresAt` (Timestamp, +30 dias), no app e no Worker. A política de TTL está em `database/firestore.indexes.json` (`fieldOverrides`, `ttl: true`) e passa a valer com `firebase deploy --only firestore:indexes`. Notificações antigas (sem `expiresAt`) não são apagadas pelo TTL.
+- **(C2) Histórico do chat sem baixar tudo** (`src/chat/history.js`):
+  - Abrir uma foto do chat baixava a conversa inteira (até 15 mil leituras). Agora o visualizador busca só as fotos (`where type == 'image'`) ou só o lote da foto.
+  - Perfil do parceiro: contagens por agregação `count()`; cada aba busca só o seu tipo (fotos, áudios, arquivos) e favoritos por `favorites.<uid> == true`. Só a aba **Links** ainda lê o texto da conversa inteira, e só se for aberta.
+  - Busca no chat: os resultados aparecem a cada página carregada, e o carregamento para quando a busca é fechada (retoma de onde parou na próxima vez).
+  - "Ir para a mensagem" funciona com mensagens que ainda não estão na memória (busca a mensagem e as vizinhas).
+  - Precisa do índice composto `messages (type ↑, timestamp ↓)` em `database/firestore.indexes.json`. Sem ele, cada consulta cai no arquivo completo, como antes (nada quebra).
+- **(E2) Bolsa como subcoleção** `relationships/{id}/inventory/{invId}`:
+  - O Worker grava cada vale como documento (`store.buy`, `store.giftVoucher`, `inventory.use`, `voucher.review`). Elos antigos migram na primeira ação que toca a Bolsa ou em `inventory.migrate` (o app chama ao abrir se ainda houver o array): o array vira documentos e o campo `inventory` é apagado na mesma transação (`inventoryVersion: 2`).
+  - O app escuta só os vales ativos (`available`/`pending`) e monta `coupleData.inventory` unindo o array antigo (se ainda existir) e a subcoleção.
+  - Rules: o casal lê `inventory/`; só ADM/Worker grava. Apagar o Elo também apaga a subcoleção.
+  - Testes: Worker 24 (novo: migração do array) e Rules 18 (novo: Bolsa só de leitura).
+  - ⚠️ Compatibilidade: um APK/PWA antigo (V36) não lê a subcoleção. Como o Worker V37 já exige a atualização do app, isso entra junto.
+
 ## 37.0-rc1 · Etapa 3 (Worker obrigatório + Rules fechadas)
 
 ### Worker

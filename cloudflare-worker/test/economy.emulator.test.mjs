@@ -27,6 +27,8 @@ async function freshCouple({ alice = 5000, bob = 100, inventory = [] } = {}) {
   await fetch(`${base}/userProfiles/${A}`, { method: 'DELETE', headers: H });
   return id;
 }
+// Bolsa (E2): vales em relationships/{id}/inventory.
+const bag = async id => { const r = await fetch(`${base}/relationships/${id}/inventory?pageSize=300`, { headers: H }); const j = await r.json(); return (j.documents || []).map(fromDoc); };
 const coins = async (id, uid) => (await get(`relationships/${id}`)).users[uid].coins;
 const voucherItem = STORE_ITEMS.find(i => isStoreItemLive(i) && i.delivery !== 'chat_gift' && i.price <= 300);
 const giftItem = STORE_ITEMS.find(i => i.delivery === 'chat_gift');
@@ -43,8 +45,10 @@ test('store.buy cobra o preço do catálogo e guarda na Bolsa', async () => {
   const rel = await get(`relationships/${id}`);
   assert.equal(rel.users[A].coins, 5000 - voucherItem.price);
   assert.equal(rel.users[B].coins, 100, 'saldo do parceiro intacto');
-  assert.equal(rel.inventory.length, 1);
-  assert.deepEqual([rel.inventory[0].owner, rel.inventory[0].status, rel.inventory[0].itemId], [A, 'available', String(voucherItem.id)]);
+  const items = await bag(id);
+  assert.equal(items.length, 1);
+  assert.deepEqual([items[0].owner, items[0].status, items[0].itemId, items[0].id], [A, 'available', String(voucherItem.id), r.inventoryId]);
+  assert.ok(!rel.inventory?.length, 'nada de vales no documento do casal');
   assert.equal(rel.stats.synergy, 50, 'outros campos preservados');
 });
 
@@ -56,7 +60,7 @@ test('store.buy recusa saldo insuficiente, item inexistente e quem não é do El
   await rejects(act(A, { action: 'store.buy', coupleId: 'nao-existe-123', itemId: voucherItem.id }), 'not_found');
   await rejects(act(A, { action: 'store.buy', coupleId: '../../admins/x', itemId: voucherItem.id }), 'invalid_couple');
   assert.equal(await coins(id, A), 10);
-  assert.equal((await get(`relationships/${id}`)).inventory.length, 0);
+  assert.equal((await bag(id)).length, 0);
 });
 
 test('compras simultâneas não gastam mais do que o saldo', async () => {
@@ -66,7 +70,7 @@ test('compras simultâneas não gastam mais do que o saldo', async () => {
   const rel = await get(`relationships/${id}`);
   assert.equal(ok, 3, JSON.stringify(results.map(r => r.reason?.code || 'ok')));
   assert.equal(rel.users[A].coins, 0);
-  assert.equal(rel.inventory.length, 3, 'um item na Bolsa por compra aprovada');
+  assert.equal((await bag(id)).length, 3, 'um item na Bolsa por compra aprovada');
 });
 
 test('store.gift cria a mensagem de presente e cobra', async () => {
@@ -84,11 +88,32 @@ test('store.gift cria a mensagem de presente e cobra', async () => {
 test('store.giftVoucher cria pendência para o parceiro', async () => {
   const id = await freshCouple();
   const r = await act(A, { action: 'store.giftVoucher', coupleId: id, itemId: voucherItem.id });
-  const rel = await get(`relationships/${id}`);
-  const inv = rel.inventory[0];
+  const [inv] = await bag(id);
   assert.deepEqual([inv.status, inv.beneficiaryUid, inv.debtorUid, inv.voucherMessageId], ['pending', B, A, r.messageId]);
   const msg = await get(`relationships/${id}/messages/${r.messageId}`);
   assert.equal(msg.voucher.invId, inv.id);
+});
+
+test('Bolsa antiga (array) migra para a subcoleção, sozinha ou na próxima compra', async () => {
+  const legacy = [
+    { id: 'inv_old_1', itemId: '6', title: 'Café na Cama', owner: A, status: 'available', purchasedAt: 1, price: 300 },
+    { id: 'inv_old_2', itemId: '7', title: 'Massagem', owner: B, status: 'used', purchasedAt: 2, price: 400 }
+  ];
+  const id = await freshCouple({ inventory: legacy });
+  const r = await act(A, { action: 'inventory.migrate', coupleId: id });
+  assert.equal(r.migrated, 2);
+  let rel = await get(`relationships/${id}`);
+  assert.equal(rel.inventory, undefined);
+  assert.equal(rel.inventoryVersion, 2);
+  assert.deepEqual((await bag(id)).map(i => [i.id, i.status]).sort(), [['inv_old_1', 'available'], ['inv_old_2', 'used']]);
+  assert.equal((await act(A, { action: 'inventory.migrate', coupleId: id })).migrated, 0, 'repetir não faz nada');
+
+  const id2 = await freshCouple({ inventory: legacy });
+  await act(A, { action: 'store.buy', coupleId: id2, itemId: voucherItem.id });
+  rel = await get(`relationships/${id2}`);
+  assert.equal(rel.inventory, undefined);
+  assert.equal((await bag(id2)).length, 3, 'os 2 antigos + a compra nova');
+  assert.equal(rel.users[A].coins, 5000 - voucherItem.price);
 });
 
 test('theme.buy cobra uma vez e registra na nuvem', async () => {

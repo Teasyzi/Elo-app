@@ -2,7 +2,7 @@
 // Extraído de src/app.js na Etapa 4 (divisão por domínio). Funções chamadas pelo HTML ficam em window.*.
 
 import { db } from '../core/firebase.js';
-import { addDoc, collection, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc, setDoc, Timestamp, updateDoc } from 'firebase/firestore';
 import { S } from '../core/state.js';
 import { DEFAULT_NOTIFICATION_PREFS, ELO_PUSH_ENDPOINT } from './config.js';
 
@@ -48,6 +48,7 @@ const NOTIFICATION_PREF_CATEGORY = {
     achievement:'achievements', achievements:'achievements',
     daily:'daily', daily_question:'daily', game:'games', games:'games', quick_game:'games'
 };
+const NOTIFICATION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const notificationPrefCategory = type => NOTIFICATION_PREF_CATEGORY[String(type || '').toLowerCase()] || 'system';
 
 export const createPartnerNotification = async ({title, body, type='system', data={}}) => {
@@ -73,6 +74,8 @@ export const createPartnerNotification = async ({title, body, type='system', dat
             data: {...data, senderName, senderPhotoUrl},
             notificationCategory: notificationPrefCategory(type),
             createdAt: Date.now(), read: false,
+            // N7 · A coleção é só a fila do push. A política de TTL do Firestore apaga em 30 dias.
+            expiresAt: Timestamp.fromMillis(Date.now() + NOTIFICATION_TTL_MS),
             pushStatus: 'pending'
         });
         // Disparo serverless gratuito. O Worker valida o usuário e usa os dados reais do Firestore.

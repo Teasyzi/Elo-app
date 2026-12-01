@@ -136,8 +136,15 @@ async function adminResolveVouchers() {
                 if (data.voucher?.invId) ids.add(data.voucher.invId);
                 tx.update(m.ref, { 'voucher.status': 'completed', 'voucher.completedAt': Date.now(), 'voucher.confirmedByAdmin': true });
             }
-            const inventory = (relSnap.data().inventory || []).map(i => ids.has(i.id) ? { ...i, status: 'used', usedAt: Date.now(), confirmedByAdmin: true } : i);
-            tx.update(relRef, { inventory });
+            // Bolsa (E2): cada vale é um documento em inventory/; Elos ainda não migrados têm o array.
+            const legacy = relSnap.data().inventory;
+            if (Array.isArray(legacy) && legacy.length) {
+                tx.update(relRef, { inventory: legacy.map(i => ids.has(i.id) ? { ...i, status: 'used', usedAt: Date.now(), confirmedByAdmin: true } : i) });
+            }
+            for (const id of ids) {
+                if (Array.isArray(legacy) && legacy.some(i => i.id === id)) continue;
+                tx.set(doc(db, 'relationships', coupleId(), 'inventory', id), { status: 'used', usedAt: Date.now(), confirmedByAdmin: true }, { merge: true });
+            }
         });
         toast(`${targets.length} voucher${targets.length > 1 ? 's' : ''} concluído${targets.length > 1 ? 's' : ''} pelo parceiro técnico.`, 'success');
     } catch (e) { console.error(e); toast('Não foi possível concluir os vouchers de teste.', 'error'); }

@@ -55,6 +55,10 @@ export const S = {
     lastRelationshipRenderSignature: '',
     unsubscribeNotifications: null,
     unsubscribeMoments: null,
+    // Bolsa (E2): vales ativos da subcoleção relationships/{id}/inventory.
+    unsubscribeInventory: null,
+    inventoryItems: [],
+    inventoryCoupleId: '',
     momentsCache: [],
     momentsLoadedCoupleId: '',
     momentsOldestCursor: null,

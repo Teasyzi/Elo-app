@@ -196,11 +196,15 @@ const PREF_CATEGORY = {
 const prefCategory = value => PREF_CATEGORY[String(value || '').toLowerCase()] || 'system';
 
 
+// N7 · Notificações são só a fila do push: somem 30 dias depois (TTL em expiresAt).
+const NOTIFICATION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
 function fsValue(value) {
   if (value === null || value === undefined) return {nullValue:null};
   if (typeof value === 'string') return {stringValue:value};
   if (typeof value === 'boolean') return {booleanValue:value};
   if (typeof value === 'number') return Number.isInteger(value) ? {integerValue:String(value)} : {doubleValue:value};
+  if (value instanceof Date) return {timestampValue:value.toISOString()};
   if (Array.isArray(value)) return {arrayValue:{values:value.map(fsValue)}};
   if (typeof value === 'object') return {mapValue:{fields:Object.fromEntries(Object.entries(value).map(([k,v])=>[k,fsValue(v)]))}};
   return {stringValue:String(value)};
@@ -564,6 +568,8 @@ export default {
           type:'chat',
           notificationCategory:'chat',
           createdAt:now,
+          // N7 · A política de TTL do Firestore apaga a notificação depois desta data.
+          expiresAt:new Date(now + NOTIFICATION_TTL_MS),
           read:false,
           pushStatus:'pending'
         };

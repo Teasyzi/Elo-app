@@ -18,6 +18,7 @@ import { cacheNativeNotificationAvatars } from '../notifications/config.js';
 import { consumeDeferredNativeAction, consumeNativeNotificationAction } from '../notifications/native-push.js';
 import { initForegroundPush, scheduleFirstEntryExperience } from '../notifications/onboarding.js';
 import { ensureSocialProfile } from '../social/social.js';
+import { inventoryForSnapshot, startInventorySync } from '../store/inventory.js';
 import { updateUI } from '../ui/render.js';
 
 export const setupSync = () => {
@@ -42,7 +43,9 @@ export const setupSync = () => {
 
                     coupleData = {
                         ...parentData,
-                        moments: preservedMoments
+                        moments: preservedMoments,
+                        // Bolsa (E2): subcoleção + array antigo enquanto o Elo não migra.
+                        inventory: inventoryForSnapshot(parentData)
                     };
                     // Jogo Rápido: se o parceiro respondeu/trocou a rodada, atualiza o modal aberto nos dois aparelhos imediatamente.
                     if(document.getElementById('quick-game-content')) setTimeout(()=>renderCoupleGameModal(),0);
@@ -107,6 +110,7 @@ export const setupSync = () => {
                     }
 
                     if (!S.unsubscribeMoments) startMomentsSync();
+                    startInventorySync();
                     ensurePresenceSync();
 
                     // V36.6: sem central interna; push continua pelo Worker/FCM.

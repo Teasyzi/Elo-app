@@ -4,10 +4,13 @@
 import { S } from '../core/state.js';
 import { fetchPrivateChatMedia } from './media.js';
 import { ensureCompleteChatArchive } from './search.js';
+import { fetchMediaBatch, fetchMessagesByType } from './history.js';
 import { getProfileName } from '../core/people.js';
 import { getGameDateKey } from '../quests/daily-quests.js';
 
-const getChatImageMessages = () => (S.chatArchiveComplete?S.chatArchiveMessages:S.chatMessages).filter(m=>m.type==='image');
+// C2 · A galeria do visualizador vem de uma consulta só de fotos (ou só do lote), não da conversa inteira.
+let viewerImages = [];
+const findViewerMessage = id => viewerImages.find(x=>x.id===id) || S.chatMessages.find(x=>x.id===id) || S.chatArchiveMessages.find(x=>x.id===id);
 const resolveChatImageSrc = async m => {
     if(!m)return '';
     if(m.localMediaUrl)return m.localMediaUrl;
@@ -17,7 +20,7 @@ const resolveChatImageSrc = async m => {
 const renderChatMediaViewer = async () => {
     const overlay=document.getElementById('elo-chat-media-viewer'); if(!overlay)return;
     const ids=S.chatMediaViewerIds; const id=ids[S.chatMediaViewerIndex];
-    const m=(S.chatArchiveComplete?S.chatArchiveMessages:S.chatMessages).find(x=>x.id===id) || S.chatMessages.find(x=>x.id===id);
+    const m=findViewerMessage(id);
     if(!m){window.closeChatMediaViewer();return;}
     const label=overlay.querySelector('[data-media-label]'); if(label)label.textContent=`${getProfileName(m.senderId)} · ${new Date(m.timestamp).toLocaleString('pt-BR')}`;
     const img=overlay.querySelector('img'); if(img){img.classList.add('is-loading');img.removeAttribute('src');try{img.src=await resolveChatImageSrc(m);img.classList.remove('is-loading')}catch(_){showToast('Não foi possível carregar a foto.','error')}}
@@ -26,9 +29,13 @@ const renderChatMediaViewer = async () => {
     overlay.querySelector('[data-media-next]')?.toggleAttribute('disabled',S.chatMediaViewerIndex>=ids.length-1);
 };
 window.openChatMediaViewer = async (id, batchId='') => {
-    if(!S.chatArchiveComplete){try{await ensureCompleteChatArchive({});}catch(_){}}
-    const allImages=getChatImageMessages();
-    const images=batchId ? allImages.filter(m=>m.mediaBatchId===batchId) : allImages;
+    const fallback=()=>ensureCompleteChatArchive({});
+    let images=[];
+    try{ images=batchId ? await fetchMediaBatch(batchId,{fallback}) : await fetchMessagesByType(['image'],{fallback}); }catch(_){}
+    // A foto tocada sempre entra, mesmo que a consulta ainda não a tenha (acabou de chegar).
+    const tapped=S.chatMessages.find(x=>x.id===id);
+    if(tapped&&tapped.type==='image'&&!images.some(m=>m.id===id)) images=[...images,tapped].sort((a,b)=>a.timestamp-b.timestamp);
+    viewerImages=images;
     S.chatMediaViewerIds=images.map(m=>m.id); S.chatMediaViewerIndex=Math.max(0,S.chatMediaViewerIds.indexOf(id));
     document.getElementById('elo-chat-media-viewer')?.remove();
     const overlay=document.createElement('div');overlay.id='elo-chat-media-viewer';overlay.className='elo-media-viewer';
@@ -42,6 +49,6 @@ window.openChatMediaViewer = async (id, batchId='') => {
 window.closeChatMediaViewer = () => {document.getElementById('elo-chat-media-viewer')?.remove();document.body.classList.remove('elo-media-open');};
 window.stepChatMediaViewer = delta => {const next=S.chatMediaViewerIndex+Number(delta||0);if(next<0||next>=S.chatMediaViewerIds.length)return;S.chatMediaViewerIndex=next;renderChatMediaViewer();};
 window.downloadCurrentChatMedia = async () => {
-    const id=S.chatMediaViewerIds[S.chatMediaViewerIndex];const m=(S.chatArchiveComplete?S.chatArchiveMessages:S.chatMessages).find(x=>x.id===id);if(!m)return;
+    const id=S.chatMediaViewerIds[S.chatMediaViewerIndex];const m=findViewerMessage(id);if(!m)return;
     try{const src=await resolveChatImageSrc(m);const a=document.createElement('a');a.href=src;a.download=`elo-foto-${getGameDateKey(new Date(m.timestamp))}.jpg`;document.body.appendChild(a);a.click();a.remove()}catch(_){showToast('Não foi possível salvar a foto.','error')}
 };

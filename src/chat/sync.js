@@ -13,6 +13,7 @@ import { CHAT_HISTORY_PAGE, CHAT_INITIAL_LIMIT, chatReadWritePending } from '../
 import { callEloLifecycle } from '../core/worker-client.js';
 import { partnerUidOf } from '../notifications/center.js';
 import { nativeNotificationActions } from '../notifications/config.js';
+import { mergeIntoHistoryCache, resetHistoryCache } from './history.js';
 
 // Runtime migration gate: relacionamentos atuais não devem sofrer escritas
 // automáticas só por abrir o aplicativo. Migrações antigas só executam quando
@@ -77,6 +78,7 @@ export const startChatSync = async () => {
     S.chatArchiveComplete = false;
     S.chatArchiveLoadingPromise = null;
     S.chatArchiveLoadedAt = 0;
+    resetHistoryCache();
     try {
         const q = query(chatCollection(), orderBy('timestamp', 'desc'), limit(CHAT_INITIAL_LIMIT));
         S.unsubscribeMessages = onSnapshot(q, snap => {
@@ -91,6 +93,7 @@ export const startChatSync = async () => {
                 S.chatMessages = mergeChatMessages(S.chatMessages, recent);
             }
             if (S.chatArchiveComplete) S.chatArchiveMessages = mergeChatMessages(S.chatArchiveMessages, recent);
+            mergeIntoHistoryCache(recent);
             const latest = recent.filter(m => m.senderId !== currentUser.uid && m.timestamp > S.chatLastSeenAt);
             S.chatUnreadCount = latest.length;
             updateChatBadge();

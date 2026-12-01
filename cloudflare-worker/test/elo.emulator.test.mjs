@@ -92,7 +92,7 @@ test('switch não rouba Elo com parceiro; leave apaga tudo dos dois lados', asyn
   assert.equal(await get(`relationships/${coupleId}`), null);
   assert.equal(await get(`eloInvites/${coupleId}`), null);
   assert.equal(await get('socialProfiles/FEGUI2'), null);
-  for (const sub of ['messages', 'notifications', 'moments', 'capsules', 'presence']) assert.equal((await list(`relationships/${coupleId}/${sub}`)).length, 0, sub);
+  for (const sub of ['messages', 'notifications', 'moments', 'capsules', 'presence', 'inventory']) assert.equal((await list(`relationships/${coupleId}/${sub}`)).length, 0, sub);
   assert.equal((await get(`relationships/${hugoElo}`)).social.friends[coupleId], undefined, 'amizade removida do outro Elo');
   assert.equal((await get(`userProfiles/${fe.uid}`)).coupleId, null);
   assert.equal((await get(`userProfiles/${gui.uid}`)).coupleId, null);
@@ -121,7 +121,8 @@ test('vales: usar → marcar feito → confirmar (com as pessoas certas)', async
   await econ(ivo, { action: 'voucher.review', coupleId, messageId: used.messageId, accepted: true });
   msg = await get(`relationships/${coupleId}/messages/${used.messageId}`);
   assert.equal(msg.voucher.status, 'completed');
-  assert.equal((await get(`relationships/${coupleId}`)).inventory[0].status, 'used');
+  assert.equal((await get(`relationships/${coupleId}/inventory/inv1`)).status, 'used', 'o vale vive na subcoleção');
+  assert.equal((await get(`relationships/${coupleId}`)).inventory, undefined, 'o array antigo foi migrado');
 });
 
 test('migrateLegacy: saldo antigo vira individual e chat antigo vira subcoleção', async () => {

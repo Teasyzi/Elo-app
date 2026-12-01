@@ -285,6 +285,12 @@ service cloud.firestore {
         allow delete: if isAdmin() || (isMemberOf(relationshipId) && resource.data.senderId == me());
       }
 
+      // ----- Bolsa (E2): um documento por vale. Só o Worker grava. -----
+      match /inventory/{invId} {
+        allow read: if isMemberOf(relationshipId) || isAdmin();
+        allow write: if isAdmin();
+      }
+
       // ----- Notificações (fila do push) -----
       match /notifications/{notificationId} {
         allow read: if isMemberOf(relationshipId) || isAdmin();

@@ -105,7 +105,7 @@ export async function handleEloAction(env, accessToken, uid, claims, body, { buc
             createdAt: now, schemaVersion: 4, users: { [uid]: user },
             streak: { current: 0, longest: 0, lastCompletedDate: '', status: 'waiting_partner', today: {} },
             stats: { synergy: 50, streak: 0, lives: 0, lastStreakDate: '', checkedInToday: false, streakVersion: 2 },
-            inventory: [], quests: {}
+            inventoryVersion: 2, quests: {}
           }),
           createWrite(tx.name(`eloInvites/${code}`), { relationshipId: code, createdBy: uid, status: 'open', createdAt: now }),
           patchWrite(tx.name(profilePath), profileSets(uid, claims, code, user.name, now))
@@ -239,7 +239,7 @@ export async function handleEloAction(env, accessToken, uid, claims, body, { buc
 // Apaga as subcoleções do Elo e a mídia do chat no R2.
 async function purgeRelationshipData(root, accessToken, coupleId, bucket) {
   const parent = `relationships/${coupleId}`;
-  for (const sub of ['messages', 'notifications', 'moments', 'capsules', 'presence']) {
+  for (const sub of ['messages', 'notifications', 'moments', 'capsules', 'presence', 'inventory']) {
     const names = await listNames(root, accessToken, parent, sub);
     await commitBatches(root, accessToken, names.map(name => ({ delete: name })));
   }

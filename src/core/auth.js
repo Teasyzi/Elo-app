@@ -10,6 +10,7 @@ import { S } from './state.js';
 import { stopPresenceSync } from '../chat/presence.js';
 import { isNativeApp } from './platform.js';
 import { resetMomentsPagination } from '../moments/moments.js';
+import { stopInventorySync } from '../store/inventory.js';
 import { FCM_VAPID_KEY, messaging, messagingSupported } from '../notifications/config.js';
 
 export const updateGoogleAccountUI = (user) => {
@@ -76,6 +77,7 @@ export const stopSessionListeners = () => {
     if (S.unsubscribeMessages) { S.unsubscribeMessages(); S.unsubscribeMessages = null; }
     if (S.unsubscribeNotifications) { S.unsubscribeNotifications(); S.unsubscribeNotifications = null; }
     if (S.unsubscribeMoments) { S.unsubscribeMoments(); S.unsubscribeMoments = null; }
+    stopInventorySync();
     if (S.unsubscribeSocialChat) { S.unsubscribeSocialChat(); S.unsubscribeSocialChat = null; }
     if (S.unsubscribeSnapshot) { S.unsubscribeSnapshot(); S.unsubscribeSnapshot = null; }
     stopPresenceSync();

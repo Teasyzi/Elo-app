@@ -64,6 +64,21 @@ test('perfis: só o próprio; caminhos legados e desconhecidos fechados', async 
   await assertFails(setDoc(doc(as(ANA), 'qualquerCoisa', 'x'), { a: 1 }));
 });
 
+// ---------------- Bolsa (E2): subcoleção só de leitura para o casal ----------------
+test('Bolsa: o casal lê os próprios vales; ninguém grava pelo app (só ADM/Worker)', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'relationships', ELO, 'inventory', 'inv1'), { id: 'inv1', owner: ANA, status: 'available', title: 'Café' });
+  });
+  const inv = uid => doc(as(uid), 'relationships', ELO, 'inventory', 'inv1');
+  await assertSucceeds(getDoc(inv(ANA)));
+  await assertSucceeds(getDocs(collection(as(BETO), 'relationships', ELO, 'inventory')));
+  await assertFails(getDoc(inv(ESTRANHO)));
+  await assertFails(updateDoc(inv(ANA), { status: 'available', owner: BETO }));
+  await assertFails(setDoc(doc(as(ANA), 'relationships', ELO, 'inventory', 'inv2'), { id: 'inv2', owner: ANA, status: 'available' }));
+  await assertFails(deleteDoc(inv(BETO)));
+  await assertSucceeds(updateDoc(inv(ADMIN), { status: 'used' }));
+});
+
 // ---------------- Economia: nada de moedas pelo app ----------------
 test('app não altera moedas, XP, Bolsa, Chama, missões nem social', async () => {
   await assertFails(updateDoc(relAna(), { [`users.${ANA}.coins`]: 999999 }));

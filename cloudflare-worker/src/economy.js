@@ -84,6 +84,8 @@ export function patchWrite(name, sets = [], { transforms = [], exists } = {}) {
   return write;
 }
 export const createWrite = (name, data) => ({ update: { name, fields: toFields(data) }, currentDocument: { exists: false } });
+// Grava o documento inteiro (cria ou substitui).
+export const setWrite = (name, data) => ({ update: { name, fields: toFields(data) } });
 export const appendTransform = (parts, values) => ({ fieldPath: fieldPath(...parts), appendMissingElements: { values: values.map(toValue) } });
 
 // ---------- Transação ----------
@@ -152,6 +154,25 @@ function requireMember(relationship, uid) {
   const partnerUid = Object.keys(users).find(id => id !== uid) || '';
   return { users, partnerUid, balance: Number(users[uid]?.coins || 0) };
 }
+// ---------- Bolsa (E2): inventário como subcoleção ----------
+// Antes era um array dentro de relationships/{id}: cada compra reescrevia tudo, crescia sem
+// limite (teto de 1 MB do documento) e disputava as transações com chat/missões. Agora cada
+// vale é relationships/{id}/inventory/{invId}. Elos antigos migram na primeira ação que toca
+// a Bolsa (ou em 'inventory.migrate', chamado pelo app ao abrir): o array vira documentos e
+// o campo é apagado, tudo na mesma transação.
+const legacyInventory = relationship => (Array.isArray(relationship?.inventory) ? relationship.inventory : []).filter(i => isId(i?.id));
+function inventoryMigrationWrites(tx, relPath, legacy) {
+  if (!legacy.length) return [];
+  return [
+    ...legacy.map(i => setWrite(tx.name(`${relPath}/inventory/${i.id}`), i)),
+    patchWrite(tx.name(relPath), [[['inventory'], DELETE_FIELD], [['inventoryVersion'], 2]], { exists: true })
+  ];
+}
+async function readInventoryItem(tx, relPath, legacy, invId) {
+  if (!isId(invId)) return null;
+  return legacy.find(i => i.id === invId) || await tx.get(`${relPath}/inventory/${invId}`);
+}
+
 function charge(balance, price) {
   if (!Number.isFinite(price) || price < 0) throw new EconomyError('Preço inválido.', 400, 'invalid_price');
   if (balance < price) throw new EconomyError('Moedas insuficientes!', 409, 'insufficient_funds');
@@ -173,6 +194,9 @@ export async function handleEconomyAction(env, accessToken, uid, body) {
     const coinsPath = ['users', uid, 'coins'];
     const messageId = /^[A-Za-z0-9]{20}$/.test(String(body?.messageId || '')) ? body.messageId : randomId();
     const messageName = tx.name(`${relPath}/messages/${messageId}`);
+    const legacy = legacyInventory(relationship);
+    const migrate = () => inventoryMigrationWrites(tx, relPath, legacy);
+    const invName = invId => tx.name(`${relPath}/inventory/${invId}`);
 
     switch (action) {
       case 'store.buy': {
@@ -182,7 +206,7 @@ export async function handleEconomyAction(env, accessToken, uid, body) {
         const inventoryId = `inv_${now}_${uid.slice(0, 6)}_${randomId().slice(0, 6)}`;
         const entry = { id: inventoryId, itemId: String(item.id), title: item.title, owner: uid, status: 'available', purchasedAt: now, price: Number(item.price) };
         Object.assign(result, { balance: next, inventoryId, item: { id: item.id, title: item.title } });
-        return [patchWrite(tx.name(relPath), [[coinsPath, next]], { transforms: [appendTransform(['inventory'], [entry])], exists: true })];
+        return [...migrate(), patchWrite(tx.name(relPath), [[coinsPath, next]], { exists: true }), createWrite(invName(inventoryId), entry)];
       }
       case 'store.gift': {
         const item = getStoreItem(body.itemId);
@@ -205,7 +229,9 @@ export async function handleEconomyAction(env, accessToken, uid, body) {
         const message = { id: messageId, senderId: uid, recipientUid: partnerUid, type: 'voucher', text: item.title, timestamp: now, reactions: {}, readBy: { [uid]: true }, voucher: { invId: inventoryId, itemId: String(item.id), title: item.title, status: 'pending', beneficiaryUid: partnerUid, debtorUid: uid, activatedAt: now, gifted: true } };
         Object.assign(result, { balance: next, inventoryId, messageId, message });
         return [
-          patchWrite(tx.name(relPath), [[coinsPath, next]], { transforms: [appendTransform(['inventory'], [entry])], exists: true }),
+          ...migrate(),
+          patchWrite(tx.name(relPath), [[coinsPath, next]], { exists: true }),
+          createWrite(invName(inventoryId), entry),
           createWrite(messageName, message)
         ];
       }
@@ -328,14 +354,13 @@ export async function handleEconomyAction(env, accessToken, uid, body) {
         // Usar um vale da própria Bolsa: vira pendência do parceiro e aparece no chat.
         const invId = String(body.invId || '');
         if (!partnerUid) throw new EconomyError('Seu Elo ainda não tem parceiro.', 409, 'no_partner');
-        const inventory = Array.isArray(relationship.inventory) ? relationship.inventory : [];
-        const item = inventory.find(i => i?.id === invId && i?.owner === uid);
-        if (!item || item.status !== 'available') throw new EconomyError('Este voucher não está mais disponível.', 409, 'unavailable');
+        const item = await readInventoryItem(tx, relPath, legacy, invId);
+        if (!item || item.owner !== uid || item.status !== 'available') throw new EconomyError('Este voucher não está mais disponível.', 409, 'unavailable');
         const title = String(item.title || 'Voucher do Elo');
-        const next = inventory.map(i => i?.id === invId ? { ...i, status: 'pending', activatedAt: now, voucherMessageId: messageId, beneficiaryUid: uid, debtorUid: partnerUid } : i);
+        const next = { ...item, status: 'pending', activatedAt: now, voucherMessageId: messageId, beneficiaryUid: uid, debtorUid: partnerUid };
         const message = { id: messageId, senderId: uid, type: 'voucher', text: title, timestamp: now, reactions: {}, readBy: { [uid]: true }, voucher: { invId, itemId: String(item.itemId || ''), title, status: 'pending', beneficiaryUid: uid, debtorUid: partnerUid, activatedAt: now } };
         Object.assign(result, { messageId, message, title });
-        return [patchWrite(tx.name(relPath), [[['inventory'], next]], { exists: true }), createWrite(messageName, message)];
+        return [...migrate(), setWrite(invName(invId), next), createWrite(messageName, message)];
       }
       case 'voucher.claim':
       case 'voucher.review': {
@@ -354,11 +379,16 @@ export async function handleEconomyAction(env, accessToken, uid, body) {
         const accepted = body.accepted === true;
         Object.assign(result, { accepted });
         if (!accepted) return [patchWrite(tx.name(msgPath), [[['voucher', 'status'], 'pending'], [['voucher', 'rejectedAt'], now]], { exists: true })];
-        const inventory = (Array.isArray(relationship.inventory) ? relationship.inventory : []).map(i => i?.id === v.invId ? { ...i, status: 'used', usedAt: now } : i);
+        const item = await readInventoryItem(tx, relPath, legacy, String(v.invId || ''));
         return [
+          ...migrate(),
           patchWrite(tx.name(msgPath), [[['voucher', 'status'], 'completed'], [['voucher', 'completedAt'], now]], { exists: true }),
-          patchWrite(tx.name(relPath), [[['inventory'], inventory]], { exists: true })
+          ...(item ? [setWrite(invName(item.id), { ...item, status: 'used', usedAt: now })] : [])
         ];
+      }
+      case 'inventory.migrate': {
+        Object.assign(result, { migrated: legacy.length });
+        return migrate();
       }
       default:
         throw new EconomyError('Ação desconhecida.', 400, 'unknown_action');
