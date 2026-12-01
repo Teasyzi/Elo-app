@@ -351,3 +351,6 @@ body.recanto-open #elo-admin-fab,body.recanto-open.elo-admin-sandbox::after{disp
 .recanto-action-wrap[data-kind="harvest"] .recanto-action-label{background:#ffedd5;color:#9a3412}
 .recanto-action-wrap[data-kind="sell"] .recanto-action-label{background:#fef9c3;color:#854d0e}
 .recanto-action i{filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.recanto-jump{position:absolute;right:calc(max(1.3rem,env(safe-area-inset-right,0px)) + 5.6rem);bottom:calc(env(safe-area-inset-bottom,0px) + 2.2rem);width:3.4rem;height:3.4rem;border-radius:999px;border:0;display:grid;place-items:center;font-size:1.4rem;color:#1e1b2e;background:rgba(255,255,255,.9);box-shadow:0 6px 16px rgba(15,23,42,.25);touch-action:manipulation}
+.recanto-jump:active{transform:scale(.9)}
+@media (max-height:480px){.recanto-jump{width:3rem;height:3rem;right:calc(max(1.3rem,env(safe-area-inset-right,0px)) + 4.8rem);bottom:calc(env(safe-area-inset-bottom,0px) + 1.4rem)}}

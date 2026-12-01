@@ -28,6 +28,8 @@ const SKY = { day: new THREE.Color('#a7dcff'), dusk: new THREE.Color('#f5ad86'),
 const SOIL_DRY = new THREE.Color('#8b5a3c');
 const SOIL_WET = new THREE.Color('#5b3a26');
 const PROTO_SPEED = 60;
+const JUMP_SPEED = 4.6;
+const JUMP_GRAVITY = 15;
 const CURSOR_COLORS = { till: '#b45309', plant: '#22c55e', water: '#0ea5e9', harvest: '#f59e0b', wait: '#e2e8f0' }; // crescimento acelerado no Sandbox de ADM (1 h → 1 min)
 
 let G = null;
@@ -60,6 +62,7 @@ function createGame({ uid, avatarCharacter, onClose }) {
         <div class="recanto-chip recanto-fps" data-recanto="fps">-- fps</div>
         <div class="recanto-settings is-hidden" data-recanto="settings"></div>
         <div class="recanto-joystick" data-recanto="joystick"><div class="recanto-joystick-knob"></div></div>
+        <button class="recanto-jump" data-click="recantoJump()" aria-label="Pular"><i class="ph-bold ph-arrow-fat-up"></i></button>
         <div class="recanto-action-wrap">
             <button class="recanto-action" data-click="recantoAction()" data-recanto="action"><i class="ph-fill ph-hand-pointing"></i></button>
             <span class="recanto-action-label" data-recanto="actionLabel"></span>
@@ -258,7 +261,8 @@ function createGame({ uid, avatarCharacter, onClose }) {
         plant: { colors: ['#4ade80', '#86efac', '#a16207'], geo: 'leaf', up: [1.4, 2.2], spread: 1.2, gravity: 7, life: 0.7, size: 1 },
         water: { colors: ['#38bdf8', '#7dd3fc', '#e0f2fe'], geo: 'drop', rain: true, spread: 0.5, gravity: 10, life: 0.65, size: 0.9 },
         harvest: { colors: ['#f472b6', '#fde047', '#4ade80'], geo: 'star', up: [2.4, 3.4], spread: 2.2, gravity: 6, life: 0.9, size: 1.1 },
-        sell: { colors: ['#facc15', '#eab308'], geo: 'coin', up: [2.6, 3.4], spread: 1.4, gravity: 7, life: 0.9, size: 1 }
+        sell: { colors: ['#facc15', '#eab308'], geo: 'coin', up: [2.6, 3.4], spread: 1.4, gravity: 7, life: 0.9, size: 1 },
+        dust: { colors: ['#e7dcc3', '#d6c7a1'], geo: 'leaf', up: [0.6, 1.0], spread: 2.4, gravity: 4, life: 0.45, size: 1.2 }
     };
     const PARTICLE_GEOS = {
         box: new THREE.BoxGeometry(0.07, 0.07, 0.07),
@@ -305,7 +309,7 @@ function createGame({ uid, avatarCharacter, onClose }) {
     };
 
     // ---------- Jogador ----------
-    const player = { x: 0.3, z: 3.9, dir: new THREE.Vector3(0, 0, 1), char: null };
+    const player = { y: 0, vy: 0, x: 0.3, z: 3.9, dir: new THREE.Vector3(0, 0, 1), char: null };
     const placeCharacter = next => {
         const rotation = player.char?.group.rotation.y || 0;
         if (player.char) { scene.remove(player.char.group); player.char.dispose(); }
@@ -473,11 +477,49 @@ function createGame({ uid, avatarCharacter, onClose }) {
     const onKeyDown = e => {
         if (e.target?.closest?.('input, textarea')) return;
         if (e.code === 'Escape') { e.preventDefault(); if (isRecantoFullscreen()) toggleRecantoFullscreen(); else if (settingsOpen) window.recantoToggleSettings(); else window.recantoClose(); return; }
-        if (e.code === 'Space' || e.code === 'KeyE') { e.preventDefault(); if (!e.repeat) window.recantoAction(); return; }
+        if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) window.recantoJump(); return; }
+        if (e.code === 'KeyE' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) window.recantoAction(); return; }
         if (KEY_DIRS[e.code]) { e.preventDefault(); input.keys.add(e.code); }
     };
     const onKeyUp = e => input.keys.delete(e.code);
     window.addEventListener('keydown', onKeyDown);
+
+    const cam = { yaw: 0, zoom: 1, pointers: new Map(), pinch: 0, lastTap: 0 };
+    const canvasHost = host;
+    const onCamDown = e => {
+        cam.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        canvasHost.setPointerCapture?.(e.pointerId);
+        if (cam.pointers.size === 1) {
+            const now = performance.now();
+            if (now - cam.lastTap < 300) { cam.yaw = 0; cam.zoom = 1; }
+            cam.lastTap = now;
+        }
+        if (cam.pointers.size === 2) {
+            const [a, b] = [...cam.pointers.values()];
+            cam.pinch = Math.hypot(a.x - b.x, a.y - b.y);
+        }
+    };
+    const onCamMove = e => {
+        const prev = cam.pointers.get(e.pointerId);
+        if (!prev) return;
+        const cur = { x: e.clientX, y: e.clientY };
+        cam.pointers.set(e.pointerId, cur);
+        if (cam.pointers.size === 1) {
+            cam.yaw -= (cur.x - prev.x) * 0.008;
+        } else if (cam.pointers.size === 2) {
+            const [a, b] = [...cam.pointers.values()];
+            const d = Math.hypot(a.x - b.x, a.y - b.y);
+            if (cam.pinch > 0) cam.zoom = Math.max(0.6, Math.min(1.45, cam.zoom * cam.pinch / d));
+            cam.pinch = d;
+        }
+    };
+    const onCamUp = e => { cam.pointers.delete(e.pointerId); if (cam.pointers.size < 2) cam.pinch = 0; };
+    const onWheel = e => { e.preventDefault(); cam.zoom = Math.max(0.6, Math.min(1.45, cam.zoom * (e.deltaY > 0 ? 1.08 : 0.92))); };
+    canvasHost.addEventListener('pointerdown', onCamDown);
+    canvasHost.addEventListener('pointermove', onCamMove);
+    canvasHost.addEventListener('pointerup', onCamUp);
+    canvasHost.addEventListener('pointercancel', onCamUp);
+    canvasHost.addEventListener('wheel', onWheel, { passive: false });
     const fullscreenSupported = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
     const onFullscreenChange = () => {
         const btn = $('fullscreen');
@@ -645,11 +687,15 @@ function createGame({ uid, avatarCharacter, onClose }) {
         });
     };
 
-    const camTarget = new THREE.Vector3();
+    const focus = new THREE.Vector3(player.x, 0, player.z);
+    const camOffset = new THREE.Vector3();
     const lookTarget = new THREE.Vector3();
     const update = (dt, time) => {
-        let mx = input.x, mz = input.z;
-        input.keys.forEach(code => { mx += KEY_DIRS[code][0]; mz += KEY_DIRS[code][1]; });
+        let ix = input.x, iz = input.z;
+        input.keys.forEach(code => { ix += KEY_DIRS[code][0]; iz += KEY_DIRS[code][1]; });
+        // "Para cima" no joystick é sempre para frente da câmera, mesmo com ela girada.
+        const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+        let mx = ix * cy + iz * sy, mz = -ix * sy + iz * cy;
         const len = Math.hypot(mx, mz);
         const moving = len > 0.15 && !!player.char && !settingsOpen;
         if (moving) {
@@ -662,19 +708,26 @@ function createGame({ uid, avatarCharacter, onClose }) {
         }
         if (player.char) {
             const g = player.char.group;
-            g.position.set(player.x, 0, player.z);
+            // Pulo: altura com gravidade.
+            if (player.y > 0 || player.vy > 0) {
+                player.vy -= JUMP_GRAVITY * dt;
+                player.y = Math.max(0, player.y + player.vy * dt);
+                if (player.y === 0) player.vy = 0;
+            }
+            g.position.set(player.x, player.y, player.z);
             const targetRot = Math.atan2(player.dir.x, player.dir.z);
             let diff = targetRot - g.rotation.y;
             diff = Math.atan2(Math.sin(diff), Math.cos(diff));
             g.rotation.y += diff * Math.min(1, dt * 14);
-            player.char.update(dt, moving, Math.min(1, len));
+            player.char.update(dt, moving && player.y === 0, Math.min(1, len));
         }
         blob.position.set(player.x, 0.02, player.z);
+        blob.scale.setScalar(1 - Math.min(0.5, player.y * 0.6));
 
-        camTarget.set(player.x, 0, player.z).add(CAMERA_OFFSET);
-        camera.position.lerp(camTarget, 1 - Math.exp(-dt * 6));
-        lookTarget.set(camera.position.x - CAMERA_OFFSET.x, 0.6, camera.position.z - CAMERA_OFFSET.z);
-        camera.lookAt(lookTarget);
+        focus.lerp(lookTarget.set(player.x, 0, player.z), 1 - Math.exp(-dt * 6));
+        camOffset.set(Math.sin(cam.yaw) * CAMERA_OFFSET.z, CAMERA_OFFSET.y, Math.cos(cam.yaw) * CAMERA_OFFSET.z).multiplyScalar(cam.zoom);
+        camera.position.copy(focus).add(camOffset);
+        camera.lookAt(focus.x, 0.6, focus.z);
 
         const action = currentAction();
         refreshActionButton(action);
@@ -764,6 +817,12 @@ function createGame({ uid, avatarCharacter, onClose }) {
             persist();
             lastActionKey = '';
         },
+        jump() {
+            if (!player.char || player.y > 0 || settingsOpen) return;
+            player.vy = JUMP_SPEED;
+            player.y = 0.0001;
+            if (preset.effects >= 1) burst({ x: player.x, z: player.z }, 'dust');
+        },
         toggleSettings() { settingsOpen = !settingsOpen; renderSettings(); },
         setQuality(id) {
             if (id === 'auto') { quality = { pref: 'auto', resolved: null }; benchmarking = true; bench.start = performance.now(); bench.samples = []; setPreset('medium'); toast('Medindo o desempenho…'); return; }
@@ -798,6 +857,11 @@ function createGame({ uid, avatarCharacter, onClose }) {
             resizeObserver.disconnect();
             window.removeEventListener('keydown', onKeyDown);
             window.removeEventListener('keyup', onKeyUp);
+            canvasHost.removeEventListener('pointerdown', onCamDown);
+            canvasHost.removeEventListener('pointermove', onCamMove);
+            canvasHost.removeEventListener('pointerup', onCamUp);
+            canvasHost.removeEventListener('pointercancel', onCamUp);
+            canvasHost.removeEventListener('wheel', onWheel);
             document.removeEventListener('fullscreenchange', onFullscreenChange);
             document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
             player.char?.dispose();
@@ -831,6 +895,7 @@ function createGame({ uid, avatarCharacter, onClose }) {
 // Funções chamadas pelo HUD (data-click).
 window.recantoClose = () => G?.close();
 window.recantoAction = () => G?.doAction();
+window.recantoJump = () => G?.jump();
 window.recantoToggleSettings = () => G?.toggleSettings();
 window.recantoSetQuality = id => G?.setQuality(id);
 window.recantoToggleFast = () => G?.toggleFast();

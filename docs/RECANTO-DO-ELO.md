@@ -229,7 +229,8 @@ O dono recebe notificação ("Fulano visitou sua fazenda e regou 12 plantas") pe
 - No canteiro 4×3: **Arar → Plantar → Regar → Crescendo x% → Colher**.
 - **Vender** na caixa (+45 moedas da fazenda por rabanete-rosa).
 - Ver o portal (aviso "Fase 2").
-- Tecla Espaço ou E para a ação; Esc para sair.
+- **Pular:** botão ao lado da ação, ou Espaço no computador. **Ação:** E/Enter. **Sair:** Esc.
+- **Câmera:** arrastar gira em volta do personagem; pinça ou roda do mouse dá zoom (0,6× a 1,45×); dois toques rápidos voltam ao padrão. O joystick sempre anda para a frente da câmera.
 
 **Configurações (engrenagem):**
 - qualidade (Automático, Baixo, Médio, Alto), com FPS, resolução e tipo de sombra;

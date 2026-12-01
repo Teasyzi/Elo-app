@@ -91,6 +91,8 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
       - botão colorido por ação: arar marrom com pá, plantar verde com planta, regar azul com gota, colher laranja com cesta, vender dourado com moedas;
       - partículas: terra, folhas, gotas, brilho e moedas;
       - o personagem vira para o canteiro antes de agir.
+    - **pulo** (botão ao lado da ação; Espaço no computador, E/Enter faz a ação), com poeira e sombra encolhendo;
+    - **câmera**: arrastar na tela gira em volta do personagem, pinça ou roda do mouse aproxima/afasta, dois toques voltam ao padrão; o joystick anda para onde a câmera olha.
   - `CLAUDE.md` e `docs/CONTEXTO-ETAPA5.md` no repositório, para continuar em outro PC.
     - Progresso salvo só no aparelho.
   - Dependências novas: `three` 0.187 (pedaço separado do build, carregado só ao abrir o jogo) e `@gltf-transform/cli` 4.5.1 (dev).
