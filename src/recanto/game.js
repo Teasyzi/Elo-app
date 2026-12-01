@@ -10,6 +10,7 @@ import {
 } from '../../shared/recanto.js';
 import { buildCharacter } from './character.js';
 import { loadCharacter } from './character-gltf.js';
+import { closeRecantoShowcase, openRecantoShowcase } from './showcase.js';
 import { lookFromAvatar } from './appearance.js';
 import { isRecantoFullscreen, toggleRecantoFullscreen } from './immersive.js';
 import {
@@ -378,6 +379,7 @@ function createGame({ uid, avatarCharacter, onClose }) {
             <p class="recanto-settings-label">Protótipo (Sandbox ADM)</p>
             <div class="recanto-pills">
                 <button class="recanto-pill ${save.fast ? 'is-active' : ''}" data-click="recantoToggleFast()">Crescimento ×${PROTO_SPEED}</button>
+                <button class="recanto-pill" data-click="recantoOpenShowcase()">Vitrine</button>
                 <button class="recanto-pill" data-click="recantoShiftClock()">Avançar 5 min</button>
                 <button class="recanto-pill" data-click="recantoRemakeCharacter()">Refazer personagem</button>
                 <button class="recanto-pill" data-click="recantoResetFarm()">Limpar canteiro</button>
@@ -712,6 +714,7 @@ function createGame({ uid, avatarCharacter, onClose }) {
         },
         close() {
             cancelAnimationFrame(raf);
+            closeRecantoShowcase();
             clearTimeout(toastTimer);
             clearTimeout(saveTimer);
             try { localStorage.setItem(storageKey(uid), JSON.stringify(save)); } catch (_) {}
@@ -748,6 +751,7 @@ window.recantoToggleSettings = () => G?.toggleSettings();
 window.recantoSetQuality = id => G?.setQuality(id);
 window.recantoToggleFast = () => G?.toggleFast();
 window.recantoShiftClock = () => G?.shiftClock();
+window.recantoOpenShowcase = () => { if (!G) return; G.toggleSettings(); openRecantoShowcase(); };
 window.recantoToggleFullscreen = () => toggleRecantoFullscreen();
 window.recantoRemakeCharacter = () => G?.remakeCharacter();
 window.recantoResetFarm = () => G?.resetFarm();

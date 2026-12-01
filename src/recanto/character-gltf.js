@@ -19,11 +19,17 @@ const BODY_OUTFIT = {
     m: { tshirt: 'casual-2', sweater: 'casual-2', hoodie: 'casual-hoodie', blazer: 'suit', overall: 'farmer', dress: 'casual-2' },
     f: { tshirt: 'casual', sweater: 'casual', hoodie: 'casual', blazer: 'suit', overall: 'worker', dress: 'formal' }
 };
-// Cabelo do avatar → arquivo de onde vem a cabeça.
+// Cabelo do avatar → arquivo de onde vem a cabeça (conferido na vitrine do ADM).
+// Homens: suit = curto repartido, casual-2/hoodie = curto, beach = espetado, adventurer = médio com barba,
+// farmer = chapéu de vaqueiro, worker = capacete e bigode, punk = moicano.
+// Mulheres: casual/suit = chanel, formal = ruivo preso, scifi = curto, medieval = capuz, witch = chapéu de bruxa.
 const HEAD_OUTFIT = {
-    m: { short: 'suit', bob: 'casual-2', long: 'adventurer', bun: 'adventurer', curly: 'beach', afro: 'beach', dreads: 'beach', hat: 'farmer', beanie: 'worker', hijab: 'adventurer', turban: 'adventurer' },
-    f: { short: 'adventurer', bob: 'suit', long: 'casual', bun: 'formal', curly: 'medieval', afro: 'medieval', dreads: 'medieval', hat: 'witch', beanie: 'worker', hijab: 'medieval', turban: 'medieval' }
+    m: { short: 'suit', bob: 'casual-2', long: 'adventurer', bun: 'adventurer', curly: 'casual-hoodie', afro: 'beach', dreads: 'beach', hat: 'farmer', beanie: 'worker', hijab: 'adventurer', turban: 'adventurer' },
+    f: { short: 'scifi', bob: 'suit', long: 'casual', bun: 'formal', curly: 'formal', afro: 'formal', dreads: 'formal', hat: 'witch', beanie: 'worker', hijab: 'medieval', turban: 'medieval' }
 };
+// Barba cheia no avatar: a única cabeça masculina com barba é a do adventurer.
+const headFor = (body, look) => (body === 'm' && /^beard/.test(look.facialHair || '') && !['hat', 'beanie'].includes(look.hair))
+    ? 'adventurer' : (HEAD_OUTFIT[body][look.hair] || HEAD_OUTFIT[body].short);
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map();
@@ -109,10 +115,31 @@ const ownMaterials = root => {
     return [...bySource.values()];
 };
 
+// Todos os arquivos de roupa (os últimos de cada lista são as skins temáticas, compráveis na Fase 2).
+export const RECANTO_OUTFITS = {
+    m: ['farmer', 'casual-2', 'casual-hoodie', 'suit', 'worker', 'beach', 'adventurer', 'punk', 'king', 'swat', 'spacesuit'],
+    f: ['casual', 'formal', 'suit', 'worker', 'adventurer', 'punk', 'medieval', 'witch', 'scifi', 'soldier']
+};
+export const RECANTO_THEMED_SKINS = new Set(['m-king', 'm-swat', 'm-spacesuit', 'f-scifi', 'f-soldier']);
+
+// Modelo de uma roupa com as cores originais e altura padronizada (vitrine do ADM).
+export async function loadOutfitModel(file) {
+    const gltf = await loadGltf(file);
+    const model = cloneSkinned(gltf.scene);
+    ownMaterials(model);
+    const box = new THREE.Box3().setFromObject(model);
+    const height = Math.max(0.01, box.max.y - box.min.y);
+    model.scale.multiplyScalar(TARGET_HEIGHT / height);
+    model.position.y -= box.min.y * (TARGET_HEIGHT / height);
+    const group = new THREE.Group();
+    group.add(model);
+    return group;
+}
+
 export async function loadCharacter(look) {
     const body = look.body === 'f' ? 'f' : 'm';
     const bodyFile = `${body}-${BODY_OUTFIT[body][look.top] || BODY_OUTFIT[body].tshirt}`;
-    const headFile = `${body}-${HEAD_OUTFIT[body][look.hair] || HEAD_OUTFIT[body].short}`;
+    const headFile = `${body}-${headFor(body, look)}`;
     const [bodyGltf, headGltf, animsGltf] = await Promise.all([loadGltf(bodyFile), loadGltf(headFile), loadGltf(`${body}-anims`)]);
 
     const model = cloneSkinned(bodyGltf.scene);

@@ -308,3 +308,23 @@ O dono recebe notificação ("Fulano visitou sua fazenda e regou 12 plantas") pe
 - óculos e barba sobre o modelo novo (o provisório tinha; dá para prender no osso da cabeça);
 - cabelos como peças separadas (Blender);
 - rosto com expressões.
+
+### Skins temáticas (decisão do usuário, Fase 2)
+- As roupas **King, Swat e Spacesuit** (homens) e **SciFi e Soldier** (mulheres) viram **skins compráveis de temas aleatórios**. Os modelos já estão gerados (`m-king`, `m-swat`, `m-spacesuit`, `f-scifi`, `f-soldier`) e aparecem com ★ na vitrine.
+- No **guarda-roupa**, quem comprou escolhe se usa a skin inteira ou só algumas partes (cabeça, corpo, pernas, pés), misturando com outras. Exemplo: o corpo da skin com a cara de outro personagem.
+  - Isso já funciona por baixo: as partes de qualquer roupa do mesmo corpo encaixam no mesmo esqueleto.
+- A definir na Fase 2: preço (moeda da fazenda ou Elo Coins) e como funciona o "tema aleatório" (caixa surpresa? rotação semanal na loja?).
+
+### Vitrine do ADM
+Engrenagem → **Vitrine**: mostra as 21 roupas lado a lado.
+- O botão alterna entre corpo inteiro, cabeças dos homens e cabeças das mulheres.
+- Arrastar para os lados percorre a fila.
+- Serve para conferir o mapa de cabelos (`HEAD_OUTFIT` em `character-gltf.js`).
+- Avatar com barba cheia usa a cabeça do Adventurer (a única masculina com barba).
+
+## 13. Teste no celular (sem publicar)
+O login do Google só aceita `localhost`, então o celular abre o build local pelo cabo USB:
+1. `npm run build` e o servidor **elo-preview** (porta 4173, serve o `dist/`).
+2. No celular, ative as **Opções do desenvolvedor → Depuração USB**, ligue o cabo e aceite "Permitir depuração USB".
+3. `adb reverse tcp:4173 tcp:4173` (o `adb` fica em `Desktop/android-sdk/platform-tools`).
+4. No Chrome do celular, abra **http://localhost:4173**, entre com a conta de ADM e abra o Recanto pela Home.

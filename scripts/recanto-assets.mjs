@@ -18,10 +18,10 @@ import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 const SRC = resolve(process.argv[2] || '../assets-work');
 const OUT = resolve('public/recanto/models');
 
-// Roupas que entram no jogo (as de ficção científica, SWAT e rei ficam de fora).
+// Roupas do jogo. King, Swat, Spacesuit, SciFi e Soldier são skins temáticas (compráveis, Fase 2).
 const OUTFITS = {
-    m: ['Farmer', 'Casual_2', 'Casual_Hoodie', 'Suit', 'Worker', 'Beach', 'Adventurer', 'Punk'],
-    f: ['Casual', 'Formal', 'Suit', 'Worker', 'Adventurer', 'Punk', 'Medieval', 'Witch']
+    m: ['Farmer', 'Casual_2', 'Casual_Hoodie', 'Suit', 'Worker', 'Beach', 'Adventurer', 'Punk', 'King', 'Swat', 'Spacesuit'],
+    f: ['Casual', 'Formal', 'Suit', 'Worker', 'Adventurer', 'Punk', 'Medieval', 'Witch', 'SciFi', 'Soldier']
 };
 const ANIMS_FROM = { m: 'Farmer', f: 'Casual' };
 const ANIMS = ['Idle', 'Idle_Neutral', 'Walk', 'Run', 'Interact', 'Wave'];
