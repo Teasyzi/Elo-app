@@ -1,5 +1,25 @@
 # Elo V37 — Changelog
 
+## 37.0-rc1 · Etapa 4 (Vite e código sem hotfixes)
+
+### Build (parte 1)
+- Vite gera `dist/` (GitHub Pages, via `.github/workflows/pages.yml`) e `www/` (APK). Firebase SDK 10.8.0 e ícones Phosphor 2.1.2 vêm do npm. Detalhes em `docs/ETAPA4-VITE.md`.
+
+### Hotfixes absorvidos (parte 2)
+- Os 11 hotfixes `app-fluidity-*` e o `v36-11.js` saíram do runtime. O comportamento foi para `src/app.js`, `src/runtime.js`, `src/admin/`, `src/themes/`, `src/ui/`, `src/chat/` e `src/core/`. Os arquivos antigos ficam em `archive/retired-features/fluidity-hotfixes-v36/`.
+- Uma só definição de posse de temas (eram 5 cópias de `ownedKey()`/`ownedThemes()`), um só catálogo (base + 6 temas grátis) e um só seletor (Studio V2).
+- Sem monkey-patch em `window.*`, sem `setInterval`/`MutationObserver` reinstalando funções.
+
+### Diferenças de comportamento (correções aprovadas)
+Os patches brigavam entre si. O que eles pretendiam agora funciona:
+- **Criar / editar meu tema** abre o criador. Antes, o hotfix "theme-exit" fechava o criador na hora e reabria o Studio.
+- **Prévia de tema premium** não mistura mais com o tema grátis atual (antes ficavam as duas classes, ex.: Cinema + Sakura).
+- **Sair da prévia** restaura o tema anterior com as cores certas. Antes, um tema grátis ficava como "Akai + Cinema" sem paleta até recarregar (o listener do "theme-exit" nunca rodava).
+- O Studio V2 ganhou a linha **Meu tema** (existia só no Studio antigo, que não abria mais).
+- O Studio **fecha** depois de escolher um tema (antes fechava para os temas grátis e reabria para Akai/premium).
+- Tocar no texto de um tema premium bloqueado não compra mais: só os botões **Testar** e **Comprar** agem.
+- Trocar de um tema com partículas (ex.: Sakura) para um tema grátis remove as partículas.
+
 ## 37.0-rc1 · Etapa 3 (Worker obrigatório + Rules fechadas)
 
 ### Worker

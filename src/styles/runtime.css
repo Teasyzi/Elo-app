@@ -1,0 +1,227 @@
+/* CSS incorporado dos hotfixes V36.11–V36.12 (antes injetado em <style> por JS).
+   A ordem é a mesma da carga antiga e o arquivo entra logo depois do styles.css.
+   As regras .elo-theme-celestial / .elo-black-hole / .elo-gravity-* ficam inertes enquanto o
+   Celestial estiver suspenso (ELO_DISABLED_THEMES em src/app.js). */
+
+/* ── V36.11.7 · perfil mobile, ADM e fluidez ── */
+#elo-admin-fab{position:fixed;right:14px;top:max(14px,env(safe-area-inset-top));z-index:2147483000;border:1px solid rgba(251,113,133,.45);background:rgba(15,23,42,.94);color:#fff;padding:9px 12px;border-radius:999px;font:900 10px/1 Inter,sans-serif;letter-spacing:.08em;box-shadow:0 12px 34px rgba(0,0,0,.4);backdrop-filter:blur(10px)}
+#elo-admin-fab span{color:#fb7185}.elo-admin-overlay{position:fixed;inset:0;z-index:2147483500;background:rgba(2,6,23,.82);backdrop-filter:blur(8px);display:grid;place-items:end center;padding:12px}.elo-admin-panel{width:min(100%,460px);max-height:88dvh;overflow:auto;background:#0f172a;border:1px solid rgba(148,163,184,.2);border-radius:26px;padding:18px;color:#e2e8f0;box-shadow:0 28px 80px rgba(0,0,0,.55)}.elo-admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.elo-admin-head h2{font-size:18px;font-weight:900;color:white}.elo-admin-badge{display:inline-flex;padding:5px 8px;border-radius:999px;background:rgba(244,63,94,.13);color:#fb7185;font-size:9px;font-weight:900;letter-spacing:.12em}.elo-admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.elo-admin-btn{border:1px solid rgba(148,163,184,.16);background:#1e293b;color:white;border-radius:14px;padding:11px 10px;font-size:11px;font-weight:900}.elo-admin-btn:active{transform:scale(.97)}.elo-admin-btn.danger{border-color:rgba(244,63,94,.3);background:rgba(127,29,29,.22);color:#fecdd3}.elo-admin-btn.good{border-color:rgba(34,197,94,.28);background:rgba(20,83,45,.24);color:#bbf7d0}.elo-admin-section{padding:13px 0;border-top:1px solid rgba(148,163,184,.12)}.elo-admin-section:first-of-type{border-top:0}.elo-admin-section h3{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:#94a3b8;font-weight:900;margin-bottom:8px}.elo-admin-note{font-size:10px;color:#94a3b8;line-height:1.55}.elo-admin-input{width:100%;background:#020617;border:1px solid #334155;border-radius:12px;padding:11px;color:white;margin-bottom:8px}.elo-admin-sandbox::after{content:'MODO ADM';position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:2147482500;background:rgba(225,29,72,.9);color:#fff;padding:5px 9px;border-radius:999px;font:900 9px/1 Inter,sans-serif;letter-spacing:.14em;pointer-events:none}
+.elo-store-card{content-visibility:auto;contain-intrinsic-size:76px;contain:layout paint style}.elo-home-panel{contain:layout paint style}
+.elo-chat-message{content-visibility:auto;contain-intrinsic-size:74px;contain:layout style}
+#main-content[data-elo-fluid-tab="quests"] .bg-slate-900.rounded-2xl,#main-content[data-elo-fluid-tab="inventory"] .bg-slate-900.rounded-2xl,#main-content[data-elo-fluid-tab="friends"] .bg-slate-900.rounded-2xl{content-visibility:auto;contain-intrinsic-size:96px}
+body.elo-ui-busy #elo-theme-fx .elo-space-particle,body.elo-ui-busy #elo-theme-fx::after,body.elo-input-active #elo-theme-fx .elo-space-particle,body.elo-input-active #elo-theme-fx::after{animation-play-state:paused!important}
+#main-nav .nav-btn{touch-action:manipulation}.elo-nav-pressed{transform:scale(.94)!important;opacity:.9}
+#profile-modal .overflow-y-auto>*{content-visibility:visible!important;contain:none!important}
+#profile-modal .elo-profile-quickbar{position:sticky;top:-20px;z-index:25;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px;margin:-4px -4px 12px;border-radius:16px;background:rgba(15,23,42,.94);border:1px solid rgba(51,65,85,.72);backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(2,6,23,.32)}
+#profile-modal .elo-profile-quickbar button{min-height:42px;border-radius:12px;border:1px solid rgba(71,85,105,.55);background:rgba(30,41,59,.9);color:#cbd5e1;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation}
+#profile-modal .elo-profile-quickbar button:last-child{background:linear-gradient(135deg,rgba(219,39,119,.18),rgba(124,58,237,.18));border-color:rgba(236,72,153,.3);color:#f9a8d4}
+#profile-modal .elo-profile-photo-stack{width:104px;min-width:104px;display:flex;flex-direction:column;align-items:center;gap:7px}
+#profile-modal .elo-profile-photo-stack>div{margin:0!important}
+#profile-modal .elo-profile-photo-stack button{width:104px!important;margin:0!important;padding:7px 6px!important;line-height:1.15}
+#profile-modal .character-glow{scroll-margin-top:70px}
+#profile-modal #profile-level-card{margin-left:0!important;margin-right:0!important;margin-top:0!important}
+#profile-modal #profile-theme-button{width:100%;margin:0!important;min-height:58px}
+.elo-store-duplicate-balance{display:none!important}
+@media(max-width:520px){#profile-modal{padding:0!important;justify-content:flex-end!important}#profile-modal>div{max-height:96dvh!important;border-radius:24px 24px 0 0!important;border-bottom:0!important}#profile-modal .overflow-y-auto{padding:14px!important}#profile-modal .character-editor-layout{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}#profile-modal .character-editor-layout>div.sticky{position:relative!important;top:auto!important;width:100%;display:flex;flex-direction:column;align-items:center}#profile-modal .character-editor-layout>div.sticky>div{width:128px!important;height:164px!important}#profile-modal #character-preview{width:116px!important;height:154px!important}#profile-modal #dynamic-avatar-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}#profile-modal .character-glow{padding:14px!important}#profile-modal .character-glow>div:first-child{align-items:flex-start!important}#profile-modal .character-glow>div:first-child>span{display:none!important}#profile-modal .elo-profile-quickbar{top:-14px;margin:-2px -2px 10px}#profile-modal .elo-profile-photo-stack{width:92px;min-width:92px}#profile-modal .elo-profile-photo-stack button{width:92px!important;font-size:8px!important}.elo-lite-device #profile-modal .character-glow{box-shadow:none!important}}
+.elo-theme-celestial #elo-theme-fx{overflow:hidden;background-image:radial-gradient(ellipse at 18% 22%,rgba(56,189,248,.10),transparent 28%),radial-gradient(ellipse at 78% 68%,rgba(168,85,247,.13),transparent 34%),radial-gradient(ellipse at 48% 46%,rgba(59,130,246,.07),transparent 44%),linear-gradient(180deg,rgba(1,3,12,.18),rgba(2,6,23,.34))}
+.elo-theme-celestial #elo-theme-fx::before{content:'';position:absolute;inset:-12%;pointer-events:none;opacity:.72;background-image:radial-gradient(circle,rgba(255,255,255,.95) 0 1px,transparent 1.5px),radial-gradient(circle,rgba(125,211,252,.75) 0 1px,transparent 1.4px),radial-gradient(circle,rgba(216,180,254,.70) 0 1px,transparent 1.3px);background-size:137px 137px,193px 193px,251px 251px;background-position:12px 24px,61px 17px,103px 89px;transform:rotate(-7deg)}
+.elo-theme-celestial #elo-theme-fx::after{content:'';position:absolute;inset:-20%;pointer-events:none;opacity:.46;background:radial-gradient(ellipse at 22% 34%,rgba(59,130,246,.24),transparent 23%),radial-gradient(ellipse at 76% 61%,rgba(147,51,234,.25),transparent 26%),radial-gradient(ellipse at 52% 48%,rgba(14,165,233,.10),transparent 34%);filter:blur(18px);animation:eloCelestialDrift 34s ease-in-out infinite alternate;transform:rotate(-9deg) scale(1.08)}
+@keyframes eloCelestialDrift{from{transform:rotate(-9deg) scale(1.08) translate3d(-1%,0,0)}to{transform:rotate(-5deg) scale(1.13) translate3d(2%,1%,0)}}
+.elo-theme-celestial .elo-space-comet{animation:none!important;will-change:transform,opacity;transform-origin:center center}.elo-theme-celestial .elo-space-comet::before,.elo-theme-celestial .elo-space-comet::after{transform-origin:right center!important}
+body:has(#profile-modal:not(.hidden)) #elo-theme-fx .elo-space-particle,body:has(#profile-modal:not(.hidden)) #elo-theme-fx::after,body:has(#generic-modal:not(.hidden)) #elo-theme-fx .elo-space-particle{animation-play-state:paused!important}
+.elo-lite-device #profile-modal,.elo-lite-device .elo-admin-overlay,.elo-lite-device #generic-modal{backdrop-filter:none!important}.elo-lite-device .elo-theme-celestial #elo-theme-fx::after{filter:blur(8px);animation:none!important;opacity:.32}.elo-lite-device .elo-theme-celestial .elo-space-particle:nth-of-type(n+29){display:none!important}.elo-lite-device .elo-theme-celestial .elo-space-comet:nth-of-type(n+4){display:none!important}
+
+/* ── V36.11.14 · chats imersivos, temas padrão, toasts ocultos ── */
+/* Celestial V7 · luz menor e puxão mais orgânico. */
+.elo-theme-celestial .elo-black-hole{isolation:isolate;overflow:visible!important;filter:none!important}
+.elo-theme-celestial .elo-black-hole .elo-black-hole-core{position:relative!important;z-index:12!important;background:radial-gradient(circle at 50% 48%,#000 0 74%,#010101 80%,rgba(10,7,4,.94) 85%,rgba(24,14,6,.62) 88%,transparent 90%)!important;box-shadow:0 0 0 1px rgba(255,224,176,.08),0 0 8px rgba(255,210,138,.11),0 0 20px rgba(247,190,103,.055)!important}
+.elo-theme-celestial .elo-black-hole .elo-black-hole-core i{background:#000!important;box-shadow:none!important}
+.elo-theme-celestial .elo-black-hole .elo-bh-lens,.elo-theme-celestial .elo-black-hole .elo-bh-accretion,.elo-theme-celestial .elo-black-hole .elo-bh-photon,.elo-theme-celestial .elo-black-hole .elo-bh-dust,.elo-theme-celestial .elo-black-hole .elo-bh-disk-far,.elo-theme-celestial .elo-black-hole .elo-bh-disk-near{position:absolute;left:50%;top:50%;pointer-events:none;transform-origin:50% 50%}
+.elo-theme-celestial .elo-black-hole .elo-bh-lens{z-index:3;width:148%;height:148%;border-radius:50%;border:1px solid rgba(255,235,202,.64);border-left-color:rgba(255,196,115,.18);border-right-color:rgba(255,205,130,.18);box-shadow:0 0 4px rgba(255,244,224,.55),0 0 9px rgba(255,207,139,.24),inset 0 0 7px rgba(255,221,165,.14);transform:translate(-50%,-50%) rotateX(69deg);opacity:.68;animation:eloBhLensWarm 6.4s ease-in-out infinite}
+.elo-theme-celestial .elo-black-hole .elo-bh-disk-far{z-index:4;width:178%;height:31%;border-radius:50%;background:linear-gradient(180deg,transparent 27%,rgba(255,171,72,.11) 36%,rgba(255,213,142,.46) 45%,rgba(255,247,225,.76) 49%,rgba(255,215,151,.48) 54%,rgba(255,164,67,.10) 65%,transparent 74%);filter:blur(.34px) drop-shadow(0 0 4px rgba(255,205,130,.30));transform:translate(-50%,-50%) rotate(-8deg) scaleY(.66);opacity:.78;animation:eloBhDiskHeat 5.6s ease-in-out infinite}
+.elo-theme-celestial .elo-black-hole .elo-bh-disk-near{z-index:16;width:174%;height:17%;border-radius:50%;background:linear-gradient(180deg,transparent 16%,rgba(255,181,76,.18) 31%,rgba(255,225,164,.58) 43%,rgba(255,249,233,.84) 49%,rgba(255,226,165,.62) 56%,rgba(255,170,69,.16) 69%,transparent 82%);filter:blur(.22px) drop-shadow(0 0 3px rgba(255,223,174,.34));transform:translate(-50%,-50%) rotate(-8deg);opacity:.82;animation:eloBhDiskHeat 5.6s ease-in-out infinite reverse}
+.elo-theme-celestial .elo-black-hole .elo-bh-accretion{z-index:7;width:158%;height:27%;border-radius:50%;background:repeating-linear-gradient(96deg,transparent 0 13px,rgba(255,191,96,.08) 15px 18px,transparent 20px 34px),linear-gradient(180deg,transparent 22%,rgba(255,180,75,.10) 34%,rgba(255,224,158,.34) 45%,rgba(255,250,235,.58) 50%,rgba(255,214,137,.28) 56%,rgba(255,176,71,.08) 68%,transparent 78%);background-size:180% 100%,100% 100%;filter:blur(.42px) drop-shadow(0 0 5px rgba(255,198,104,.18));opacity:.46;transform:translate(-50%,-50%) rotate(-8deg);animation:eloBhAccretionInfall 4.4s ease-in-out infinite}
+.elo-theme-celestial .elo-black-hole .elo-bh-photon{z-index:14;width:116%;height:116%;border-radius:50%;border:1px solid rgba(255,247,229,.72);box-shadow:0 0 3px rgba(255,255,255,.46),0 0 6px rgba(255,215,149,.28);opacity:.58;animation:eloBhPhotonWarm 5.1s ease-in-out infinite}
+.elo-theme-celestial .elo-black-hole .elo-bh-dust{z-index:8;width:2px;height:2px;border-radius:999px;background:#fff3d2;box-shadow:0 0 4px rgba(255,244,218,.8),0 0 7px rgba(255,187,91,.42);transform-origin:0 0;opacity:.58}
+.elo-theme-celestial .elo-black-hole .elo-bh-dust.d1{animation:eloBhDustIn1 4.4s ease-in infinite}.elo-theme-celestial .elo-black-hole .elo-bh-dust.d2{animation:eloBhDustIn2 5.5s ease-in infinite}.elo-theme-celestial .elo-black-hole .elo-bh-dust.d3{animation:eloBhDustIn3 6.8s ease-in infinite}
+.elo-theme-celestial .elo-black-hole.elo-bh-surge .elo-bh-lens{animation:eloBhSurgeWarm 1.65s cubic-bezier(.16,.8,.24,1)}
+.elo-theme-celestial .elo-black-hole.elo-bh-surge .elo-bh-accretion,.elo-theme-celestial .elo-black-hole.elo-bh-surge .elo-bh-disk-near,.elo-theme-celestial .elo-black-hole.elo-bh-surge .elo-bh-disk-far{filter:brightness(1.18) blur(.26px) drop-shadow(0 0 7px rgba(255,207,135,.42))}
+.elo-theme-celestial #elo-theme-fx.elo-gravity-surge::after{opacity:.43!important;transition:opacity .3s ease}
+@keyframes eloBhLensWarm{0%,100%{opacity:.48;scale:.99}50%{opacity:.73;scale:1.015}}
+@keyframes eloBhDiskHeat{0%,100%{opacity:.68;filter:brightness(.96) blur(.34px) drop-shadow(0 0 3px rgba(255,199,105,.25))}50%{opacity:.84;filter:brightness(1.06) blur(.22px) drop-shadow(0 0 5px rgba(255,224,175,.36))}}
+@keyframes eloBhAccretionInfall{0%{background-position:0 0,0 0;transform:translate(-50%,-50%) rotate(-8deg) scaleX(1);opacity:.34}48%{background-position:34% 0,0 0;transform:translate(-50%,-50%) rotate(-8deg) scaleX(.94);opacity:.52}100%{background-position:82% 0,0 0;transform:translate(-50%,-50%) rotate(-8deg) scaleX(.84);opacity:.29}}
+@keyframes eloBhPhotonWarm{0%,100%{transform:translate(-50%,-50%) scale(.995);opacity:.48}50%{transform:translate(-50%,-50%) scale(1.012);opacity:.66}}
+@keyframes eloBhDustIn1{0%{transform:rotate(-18deg) translateX(48px) scale(.9);opacity:0}16%{opacity:.64}82%{opacity:.48}100%{transform:rotate(-18deg) translateX(13px) scale(.2);opacity:0}}
+@keyframes eloBhDustIn2{0%{transform:rotate(132deg) translateX(43px) scale(.82);opacity:0}18%{opacity:.56}82%{opacity:.44}100%{transform:rotate(132deg) translateX(11px) scale(.18);opacity:0}}
+@keyframes eloBhDustIn3{0%{transform:rotate(238deg) translateX(52px) scale(.72);opacity:0}18%{opacity:.48}84%{opacity:.38}100%{transform:rotate(238deg) translateX(14px) scale(.16);opacity:0}}
+@keyframes eloBhSurgeWarm{0%{opacity:.45;scale:.97}38%{opacity:.82;scale:1.10}72%{opacity:.66;scale:1.035}100%{opacity:.52;scale:1}}
+
+/* Chats imersivos: padrões e elementos reconhecíveis, sem imagens externas. */
+#chat-messages{background-attachment:local;transition:background .25s ease;background-blend-mode:screen,normal,normal}
+.elo-theme-akai #chat-messages{background-color:#11070b;background-image:radial-gradient(ellipse at 18% 28%,rgba(244,63,94,.16) 0 2px,transparent 2.8px),radial-gradient(ellipse at 78% 66%,rgba(225,29,72,.12) 0 2px,transparent 3px),repeating-linear-gradient(128deg,transparent 0 54px,rgba(190,18,60,.065) 55px 56px,transparent 57px 110px),repeating-linear-gradient(52deg,transparent 0 92px,rgba(251,113,133,.035) 93px 94px,transparent 95px 184px)}
+.elo-theme-sakura #chat-messages{background-color:#150b14;background-image:radial-gradient(ellipse at 20% 24%,rgba(251,207,232,.22) 0 3px,transparent 3.7px),radial-gradient(ellipse at 24% 21%,rgba(244,114,182,.15) 0 2px,transparent 2.8px),radial-gradient(ellipse at 74% 64%,rgba(253,164,175,.18) 0 3px,transparent 3.8px),radial-gradient(ellipse at 78% 61%,rgba(251,207,232,.12) 0 2px,transparent 2.7px),linear-gradient(145deg,rgba(131,24,67,.11),transparent 45%,rgba(76,29,149,.05))}
+.elo-theme-midnight #chat-messages{background-color:#050b19;background-image:radial-gradient(circle at 14% 20%,rgba(255,255,255,.55) 0 1px,transparent 1.4px),radial-gradient(circle at 72% 30%,rgba(147,197,253,.38) 0 1px,transparent 1.5px),radial-gradient(circle at 42% 78%,rgba(196,181,253,.28) 0 1px,transparent 1.4px),linear-gradient(32deg,transparent 0 48%,rgba(96,165,250,.055) 49% 49.6%,transparent 50%),linear-gradient(160deg,rgba(30,64,175,.14),transparent 42%,rgba(30,41,59,.22))}
+.elo-theme-cozy #chat-messages{background-color:#17100b;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 6px),repeating-linear-gradient(90deg,rgba(251,191,36,.026) 0 1px,transparent 1px 18px),radial-gradient(circle at 22% 20%,rgba(251,191,36,.13),transparent 21%),radial-gradient(circle at 78% 74%,rgba(251,146,60,.09),transparent 24%)}
+.elo-theme-celestial #chat-messages{background-color:#01030a;background-image:radial-gradient(circle at 16% 22%,rgba(255,244,218,.62) 0 1px,transparent 1.5px),radial-gradient(circle at 80% 38%,rgba(147,197,253,.42) 0 1px,transparent 1.6px),radial-gradient(circle at 48% 82%,rgba(216,180,254,.34) 0 1px,transparent 1.5px),radial-gradient(ellipse at 72% 18%,rgba(56,189,248,.11),transparent 24%),radial-gradient(ellipse at 18% 76%,rgba(99,102,241,.10),transparent 27%),linear-gradient(24deg,transparent 0 48%,rgba(125,211,252,.04) 49% 49.4%,transparent 50%)}
+.elo-theme-red #chat-messages{background-color:#100609;background-image:radial-gradient(circle at 18% 22%,rgba(251,113,133,.18) 0 6px,transparent 7px),radial-gradient(circle at 82% 72%,rgba(244,63,94,.12) 0 4px,transparent 5px),repeating-linear-gradient(135deg,transparent 0 34px,rgba(225,29,72,.07) 35px 36px,transparent 37px 70px),linear-gradient(155deg,rgba(127,29,29,.22),transparent 52%)}
+.elo-theme-blue #chat-messages{background-color:#050b16;background-image:repeating-radial-gradient(ellipse at 0 100%,transparent 0 24px,rgba(56,189,248,.07) 25px 27px,transparent 28px 52px),repeating-radial-gradient(ellipse at 100% 0,transparent 0 38px,rgba(96,165,250,.045) 39px 41px,transparent 42px 78px),linear-gradient(160deg,rgba(37,99,235,.14),transparent 48%)}
+.elo-theme-green #chat-messages{background-color:#06100a;background-image:radial-gradient(ellipse at 18% 28%,rgba(74,222,128,.12) 0 5px,transparent 6px),radial-gradient(ellipse at 22% 24%,rgba(34,197,94,.08) 0 8px,transparent 9px),radial-gradient(ellipse at 78% 68%,rgba(74,222,128,.09) 0 6px,transparent 7px),repeating-linear-gradient(62deg,transparent 0 58px,rgba(34,197,94,.035) 59px 60px,transparent 61px 116px)}
+.elo-theme-museum #chat-messages{background-color:#e8dfd0;background-image:linear-gradient(90deg,rgba(139,94,52,.10) 0 1px,transparent 1px 38px),linear-gradient(0deg,rgba(139,94,52,.08) 0 1px,transparent 1px 38px),radial-gradient(ellipse at 20% 20%,rgba(139,94,52,.10) 0 10px,transparent 11px),radial-gradient(ellipse at 80% 70%,rgba(160,108,59,.08) 0 13px,transparent 14px);color:#3f2b1e}
+.elo-theme-cinema #chat-messages{background-color:#070708;background-image:repeating-linear-gradient(90deg,transparent 0 28px,rgba(255,255,255,.04) 29px 31px,transparent 32px 58px),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 2px,transparent 3px 22px),radial-gradient(ellipse at 50% -10%,rgba(255,255,255,.10),transparent 42%),linear-gradient(135deg,#050505,#111214 55%,#080808)}
+.elo-theme-rustic #chat-messages{background-color:#160e09;background-image:repeating-linear-gradient(3deg,rgba(209,154,102,.035) 0 1px,transparent 2px 8px),repeating-linear-gradient(-4deg,transparent 0 24px,rgba(154,95,50,.06) 25px 27px,transparent 28px 58px),radial-gradient(ellipse at 20% 25%,rgba(184,115,51,.10),transparent 25%),radial-gradient(ellipse at 76% 70%,rgba(120,72,40,.12),transparent 28%)}
+.elo-theme-akai #chat-messages,.elo-theme-sakura #chat-messages,.elo-theme-midnight #chat-messages,.elo-theme-celestial #chat-messages,.elo-theme-red #chat-messages,.elo-theme-green #chat-messages{background-size:137px 137px,193px 193px,251px 251px,auto,auto,auto}
+
+/* Temas padrão adicionais. */
+body.elo-theme-red{background:#100609!important}body.elo-theme-blue{background:#050b16!important}body.elo-theme-green{background:#06100a!important}body.elo-theme-museum{background:#e8dfd0!important;color:#3f2b1e!important}body.elo-theme-cinema{background:#050505!important}body.elo-theme-rustic{background:#120c08!important}
+.elo-theme-museum #main-header,.elo-theme-museum #main-nav{background:rgba(243,237,228,.94)!important;border-color:rgba(139,94,52,.20)!important}.elo-theme-museum #main-header *,.elo-theme-museum #main-nav *{color:#4b3627}
+.elo-theme-cinema #main-header,.elo-theme-cinema #main-nav{background:rgba(8,8,9,.96)!important}.elo-theme-rustic #main-header,.elo-theme-rustic #main-nav{background:rgba(24,15,10,.95)!important}
+
+
+/* Sem notificações/toasts flutuantes dentro do app. Push do sistema continua independente. */
+#toast-container{display:none!important}
+
+#main-content[data-elo-fluid-tab="quests"]>*,#main-content[data-elo-fluid-tab="store"] .elo-store-card,#main-content[data-elo-fluid-tab="inventory"]>*,#main-content[data-elo-fluid-tab="friends"]>*{content-visibility:auto;contain-intrinsic-size:96px}
+#main-content[data-elo-fluid-tab="chat"] .elo-message-row{contain:layout style}
+@media(max-width:520px){
+ #profile-modal .character-editor-layout{display:block!important}
+ #profile-modal .character-editor-layout>div.sticky{position:sticky!important;top:56px!important;z-index:18!important;width:100%!important;display:flex!important;flex-direction:column!important;align-items:center!important;padding:7px 0 9px!important;margin-bottom:10px!important;background:linear-gradient(180deg,rgba(15,23,42,.98) 78%,rgba(15,23,42,0))!important;backdrop-filter:blur(8px)}
+ #profile-modal .character-editor-layout>div.sticky>div{width:128px!important;height:164px!important}
+ #profile-modal #character-preview{width:116px!important;height:154px!important}
+ .elo-theme-celestial .elo-black-hole .elo-bh-lens{width:142%;height:142%}.elo-theme-celestial .elo-black-hole .elo-bh-accretion{width:150%}.elo-theme-celestial .elo-black-hole .elo-bh-disk-far{width:168%}.elo-theme-celestial .elo-black-hole .elo-bh-disk-near{width:164%}.elo-theme-celestial .elo-black-hole .elo-bh-dust.d3{display:none}
+}
+.elo-lite-device .elo-black-hole .elo-bh-dust.d2,.elo-lite-device .elo-black-hole .elo-bh-dust.d3{display:none!important}.elo-lite-device .elo-black-hole .elo-bh-accretion{filter:none!important;opacity:.34}.elo-lite-device .elo-black-hole .elo-bh-disk-far,.elo-lite-device .elo-black-hole .elo-bh-disk-near{filter:none!important}
+
+/* ── V36.11.16 · Studio de Temas V2 ── */
+#elo-theme-studio-v2{position:fixed;inset:0;z-index:2147483600;background:rgba(2,6,23,.82);backdrop-filter:blur(10px);display:flex;align-items:flex-end;justify-content:center;padding:10px}
+#elo-theme-studio-v2 .elo-ts-panel{width:min(100%,460px);max-height:90dvh;overflow:auto;background:#0f172a;border:1px solid rgba(148,163,184,.2);border-radius:26px;padding:16px;color:#e5e7eb;box-shadow:0 28px 90px rgba(0,0,0,.58)}
+#elo-theme-studio-v2 .elo-ts-head{position:sticky;top:-16px;z-index:3;margin:-16px -16px 12px;padding:16px;background:rgba(15,23,42,.96);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(148,163,184,.12)}
+#elo-theme-studio-v2 .elo-ts-head h3{font-size:18px;font-weight:900;color:#fff}#elo-theme-studio-v2 .elo-ts-head p{font-size:9px;color:#94a3b8;margin-top:2px}
+#elo-theme-studio-v2 .elo-ts-close{width:36px;height:36px;border-radius:12px;background:#1e293b;color:#cbd5e1;font-weight:900}
+#elo-theme-studio-v2 .elo-ts-grid{display:grid;gap:8px}.elo-ts-row{display:flex;align-items:center;gap:11px;width:100%;padding:12px;border-radius:16px;background:#111827;border:1px solid #263244;text-align:left;color:#fff}.elo-ts-row.is-current{border-color:#ec4899;background:rgba(236,72,153,.09)}.elo-ts-row .ico{font-size:22px;width:32px;text-align:center}.elo-ts-row .txt{min-width:0;flex:1}.elo-ts-row b{display:block;font-size:12px}.elo-ts-row small{display:block;font-size:9px;color:#94a3b8;margin-top:2px}.elo-ts-row em{font-style:normal;font-size:9px;font-weight:900;color:#f9a8d4}.elo-ts-custom{margin-top:10px;width:100%;padding:12px;border-radius:15px;background:#1e293b;border:1px solid #334155;color:#e2e8f0;font-size:11px;font-weight:900}
+/* V9: durante o clique, o horizonte permanece negro e o disco responde só o suficiente para parecer ativo. */
+.elo-theme-celestial .elo-black-hole.is-feeding .elo-black-hole-core{box-shadow:0 0 0 1px rgba(255,245,225,.16),0 0 10px rgba(255,210,138,.16),0 0 22px rgba(255,176,70,.08)!important}
+.elo-theme-celestial .elo-black-hole.is-feeding .elo-bh-photon{filter:brightness(1.18);opacity:.76!important}.elo-theme-celestial .elo-black-hole.is-feeding .elo-bh-disk-far,.elo-theme-celestial .elo-black-hole.is-feeding .elo-bh-disk-near{filter:brightness(1.12) drop-shadow(0 0 5px rgba(255,211,145,.36))!important}
+.elo-gravity-v9-clone{position:fixed!important;margin:0!important;right:auto!important;bottom:auto!important;pointer-events:none!important;z-index:2147481700!important;animation:none!important;transition:none!important;will-change:transform,opacity,filter!important;transform-origin:50% 50%!important}
+@media(max-width:520px){#elo-theme-studio-v2{padding:0;align-items:flex-end}#elo-theme-studio-v2 .elo-ts-panel{max-height:94dvh;border-radius:24px 24px 0 0;border-bottom:0}}
+
+/* ── V36.11.17 · ações de tema premium ── */
+#elo-theme-studio-v2 .elo-ts-row.is-premium-locked{cursor:default}
+#elo-theme-studio-v2 .elo-ts-premium-actions{display:flex;gap:6px;align-items:center;margin-left:auto}
+#elo-theme-studio-v2 .elo-ts-premium-actions button{border:0;border-radius:10px;padding:8px 9px;font-size:9px;font-weight:900;white-space:nowrap}
+#elo-theme-studio-v2 .elo-ts-test{background:#1e293b;color:#cbd5e1;border:1px solid #334155!important}
+#elo-theme-studio-v2 .elo-ts-buy{background:#db2777;color:#fff}
+#elo-theme-studio-v2 .elo-ts-buy:disabled,#elo-theme-studio-v2 .elo-ts-test:disabled{opacity:.55}
+@media(max-width:420px){#elo-theme-studio-v2 .elo-ts-row.is-premium-locked{align-items:flex-start;flex-wrap:wrap}#elo-theme-studio-v2 .elo-ts-premium-actions{width:100%;margin-left:43px}.elo-ts-premium-actions button{flex:1}}
+
+/* ── V36.11.18 · contraste do Museu ── */
+/* Museu é um tema claro: superfícies claras usam tinta marrom, não tipografia branca. */
+body.elo-theme-museum{color:#3d2b1f!important}
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]),
+body.elo-theme-museum #profile-modal>div,
+body.elo-theme-museum #generic-modal>div{color:#3d2b1f!important}
+
+body.elo-theme-museum #profile-modal>div,
+body.elo-theme-museum #generic-modal>div{background:#f3ede4!important;border-color:#c8ad8a!important}
+body.elo-theme-museum #profile-modal .bg-slate-950,
+body.elo-theme-museum #generic-modal .bg-slate-950{background-color:#e8dfd0!important}
+body.elo-theme-museum #profile-modal .bg-slate-900,
+body.elo-theme-museum #generic-modal .bg-slate-900{background-color:#f3ede4!important}
+body.elo-theme-museum #profile-modal .bg-slate-800,
+body.elo-theme-museum #generic-modal .bg-slate-800{background-color:#e3d5c1!important}
+body.elo-theme-museum #profile-modal .border-slate-800,
+body.elo-theme-museum #profile-modal .border-slate-700,
+body.elo-theme-museum #generic-modal .border-slate-800,
+body.elo-theme-museum #generic-modal .border-slate-700{border-color:#c7aa85!important}
+
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) .text-white,
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) .text-slate-50,
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) .text-slate-100,
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) .text-slate-200,
+body.elo-theme-museum #profile-modal .text-white,
+body.elo-theme-museum #profile-modal .text-slate-50,
+body.elo-theme-museum #profile-modal .text-slate-100,
+body.elo-theme-museum #profile-modal .text-slate-200,
+body.elo-theme-museum #generic-modal .text-white,
+body.elo-theme-museum #generic-modal .text-slate-50,
+body.elo-theme-museum #generic-modal .text-slate-100,
+body.elo-theme-museum #generic-modal .text-slate-200{color:#352419!important}
+
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) .text-slate-300,
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) .text-slate-400,
+body.elo-theme-museum #profile-modal .text-slate-300,
+body.elo-theme-museum #profile-modal .text-slate-400,
+body.elo-theme-museum #generic-modal .text-slate-300,
+body.elo-theme-museum #generic-modal .text-slate-400{color:#654f3c!important}
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) .text-slate-500,
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) .text-slate-600,
+body.elo-theme-museum #profile-modal .text-slate-500,
+body.elo-theme-museum #profile-modal .text-slate-600,
+body.elo-theme-museum #generic-modal .text-slate-500,
+body.elo-theme-museum #generic-modal .text-slate-600{color:#7b654f!important}
+
+/* Botões/selos realmente coloridos continuam com texto claro. */
+body.elo-theme-museum :is(#main-content,#profile-modal,#generic-modal) [class*="bg-pink-"] .text-white,
+body.elo-theme-museum :is(#main-content,#profile-modal,#generic-modal) [class*="bg-purple-"] .text-white,
+body.elo-theme-museum :is(#main-content,#profile-modal,#generic-modal) [class*="bg-red-"] .text-white,
+body.elo-theme-museum :is(#main-content,#profile-modal,#generic-modal) [class*="bg-emerald-"] .text-white,
+body.elo-theme-museum :is(#main-content,#profile-modal,#generic-modal) button[class*="bg-pink-"] ,
+body.elo-theme-museum :is(#main-content,#profile-modal,#generic-modal) button[class*="bg-purple-"] ,
+body.elo-theme-museum :is(#main-content,#profile-modal,#generic-modal) button[class*="bg-red-"] ,
+body.elo-theme-museum :is(#main-content,#profile-modal,#generic-modal) button[class*="bg-emerald-"]{color:#fff!important}
+
+/* Inputs claros do Museu precisam de cursor/texto escuro e placeholder visível. */
+body.elo-theme-museum #profile-modal input,
+body.elo-theme-museum #profile-modal textarea,
+body.elo-theme-museum #generic-modal input,
+body.elo-theme-museum #generic-modal textarea,
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) input,
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) textarea{color:#352419!important;caret-color:#8b5e34}
+body.elo-theme-museum #profile-modal input::placeholder,
+body.elo-theme-museum #profile-modal textarea::placeholder,
+body.elo-theme-museum #generic-modal input::placeholder,
+body.elo-theme-museum #generic-modal textarea::placeholder,
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) input::placeholder,
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) textarea::placeholder{color:#8a735d!important;opacity:1}
+
+/* Chat: fundo é claro, mas cada bolha mantém seu próprio contraste. */
+body.elo-theme-museum #chat-messages{color:#3d2b1f!important}
+body.elo-theme-museum #chat-messages .elo-message-row:not(.is-mine) .text-white,
+body.elo-theme-museum #chat-messages .elo-message-row:not(.is-mine) .text-slate-100,
+body.elo-theme-museum #chat-messages .elo-message-row:not(.is-mine) .text-slate-200{color:#352419!important}
+
+/* O Theme Studio é deliberadamente escuro e não herda a tinta do Museu. */
+body.elo-theme-museum #elo-theme-studio-v2,
+body.elo-theme-museum #elo-theme-studio-v2 *{color:revert-layer}
+body.elo-theme-museum #elo-theme-studio-v2 .elo-ts-head h3,
+body.elo-theme-museum #elo-theme-studio-v2 .elo-ts-row{color:#fff!important}
+body.elo-theme-museum #elo-theme-studio-v2 .elo-ts-head p,
+body.elo-theme-museum #elo-theme-studio-v2 .elo-ts-row small{color:#94a3b8!important}
+
+/* ── V36.11.19 · contraste da HOME no Museu ── */
+/* Museu V3: a HOME é clara, então a tipografia precisa ser explicitamente escura. */
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]),
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(h1,h2,h3,h4,h5,h6,p,span,small,strong,b,em,label,div,a,button){color:#3a281d!important}
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(.text-slate-300,.text-slate-400,.text-slate-500,.text-slate-600){color:#6b5542!important}
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(.text-pink-300,.text-pink-400,.text-pink-500){color:#9f365f!important}
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(.text-amber-300,.text-amber-400,.text-yellow-300,.text-yellow-400){color:#8a5a18!important}
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(.text-emerald-300,.text-emerald-400,.text-green-300,.text-green-400){color:#356447!important}
+/* Botões e badges realmente escuros/coloridos preservam texto claro. */
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(button,a,[role="button"])[class*="bg-pink-"],
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(button,a,[role="button"])[class*="bg-purple-"],
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(button,a,[role="button"])[class*="bg-red-"],
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(button,a,[role="button"])[class*="bg-emerald-"],
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(button,a,[role="button"])[class*="bg-slate-9"],
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(button,a,[role="button"])[class*="bg-slate-8"]{color:#fff!important}
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(button,a,[role="button"])[class*="bg-pink-"] *,
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(button,a,[role="button"])[class*="bg-purple-"] *,
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(button,a,[role="button"])[class*="bg-red-"] *,
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(button,a,[role="button"])[class*="bg-emerald-"] *,
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(button,a,[role="button"])[class*="bg-slate-9"] *,
+body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(button,a,[role="button"])[class*="bg-slate-8"] *{color:#fff!important}
+/* Cometas V10: clone preso ao viewport, sem animação própria concorrendo. */
+.elo-gravity-v10-clone{position:fixed!important;margin:0!important;right:auto!important;bottom:auto!important;pointer-events:none!important;z-index:2147481750!important;animation:none!important;transition:none!important;will-change:transform,opacity,filter!important;transform-origin:50% 50%!important}
+
+/* ── V36.11.20 · Celestial (inativo) ── */
+.elo-gravity-v11-clone{position:fixed!important;margin:0!important;right:auto!important;bottom:auto!important;pointer-events:none!important;z-index:2147481760!important;animation:none!important;transition:none!important;will-change:transform,opacity,filter!important;transform-origin:50% 50%!important}
+.elo-theme-celestial .elo-black-hole.is-feeding .elo-bh-photon{opacity:.72!important;filter:brightness(1.12)!important}
+.elo-theme-celestial .elo-black-hole.is-feeding .elo-bh-disk-near{filter:brightness(1.10) drop-shadow(0 0 5px rgba(255,220,165,.32))!important}

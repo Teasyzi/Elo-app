@@ -14,8 +14,8 @@ Aplicativo de relacionamento com Web/PWA + Capacitor Android, Firebase e Cloudfl
 
 - `index.html` + `src/main.js` — entrada do Vite.
 - `src/app.js` — runtime principal do produto.
-- `src/v36-11.js` — funcionalidades auxiliares.
-- `src/fluidity/` — agregador dos módulos de fluidez/hotfixes.
+- `src/runtime.js` — ADM, sincronização de aparência, fluidez e login (módulos em `src/core`, `src/admin`, `src/themes`, `src/ui`).
+- `archive/retired-features/fluidity-hotfixes-v36/` — hotfixes V36 aposentados (referência).
 - `src/android/`, `src/content/`, `src/styles/` — distribuição Android, conteúdo e CSS.
 - `shared/` — código usado pelo app e pelo Worker (catálogo e preços).
 - `public/` — arquivos estáticos copiados como estão para o build.

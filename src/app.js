@@ -1,22 +1,15 @@
-import { initializeApp } from "firebase/app";
-        import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithCredential } from "firebase/auth";
-        import { getFirestore, doc, getDoc, getDocFromServer, setDoc, updateDoc, onSnapshot, arrayUnion, increment, runTransaction, writeBatch, collection, getDocs, addDoc, query, where, orderBy, limit, startAfter, serverTimestamp, deleteDoc, deleteField } from "firebase/firestore";
+import { onAuthStateChanged, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+        import { doc, getDoc, getDocFromServer, setDoc, updateDoc, onSnapshot, arrayUnion, increment, runTransaction, writeBatch, collection, getDocs, addDoc, query, where, orderBy, limit, startAfter, serverTimestamp, deleteDoc, deleteField } from "firebase/firestore";
         import { getMessaging, getToken, onMessage } from "firebase/messaging";
         import { DAILY_QUESTIONS, QUICK_GAME_BANKS } from "./content/elo-content-v37.js";
         import { STORE_ITEMS, VIRTUAL_GIFTS, STORE_LIVE_CATEGORIES, isStoreItemLive, getStoreItem, THEME_PRICES, CUSTOM_THEME_PRICE, CUSTOM_PARTICLE_PRICES, DAILY_QUEST_POOL, STREAK_REWARDS } from "../shared/elo-economy-v37.js";
+        import { app, db, auth } from "./core/firebase.js";
+        import { nativeGoogleLogin } from "./core/auth-recovery.js";
+        import { pushAppearanceIfChanged } from "./themes/appearance-sync.js";
+        import { isAdminSandboxActive, adminCompleteMission, adminAnswerGamePartner } from "./admin/admin.js";
+        import { markInteractionBusy, queueDomTune, ensureProfileLayout, isLowEndDevice } from "./ui/fluidity.js";
+        import { setChatMessagesHtml } from "./chat/incremental-render.js";
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyAExc0XnqS2MjL3bTmvNNx2CnBbziiyJds",
-            authDomain: "elo-app-82e6e.firebaseapp.com",
-            projectId: "elo-app-82e6e",
-            storageBucket: "elo-app-82e6e.firebasestorage.app",
-            messagingSenderId: "107299510923",
-            appId: "1:107299510923:web:eb9c8b550ba4ecb3bc528e"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-        const auth = getAuth(app);
         const isNativeApp = !!window.Capacitor?.isNativePlatform?.();
         const nativePlatform = isNativeApp ? (window.Capacitor.getPlatform?.() || 'native') : 'web';
         window.eloRuntime = { isNativeApp, platform: nativePlatform, isPWA: !isNativeApp && (window.matchMedia?.('(display-mode: standalone)')?.matches || navigator.standalone === true) };
@@ -229,7 +222,11 @@ import { initializeApp } from "firebase/app";
             return {categoryName:cat.name,purpose:`Este item representa ${cat.purpose}.`,activation,rules,result:`Na prática: ${item.desc}`,note};
         };
 
+        // V36.11.14: avisos flutuantes dentro do app foram desligados (o push do sistema continua).
+        // O `#toast-container` também fica oculto no CSS (runtime.css). Para religar, troque a flag.
+        const ELO_IN_APP_TOASTS = false;
         window.showToast = (msg, type = 'info') => {
+            if (!ELO_IN_APP_TOASTS) return false;
             const c = document.getElementById('toast-container');
             const t = document.createElement('div');
             const colors = { success: 'bg-green-600', error: 'bg-red-600', info: 'bg-indigo-600', reward: 'bg-pink-600' };
@@ -910,7 +907,16 @@ import { initializeApp } from "firebase/app";
             updateCharacterPreview();
         };
 
+        // V36.11.7: a prévia do avatar redesenha no máximo uma vez por quadro (vários inputs disparam juntos).
+        let characterPreviewRaf = 0;
         window.updateCharacterPreview = () => {
+            if (characterPreviewRaf) return;
+            characterPreviewRaf = requestAnimationFrame(() => {
+                characterPreviewRaf = 0;
+                renderCharacterPreviewNow();
+            });
+        };
+        const renderCharacterPreviewNow = () => {
             const container =
                 document.getElementById('character-preview');
 
@@ -1334,34 +1340,17 @@ import { initializeApp } from "firebase/app";
         };
 
         window.signInWithGoogle = async () => {
+            // APK: o Google Sign-In acontece na camada nativa, com etapas visíveis e timeouts
+            // (core/auth-recovery.js). A credencial vai para o Firebase Web SDK, que continua
+            // sendo a fonte única de auth para Firestore/R2 e para onAuthStateChanged.
+            if (isNativeApp) return nativeGoogleLogin();
             const button = document.getElementById('google-login-btn');
             if (button) button.disabled = true;
             document.getElementById('loading-screen')?.classList.remove('hidden');
             try {
-                if (isNativeApp) {
-                    // APK: o Google Sign-In acontece na camada nativa. O plugin devolve a
-                    // credencial Google e nós a entregamos ao Firebase Web SDK, que continua
-                    // sendo a fonte única de auth para Firestore/R2 e para onAuthStateChanged.
-                    const nativeAuth = getNativeFirebaseAuth();
-                    if (!nativeAuth) throw Object.assign(new Error('Plugin de autenticação Android indisponível.'), { code: 'elo/native-auth-plugin-missing' });
-
-                    const result = await nativeAuth.signInWithGoogle({
-                        skipNativeAuth: true,
-                        useCredentialManager: true
-                    });
-                    const idToken = result?.credential?.idToken || '';
-                    const accessToken = result?.credential?.accessToken || '';
-                    if (!idToken && !accessToken) {
-                        throw Object.assign(new Error('O Google não devolveu uma credencial utilizável.'), { code: 'elo/native-google-credential-missing' });
-                    }
-
-                    const credential = GoogleAuthProvider.credential(idToken || null, accessToken || null);
-                    await signInWithCredential(auth, credential);
-                } else {
-                    const provider = new GoogleAuthProvider();
-                    provider.setCustomParameters({ prompt: 'select_account' });
-                    await signInWithPopup(auth, provider);
-                }
+                const provider = new GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
+                await signInWithPopup(auth, provider);
             } catch (err) {
                 console.error('Login Google:', err);
                 let message = 'Não foi possível entrar com Google.';
@@ -1573,13 +1562,25 @@ window.checkInToday = async (buttonEl = null) => {
             showToast('Foto do Google aplicada ao seu perfil! 📸', 'success');
         };
 
+        // Catálogo único de temas. Os seis temas padrão grátis (red…rustic) vinham do hotfix V36.11.14.
         const ELO_THEME_CATALOG = {
             akai: {name:'Akai Ito', icon:'🧵', price:THEME_PRICES.akai, className:'elo-theme-akai', description:'Vermelho profundo, fio do destino e atmosfera romântica.', effect:'thread'},
             sakura: {name:'Sakura', icon:'🌸', price:THEME_PRICES.sakura, className:'elo-theme-sakura', description:'Primavera japonesa com pétalas animadas e chat rosado.', premium:true, effect:'sakura'},
             midnight: {name:'Midnight', icon:'🌙', price:THEME_PRICES.midnight, className:'elo-theme-midnight', description:'Noite espacial elegante com estrelas vivas, profundidade e meteoros suaves.', premium:true, effect:'stars'},
             cozy: {name:'Cozy', icon:'🧸', price:THEME_PRICES.cozy, className:'elo-theme-cozy', description:'Âmbar, madeira e pequenos brilhos aconchegantes.', effect:'fireflies'},
-            celestial: {name:'Galáxia Celestial', icon:'🕳️', price:THEME_PRICES.celestial, className:'elo-theme-celestial', description:'Galáxia negra premium com nebulosa profunda e um buraco negro interativo.', premium:true, effect:'blackhole'}
+            celestial: {name:'Galáxia Celestial', icon:'🕳️', price:THEME_PRICES.celestial, className:'elo-theme-celestial', description:'Galáxia negra premium com nebulosa profunda e um buraco negro interativo.', premium:true, effect:'blackhole'},
+            red: {name:'Vermelho', icon:'♦️', price:0, free:true, className:'elo-theme-red', description:'Vermelho profundo com detalhes rubi e linhas geométricas.', palette:{primary:'#e11d48',secondary:'#fb7185',accent:'#f43f5e',bg:'#100609',bg2:'#190a0f',surface:'#241017',surface2:'#30131d',surface3:'#3a1722',border:'#5f2031',thread:'#fb7185',glow:'#fb7185',chatMe:'#be123c',chatThem:'#30131d'}},
+            blue: {name:'Azul', icon:'💧', price:0, free:true, className:'elo-theme-blue', description:'Azul profundo com ondas, brilho frio e atmosfera oceânica.', palette:{primary:'#2563eb',secondary:'#60a5fa',accent:'#38bdf8',bg:'#050b16',bg2:'#081426',surface:'#0c1b30',surface2:'#10243d',surface3:'#142e4b',border:'#1e4c72',thread:'#60a5fa',glow:'#38bdf8',chatMe:'#1d4ed8',chatThem:'#10243d'}},
+            green: {name:'Verde', icon:'🌿', price:0, free:true, className:'elo-theme-green', description:'Verde escuro com folhas sutis e clima de floresta.', palette:{primary:'#16a34a',secondary:'#4ade80',accent:'#22c55e',bg:'#06100a',bg2:'#0a1910',surface:'#0d2215',surface2:'#12301c',surface3:'#173b23',border:'#245c35',thread:'#4ade80',glow:'#22c55e',chatMe:'#15803d',chatThem:'#12301c'}},
+            museum: {name:'Museu', icon:'🏛️', price:0, free:true, className:'elo-theme-museum', description:'Marfim, sépia e molduras inspiradas em galerias clássicas.', palette:{primary:'#8b5e34',secondary:'#c6a57a',accent:'#a06c3b',bg:'#e8dfd0',bg2:'#ddd0bc',surface:'#f3ede4',surface2:'#e5d8c6',surface3:'#d8c7ae',border:'#b89c78',thread:'#8b5e34',glow:'#c6a57a',chatMe:'#8b5e34',chatThem:'#d8c7ae'}},
+            cinema: {name:'Cinema Noir', icon:'🎞️', price:0, free:true, className:'elo-theme-cinema', description:'Pretos, grafite e luz de projetor com textura de filme.', palette:{primary:'#d1d5db',secondary:'#9ca3af',accent:'#f3f4f6',bg:'#050505',bg2:'#0b0b0c',surface:'#111214',surface2:'#191a1d',surface3:'#222327',border:'#383a40',thread:'#d1d5db',glow:'#f3f4f6',chatMe:'#2b2d31',chatThem:'#17181b'}},
+            rustic: {name:'Rústico', icon:'🪵', price:0, free:true, className:'elo-theme-rustic', description:'Madeira escura, cobre e textura artesanal envelhecida.', palette:{primary:'#9a5f32',secondary:'#d19a66',accent:'#b87333',bg:'#120c08',bg2:'#1b120d',surface:'#261810',surface2:'#321f15',surface3:'#40271a',border:'#63402a',thread:'#d19a66',glow:'#b87333',chatMe:'#7a4324',chatThem:'#321f15'}}
         };
+        // V36.11.27: o Celestial está suspenso para estabilizar o app. Quem tinha o tema volta para o Akai.
+        // A animação de gravidade do buraco negro foi arquivada em archive/retired-features/fluidity-hotfixes-v36/.
+        const ELO_DISABLED_THEMES = new Set(['celestial']);
+        const ELO_FREE_THEME_IDS = Object.keys(ELO_THEME_CATALOG).filter(id => ELO_THEME_CATALOG[id].free);
+        const ELO_THEME_ROOT_VARS = ['--elo-primary','--elo-secondary','--elo-accent','--elo-bg','--elo-bg-2','--elo-surface','--elo-surface-2','--elo-surface-3','--elo-border','--elo-thread','--elo-glow','--elo-chat-me','--elo-chat-them'];
         const ELO_CUSTOM_THEME_PRICE = CUSTOM_THEME_PRICE;
         const ELO_CUSTOM_PARTICLES = {
             none: {name:'Sem partículas', icon:'○', price:CUSTOM_PARTICLE_PRICES.none, effect:null},
@@ -1620,44 +1621,7 @@ window.checkInToday = async (buttonEl = null) => {
             fx.innerHTML=(effect==='blackhole'?`<button type="button" class="elo-black-hole" onclick="reactCelestialBlackHole(event)" aria-label="Interagir com o buraco negro"><span class="elo-bh-lensing lens-back"></span><span class="elo-bh-accretion-glow"></span><span class="elo-bh-disk disk-back"></span><span class="elo-black-hole-core"><i></i></span><span class="elo-bh-photon-ring"></span><span class="elo-bh-disk disk-front"></span><span class="elo-bh-jet jet-a"></span><span class="elo-bh-jet jet-b"></span><span class="elo-bh-lensing lens-front"></span><span class="elo-black-hole-hint">toque para alterar a gravidade</span></button>`:'')+particles+comets;
             document.body.appendChild(fx);
         };
-        const resetBlackHoleParticle = particle => {
-            if(!particle?.isConnected) return;
-            particle.getAnimations?.().forEach(a=>a.cancel());
-            particle.style.opacity='0';
-            particle.style.transform='none';
-            particle.style.left=`${4+Math.random()*92}%`;
-            particle.style.top=`${4+Math.random()*90}%`;
-            particle.style.width=particle.style.height=`${1+Math.random()*3}px`;
-            setTimeout(()=>{ if(particle?.isConnected){ particle.style.opacity=''; particle.style.transform=''; } }, 700+Math.random()*2100);
-        };
-        const swallowBlackHoleParticle = (particle, hole, delay=0) => {
-            if(!particle?.isConnected||!hole?.isConnected) return;
-            const p=particle.getBoundingClientRect(), h=hole.getBoundingClientRect();
-            const px=p.left+p.width/2, py=p.top+p.height/2, hx=h.left+h.width/2, hy=h.top+h.height/2;
-            const dx=hx-px, dy=hy-py, angle=Math.atan2(dy,dx)*180/Math.PI, dist=Math.hypot(dx,dy), comet=particle.classList?.contains('elo-space-comet');
-            const anim=particle.animate([
-                {transform:'translate3d(0,0,0) rotate(0deg) scale(1)',opacity:comet?.9:.72,filter:'blur(0)',offset:0},
-                {transform:`translate3d(${dx*.20}px,${dy*.18}px,0) rotate(${angle*.18}deg) scale(1.05)`,opacity:1,offset:.28},
-                {transform:`translate3d(${dx*.48}px,${dy*.45}px,0) rotate(${angle*.55}deg) scaleX(${comet?1.9:2.4}) scaleY(.62)`,opacity:1,offset:.56},
-                {transform:`translate3d(${dx*.78}px,${dy*.76}px,0) rotate(${angle}deg) scaleX(${comet?5.5:8.5}) scaleY(.12)`,opacity:.96,filter:'blur(.35px)',offset:.82},
-                {transform:`translate3d(${dx}px,${dy}px,0) rotate(${angle}deg) scaleX(${comet?9:12}) scaleY(.018)`,opacity:0,filter:'blur(1.4px)',offset:1}
-            ],{duration:(comet?1900:1250)+Math.min(1400,dist*1.45),delay,easing:'cubic-bezier(.12,.48,.08,1)',fill:'forwards'});
-            anim.onfinish=()=>resetBlackHoleParticle(particle);
-        };
-        window.reactCelestialBlackHole = event => {
-            event?.preventDefault?.(); event?.stopPropagation?.();
-            const hole=event?.currentTarget, fx=hole?.closest?.('.fx-blackhole');
-            if(!hole||!fx||fx.dataset.gravity==='1') return;
-            fx.dataset.gravity='1'; hole.classList.add('is-feeding'); fx.classList.add('is-gravity-active');
-            const particles=[...fx.querySelectorAll(':scope > .elo-space-particle')], comets=[...fx.querySelectorAll(':scope > .elo-space-comet')];
-            const hr=hole.getBoundingClientRect(), hx=hr.left+hr.width/2, hy=hr.top+hr.height/2;
-            particles.sort((a,b)=>{const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();return Math.hypot(ar.left-hx,ar.top-hy)-Math.hypot(br.left-hx,br.top-hy)});
-            const chosen=particles.slice(0,Math.min(30,particles.length));
-            chosen.forEach((p,i)=>swallowBlackHoleParticle(p,hole,Math.floor(i/3)*190+(i%3)*70));
-            comets.slice(0,2).forEach((c,i)=>swallowBlackHoleParticle(c,hole,650+i*520));
-            setTimeout(()=>hole.classList.add('is-satiated'),1650);
-            setTimeout(()=>{hole.classList.remove('is-feeding','is-satiated');fx.classList.remove('is-gravity-active');fx.dataset.gravity='0';},4600);
-        };
+        window.reactCelestialBlackHole = () => false;
 
         const resolveChatWallpaper = (cfg = {}) => {
             if (cfg.wallpaper) return {
@@ -1699,8 +1663,18 @@ window.checkInToday = async (buttonEl = null) => {
         };
 
 
-        const ownedThemes = () => { try { return new Set(['akai', ...JSON.parse(localStorage.getItem(eloThemeOwnedKey()) || '[]')]); } catch (_) { return new Set(['akai']); } };
+        // Única definição de posse de temas (antes havia cinco cópias nos hotfixes).
+        // Akai e os temas padrão grátis são sempre do usuário.
+        const ownedThemes = () => { try { return new Set(['akai', ...JSON.parse(localStorage.getItem(eloThemeOwnedKey()) || '[]'), ...ELO_FREE_THEME_IDS]); } catch (_) { return new Set(['akai', ...ELO_FREE_THEME_IDS]); } };
         const saveOwnedThemes = set => localStorage.setItem(eloThemeOwnedKey(), JSON.stringify([...set].filter(x=>x!=='akai')));
+        // Os temas grátis também ficam gravados na lista local, que a sincronização de aparência sobe para a nuvem.
+        const ensureFreeThemesOwned = () => {
+            try {
+                const current = JSON.parse(localStorage.getItem(eloThemeOwnedKey()) || '[]');
+                const next = [...new Set([...current, ...ELO_FREE_THEME_IDS])];
+                if (next.length !== current.length) localStorage.setItem(eloThemeOwnedKey(), JSON.stringify(next));
+            } catch (_) {}
+        };
 
         // V37 · Compras de aparência valem pela nuvem (userProfiles/{uid}.appearance).
         // O localStorage vira apenas cache: reinstalar ou trocar de aparelho não perde nada.
@@ -1746,48 +1720,72 @@ window.checkInToday = async (buttonEl = null) => {
         window.eloRestoreAppearanceEntitlements = restoreCloudAppearanceEntitlements;
         const hexSafe = (v, fallback) => /^#[0-9a-f]{6}$/i.test(String(v||'')) ? v : fallback;
         let eloThemePreviewState = null;
+        // Aplica só o visual (classes, variáveis de cor e efeitos). Limpa sempre o tema anterior,
+        // inclusive os temas padrão com paleta própria, para a prévia não misturar dois temas.
         const setEloThemeVisual = (id = 'akai') => {
+            if (ELO_DISABLED_THEMES.has(id)) id = 'akai';
+            const root = document.documentElement;
             document.body.classList.remove(...Object.values(ELO_THEME_CATALOG).map(t=>t.className), 'elo-theme-custom');
+            delete root.dataset.eloExtraTheme;
+            ELO_THEME_ROOT_VARS.forEach(k=>root.style.removeProperty(k));
             if (id === 'custom') {
                 let cfg={}; try { cfg=JSON.parse(localStorage.getItem(eloCustomThemeKey())||'{}'); } catch(_) {}
                 document.body.classList.add('elo-theme-custom');
                 const primary=hexSafe(cfg.primary,'#b4233f'), bg=hexSafe(cfg.background,'#130d10'), surface=hexSafe(cfg.surface,'#21161a'), thread=hexSafe(cfg.thread,cfg.primary||'#b4233f');
-                document.documentElement.style.setProperty('--elo-primary', primary);
-                document.documentElement.style.setProperty('--elo-secondary', colorMixHex(primary,-.35));
-                document.documentElement.style.setProperty('--elo-accent', colorMixHex(primary,.45));
-                document.documentElement.style.setProperty('--elo-bg', bg);
-                document.documentElement.style.setProperty('--elo-bg-2', colorMixHex(bg,.08));
-                document.documentElement.style.setProperty('--elo-surface', surface);
-                document.documentElement.style.setProperty('--elo-surface-2', colorMixHex(surface,.09));
-                document.documentElement.style.setProperty('--elo-surface-3', colorMixHex(surface,.16));
-                document.documentElement.style.setProperty('--elo-border', `${primary}44`);
-                document.documentElement.style.setProperty('--elo-thread', thread);
-                document.documentElement.style.setProperty('--elo-glow', `${primary}38`);
-                document.documentElement.style.setProperty('--elo-chat-me', primary);
-                document.documentElement.style.setProperty('--elo-chat-them', colorMixHex(surface,.08));
+                root.style.setProperty('--elo-primary', primary);
+                root.style.setProperty('--elo-secondary', colorMixHex(primary,-.35));
+                root.style.setProperty('--elo-accent', colorMixHex(primary,.45));
+                root.style.setProperty('--elo-bg', bg);
+                root.style.setProperty('--elo-bg-2', colorMixHex(bg,.08));
+                root.style.setProperty('--elo-surface', surface);
+                root.style.setProperty('--elo-surface-2', colorMixHex(surface,.09));
+                root.style.setProperty('--elo-surface-3', colorMixHex(surface,.16));
+                root.style.setProperty('--elo-border', `${primary}44`);
+                root.style.setProperty('--elo-thread', thread);
+                root.style.setProperty('--elo-glow', `${primary}38`);
+                root.style.setProperty('--elo-chat-me', primary);
+                root.style.setProperty('--elo-chat-them', colorMixHex(surface,.08));
                 renderThemeFx('custom', cfg);
             } else {
-                ['--elo-primary','--elo-secondary','--elo-accent','--elo-bg','--elo-bg-2','--elo-surface','--elo-surface-2','--elo-surface-3','--elo-border','--elo-thread','--elo-glow','--elo-chat-me','--elo-chat-them'].forEach(k=>document.documentElement.style.removeProperty(k));
-                document.body.classList.add(ELO_THEME_CATALOG[id]?.className || 'elo-theme-akai');
+                const theme = ELO_THEME_CATALOG[id];
+                document.body.classList.add(theme?.className || 'elo-theme-akai');
+                if (theme?.palette) {
+                    const p = theme.palette;
+                    root.dataset.eloExtraTheme = id;
+                    Object.entries({'--elo-primary':p.primary,'--elo-secondary':p.secondary,'--elo-accent':p.accent,'--elo-bg':p.bg,'--elo-bg-2':p.bg2,'--elo-surface':p.surface,'--elo-surface-2':p.surface2,'--elo-surface-3':p.surface3,'--elo-border':p.border,'--elo-thread':p.thread,'--elo-glow':p.glow,'--elo-chat-me':p.chatMe,'--elo-chat-them':p.chatThem}).forEach(([k,v])=>root.style.setProperty(k,v));
+                }
                 renderThemeFx(id);
             }
             applyChatAppearance();
         };
+        // Aplica e grava a escolha do usuário (sem argumento: reaplica a escolha salva).
         window.applyEloTheme = (id = null) => {
             id = id || localStorage.getItem(eloThemeKey()) || 'akai';
+            if (ELO_DISABLED_THEMES.has(id)) id = 'akai';
+            if (ELO_THEME_CATALOG[id]?.free) ensureFreeThemesOwned();
             setEloThemeVisual(id);
             localStorage.setItem(eloThemeKey(), id);
         };
+        // O tema salvo precisa estar na tela ao voltar para o app (bfcache/aba em segundo plano).
+        const reapplyPersistedTheme = () => {
+            if (!currentUser?.uid || eloThemePreviewState) return;
+            const selected = localStorage.getItem(eloThemeKey()) || 'akai';
+            const className = selected === 'custom' ? 'elo-theme-custom' : ELO_THEME_CATALOG[selected]?.className;
+            if (!className || !document.body.classList.contains(className)) window.applyEloTheme(selected);
+        };
+        window.addEventListener('pageshow', () => setTimeout(reapplyPersistedTheme, 80));
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(reapplyPersistedTheme, 80); });
         const removeEloThemePreviewDock = () => {
             document.getElementById('elo-theme-preview-dock')?.remove();
             document.body.classList.remove('elo-theme-previewing');
         };
+        // Sair da prévia restaura exatamente o tema anterior (inclusive temas padrão e "Meu tema").
         window.exitEloThemePreview = () => {
             const restore = eloThemePreviewState?.restore || localStorage.getItem(eloThemeKey()) || 'akai';
             eloThemePreviewState = null;
             removeEloThemePreviewDock();
             setEloThemeVisual(restore);
-            setTimeout(() => openThemeStudio(), 70);
+            setTimeout(() => openThemeStudioV2(), 70);
         };
         const renderEloThemePreviewDock = () => {
             removeEloThemePreviewDock();
@@ -1800,11 +1798,13 @@ window.checkInToday = async (buttonEl = null) => {
             document.body.appendChild(dock);
             document.body.classList.add('elo-theme-previewing');
         };
+        // A prévia vale só para temas premium da base (os temas padrão são grátis).
         window.previewEloTheme = id => {
-            const theme=ELO_THEME_CATALOG[id]; if(!theme) return;
+            const theme=ELO_THEME_CATALOG[id]; if(!theme || theme.free || ELO_DISABLED_THEMES.has(id)) return;
             const restore=eloThemePreviewState?.restore || localStorage.getItem(eloThemeKey()) || 'akai';
             eloThemePreviewState={id,restore};
             setEloThemeVisual(id);
+            closeThemeStudioV2();
             closeGenericModal();
             renderEloThemePreviewDock();
             showToast(`👁 Prévia ${theme.name}: navegue pelo Elo antes de decidir.`, 'success');
@@ -1813,7 +1813,9 @@ window.checkInToday = async (buttonEl = null) => {
             const id=eloThemePreviewState?.id; if(!id) return;
             await window.selectEloTheme(id);
         };
+        // Escolhe (e, se preciso, compra pelo Worker) um tema. O Studio fecha depois da escolha.
         window.selectEloTheme = async id => {
+            if (ELO_DISABLED_THEMES.has(id)) return false;
             const theme=ELO_THEME_CATALOG[id]; if(!theme)return;
             const owned=ownedThemes();
             if(!owned.has(id) && theme.price>0){
@@ -1824,7 +1826,8 @@ window.checkInToday = async (buttonEl = null) => {
                     owned.add(id); saveOwnedThemes(owned); showToast(server.alreadyOwned?`${theme.icon} ${theme.name} já era seu — restaurado!`:`${theme.icon} Tema ${theme.name} desbloqueado!`,'success');
                 }catch(e){return showToast(e?.code==='insufficient_funds'?`Você precisa de ${theme.price} Elo Coins para desbloquear ${theme.name}.`:'Não foi possível desbloquear o tema.','error');}
             }
-            eloThemePreviewState=null; removeEloThemePreviewDock(); applyEloTheme(id); closeGenericModal(); updateUI(); setTimeout(()=>openThemeStudio(),80);
+            eloThemePreviewState=null; removeEloThemePreviewDock(); applyEloTheme(id); closeThemeStudioV2(); closeGenericModal(); updateUI();
+            setTimeout(pushAppearanceIfChanged, 80);
         };
         window.updateCustomThemeDraft = () => {
             const card=document.getElementById('elo-custom-live-preview'); if(!card) return;
@@ -1876,18 +1879,65 @@ window.checkInToday = async (buttonEl = null) => {
             localStorage.setItem(eloCustomThemeKey(),JSON.stringify({...cfg,...(server.cfg||{})}));applyEloTheme('custom');closeGenericModal();updateUI();
             showToast(charged?`🎨 Tema salvo! ${charged} Elo Coins utilizados.`:'🎨 Seu tema foi atualizado!','success');
         };
-        window.openThemeStudio = () => {
+        // Studio de Temas (V2, V36.11.16+): único seletor de temas. Fica por cima do perfil, sem fechá-lo.
+        const closeThemeStudioV2 = () => document.getElementById('elo-theme-studio-v2')?.remove();
+        window.closeThemeStudioV2 = closeThemeStudioV2;
+        const openThemeStudioV2 = () => {
+            closeThemeStudioV2();
             const current=localStorage.getItem(eloThemeKey())||'akai', owned=ownedThemes(), hasCustom=!!localStorage.getItem(eloCustomThemeKey());
-            const rows=Object.entries(ELO_THEME_CATALOG).map(([id,t])=>{
-                const isOwned=owned.has(id);
-                if(isOwned) return `<button onclick="selectEloTheme('${id}')" class="elo-theme-choice ${current===id?'is-selected':''}"><span class="elo-theme-icon">${t.icon}</span><span><b>${t.name}${t.premium?' <mark class="elo-premium-tag">PREMIUM</mark>':''}</b><small>${t.description}</small></span><em>${current===id?'Usando':'Usar'}</em></button>`;
-                return `<div class="elo-theme-choice elo-theme-choice-locked"><span class="elo-theme-icon">${t.icon}</span><span><b>${t.name}${t.premium?' <mark class="elo-premium-tag">PREMIUM</mark>':''}</b><small>${t.description}</small></span><div class="elo-theme-actions"><button type="button" onclick="previewEloTheme('${id}')"><i class="ph-bold ph-eye"></i> Testar</button><button type="button" class="is-buy" onclick="selectEloTheme('${id}')">${t.price} 🪙</button></div></div>`;
+            const rows=Object.entries(ELO_THEME_CATALOG).filter(([id])=>!ELO_DISABLED_THEMES.has(id)).map(([id,t])=>{
+                const isOwned=owned.has(id), locked=!isOwned&&t.price>0;
+                const label=id===current?'Usando':isOwned?'Usar':t.price?`${t.price} 🪙`:'Grátis';
+                return `<button type="button" class="elo-ts-row ${id===current?'is-current':''} ${locked?'is-premium-locked':''}" data-theme-id="${id}"><span class="ico">${t.icon}</span><span class="txt"><b>${t.name}</b><small>${locked?'Tema premium':'Tema disponível'}</small></span><em>${label}</em></button>`;
             }).join('');
-            openGenericModal(`<div class="space-y-4 elo-theme-studio"><div class="elo-theme-hero"><div class="elo-thread-mark">∞</div><div><p class="elo-kicker">Aparência individual</p><h3>Temas do Elo</h3><p>Teste qualquer tema antes de gastar suas Elo Coins. O tema muda apenas para você.</p></div></div><div class="elo-theme-test-note"><i class="ph-bold ph-eye"></i><span><b>Teste antes de comprar</b><small>A prévia muda o Elo inteiro temporariamente. Você pode navegar normalmente e sair sem gastar nada.</small></span></div><div class="elo-theme-list">${rows}</div>${hasCustom?`<button onclick="applyEloTheme('custom');closeGenericModal();updateUI()" class="elo-theme-choice ${current==='custom'?'is-selected':''}"><span class="elo-theme-icon">🎨</span><span><b>Meu tema</b><small>Sua criação personalizada.</small></span><em>${current==='custom'?'Usando':'Usar'}</em></button>`:''}<button onclick="openCustomThemeCreator()" class="elo-primary-action">${hasCustom?'Editar meu tema':`Criar meu tema · ${ELO_CUSTOM_THEME_PRICE} 🪙`}</button></div>`);
+            const myTheme=hasCustom?`<button type="button" class="elo-ts-row ${current==='custom'?'is-current':''}" data-my-theme="1"><span class="ico">🎨</span><span class="txt"><b>Meu tema</b><small>Sua criação personalizada.</small></span><em>${current==='custom'?'Usando':'Usar'}</em></button>`:'';
+            const overlay=document.createElement('div');
+            overlay.id='elo-theme-studio-v2';
+            overlay.innerHTML=`<div class="elo-ts-panel"><div class="elo-ts-head"><div><h3>Temas do Elo</h3><p>Troque quantas vezes quiser sem reiniciar o app.</p></div><button class="elo-ts-close" type="button" aria-label="Fechar">✕</button></div><div class="elo-ts-grid">${rows}${myTheme}</div><button type="button" class="elo-ts-custom">🎨 Criar / editar meu tema</button></div>`;
+            // Premium bloqueado: "Testar" e "Comprar" dentro da linha. Entram pelo DOM porque o
+            // parser de HTML não aceita <button> dentro de <button>.
+            overlay.querySelectorAll('.elo-ts-row.is-premium-locked').forEach(row=>{
+                const id=row.dataset.themeId, em=row.querySelector('em'), price=em?.textContent||'Comprar';
+                em?.remove();
+                const actions=document.createElement('span');
+                actions.className='elo-ts-premium-actions';
+                actions.innerHTML=`<button type="button" class="elo-ts-test" data-preview-theme="${id}"><i class="ph-bold ph-eye"></i> Testar</button><button type="button" class="elo-ts-buy" data-buy-theme="${id}">${price}</button>`;
+                row.appendChild(actions);
+            });
+            overlay.addEventListener('click',async e=>{
+                if(e.target===overlay||e.target.closest('.elo-ts-close'))return closeThemeStudioV2();
+                if(e.target.closest('.elo-ts-custom')){closeThemeStudioV2();window.openCustomThemeCreator();return;}
+                const preview=e.target.closest('[data-preview-theme]');
+                if(preview){window.previewEloTheme(preview.dataset.previewTheme);return;}
+                const buy=e.target.closest('[data-buy-theme]');
+                if(buy){
+                    const id=buy.dataset.buyTheme;
+                    buy.disabled=true;
+                    try{await window.selectEloTheme(id);}catch(err){console.error('[Elo] comprar tema premium',err);}
+                    if(!ownedThemes().has(id))buy.disabled=false;
+                    return;
+                }
+                if(e.target.closest('[data-my-theme]')){
+                    closeThemeStudioV2();
+                    if(current!=='custom'){applyEloTheme('custom');updateUI();}
+                    return;
+                }
+                const row=e.target.closest('[data-theme-id]');
+                if(!row||row.classList.contains('is-premium-locked'))return;
+                const id=row.dataset.themeId;
+                if(!id||id===localStorage.getItem(eloThemeKey()))return;
+                row.disabled=true;
+                try{await window.selectEloTheme(id);}catch(err){console.error('[Elo] aplicar tema',err);}finally{row.disabled=false;}
+            });
+            document.body.appendChild(overlay);
         };
+        window.openThemeStudioV2 = openThemeStudioV2;
+        window.openThemeStudio = openThemeStudioV2;
         applyEloTheme();
 
         window.openProfileModal = () => {
+            markInteractionBusy(isLowEndDevice ? 280 : 210);
+            requestAnimationFrame(ensureProfileLayout);
             if (!coupleData || !coupleData.users[currentUser.uid]) return;
             const myData = coupleData.users[currentUser.uid];
             const levelInfo = getUserLevelInfo(coupleData, currentUser.uid);
@@ -1902,7 +1952,7 @@ window.checkInToday = async (buttonEl = null) => {
                     profileContent.prepend(levelCard);
                 }
                 levelCard.innerHTML = `<div class="flex items-center justify-between"><div><p class="text-[9px] uppercase tracking-widest font-black text-purple-300">Sua progressão</p><p class="font-black text-white mt-1">Nível ${levelInfo.level} · ${levelInfo.title}</p></div><div class="text-right"><p class="text-xs font-black text-cyan-300">${levelInfo.xp.toLocaleString('pt-BR')} XP</p><p class="text-[9px] text-slate-400">${levelInfo.next ? `${levelInfo.remaining} para o próximo` : 'Nível máximo'}</p></div></div><div class="h-2 bg-slate-950 rounded-full overflow-hidden mt-3"><div class="h-full bg-gradient-to-r from-cyan-400 to-purple-500 rounded-full" style="width:${levelInfo.progress}%"></div></div>`;
-                if (!document.getElementById('profile-theme-button')) { const themeBtn=document.createElement('button'); themeBtn.id='profile-theme-button'; themeBtn.type='button'; themeBtn.className='elo-profile-theme-button'; themeBtn.innerHTML='<span>🎨</span><span><b>Temas do Elo</b><small>Personalize seu app com Elo Coins</small></span><i class="ph-bold ph-caret-right"></i>'; themeBtn.onclick=()=>{closeProfileModal();setTimeout(openThemeStudio,80)}; levelCard.after(themeBtn); }
+                if (!document.getElementById('profile-theme-button')) { const themeBtn=document.createElement('button'); themeBtn.id='profile-theme-button'; themeBtn.type='button'; themeBtn.className='elo-profile-theme-button'; themeBtn.innerHTML='<span>🎨</span><span><b>Temas do Elo</b><small>Personalize seu app com Elo Coins</small></span><i class="ph-bold ph-caret-right"></i>'; themeBtn.onclick=()=>openThemeStudioV2(); levelCard.after(themeBtn); }
             }
 
             const imgEl = document.getElementById('profile-photo-img');
@@ -1944,7 +1994,7 @@ window.checkInToday = async (buttonEl = null) => {
             requestAnimationFrame(()=>requestAnimationFrame(()=>profileModal.classList.remove('elo-profile-opening')));
         };
 
-        window.closeProfileModal = () => document.getElementById('profile-modal').classList.add('hidden');
+        window.closeProfileModal = () => { markInteractionBusy(120); document.getElementById('profile-modal').classList.add('hidden'); };
         window.saveProfile = async () => {
             const name = document.getElementById('edit-name').value.trim() || 'Eu';
             const config = getCharacterConfigFromUI();
@@ -3853,7 +3903,7 @@ window.checkInToday = async (buttonEl = null) => {
                         ? 0
                         : chatMessages.filter(m => !chatRenderedMessageIds.has(m.id) && m.senderId !== currentUser.uid).length;
                     if (chatUserAwayFromBottom && newlyArrived > 0) chatNewMessagesWhileAway += newlyArrived;
-                    messagesEl.innerHTML=(historyHTML + (renderedMessagesHTML||emptyHTML));
+                    setChatMessagesHtml(messagesEl,historyHTML + (renderedMessagesHTML||emptyHTML));
                     bindChatScrollBehavior(messagesEl);
                     requestAnimationFrame(()=>{
                         if(chatForceBottomOnOpen || (!chatUserAwayFromBottom && wasNearBottom)) {
@@ -4552,6 +4602,8 @@ window.checkInToday = async (buttonEl = null) => {
         const getSpendableCoins = (data, uid) => getUserCoins(data, uid);
 
         window.requestQuestApproval = (questId) => {
+            // Sandbox ADM: concluir já finaliza e recompensa, sem esperar aprovação.
+            if (isAdminSandboxActive()) return adminCompleteMission(questId);
             if (!coupleData || !currentUser) return;
 
             const quest = getQuestByInstanceId(questId, currentUser.uid);
@@ -4604,6 +4656,7 @@ window.checkInToday = async (buttonEl = null) => {
         };
 
         window.confirmQuestCompletion = async (questId) => {
+            if (isAdminSandboxActive()) return adminCompleteMission(questId);
             if (!coupleData || !currentUser) return;
 
             const quest = getQuestByInstanceId(questId, currentUser.uid);
@@ -5294,8 +5347,11 @@ window.checkInToday = async (buttonEl = null) => {
 
         const eloTabScrollPositions = {};
         window.switchTab = (tab) => {
-            if (tab === activeTab) return;
             const main = document.getElementById('main-content');
+            main?.setAttribute('data-elo-fluid-tab', tab || 'home');
+            markInteractionBusy(170);
+            requestAnimationFrame(queueDomTune);
+            if (tab === activeTab) return;
             if (main && activeTab !== 'chat') eloTabScrollPositions[activeTab] = main.scrollTop || 0;
             if (tab !== 'quests') stopDailyQuestTimer();
             if (main) main.classList.add('elo-tab-changing');
@@ -5917,7 +5973,7 @@ const centerActiveStoreCategory = (smooth = true) => {
                 const fresh=coupleData?.quickGame;if(fresh)openGenericModal(quickGameHtml(fresh));else window.openQuickGameModePicker();
             }finally{quickGameCreating=false}
         };
-        window.chooseCoupleGame=async(index,expectedGameId='')=>{
+        const chooseCoupleGameNow=async(index,expectedGameId='')=>{
             const localGame=coupleData?.quickGame;
             if(!localGame||localGame.status==='done'||localGame.choices?.[currentUser.uid]!==undefined)return;
             if(expectedGameId&&String(localGame.id)!==String(expectedGameId)){showToast('A rodada mudou. Abrindo a pergunta atual…','info');return window.openCoupleGame();}
@@ -5950,6 +6006,12 @@ const centerActiveStoreCategory = (smooth = true) => {
             }catch(e){
                 console.error(e);coupleData={...coupleData,quickGame:previous};renderCoupleGameModal();showToast(e.message||'Não foi possível registrar sua escolha.','error');
             }
+        };
+        // Sandbox ADM: depois da minha escolha, o parceiro técnico responde a rodada.
+        window.chooseCoupleGame=async(index,expectedGameId='')=>{
+            const result=await chooseCoupleGameNow(index,expectedGameId);
+            if(isAdminSandboxActive())setTimeout(()=>adminAnswerGamePartner(expectedGameId||window.coupleData?.quickGame?.id),120);
+            return result;
         };
         const updateNotificationDot=()=>{const dot=document.getElementById('notification-dot');if(dot)dot.classList.add('hidden');};
 
@@ -6897,6 +6959,8 @@ const centerActiveStoreCategory = (smooth = true) => {
             // V37 · Em segundo plano: preferências salvas (antes nunca eram lidas, então a
             // tela abria tudo ligado e sobrescrevia as escolhas) e compras de aparência.
             loadNotificationPrefs().catch(()=>{});
+            // O tema salvo é por usuário: reaplica assim que o uid é conhecido (antes era um hotfix com polling).
+            try { applyEloTheme(); } catch (_) {}
             restoreCloudAppearanceEntitlements().then(()=>{ try { applyEloTheme(); } catch (_) {} }).catch(()=>{});
 
             try {

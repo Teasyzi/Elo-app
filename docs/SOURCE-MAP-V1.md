@@ -10,8 +10,8 @@
 ## Runtime ativo
 
 - `src/app.js`
-- `src/v36-11.js`
-- `src/fluidity/app-fluidity.js` + 11 hotfixes em `src/fluidity/`
+- `src/core/`, `src/admin/`, `src/themes/`, `src/ui/`, `src/chat/`
+- `src/runtime.js` (ADM, aparência, fluidez, login; os 11 hotfixes foram absorvidos na Etapa 4)
 - `src/android/android-rc2-guard.js`
 - `src/android/android-distribution-v36-12.js`
 - `src/content/elo-content-v37.js`
