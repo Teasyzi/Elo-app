@@ -49,6 +49,16 @@ const ensurePushRegistrationSilently = async () => {
     }
 };
 
+// O aviso de "Notificações bloqueadas" cobria o topo de todas as telas sem como fechar.
+// Dispensar esconde por 7 dias neste aparelho.
+const NUDGE_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
+const nudgeSnoozeKey = () => `elo_notification_nudge_snooze_${currentUser?.uid || 'device'}`;
+const nudgeSnoozed = () => { try { return Date.now() - Number(localStorage.getItem(nudgeSnoozeKey()) || 0) < NUDGE_SNOOZE_MS; } catch (_) { return false; } };
+window.dismissNotificationNudge = () => {
+    try { localStorage.setItem(nudgeSnoozeKey(), String(Date.now())); } catch (_) {}
+    document.getElementById('elo-notification-nudge')?.classList.add('hidden');
+};
+
 window.refreshNotificationNudge = async () => {
     const box = document.getElementById('elo-notification-nudge');
     if (!box) return;
@@ -58,7 +68,7 @@ window.refreshNotificationNudge = async () => {
     // O primeiro acesso já tenta abrir a permissão do sistema. O banner superior
     // só faz sentido como recuperação quando a pessoa realmente recusou/bloqueou.
     const denied = state === 'denied';
-    box.classList.toggle('hidden', !denied);
+    box.classList.toggle('hidden', !denied || nudgeSnoozed());
     const title = document.getElementById('elo-notification-nudge-title');
     const text = document.getElementById('elo-notification-nudge-text');
     const action = document.getElementById('elo-notification-nudge-action');

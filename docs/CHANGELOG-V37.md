@@ -27,6 +27,14 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
 - **Missão concluída pelo ADM no Sandbox** credita as Coins. Antes, só o XP entrava: `adminCompleteMission` lia a recompensa do texto do card procurando "+N Coins", mas o card mostra o ícone de moeda e "+N". Agora a recompensa vem do catálogo de missões (`getQuestByInstanceId`), a mesma fonte da aprovação normal. O bug já existia no `main` (V36.11).
 - **Atalho "Avatar" do perfil** para logo abaixo da barra de atalhos. Antes, a conta usava `offsetTop`, medido a partir do overlay do modal e não da área que rola: a rolagem passava ~110px e o título "Crie seu personagem" ficava escondido atrás da barra. Também existia no `main`.
 - **Compra de tema e criador de tema** mostram "O servidor do Elo está desatualizado…" quando o Worker não tem a rota (antes, o genérico "Não foi possível desbloquear o tema."), como a Loja e os vouchers já faziam.
+- **Aviso "Notificações bloqueadas"** ganhou um ×: dispensar esconde por 7 dias neste aparelho. Antes ele cobria o topo de todas as telas (nome, Coins, Chama) sem como fechar.
+- **Notas de novidades da V37** (`ELO_WHATSNEW_VERSION` = `37.0`): o modal aparece uma vez para todos com as mudanças da V37. As notas antigas falavam do Celestial, que está suspenso.
+- **Painel ADM · "Responder jogo atual"** avisa quando não há rodada esperando o parceiro. Antes abria o jogo sem fazer nada.
+- `window.ELO_V36_11.version` / `ELO_FLUIDITY.version` vêm de `ELO_WEB_VERSION` (estavam fixas em "37.0-etapa4").
+
+### Pendências opcionais da Etapa 4 (feitas na Etapa 5)
+- **Fonte Inter local** (`@fontsource/inter` 5.1.1, só o alfabeto latino, pesos 400/500/700/900): o app não chama mais o Google Fonts e a fonte funciona offline. São 224 KB no bundle/APK; o navegador baixa só o peso usado.
+- **`ui/render.js` dividido por aba**: o HTML de cada aba está em `src/ui/tabs/{home,store,quests,friends,inventory}.js`; o `updateUI` ficou com cabeçalho, navegação e montagem (461 → 98 linhas). Mesmo HTML, sem mudança de comportamento.
 
 ## 37.0-rc1 · Etapa 3 (Worker obrigatório + Rules fechadas)
 

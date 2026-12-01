@@ -73,22 +73,27 @@ async function ensureAdminWebScreen() {
 }
 
 // Jogo rápido: o parceiro técnico responde (a cada 3 rodadas, discorda).
+// Devolve true quando respondeu; só então reabre o jogo para mostrar o resultado.
 export async function adminAnswerGamePartner(expectedId = '') {
-    if (!state.isAdmin || !isSandbox()) return;
+    if (!state.isAdmin || !isSandbox()) return false;
     const pid = sandboxPartnerId();
     try {
+        let answered = false;
         await runTransaction(db, async tx => {
             const ref = doc(db, 'relationships', coupleId()), snap = await tx.get(ref);
+            answered = false;
             if (!snap.exists()) return;
             const d = snap.data(), g = d.quickGame;
             if (!g || g.status === 'done' || (expectedId && g.id !== expectedId) || g.choices?.[pid] !== undefined) return;
             const myChoice = g.choices?.[uid()];
             if (myChoice === undefined) return;
+            answered = true;
             const partnerChoice = (Number(g.sequence || 0) % 3 === 0) ? 1 - Number(myChoice) : Number(myChoice), same = partnerChoice === Number(myChoice), now = Date.now(), choices = { ...(g.choices || {}), [pid]: partnerChoice };
             tx.update(ref, { 'quickGame.choices': choices, 'quickGame.status': 'done', 'quickGame.finishedAt': now, 'quickStats.rounds': increment(1), ...(same ? { 'quickStats.matches': increment(1) } : {}), quickGameLastResult: { ...g, choices, status: 'done', finishedAt: now, seenBy: { [uid()]: true, [pid]: true } } });
         });
-        setTimeout(() => window.openCoupleGame?.(), 80);
-    } catch (e) { console.warn('Resposta técnica do jogo:', e); }
+        if (answered) setTimeout(() => window.openCoupleGame?.(), 80);
+        return answered;
+    } catch (e) { console.warn('Resposta técnica do jogo:', e); return false; }
 }
 
 // Recompensa vem do catálogo (mesma fonte do fluxo normal de aprovação). Antes era lida do
@@ -159,7 +164,9 @@ function openAdminPanel() {
 window.openEloAdmin = openAdminPanel;
 window.eloAdminEnterSandbox = async () => ensureAdminSandbox(state.user);
 window.eloAdminRepairSandbox = async () => { const ok = await repairSandbox(); if (ok) toast('Sandbox reparado.', 'success'); };
-window.eloAdminAnswerGame = () => adminAnswerGamePartner(window.coupleData?.quickGame?.id || '');
+window.eloAdminAnswerGame = async () => {
+    if (!(await adminAnswerGamePartner(window.coupleData?.quickGame?.id || ''))) toast('Nenhuma rodada esperando o parceiro. Escolha sua resposta no Jogo rápido primeiro.', 'info');
+};
 window.eloAdminResolveVouchers = adminResolveVouchers;
 window.eloAdminSendPartnerMessage = adminSendPartnerMessage;
 window.eloAdminCoins = async delta => {

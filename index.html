@@ -7,10 +7,8 @@
     <meta name="elo-version" content="37.0-rc1">
     <!-- V35: conexões antecipadas reduzem o tempo de primeira abertura sem mudar a stack. -->
     <!-- V37 Etapa 4: Firebase SDK, Tailwind, styles.css e ícones Phosphor saem do bundle do Vite (src/main.js). -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- V37 Etapa 5: a fonte Inter também (@fontsource/inter), sem Google Fonts. -->
     <link rel="preconnect" href="https://api.dicebear.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap">
 
     <meta name="theme-color" content="#0f172a">
     <meta name="mobile-web-app-capable" content="yes">
@@ -48,6 +46,7 @@
                 <p id="elo-notification-nudge-text" class="text-[9px] text-slate-400 mt-0.5 leading-relaxed">Ative as notificações para receber novidades do seu amor.</p>
             </button>
             <button id="elo-notification-nudge-action" type="button" onclick="openNotificationPermissionPrompt({manual:true})" class="shrink-0 px-3 py-2 rounded-xl bg-pink-600 text-white text-[9px] font-black">Ativar</button>
+            <button type="button" onclick="dismissNotificationNudge()" class="shrink-0 -mr-1 w-7 h-7 rounded-lg text-slate-500 grid place-items-center" aria-label="Dispensar aviso"><i class="ph-bold ph-x text-sm"></i></button>
         </div>
     </div>
 

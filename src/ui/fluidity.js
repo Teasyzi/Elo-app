@@ -2,14 +2,16 @@
 // imagens, atalhos do perfil e diagnóstico em window.ELO_FLUIDITY. Antes vivia em v36-11.js e
 // app-fluidity-core-v36-11-14.js, envolvendo funções de window.* por monkey-patch.
 
+import { ELO_WEB_VERSION } from '../core/version.js';
+
 export const isLowEndDevice = (() => {
     const cores = Number(navigator.hardwareConcurrency || 4), memory = Number(navigator.deviceMemory || 4);
     return cores <= 4 || memory <= 4;
 })();
 export const fluidityStats = { chatPatches: 0, chatFallbacks: 0 };
 
-window.ELO_FLUIDITY = { version: '37.0-etapa4', lowEnd: isLowEndDevice, stats: fluidityStats };
-window.ELO_V36_11 = { version: '37.0-etapa4', isAdmin: false };
+window.ELO_FLUIDITY = { version: ELO_WEB_VERSION, lowEnd: isLowEndDevice, stats: fluidityStats };
+window.ELO_V36_11 = { version: ELO_WEB_VERSION, isAdmin: false };
 if (isLowEndDevice) document.documentElement.classList.add('elo-lite-device');
 
 let busyTimer = 0;
