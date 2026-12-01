@@ -13,7 +13,8 @@ Aplicativo de relacionamento com Web/PWA + Capacitor Android, Firebase e Cloudfl
 ## Estrutura principal
 
 - `index.html` + `src/main.js` — entrada do Vite.
-- `src/app.js` — runtime principal do produto.
+- `src/app.js` — inicialização (listeners globais, primeiro render, login).
+- `src/<domínio>/` — código do produto por domínio: `core`, `chat`, `themes`, `store`, `quests`, `streak`, `social`, `notifications`, `games`, `moments`, `elo`, `profile`, `home`, `ui` (mapa em `docs/ETAPA4-VITE.md`).
 - `src/runtime.js` — ADM, sincronização de aparência, fluidez e login (módulos em `src/core`, `src/admin`, `src/themes`, `src/ui`).
 - `archive/retired-features/fluidity-hotfixes-v36/` — hotfixes V36 aposentados (referência).
 - `src/android/`, `src/content/`, `src/styles/` — distribuição Android, conteúdo e CSS.

@@ -9,14 +9,14 @@
 
 ## Runtime ativo
 
-- `src/app.js`
+- `src/app.js` (inicialização) + 54 módulos por domínio em `src/<domínio>/` (mapa em `docs/ETAPA4-VITE.md`)
 - `src/core/`, `src/admin/`, `src/themes/`, `src/ui/`, `src/chat/`
 - `src/runtime.js` (ADM, aparência, fluidez, login; os 11 hotfixes foram absorvidos na Etapa 4)
 - `src/android/android-rc2-guard.js`
 - `src/android/android-distribution-v36-12.js`
 - `src/content/elo-content-v37.js`
 - `shared/elo-economy-v37.js` (também usado pelo Worker)
-- `src/styles/tailwind.css`, `src/styles/styles.css`
+- `src/styles/tailwind.css`, `src/styles/styles.css`, `src/styles/runtime.css`
 
 ## Build
 

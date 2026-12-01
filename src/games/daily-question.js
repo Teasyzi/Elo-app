@@ -1,0 +1,18 @@
+// Pergunta do dia.
+// Extraído de src/app.js na Etapa 4 (divisão por domínio). Funções chamadas pelo HTML ficam em window.*.
+
+import { DAILY_QUESTIONS } from '../content/elo-content-v37.js';
+import { db } from '../core/firebase.js';
+import { doc, updateDoc } from 'firebase/firestore';
+import { backgroundChatTask } from '../chat/actions.js';
+import { getProfileName } from '../core/people.js';
+import { createPartnerNotification, partnerUidOf } from '../notifications/center.js';
+import { getGameDateKey, seededShuffle } from '../quests/daily-quests.js';
+import { escapeHTML } from '../ui/html.js';
+
+// V37 · Banco grande em elo-content-v37.js. Ordem embaralhada por casal, sem repetir até acabar.
+const QUESTIONS=DAILY_QUESTIONS;
+const localDayNumber=dateKey=>{const [y,m,d]=String(dateKey).split('-').map(Number);return Math.floor(Date.UTC(y,(m||1)-1,d||1)/86400000);};
+const dailyQuestionFor=dateKey=>{const order=seededShuffle(QUESTIONS.map((_,i)=>i),`${coupleId||'elo'}|daily-questions`);return QUESTIONS[order[localDayNumber(dateKey)%order.length]];};
+window.openDailyQuestion=()=>{ const date=getGameDateKey(); const dq=coupleData?.dailyQuestion?.date===date?coupleData.dailyQuestion:null; const q=dq?.question||dailyQuestionFor(date); const answers=dq?.answers||{}; const mine=answers[currentUser.uid]; const ids=Object.keys(coupleData?.users||{}); const partnerUid=ids.find(id=>id!==currentUser.uid); const other=partnerUid?answers[partnerUid]:null; const both=!!mine&&!!other; openGenericModal(`<div class="space-y-4"><button onclick="closeGenericModal()" class="float-right text-slate-500">✕</button><p class="text-[10px] uppercase tracking-widest font-black text-pink-400">💭 Pergunta do casal</p><h3 class="text-2xl font-black text-white">${escapeHTML(q)}</h3>${mine?`<div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><p class="text-[9px] text-slate-500 uppercase font-black">Sua resposta</p><p class="text-sm text-white mt-1">${escapeHTML(mine)}</p></div>${both?`<div class="bg-pink-500/10 border border-pink-500/20 rounded-2xl p-4"><p class="text-[9px] text-pink-400 uppercase font-black">Resposta do seu amor</p><p class="text-sm text-white mt-1">${escapeHTML(other)}</p></div>`:'<p class="text-xs text-slate-400 text-center">🔒 A resposta do seu amor será revelada quando os dois responderem.</p>'}`:`<textarea id="daily-answer" class="w-full h-28 bg-slate-900 border border-slate-800 rounded-2xl p-3 text-white text-sm" placeholder="Escreva sua resposta..."></textarea><button onclick="saveDailyAnswer('${encodeURIComponent(q)}')" class="w-full bg-pink-600 text-white font-black py-3 rounded-xl">Salvar resposta</button>`}</div>`); };
+window.saveDailyAnswer=async encoded=>{const answer=document.getElementById('daily-answer')?.value.trim();if(!answer)return;const date=getGameDateKey();const question=decodeURIComponent(encoded);try{const payload=coupleData?.dailyQuestion?.date===date?{[`dailyQuestion.answers.${currentUser.uid}`]:answer,'dailyQuestion.question':question}:{dailyQuestion:{date,question,answers:{[currentUser.uid]:answer}}};await updateDoc(doc(db,'relationships',coupleId),payload);closeGenericModal();showToast('Resposta salva! ❤️','success');const partnerId=partnerUidOf();const partnerAnswered=!!(partnerId&&coupleData?.dailyQuestion?.date===date&&coupleData.dailyQuestion.answers?.[partnerId]);const myName=getProfileName(currentUser.uid);backgroundChatTask(createPartnerNotification({title:'💭 Pergunta do dia',body:partnerAnswered?`${myName} respondeu. Abram juntos as respostas!`:`${myName} respondeu a pergunta de hoje. Sua vez!`,type:'daily'}),'Push da pergunta do dia');}catch(e){showToast('Não foi possível salvar.','error')}};

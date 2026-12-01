@@ -8,9 +8,9 @@ const SW_TEMPLATE = new URL('../src/sw.js', import.meta.url);
 const WEB_VERSION_PATTERN = /const ELO_WEB_VERSION\s*=\s*['"]([^'"]+)['"]/;
 
 export function readWebVersion() {
-  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/core/version.js', import.meta.url), 'utf8');
   const version = app.match(WEB_VERSION_PATTERN)?.[1];
-  if (!version) throw new Error('ELO_WEB_VERSION não encontrado em src/app.js');
+  if (!version) throw new Error('ELO_WEB_VERSION não encontrado em src/core/version.js');
   return version;
 }
 

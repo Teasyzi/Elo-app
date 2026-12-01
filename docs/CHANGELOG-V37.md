@@ -10,7 +10,10 @@
 - Uma só definição de posse de temas (eram 5 cópias de `ownedKey()`/`ownedThemes()`), um só catálogo (base + 6 temas grátis) e um só seletor (Studio V2).
 - Sem monkey-patch em `window.*`, sem `setInterval`/`MutationObserver` reinstalando funções.
 
-### Diferenças de comportamento (correções aprovadas)
+### Divisão por domínio (parte 3)
+- O `src/app.js` virou 54 módulos em `src/<domínio>/` e um boot que roda a inicialização na ordem original. Os `let` compartilhados foram para `S` (`src/core/state.js`). Sem mudança de comportamento: mesmo CSS, mesmas funções em `window.*` e o mesmo resultado nos testes de navegador.
+
+### Diferenças de comportamento (correções aprovadas na parte 2)
 Os patches brigavam entre si. O que eles pretendiam agora funciona:
 - **Criar / editar meu tema** abre o criador. Antes, o hotfix "theme-exit" fechava o criador na hora e reabria o Studio.
 - **Prévia de tema premium** não mistura mais com o tema grátis atual (antes ficavam as duas classes, ex.: Cinema + Sakura).
