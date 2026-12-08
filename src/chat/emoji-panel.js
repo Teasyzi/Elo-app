@@ -76,3 +76,6 @@ window.toggleChatEmojiPanel = () => {
     requestAnimationFrame(() => { const list = document.getElementById('chat-messages'); if (list) list.scrollTop = list.scrollHeight; });
 };
 window.closeChatEmojiPanel = closeChatEmojiPanel;
+// Para a reação com "+": recentes primeiro, depois carinhas e amor.
+window.eloReactionEmojiList = () => [...new Set([...recent(), ...CATS[2].list, ...CATS[1].list, ...CATS[3].list])].slice(0, 160);
+window.eloPushRecentEmoji = pushRecent;

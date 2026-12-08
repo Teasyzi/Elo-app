@@ -12,6 +12,7 @@ const animateChatReactionBurst=(anchor,emoji)=>{
 export const closeChatReactionPicker = () => {
     document.getElementById('elo-chat-reaction-overlay')?.remove();
     document.querySelectorAll('.elo-message-bubble.is-held').forEach(el=>el.classList.remove('is-held'));
+    document.querySelectorAll('.elo-message-row.is-held-row').forEach(el=>el.classList.remove('is-held-row'));
     S.chatReactionPickerMessageId = null;
 };
 window.closeChatReactionPicker = closeChatReactionPicker;
@@ -26,8 +27,17 @@ const openChatReactionPicker = (id, anchor) => {
     overlay.className='elo-reaction-overlay';
     const picker=document.createElement('div');
     picker.className='elo-reaction-picker';
-    picker.innerHTML=`${['❤️','😂','🥰','😮','😢','👍'].map(e=>`<button type="button" class="elo-reaction-choice" data-emoji="${e}">${e}</button>`).join('')}<button type="button" class="elo-reaction-choice more" aria-label="Mais ações"><i class="ph-bold ph-dots-three"></i></button>`;
+    picker.innerHTML=`${['❤️','😂','🥰','😮','😢','👍'].map(e=>`<button type="button" class="elo-reaction-choice" data-emoji="${e}">${e}</button>`).join('')}<button type="button" class="elo-reaction-choice more" aria-label="Outro emoji"><i class="ph-bold ph-plus"></i></button>`;
     overlay.appendChild(picker);
+    // Padrão WhatsApp: a mensagem fica marcada e o topo vira a barra de ações dela.
+    anchor.closest('.elo-message-row')?.classList.add('is-held-row');
+    const mine=m.senderId===currentUser?.uid, fav=!!m.favorites?.[currentUser?.uid];
+    const bar=document.createElement('div');
+    bar.className='elo-wa-actionbar';
+    bar.innerHTML=`<button type="button" data-act="close" aria-label="Fechar"><i class="ph-bold ph-arrow-left"></i></button><b>1</b><span class="flex-1"></span><button type="button" data-act="reply" aria-label="Responder"><i class="ph-bold ph-arrow-bend-up-left"></i></button><button type="button" data-act="fav" aria-label="${fav?'Desfavoritar':'Favoritar'}"><i class="ph-${fav?'fill':'bold'} ph-star"></i></button><button type="button" data-act="copy" aria-label="Copiar"><i class="ph-bold ph-copy"></i></button><button type="button" data-act="forward" aria-label="Encaminhar"><i class="ph-bold ph-share-fat"></i></button>${mine?'<button type="button" data-act="delete" aria-label="Excluir"><i class="ph-bold ph-trash"></i></button>':''}<button type="button" data-act="more" aria-label="Mais ações"><i class="ph-bold ph-dots-three-vertical"></i></button>`;
+    overlay.appendChild(bar);
+    const acts={close:()=>{},reply:()=>window.setChatReply(id),fav:()=>window.favoriteChatMessage(id),copy:()=>window.copyChatMessage(id),forward:()=>window.forwardChatMessage(id),delete:()=>window.deleteChatMessage(id),more:()=>window.openChatMessageActions(id)};
+    bar.querySelectorAll('[data-act]').forEach(btn=>btn.addEventListener('click',()=>{closeChatReactionPicker();acts[btn.dataset.act]?.();}));
     document.body.appendChild(overlay);
     const rect=anchor.getBoundingClientRect();
     requestAnimationFrame(()=>{
@@ -43,7 +53,15 @@ const openChatReactionPicker = (id, anchor) => {
     picker.querySelectorAll('[data-emoji]').forEach(btn=>btn.addEventListener('click',()=>{
         const emoji=btn.dataset.emoji; animateChatReactionBurst(anchor,emoji); closeChatReactionPicker(); window.reactChatMessage(id,emoji);
     }));
-    picker.querySelector('.more')?.addEventListener('click',()=>{closeChatReactionPicker();window.openChatMessageActions(id);});
+    // "+": qualquer emoji como reação.
+    picker.querySelector('.more')?.addEventListener('click',()=>{
+        picker.remove();
+        const grid=document.createElement('div');
+        grid.className='elo-reaction-anygrid';
+        grid.innerHTML=window.eloReactionEmojiList().map(e=>`<button type="button" data-emoji="${e}">${e}</button>`).join('');
+        grid.addEventListener('click',ev=>{const b=ev.target.closest('[data-emoji]');if(!b)return;const emoji=b.dataset.emoji;window.eloPushRecentEmoji?.(emoji);animateChatReactionBurst(anchor,emoji);closeChatReactionPicker();window.reactChatMessage(id,emoji);});
+        overlay.appendChild(grid);
+    });
 };
 
 export const bindChatMessageGestures = () => {
