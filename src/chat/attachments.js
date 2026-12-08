@@ -120,15 +120,20 @@ window.sendChatImage = async (e) => {
     renderChatImageBatchReview();
 };
 
+// Câmera direto (no celular abre a câmera; no computador, o seletor de imagem).
+window.openChatCamera = () => document.getElementById('elo-chat-camera-input')?.click();
 window.openChatAttachmentMenu = () => {
     document.getElementById('elo-chat-attach-sheet')?.remove();
     const sheet=document.createElement('div');
     sheet.id='elo-chat-attach-sheet';
     sheet.className='elo-attach-backdrop';
-    sheet.innerHTML=`<div class="elo-attach-sheet" role="dialog" aria-label="Anexar ao chat"><div class="elo-attach-handle"></div><h3>Enviar para o chat</h3><div class="elo-attach-grid"><button type="button" data-attach-photo><span class="photo"><i class="ph-bold ph-image"></i></span><b>Foto</b></button><button type="button" data-attach-file><span class="file"><i class="ph-bold ph-file-arrow-up"></i></span><b>Documento</b></button><button type="button" data-attach-duel><span class="duel">⚔️</span><b>Desafio</b></button></div><button type="button" class="elo-attach-cancel">Cancelar</button></div>`;
+    // Padrão WhatsApp: grade de ícones redondos coloridos.
+    sheet.innerHTML=`<div class="elo-attach-sheet elo-wa-attach" role="dialog" aria-label="Anexar ao chat"><div class="elo-attach-handle"></div><div class="elo-wa-attach-grid"><button type="button" data-attach-file><span style="--c:#7f66ff"><i class="ph-fill ph-file-text"></i></span><b>Documento</b></button><button type="button" data-attach-camera><span style="--c:#ff2e74"><i class="ph-fill ph-camera"></i></span><b>Câmera</b></button><button type="button" data-attach-photo><span style="--c:#c861fa"><i class="ph-fill ph-image"></i></span><b>Galeria</b></button><button type="button" data-attach-gift><span style="--c:#f97316"><i class="ph-fill ph-gift"></i></span><b>Presente</b></button><button type="button" data-attach-voucher><span style="--c:#02a698"><i class="ph-fill ph-ticket"></i></span><b>Vale</b></button><button type="button" data-attach-duel><span style="--c:#2b8af0"><i class="ph-fill ph-sword"></i></span><b>Desafio</b></button></div></div>`;
     const close=()=>sheet.remove();
     sheet.addEventListener('click',e=>{if(e.target===sheet)close()});
-    sheet.querySelector('.elo-attach-cancel')?.addEventListener('click',close);
+    sheet.querySelector('[data-attach-camera]')?.addEventListener('click',()=>{close();window.openChatCamera()});
+    sheet.querySelector('[data-attach-gift]')?.addEventListener('click',()=>{close();window.switchTab?.('store');window.setStoreFilter?.('presentes')});
+    sheet.querySelector('[data-attach-voucher]')?.addEventListener('click',()=>{close();window.switchTab?.('inventory')});
     sheet.querySelector('[data-attach-photo]')?.addEventListener('click',()=>{close();document.getElementById('elo-chat-image-input')?.click()});
     sheet.querySelector('[data-attach-file]')?.addEventListener('click',()=>{close();document.getElementById('elo-chat-file-input')?.click()});
     sheet.querySelector('[data-attach-duel]')?.addEventListener('click',()=>{close();window.openDuelPicker?.()});

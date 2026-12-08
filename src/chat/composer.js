@@ -37,6 +37,8 @@ export const syncChatComposerAction = () => {
     const send = document.getElementById('chat-send-action');
     if (mic) mic.classList.toggle('hidden', hasText);
     if (send) send.classList.toggle('hidden', !hasText);
+    // Câmera some enquanto há texto, como no WhatsApp.
+    document.getElementById('chat-compose-normal')?.classList.toggle('has-text', hasText);
 };
 window.handleChatComposerInput = el => {
     S.chatDraft = el?.value || '';
@@ -49,6 +51,7 @@ window.setChatFocusState = value => {
     S.chatShouldKeepFocus = !!value;
     S.chatInputFocused = !!value;
     clearTimeout(chatKeyboardBlurTimer);
+    if (value) window.closeChatEmojiPanel?.();
     if (value && window.activeTab === 'chat') {
         document.body.classList.add('elo-keyboard-open');
         syncChatVisualViewport?.();
