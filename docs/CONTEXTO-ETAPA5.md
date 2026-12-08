@@ -50,7 +50,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `ff4e965` | **Recanto bloco C5**: galinhas, vacas e alpacas com ração, carinho e produtos dourados |
 | `e4106be` | **Recanto bloco C4**: bancada de ferramentas (enxada, regador, semeadeira, foice) com área 3 em linha / 3×3 |
 | `068d5ec` | **Recanto bloco C6**: oficina (batedeira, queijeira, tear) e moinho que faz ração |
-| (próximo) | **Recanto bloco D1**: portal novo com o fio vermelho, transição e visita só de olhar (Rules: parceiro lê a fazenda) |
+| `4431a4d` | **Recanto bloco D1**: portal novo com o fio vermelho, transição e visita só de olhar (Rules: parceiro lê a fazenda) |
 
 Testes no emulador: **Worker 38/38, Rules 27/27**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
