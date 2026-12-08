@@ -639,7 +639,7 @@ Escolhido pelo usuário depois do C4 ("Sim, C6 máquinas").
 - **Save:** `machines: { id: { n, g, s, k } }` (lotes, quantos dourados, hora de início, colheita do moinho). **Rules:** `machines` mapa até 8 (teste nas Rules, 26/26).
 - **Testado no Sandbox (812×375):** comprar as 3 máquinas, colocar 4 leites (1 dourado) e retirar 3 queijos + 1 queijo dourado, colocar ovos na batedeira, construir o moinho e moer 9 alfaces em 36 rações. **Falta ver no celular.**
 
-## 24. Fase 2, bloco D: portal e visitas (desenho aprovado; D1 feito, §25)
+## 24. Fase 2, bloco D: portal e visitas (desenho aprovado; D1 feito §25, D2 feito §26)
 Base: §4 (o que o visitante pode e não pode) e §5 (o Worker faz o que mexe na fazenda de outra pessoa). Visitas **assíncronas**: o dono não precisa estar online. Os dois juntos ao mesmo tempo continua na Fase 5.
 
 ### Como é a visita
@@ -697,3 +697,16 @@ Pedido do usuário junto com o D1: o portal estava feio; queria uma animação b
 - **Teste sem parceiro (ADM):** Configurações → Testes → **"Visitar fazenda de teste"** abre a fazenda da "Lia (teste)" (plantação cheia, chalé, galinheiro, celeiro, moinho, 4 animais, máquinas), que não existe em lugar nenhum.
 - **Rules:** quem é do mesmo Elo (pelo `coupleId` do perfil, como no cartão social) pode **ler** `recanto/state` do parceiro. Gravar continua só o dono; o `recanto/exchange` continua privado. Teste novo nas Rules (27/27).
 - **Testado no Sandbox (812×375):** portal apagado com "Parceiro ainda não abriu o Recanto" (o parceiro de teste não tem fazenda), viagem com o fio, chegada na fazenda de teste com a faixa, dono acenando na porta, "Entrar na casa" liberado, plantação bloqueada (moedas e quadrado sem mudar), volta pelo portal com a fazenda própria intacta, sair do jogo no meio da visita. **Falta:** ver no celular e a visita de verdade entre duas contas (só depois de publicar as Rules).
+
+## 26. Fase 2, bloco D2: ajudar na visita
+Escolhido pelo usuário depois do D1 ("Sim, D2"). Regras em `shared/recanto-visits.js` (jogo e Worker usam as mesmas).
+- **Regar com carinho 💧💗:** na fazenda do parceiro, uma planta plantada e sem água mostra "Regar com carinho". Não gasta a água de ninguém. A planta fica regada e cresce **25% mais rápido** até a colheita (soma com o adubo). Um **coraçãozinho rosa** fica no quadrado até colher. Até **30 por dia**.
+- **Carinho nos animais:** perto de um animal que ainda não ganhou carinho hoje, "Carinho em Mimosa 💗" (+1 ♥, o bicho reage). Se o dono já fez, aparece "já ganhou carinho hoje". Até 20 por dia (na prática, um por animal).
+- O resto continua "Só o dono pode 💗"; perto de uma planta crescendo aparece quanto falta (só informação).
+- **Como chega no dono:**
+  - quem visita vê a ajuda na hora; o jogo junta tudo e manda para o Worker (`recanto.visit`) a cada 10 s e ao sair (pelo portal ou fechando). Se falhar, tenta de novo no próximo lote;
+  - o **Worker** confere que os dois são do mesmo Elo, que a planta continua sem água e o animal sem carinho hoje (no save do dono na nuvem) e o limite do dia, sem repetir o que já foi feito. Guarda o lote em `userProfiles/{dono}/recanto/visits` (`{ seq, items: [{ seq, at, from, name, w: [{k, c}], p: [{n, s}]}] }`, últimos 50) e os contadores do dia em `recanto/visitlog`. **Não mexe no save do dono**;
+  - o **jogo do dono** escuta `recanto/visits` (ao abrir e enquanto joga) e aplica os lotes novos: rega só se a planta ainda é a mesma e continua sem água, dá o ♥ só se o animal ainda não ganhou carinho naquele dia. Guarda o último lote aplicado em `visitSeq` (nada é aplicado duas vezes) e mostra "💗 Fulano regou 3 plantas com carinho e fez carinho em 2 animais".
+- **Fazenda de teste (ADM):** algumas plantas vêm sem água para testar; a ajuda fica só na tela ("Fazenda de teste: a ajuda fica só nesta tela"), nada é enviado.
+- **Save:** `visitSeq` e `h: 1` nos quadrados regados com carinho. **Rules:** `visitSeq` inteiro; `visits` e `visitlog` só o Worker grava, o dono lê, o parceiro não lê. Testes: Worker 40/40 (2 novos do `recanto.visit`), Rules 27/27.
+- **Testado no Sandbox (812×375):** regar com carinho na fazenda de teste (coração no quadrado), carinho na Mimosa, volta para casa e a ajuda simulada chegando (`__recanto.debugVisits`, só no dev): planta regada com coração, +1 ♥ e o aviso. **Falta:** a visita de verdade entre duas contas (precisa publicar Worker e Rules) e ver no celular.

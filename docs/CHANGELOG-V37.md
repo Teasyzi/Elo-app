@@ -355,9 +355,13 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - visita à fazenda do parceiro sem gravar nada, com o dono acenando na porta e a faixa "Visitando a fazenda de…";
   - botão de ADM "Visitar fazenda de teste";
   - Rules: o parceiro do mesmo Elo pode ler `recanto/state` (Rules 27/27).
+- **Recanto, bloco D2: ajudar na visita** (§26 do RECANTO-DO-ELO.md):
+  - regar com carinho (planta cresce 25% mais rápido, coraçãozinho no quadrado) e carinho nos animais, com limite por dia;
+  - Worker `recanto.visit` confere e guarda a ajuda em `recanto/visits` (sem mexer no save do dono); o jogo do dono aplica ao abrir e enquanto joga, uma vez só (`visitSeq`);
+  - Worker 40/40, Rules 27/27.
 
 ### Para publicar (Etapa 5)
-1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).
+1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio e a ajuda nas visitas do Recanto (`/recanto`: `recanto.exchange`, `recanto.visit`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).
 2. **Índices e TTL** (`firebase deploy --only firestore:indexes`): índice `messages (type, timestamp)` e TTL de `notifications.expiresAt`. Pode ir antes do app.
 3. **App** (web + APK), depois do Worker.
 4. **Rules** (staging → produção), como na Etapa 3.

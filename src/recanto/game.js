@@ -26,9 +26,10 @@ import { ESTATE_RESERVED, createEstate, inAnyPlot } from './estate.js';
 import { createAnimals } from './animals.js';
 import { createToolBench } from './tools.js';
 import { WORKSHOP_RESERVED, createMachines } from './machines.js';
-import { createPortal } from './portal.js';
+import { createPortal, heartShape } from './portal.js';
 import { startTravel } from './travel.js';
-import { loadPartnerFarm, testFarmState } from './visit.js';
+import { loadPartnerFarm, sendVisitHelp, testFarmState, watchVisits } from './visit.js';
+import { RECANTO_CARE_BOOST, RECANTO_VISIT_LIMITS, applyVisits, canCareWater, visitSummaryText } from '../../shared/recanto-visits.js';
 import { toolCells, toolNow, waterMax } from '../../shared/recanto-tools.js';
 import { RECANTO_FEED, productInfo } from '../../shared/recanto-animals.js';
 import { RECANTO_ADUBO, cellInRects, unlockedFieldRects } from '../../shared/recanto-farm.js';
@@ -267,6 +268,11 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const readyStars = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.1, 0), new THREE.MeshBasicMaterial({ color: '#fde047' }), MAX_TILES);
     readyStars.count = 0;
     scene.add(readyStars);
+    // Coraçãozinho nos quadrados regados com carinho numa visita (bloco D2), até a colheita.
+    const careHearts = new THREE.InstancedMesh(new THREE.ShapeGeometry(heartShape()).scale(0.2, 0.2, 0.2).rotateX(-0.75),
+        new THREE.MeshBasicMaterial({ color: '#f472b6', side: THREE.DoubleSide }), MAX_TILES);
+    careHearts.count = 0;
+    scene.add(careHearts);
 
     // Sombra "mancha" (nível Baixo).
     const blobCanvas = document.createElement('canvas');
@@ -562,7 +568,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const gainEnergy = n => { save.energy = Math.min(RECANTO_ENERGY_MAX, energyNow() + n); save.energyAt = Date.now(); };
     const tileKey = (i, j) => `${i},${j}`;
     const tileAt = (i, j) => save.tiles[tileKey(i, j)];
-    const growSpeed = t => speed() * (t?.f ? RECANTO_ADUBO.boost : 1);
+    const growSpeed = t => speed() * (t?.f ? RECANTO_ADUBO.boost : 1) * (t?.h ? RECANTO_CARE_BOOST : 1);
     const tileProgress = t => (t?.c && t.w ? recantoCropProgress(RECANTO_CROPS[t.c], t.w, Date.now(), growSpeed(t)) : 0);
     const persist = () => saver.touch();
 
@@ -1204,7 +1210,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                     if (!x?.c) return;
                     const cr = RECANTO_CROPS[x.c], pos = tilePos(c);
                     invAdd(save, `crop:${x.c}`, 1); save.stats.harvested += 1;
-                    x.c = ''; x.w = 0; delete x.f;
+                    x.c = ''; x.w = 0; delete x.f; delete x.h;
                     burst(pos, 'harvest');
                     if (k < 4) fx.fly(pos, cr.emoji, () => slotFor(`crop:${cr.id}`), { delay: k * 0.06 });
                     progressOrder('harvest', cr.id);
@@ -1256,7 +1262,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     let cropTimer = 0;
     const rebuildField = () => {
         const groups = new Map();
-        let soil = 0, stars = 0;
+        let soil = 0, stars = 0, hearts = 0;
         Object.entries(save.tiles).forEach(([key, t]) => {
             const [i, j] = key.split(',').map(Number);
             if (!cellInRects(fieldRects, i, j)) return;
@@ -1271,12 +1277,15 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             if (!groups.has(gkey)) groups.set(gkey, []);
             groups.get(gkey).push({ x, z, y: 0.08, scale: (cropRender.scale[t.c] || 0.3) * (t.w ? 1 : 0.7), rotY: (i * 7 + j * 3) % 6 });
             if (p >= 1) { readyStars.setMatrixAt(stars++, m4.makeTranslation(x, 1.25, z)); }
+            if (t.h) careHearts.setMatrixAt(hearts++, m4.makeTranslation(x + 0.3, 0.2, z + 0.32));
         });
         soilMesh.count = soil;
         soilMesh.instanceMatrix.needsUpdate = true;
         if (soilMesh.instanceColor) soilMesh.instanceColor.needsUpdate = true;
         readyStars.count = stars;
         readyStars.instanceMatrix.needsUpdate = true;
+        careHearts.count = hearts;
+        careHearts.instanceMatrix.needsUpdate = true;
         cropRender.byKey.forEach((inst, k) => inst.setItems(groups.get(k) || []));
     };
 
@@ -1360,6 +1369,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         let mx = ix * cy + iz * sy, mz = -ix * sy + iz * cy;
         const len = Math.hypot(mx, mz);
         if (traveling && !leaving && !traveling.step(dt) && !leaving) traveling = null;
+        if (visiting && (helpTimer += dt) > 10) { helpTimer = 0; flushHelp(); }
         const moving = len > 0.15 && !!player.char && !menuOpen() && !traveling;
         if (moving) {
             const k = Math.min(1, len);
@@ -1467,10 +1477,56 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         return { kind: 'idle', icon: 'ph-heart-break', disabled: true, label: partner?.uid ? `${partnerName} ainda não abriu o Recanto` : 'Entre num Elo para visitar' };
     };
     // Na visita: dá para andar, olhar, entrar na casa e voltar pelo portal; o resto é do dono.
+    // Ajuda da visita (bloco D2): regar com carinho e carinho nos animais. Vale na hora na tela de quem
+    // visita e vai em lotes para o Worker, que confere e guarda para o jogo do dono aplicar.
+    const careLeft = { ...RECANTO_VISIT_LIMITS };
+    let helpQueue = { water: [], pet: [] }, helpTimer = 0, helpSending = false, helpWarned = false;
+    const queueHelp = (kind, value) => {
+        careLeft[kind] = Math.max(0, careLeft[kind] - 1);
+        if (!helpQueue[kind].includes(value)) helpQueue[kind].push(value);
+        if (visit.test && !helpWarned) { helpWarned = true; toast('Fazenda de teste: a ajuda fica só nesta tela'); }
+    };
+    const flushHelp = () => {
+        if (!visiting || helpSending || (!helpQueue.water.length && !helpQueue.pet.length)) return;
+        const batch = helpQueue;
+        helpQueue = { water: [], pet: [] };
+        if (visit.test || !visit.ownerUid) return;
+        helpSending = true;
+        sendVisitHelp(visit.ownerUid, batch)
+            .then(res => { if (res?.left) Object.assign(careLeft, res.left); })
+            .catch(error => {
+                // Volta para a fila e tenta de novo no próximo lote.
+                batch.water.forEach(k => { if (!helpQueue.water.includes(k)) helpQueue.water.push(k); });
+                batch.pet.forEach(n => { if (!helpQueue.pet.includes(n)) helpQueue.pet.push(n); });
+                if (!helpWarned && root.isConnected) { helpWarned = true; toast(error?.message || 'Não deu para enviar sua ajuda agora'); }
+            })
+            .finally(() => { helpSending = false; });
+    };
+    const visitHelp = () => {
+        if (house.inside) return null;
+        const pet = animals.visitActionAt(player, a => queueHelp('pet', a.n), () => careLeft.pet > 0);
+        if (pet) return pet;
+        const tile = targetTile();
+        if (!tile) return null;
+        const key = tileKey(tile.i, tile.j), t = save.tiles[key];
+        if (!canCareWater(t)) return null;
+        if (careLeft.water <= 0) return { kind: 'idle', label: 'Limite de regas de hoje', icon: 'ph-drop', tile, disabled: true, visitOk: true };
+        return { kind: 'water', label: 'Regar com carinho 💧💗', icon: 'ph-drop', tile, visitOk: true, run: () => {
+            const at = tilePos(tile);
+            t.w = Date.now(); t.h = 1;
+            burst(at, 'water'); sfx('water'); fx.float(at, '💧💗', 'water', { y: 1 });
+            cropsDirty = true;
+            queueHelp('water', key);
+        } };
+    };
     const currentAction = () => {
         const a = rawAction();
-        if (!visiting || !a || a.visitOk || !a.label) return a;
-        if (a.disabled || a.kind === 'idle' || a.kind === 'wait') return { kind: 'idle', label: '', disabled: true };
+        if (!visiting || !a || a.visitOk) return a;
+        const help = visitHelp();
+        if (help) return help;
+        if (!a.label) return a;
+        if (a.kind === 'wait') return a; // quanto falta para a planta ficar pronta (só informação)
+        if (a.disabled || a.kind === 'idle') return { kind: 'idle', label: '', disabled: true };
         return { kind: 'blocked', label: 'Só o dono pode 💗', icon: 'ph-lock', disabled: true, tile: a.tile };
     };
 
@@ -1545,6 +1601,21 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             }
         });
     };
+
+    // Dono (bloco D2): aplica a ajuda das visitas ao abrir e enquanto joga.
+    const onVisits = data => {
+        if (!root.isConnected || visiting) return;
+        const before = save.visitSeq || 0;
+        const r = applyVisits(save, data);
+        if (r.water || r.pet) {
+            cropsDirty = true;
+            const text = visitSummaryText(r);
+            if (text) toast(text);
+            sfx('claim');
+        }
+        if ((save.visitSeq || 0) !== before) persist();
+    };
+    const stopVisits = visiting ? null : watchVisits(uid, onVisits);
 
     // ---------- Laço ----------
     let raf = 0;
@@ -1791,6 +1862,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         close({ travel = false } = {}) {
             cancelAnimationFrame(raf);
             ownerNpc?.dispose();
+            flushHelp();
+            stopVisits?.();
             closeRecantoShowcase();
             audio.dispose();
             fx.dispose();
@@ -1824,6 +1897,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         G.debugState = () => ({ x: player.x, z: player.z, energy: Math.round(energyNow()), water: save.water, coins: save.coins, inv: { ...save.inv }, action: G.action && { kind: G.action.kind, label: G.action.label, tile: G.action.tile } });
         G.debugSave = () => save;
         G.debugChar = () => player.char;
+        G.debugVisits = onVisits; // simula o documento recanto/visits chegando (bloco D2)
         G.debugAudio = () => ({ ready: audio.ready, ...audio.settings });
         window.__recanto = G;
     }
@@ -1914,7 +1988,7 @@ async function switchWorld(target, overlay) {
         else {
             // Lê de novo na hora (a fazenda pode ter mudado desde que o portal acendeu).
             const fresh = target.refresh ? await loadPartnerFarm(target.refresh) : null;
-            next = await createGame({ ...base, visit: { ownerName: target.ownerName, state: fresh || target.state, visitorLook: myLook, test: !!target.test } });
+            next = await createGame({ ...base, visit: { ownerUid: target.refresh || '', ownerName: target.ownerName, state: fresh || target.state, visitorLook: myLook, test: !!target.test } });
         }
     } catch (error) {
         console.error('Recanto: não deu para atravessar o portal', error);

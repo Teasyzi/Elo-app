@@ -243,6 +243,35 @@ export function createAnimals(ctx) {
         if (p >= 1) return `${productInfo(def.product).emoji} pronto`;
         return `${productInfo(def.product).emoji} em ${left((1 - p) * def.prodMs / speed())}`;
     };
+    // Carinho: +1 ♥ no dia, o bicho reage e sobe o coração.
+    const petLocal = (ent, at, h, day) => {
+        const a = ent.a;
+        a.h = Math.min(RECANTO_ANIMAL_HEARTS_MAX, h + 1); a.p = day;
+        ent.react = 1.2; ent.state = 'idle'; ent.t = 2;
+        if (ent.actions?.Idle_HitReact1) { ent.cur = ''; play(ent, 'Idle_HitReact1'); setTimeout(() => { if (ent.cur === 'Idle_HitReact1') play(ent, 'Idle'); }, 1100); }
+        sfx('claim');
+        fx.float(at, `💗 ${hearts(a.h)}`, 'energy', { y: 1.5 });
+    };
+    const nearest = player => {
+        let best = null, bestD = 1.5;
+        ents.forEach(e => { const d = Math.hypot(player.x - e.group.position.x, player.z - e.group.position.z); if (d < bestD) { bestD = d; best = e; } });
+        return best;
+    };
+    // Visita (bloco D2): só o carinho, que vai para o dono pelo Worker (onPet manda para a fila).
+    const visitActionAt = (player, onPet, canMore) => {
+        const best = nearest(player);
+        if (!best) return null;
+        const a = best.a, def = RECANTO_ANIMALS[a.s], day = today();
+        const at = { x: best.group.position.x, z: best.group.position.z };
+        const h = animalHearts(a, day);
+        if (a.p === day) return { kind: 'idle', label: `${def.emoji} ${a.n} ${hearts(h)} · já ganhou carinho hoje`, icon: 'ph-heart', disabled: true, visitOk: true };
+        if (!canMore()) return { kind: 'idle', label: 'Limite de carinho de hoje', icon: 'ph-heart', disabled: true, visitOk: true };
+        return { kind: 'house', label: `Carinho em ${a.n} 💗`, icon: 'ph-heart', visitOk: true, run: () => {
+            const dx = at.x - player.x, dz = at.z - player.z, l = Math.hypot(dx, dz); if (l > 0.05) player.dir.set(dx / l, 0, dz / l);
+            petLocal(best, at, h, day);
+            onPet(a);
+        } };
+    };
     const actionAt = player => {
         lastPlayer = player;
         const s = save();
@@ -286,14 +315,7 @@ export function createAnimals(ctx) {
             } };
         }
         if (a.p !== day) {
-            return { kind: 'house', label: `Carinho em ${a.n} 💗`, icon: 'ph-heart', run: () => {
-                face();
-                a.h = Math.min(RECANTO_ANIMAL_HEARTS_MAX, h + 1); a.p = day;
-                best.react = 1.2; best.state = 'idle'; best.t = 2;
-                if (best.actions?.Idle_HitReact1) { best.cur = ''; play(best, 'Idle_HitReact1'); setTimeout(() => { if (best.cur === 'Idle_HitReact1') play(best, 'Idle'); }, 1100); }
-                sfx('claim');
-                fx.float(at, `💗 ${hearts(a.h)}`, 'energy', { y: 1.5 });
-            } };
+            return { kind: 'house', label: `Carinho em ${a.n} 💗`, icon: 'ph-heart', run: () => { face(); petLocal(best, at, h, day); } };
         }
         return { kind: 'idle', label: `${def.emoji} ${a.n} ${hearts(h)} · ${statusText(a, now)}`, icon: 'ph-heart', disabled: true };
     };
@@ -354,7 +376,7 @@ export function createAnimals(ctx) {
 
     sync();
     return {
-        colliders, sync, update, actionAt, buy, buyFeed, close, render,
+        colliders, sync, update, actionAt, visitActionAt, buy, buyFeed, close, render,
         get open() { return !!openHome; },
         get count() { return ents.length; },
         preload: () => Promise.all(['cow', 'alpaca'].map(loadModel)).catch(() => {})

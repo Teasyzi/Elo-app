@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { fromDoc } from '../src/economy.js';
 import { handleRecantoAction } from '../src/recanto.js';
 import { recantoExchangeDay } from '../../shared/recanto.js';
+import { recantoVisitDay } from '../../shared/recanto-visits.js';
 
 const env = { FIREBASE_PROJECT_ID: 'demo-elo', FIRESTORE_EMULATOR_HOST: process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080' };
 const base = `http://${env.FIRESTORE_EMULATOR_HOST}/v1/projects/demo-elo/databases/(default)/documents`;
@@ -88,4 +89,62 @@ test('recanto.exchange recusa quem não é do Elo, fazenda não salva e valores 
   await rejects(act(A, { action: 'recanto.exchange', coupleId: id, eloCoins: 1 }), 'no_farm');
   await rejects(act(A, { action: 'recanto.nada', coupleId: id }), 'unknown_action');
   assert.equal((await get(`relationships/${id}`)).users[A].coins, 100, 'nada mudou');
+});
+
+// ---------- Bloco D2: ajuda nas visitas ----------
+async function setupVisit() {
+  const A = `9Ana${Date.now()}${n++}`;
+  const id = `R${Date.now()}${n++}`;
+  await put(`relationships/${id}`, { users: { [A]: { name: 'Ana Souza', coins: 0 }, [B]: { name: 'Beto Lima', coins: 0 } } });
+  const owner = {
+    ...farm(100, 0),
+    tiles: { '0,0': { c: 'carrot', w: 0 }, '1,0': { c: 'corn', w: 5 }, '2,0': { c: '', w: 0 }, '3,0': { c: 'lettuce', w: 0 } },
+    animals: [{ s: 'cow', n: 'Mimosa', h: 2, f: 0, p: 0 }, { s: 'chicken', n: 'Pipoca', h: 1, f: 0, p: recantoVisitDay(Date.now()) }]
+  };
+  await put(`userProfiles/${A}/recanto/state`, owner);
+  return { A, id };
+}
+
+test('recanto.visit guarda só a ajuda válida (planta sem água, animal sem carinho hoje) e não mexe no save do dono', async () => {
+  const { A, id } = await setupVisit();
+  const r = await act(B, { action: 'recanto.visit', coupleId: id, ownerUid: A, water: ['0,0', '1,0', '2,0', '9,9', 'x'], pet: ['Mimosa', 'Pipoca', 'Fantasma'] });
+  assert.deepEqual(r.watered, ['0,0']);
+  assert.deepEqual(r.petted, ['Mimosa']);
+  assert.equal(r.seq, 1);
+  const visits = await get(`userProfiles/${A}/recanto/visits`);
+  assert.equal(visits.seq, 1);
+  assert.deepEqual(visits.items[0].w, [{ k: '0,0', c: 'carrot' }]);
+  assert.deepEqual(visits.items[0].p, [{ n: 'Mimosa', s: 'cow' }]);
+  assert.equal(visits.items[0].name, 'Beto');
+  const state = await get(`userProfiles/${A}/recanto/state`);
+  assert.equal(state.tiles['0,0'].w, 0, 'o save do dono fica igual (o jogo dele aplica)');
+  // De novo no mesmo dia: o que já foi feito não conta duas vezes.
+  const again = await act(B, { action: 'recanto.visit', coupleId: id, ownerUid: A, water: ['0,0', '3,0'], pet: ['Mimosa'] });
+  assert.deepEqual([again.watered, again.petted, again.seq], [['3,0'], [], 2]);
+  assert.equal(again.left.water, 30 - 2);
+  // Nada válido: não grava lote novo.
+  const none = await act(B, { action: 'recanto.visit', coupleId: id, ownerUid: A, water: ['0,0'], pet: [] });
+  assert.equal(none.seq, undefined);
+  assert.equal((await get(`userProfiles/${A}/recanto/visits`)).seq, 2);
+});
+
+test('recanto.visit respeita o limite do dia e recusa quem não é do Elo', async () => {
+  const { A, id } = await setupVisit();
+  const tiles = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`${i % 12},${Math.floor(i / 12)}`, { c: 'carrot', w: 0 }]));
+  await put(`userProfiles/${A}/recanto/state`, { ...farm(100, 0), tiles });
+  const keys = Object.keys(tiles);
+  const r1 = await act(B, { action: 'recanto.visit', coupleId: id, ownerUid: A, water: keys.slice(0, 25) });
+  assert.equal(r1.watered.length, 25);
+  const r2 = await act(B, { action: 'recanto.visit', coupleId: id, ownerUid: A, water: keys.slice(25) });
+  assert.equal(r2.watered.length, 5);
+  assert.equal(r2.left.water, 0);
+  // Dia seguinte: o limite volta.
+  const log = await get(`userProfiles/${A}/recanto/visitlog`);
+  await put(`userProfiles/${A}/recanto/visitlog`, { ...log, day: log.day - 1 });
+  const r3 = await act(B, { action: 'recanto.visit', coupleId: id, ownerUid: A, water: keys.slice(30) });
+  assert.equal(r3.watered.length, 10);
+  // Intruso, dono de outro Elo e visitar a si mesmo.
+  await rejects(act(X, { action: 'recanto.visit', coupleId: id, ownerUid: A, water: keys }), 'forbidden');
+  await rejects(act(A, { action: 'recanto.visit', coupleId: id, ownerUid: A, water: keys }), 'invalid_owner');
+  await rejects(act(B, { action: 'recanto.visit', coupleId: id, ownerUid: 'semFazenda123', water: keys }), 'forbidden');
 });

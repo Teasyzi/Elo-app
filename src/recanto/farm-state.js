@@ -37,6 +37,7 @@ export const newFarmState = (now = Date.now(), look = null) => ({
     tools: {},           // nível das ferramentas (bloco C4): { hoe, can, seeder, sickle } — sem a chave = nível 0
     machines: {},        // máquinas (bloco C6): id → { n: lotes, g: dourados, s: hora de início (0 = parada), k: colheita no moinho }
     animals: [],         // animais (bloco C5): { s: espécie, n: nome, h: ♥ 0–5, f: hora da ração (0 = com fome), p: dia do último carinho }
+    visitSeq: 0,         // último lote de ajuda de visita já aplicado (bloco D2, recanto/visits)
     updatedAt: now
 });
 
@@ -86,7 +87,8 @@ export const migrateFarmState = (raw, now = Date.now()) => {
     if (base.look) base.look = { ...base.look, wear: cleanWear(base.look.wear, skins, base.look.body === 'f' ? 'f' : 'm') };
     const tiles = {};
     Object.entries(raw.tiles || {}).forEach(([k, t]) => {
-        if (/^\d+,\d+$/.test(k) && t && typeof t === 'object') tiles[k] = { c: RECANTO_CROPS[t.c] ? t.c : '', w: Number(t.w) || 0, ...(t.f && t.c ? { f: 1 } : {}) };
+        // f = adubo; h = regada com carinho numa visita (bloco D2): as duas valem até a colheita.
+        if (/^\d+,\d+$/.test(k) && t && typeof t === 'object') tiles[k] = { c: RECANTO_CROPS[t.c] ? t.c : '', w: Number(t.w) || 0, ...(t.f && t.c ? { f: 1 } : {}), ...(t.h && t.c && t.w ? { h: 1 } : {}) };
     });
     const inv = {};
     Object.entries(raw.inv || {}).forEach(([k, n]) => { if (/^(seed|crop|item|prod):[a-z_]+$/.test(k) && Number(n) > 0) inv[k] = Math.floor(Number(n)); });
@@ -106,6 +108,7 @@ export const migrateFarmState = (raw, now = Date.now()) => {
         daily: migrateDaily(raw.daily),
         skins,
         ...cleanEstate(raw),
+        visitSeq: Number.isInteger(raw.visitSeq) && raw.visitSeq > 0 ? raw.visitSeq : 0,
         updatedAt: Number(raw.updatedAt) || now
     };
 };

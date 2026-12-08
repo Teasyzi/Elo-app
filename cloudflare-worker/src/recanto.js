@@ -6,11 +6,17 @@
 //   não foi trocada, então as moedas iniciais e as de teste não viram Elo Coins.
 // O controle do câmbio fica em userProfiles/{uid}/recanto/exchange, que só o Worker grava
 // (as Rules deixam o dono ler e gravar só o "state").
+//   recanto.visit (bloco D2): o parceiro, visitando, rega com carinho e faz carinho nos animais.
+//   Confere que os dois são do mesmo Elo, que os quadrados estão plantados e sem água e que os animais
+//   existem e ainda não ganharam carinho hoje, com limite por dia. Não mexe no "state" do dono
+//   (o jogo do dono regrava o documento inteiro): guarda o lote em userProfiles/{dono}/recanto/visits,
+//   e o jogo do dono aplica. Os contadores do dia ficam em recanto/visitlog.
 
 import { EconomyError, patchWrite, runFirestoreTransaction, setWrite } from './economy.js';
 import {
   RECANTO_DAILY_ELO_COIN_CAP, RECANTO_FARM_COINS_PER_ELO_COIN, recantoExchangeDay, recantoExchangeableCoins
 } from '../../shared/recanto.js';
+import { RECANTO_VISIT_KEEP, RECANTO_VISIT_LIMITS, canCarePet, canCareWater, cleanVisitBatch, recantoVisitDay } from '../../shared/recanto-visits.js';
 
 const isId = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,160}$/.test(v);
 
@@ -62,6 +68,59 @@ export async function handleRecantoAction(env, accessToken, uid, body) {
             totalEloCoins: Number(ledger.totalEloCoins || 0) + eloCoins,
             totalFarmCoins: Number(ledger.totalFarmCoins || 0) + farmCost,
             lastCoupleId: coupleId,
+            updatedAt: now
+          })
+        ];
+      });
+      return result;
+    }
+    case 'recanto.visit': {
+      const ownerUid = String(body?.ownerUid || '');
+      if (!isId(coupleId)) throw new EconomyError('Entre num Elo para visitar.', 400, 'invalid_couple');
+      if (!isId(ownerUid) || ownerUid === uid) throw new EconomyError('Fazenda inválida.', 400, 'invalid_owner');
+      const batch = cleanVisitBatch(body);
+      const relPath = `relationships/${coupleId}`;
+      const statePath = `userProfiles/${ownerUid}/recanto/state`;
+      const visitsPath = `userProfiles/${ownerUid}/recanto/visits`;
+      const logPath = `userProfiles/${ownerUid}/recanto/visitlog`;
+      const day = recantoVisitDay(now);
+
+      await runFirestoreTransaction(env, accessToken, async tx => {
+        const relationship = await tx.get(relPath);
+        if (!relationship) throw new EconomyError('Elo não encontrado.', 404, 'not_found');
+        if (!relationship.users?.[uid] || !relationship.users?.[ownerUid]) throw new EconomyError('Vocês não são do mesmo Elo.', 403, 'forbidden');
+        const state = await tx.get(statePath);
+        if (!state) throw new EconomyError('Essa fazenda ainda não existe.', 404, 'no_farm');
+        const log = (await tx.get(logPath)) || {};
+        const mine = log.day === day ? (log.by?.[uid] || {}) : {};
+        const wateredToday = Array.isArray(mine.w) ? mine.w : [];
+        const pettedToday = Array.isArray(mine.p) ? mine.p : [];
+
+        const tiles = state.tiles || {};
+        const water = batch.water
+          .filter(k => canCareWater(tiles[k]) && !wateredToday.includes(k))
+          .slice(0, Math.max(0, RECANTO_VISIT_LIMITS.water - wateredToday.length));
+        const animals = Array.isArray(state.animals) ? state.animals : [];
+        const pets = batch.pet
+          .map(n => animals.find(a => a?.n === n))
+          .filter(a => canCarePet(a, day) && !pettedToday.includes(a.n))
+          .slice(0, Math.max(0, RECANTO_VISIT_LIMITS.pet - pettedToday.length));
+
+        const left = { water: RECANTO_VISIT_LIMITS.water - wateredToday.length - water.length, pet: RECANTO_VISIT_LIMITS.pet - pettedToday.length - pets.length };
+        Object.assign(result, { watered: water, petted: pets.map(a => a.n), left });
+        if (!water.length && !pets.length) return [];
+
+        const visits = (await tx.get(visitsPath)) || {};
+        const seq = (Number.isInteger(visits.seq) ? visits.seq : 0) + 1;
+        const name = String(relationship.users[uid]?.name || '').trim().split(/\s+/)[0].slice(0, 20) || 'Seu amor';
+        const item = { seq, at: now, from: uid, name, w: water.map(k => ({ k, c: tiles[k].c })), p: pets.map(a => ({ n: a.n, s: a.s })) };
+        const items = [...(Array.isArray(visits.items) ? visits.items : []), item].slice(-RECANTO_VISIT_KEEP);
+        result.seq = seq;
+        return [
+          setWrite(tx.name(visitsPath), { seq, items, updatedAt: now }),
+          setWrite(tx.name(logPath), {
+            day,
+            by: { ...(log.day === day ? log.by || {} : {}), [uid]: { w: [...wateredToday, ...water], p: [...pettedToday, ...pets.map(a => a.n)], at: now } },
             updatedAt: now
           })
         ];

@@ -2,7 +2,8 @@
 // Ler: Rules deixam quem é do mesmo Elo ler userProfiles/{uid}/recanto/state (só leitura).
 // Na visita nada é gravado: o jogo abre com uma cópia do estado e sem salvar.
 
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot } from 'firebase/firestore';
+import { callRecanto } from '../core/worker-client.js';
 import { db } from '../core/firebase.js';
 import { newHouseOnPlot } from '../../shared/recanto-house.js';
 import { FIELD_MAX_LEVEL } from '../../shared/recanto-farm.js';
@@ -23,13 +24,31 @@ export async function loadPartnerFarm(partnerUid) {
     }
 }
 
+// Dono (bloco D2): escuta a ajuda que as visitas deixaram (recanto/visits, gravado só pelo Worker).
+// Sem as Rules novas publicadas, ou sem conexão, simplesmente não chega nada.
+export function watchVisits(uid, onDoc) {
+    if (!uid) return () => {};
+    try {
+        return onSnapshot(doc(db, 'userProfiles', uid, 'recanto', 'visits'),
+            snap => { if (snap.exists()) onDoc(snap.data()); },
+            error => { if (error?.code !== 'permission-denied') console.warn('Recanto: visitas indisponíveis', error); });
+    } catch (error) {
+        console.warn('Recanto: visitas indisponíveis', error);
+        return () => {};
+    }
+}
+
+// Visitante (bloco D2): manda o lote de ajuda para o Worker conferir e guardar.
+export const sendVisitHelp = (ownerUid, { water, pet }) => callRecanto('recanto.visit', { ownerUid, water, pet });
+
 // Fazenda cheia de coisas, só para testar a visita no Sandbox (não existe em lugar nenhum).
 export const testFarmState = (now = Date.now()) => {
     const tiles = {};
     for (let i = 0; i < 12; i++) for (let j = 0; j < 8; j++) {
         if ((i + j) % 5 === 0) continue;
         const crop = RECANTO_CROP_IDS[(i * 3 + j) % RECANTO_CROP_IDS.length];
-        tiles[`${i},${j}`] = (i + j) % 4 === 0 ? { c: '', w: 0 } : { c: crop, w: now - ((i * 7 + j * 13) % 10) * 60 * 60 * 1000 };
+        // Algumas plantadas e sem água, para testar o "regar com carinho" (bloco D2).
+        tiles[`${i},${j}`] = (i + j) % 4 === 0 ? { c: '', w: 0 } : j >= 6 ? { c: crop, w: 0 } : { c: crop, w: now - ((i * 7 + j * 13) % 10) * 60 * 60 * 1000 };
     }
     const chale = newHouseOnPlot('chale');
     chale.it = [{ i: 'wardrobe', x: 0, z: 1, r: 0 }];

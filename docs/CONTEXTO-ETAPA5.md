@@ -51,8 +51,9 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `e4106be` | **Recanto bloco C4**: bancada de ferramentas (enxada, regador, semeadeira, foice) com área 3 em linha / 3×3 |
 | `068d5ec` | **Recanto bloco C6**: oficina (batedeira, queijeira, tear) e moinho que faz ração |
 | `4431a4d` | **Recanto bloco D1**: portal novo com o fio vermelho, transição e visita só de olhar (Rules: parceiro lê a fazenda) |
+| (próximo) | **Recanto bloco D2**: ajudar na visita (regar com carinho, carinho nos animais; Worker `recanto.visit`) |
 
-Testes no emulador: **Worker 38/38, Rules 27/27**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
+Testes no emulador: **Worker 40/40, Rules 27/27**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
 ## 3. Backlog
 - 🟢 **Amizades (primeira leva feita, parte 19 no changelog).** Ideias da próxima leva, ainda não aprovadas:
@@ -87,7 +88,7 @@ Testes no emulador: **Worker 38/38, Rules 27/27**. O teste do Recanto (`userProf
   - **Fase 2, bloco C5 (feito, §21):** galinhas, vacas e alpacas; ração, carinho, produtos (dourados com mais ♥).
   - **Fase 2, bloco C4 (feito, §22):** bancada no Celeiro aberto; enxada, regador, semeadeira e foice com área maior.
   - **Fase 2, bloco C6 (feito, §23):** oficina com batedeira, queijeira e tear; moinho faz ração.
-  - **Próximo:** **D portal e visitas**, desenho em §24 (esperando ok; partes D1 olhar, D2 ajudar, D3 presentes e recados). Ideias soltas: mochila, energia máxima, geleia/conserva, cozinhar na casa, pesca no lago.
+  - **Próximo:** **D3 presentes e recados** (caixa de correio, placa de recados, notificação `recanto_visit`), desenho em §24. D1 (olhar) e D2 (ajudar) feitos. Ideias soltas: mochila, energia máxima, geleia/conserva, cozinhar na casa, pesca no lago.
     - câmbio por Elo Coins pelo Worker (10:1, até 50 por dia);
     - portal e visitas à fazenda do parceiro;
     - guarda-roupa na casa (itens do avatar grátis);

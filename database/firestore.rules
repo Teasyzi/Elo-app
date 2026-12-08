@@ -128,7 +128,7 @@ service cloud.firestore {
 
     function recantoStateIsHonest() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['v', 'coins', 'energy', 'energyAt', 'water', 'inv', 'tiles', 'sel', 'look', 'fast', 'shift', 'stats', 'daily', 'skins', 'house', 'field', 'plots', 'furn', 'builds', 'animals', 'tools', 'machines', 'updatedAt'])
+      return d.keys().hasOnly(['v', 'coins', 'energy', 'energyAt', 'water', 'inv', 'tiles', 'sel', 'look', 'fast', 'shift', 'stats', 'daily', 'skins', 'house', 'field', 'plots', 'furn', 'builds', 'animals', 'tools', 'machines', 'visitSeq', 'updatedAt'])
         && d.v == 2
         && d.coins is int && d.coins >= 0 && d.coins <= 100000000
         && d.energy is number && d.energy >= 0 && d.energy <= 100
@@ -147,6 +147,8 @@ service cloud.firestore {
             && d.house.it is list && d.house.it.size() <= 80
             && d.house.st is map && d.house.st.size() <= 64))
         && (!('field' in d) || (d.field is int && d.field >= 0 && d.field <= 10))
+        // Bloco D2: último lote de ajuda de visita aplicado (recanto/visits, gravado só pelo Worker).
+        && (!('visitSeq' in d) || (d.visitSeq is int && d.visitSeq >= 0))
         && (!('plots' in d) || (d.plots is map && d.plots.size() <= 6))
         && (!('furn' in d) || (d.furn is map && d.furn.size() <= 64))
         && (!('builds' in d) || (d.builds is list && d.builds.size() <= 20))

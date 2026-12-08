@@ -34,7 +34,7 @@ const vortexMaterial = () => new THREE.ShaderMaterial({
         }`
 });
 
-const heartShape = () => {
+export const heartShape = () => {
     const s = new THREE.Shape();
     s.moveTo(0, -0.5);
     s.bezierCurveTo(-0.1, -0.35, -0.5, -0.1, -0.5, 0.15);

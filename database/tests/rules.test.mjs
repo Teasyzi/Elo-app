@@ -404,6 +404,15 @@ test('Recanto (bloco D1): o parceiro do mesmo Elo lê a fazenda para visitar, ma
   await assertFails(getDoc(doc(as(BETO), 'userProfiles', ANA, 'recanto', 'exchange')));
   // Quem é de outro Elo não visita.
   await assertFails(getDoc(anaFarm(ESTRANHO)));
+  // Bloco D2: a ajuda da visita fica em recanto/visits e recanto/visitlog, gravados só pelo Worker.
+  // O dono lê as visitas e guarda no save o último lote aplicado (visitSeq).
+  await assertSucceeds(getDoc(doc(as(ANA), 'userProfiles', ANA, 'recanto', 'visits')));
+  await assertFails(getDoc(doc(as(BETO), 'userProfiles', ANA, 'recanto', 'visits')));
+  await assertFails(setDoc(doc(as(BETO), 'userProfiles', ANA, 'recanto', 'visits'), { seq: 1, items: [] }));
+  await assertFails(setDoc(doc(as(ANA), 'userProfiles', ANA, 'recanto', 'visits'), { seq: 1, items: [] }));
+  await assertFails(setDoc(doc(as(BETO), 'userProfiles', ANA, 'recanto', 'visitlog'), { day: 1 }));
+  await assertSucceeds(setDoc(anaFarm(ANA), { ...farm, visitSeq: 3, tiles: { '0,0': { c: 'carrot', w: 5, h: 1 } } }));
+  await assertFails(setDoc(anaFarm(ANA), { ...farm, visitSeq: 'muitos' }));
   await env.withSecurityRulesDisabled(async ctx => {
     const db = ctx.firestore();
     await deleteDoc(doc(db, 'userProfiles', BETO));
