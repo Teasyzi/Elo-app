@@ -36,10 +36,10 @@ export const plotSize = id => { const p = RECANTO_PLOTS[id]; return { w: p.x1 - 
 // ---------- Construções ----------
 // Começam como canteiro de obra (placa com o preço). A função de cada uma chega nos próximos blocos.
 export const RECANTO_BUILDINGS = {
-    galinheiro: { name: 'Galinheiro', emoji: '🐔', price: 5000, x: -18.2, z: 3.2, r: 3.4, soon: 'galinhas e ovos' },
-    celeiro: { name: 'Celeiro', emoji: '🐄', price: 8000, x: 4, z: -9.6, r: 3, soon: 'vacas, ovelhas e leite' },
+    galinheiro: { name: 'Galinheiro', emoji: '🐔', price: 5000, x: -18.2, z: 3.2, r: 3.4, soon: 'galinhas que botam ovos', live: true },
+    celeiro: { name: 'Celeiro', emoji: '🐄', price: 8000, x: 4, z: -9.6, r: 3, soon: 'vacas (leite) e alpacas (lã), com pasto', live: true },
     silo: { name: 'Silo', emoji: '🌾', price: 3000, x: 13.5, z: 8.5, r: 1.8, soon: 'guardar a colheita e fazer ração' },
-    moinho: { name: 'Moinho', emoji: '🌬️', price: 6000, x: 13, z: -9.5, r: 2, soon: 'farinha e ração mais barata' },
+    moinho: { name: 'Moinho', emoji: '🌬️', price: 6000, x: -16, z: -15.5, r: 2, soon: 'farinha e ração mais barata' },
     caixa: { name: "Caixa d'água", emoji: '💧', price: 2500, x: -18.5, z: -9, r: 1.8, soon: 'regador maior e irrigação' },
     galpao: { name: 'Celeiro aberto', emoji: '🚜', price: 4000, x: 19, z: -7, r: 2.6, soon: 'ferramentas melhores' }
 };

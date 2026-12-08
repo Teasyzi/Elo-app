@@ -598,9 +598,21 @@ Pedido do usuário: entrar na casa sem trocar de mapa; celeiro e o resto comprad
   - **Regador**: 20 → 40 → 80 de água e rega 1 → 3 quadrados;
   - **Foice**: colhe 3×3 de uma vez;
   - **Mochila**: mais espaço por item; **Energia máxima** +20 por nível (comida da cozinha).
-- **C5 · Animais** (precisa do Celeiro/Galinheiro):
-  - **Galinheiro**: galinhas (🪙 300 cada, até 6) botam **ovos** todo dia se tiverem ração; **Celeiro**: vacas (**leite**), ovelhas (**lã**), porcos (trufas), até 4 de cada;
-  - cada animal tem **carinho** (♥ 0–5): fazer carinho e alimentar todo dia sobe; mais ♥ = produto melhor (ovo grande, leite dourado = vale mais);
-  - **ração**: comprada ou feita no **Moinho** com trigo/milho da plantação; o **Silo** guarda feno para o inverno; a **Caixa d'água** enche o regador e o bebedouro sozinha.
+- **C5 · Animais:** feito, ver §21. Fica para depois: ração feita no **Moinho**, feno no **Silo**, bebedouro pela **Caixa d'água**.
 - **C6 · Máquinas** (renda que cresce): queijeira (leite → queijo), tear (lã → tecido), maionese, geleia na cozinha da casa; vendem por mais que o produto cru.
 - Depois: pesca no lago, cozinhar para recuperar energia, visitas do parceiro (bloco D).
+
+## 21. Fase 2, bloco C5: animais
+Escolhido pelo usuário depois do C3 ("C5 animais").
+- **Modelos:** vaca e alpaca do *Ultimate Animated Animals* (Quaternius, CC0, já baixado em `assets-quaternius/`), com as animações Idle, Walk, Eating e Idle_HitReact1 → `public/recanto/models/animal-cow.glb` (221 KB) e `animal-alpaca.glb` (180 KB), carregados só quando o animal existe. Gerar de novo: extrair a pasta glTF do zip em `../assets-work/animals` e rodar `node scripts/recanto-animals.mjs ../assets-work/animals`. O pacote não tem galinha, ovelha nem porco: a **galinha é feita no código** (formas simples, anda balançando, bica o chão e bate as asas no carinho) e a lã vem da **alpaca**.
+- **Onde ficam** (`RECANTO_ANIMAL_AREAS` em `shared/recanto-animals.js`): galinhas no cercado do **Galinheiro**; vacas e alpacas num **pasto cercado ao lado do Celeiro** (nordeste, com feno e cocho), que aparece quando o celeiro é construído. O **Moinho** mudou para o oeste (-16, -15,5) para dar lugar ao pasto. Os animais passeiam, comem, param e olham para a pessoa quando ela chega perto; vaca e alpaca têm colisão.
+- **Comprar:** a placa de cada construção abre a janela com os animais, a lista dos seus (♥ e situação) e a ração:
+  - 🐔 Galinha 🪙 400 (até 6): 🥚 Ovo a cada 2 h, come 1 🌾, vende 🪙 45, comer dá +12 ⚡;
+  - 🐄 Vaca 🪙 2.500 (até 4): 🥛 Leite a cada 4 h, come 2 🌾, vende 🪙 150, beber dá +20 ⚡;
+  - 🦙 Alpaca 🪙 3.200 (até 4): 🧶 Lã a cada 6 h, come 2 🌾, vende 🪙 240.
+  - 🌾 **Ração** 🪙 6 (na janela do animal e na loja de sementes, depois de ter galinheiro ou celeiro).
+- **Cuidar** (perto do animal, o botão de ação troca sozinho): **Coletar** (produto pronto, balão pulando em cima) → **Dar ração** (com fome, balão 🌾) → **Carinho 💗** (1 por dia, sobe 1 ♥ até 5). Cada dia sem carinho, depois do primeiro, desce 1 ♥ (dia = 00:00 de Brasília).
+- **Produto dourado ✨:** chance de ♥ × 10% (50% com 5 ♥); vale o dobro e dá mais energia. Fica na barra com fundo dourado.
+- **Venda:** a caixa de venda aceita colheita e produtos juntos.
+- **Save:** `animals: [{ s, n, h, f, p }]` (espécie, nome, ♥, hora da ração, dia do último carinho); produtos no inventário como `prod:egg`, `prod:milk_gold` etc.; ração `item:racao`. **Rules:** `animals` lista até 20 (teste nas Rules, 26/26).
+- **Testado no Sandbox (812×375):** construir galinheiro e celeiro, comprar galinha, vaca e alpaca, dar ração, carinho, coletar (saiu lã dourada), ver os três andando. **Falta ver no celular** (fps com os animais animados).

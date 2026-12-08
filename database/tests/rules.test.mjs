@@ -359,6 +359,11 @@ test('Recanto: só o dono lê e grava a própria fazenda, com formato válido', 
   await assertSucceeds(setDoc(mine, { ...farm, ...estate }));
   await assertFails(setDoc(mine, { ...farm, ...estate, field: 11 }));
   await assertFails(setDoc(mine, { ...farm, ...estate, builds: 'silo' }));
+  // Bloco C5: animais.
+  const animals = [{ s: 'cow', n: 'Mimosa', h: 3, f: 1700000000000, p: 20000 }, { s: 'chicken', n: 'Pipoca', h: 0, f: 0, p: 0 }];
+  await assertSucceeds(setDoc(mine, { ...farm, ...estate, animals }));
+  await assertFails(setDoc(mine, { ...farm, ...estate, animals: Array.from({ length: 21 }, () => animals[1]) }));
+  await assertFails(setDoc(mine, { ...farm, ...estate, animals: 'muitos' }));
   await assertFails(setDoc(mine, { ...farm, ...estate, plots: Object.fromEntries(Array.from({ length: 7 }, (_, i) => ['p' + i, { k: '' }])) }));
   // Parceiro e estranhos não leem nem gravam.
   await assertFails(getDoc(doc(as(BETO), 'userProfiles', ANA, 'recanto', 'state')));

@@ -9,6 +9,7 @@ import {
 } from '../../shared/recanto.js';
 import { cleanFurn, cleanHouseOnPlot, newHouseOnPlot } from '../../shared/recanto-house.js';
 import { FIELD_MAX_LEVEL, RECANTO_BUILDINGS, RECANTO_PLOTS } from '../../shared/recanto-farm.js';
+import { cleanAnimals } from '../../shared/recanto-animals.js';
 
 export const FARM_VERSION = 2;
 
@@ -31,6 +32,7 @@ export const newFarmState = (now = Date.now(), look = null) => ({
     plots: { p1: newHouseOnPlot('casinha') }, // terrenos: k = 'house' (m, hs, it) | 'field' | '' (vazio)
     furn: {},            // móveis guardados (valem para todas as casas)
     builds: [],          // construções compradas (ids de RECANTO_BUILDINGS)
+    animals: [],         // animais (bloco C5): { s: espécie, n: nome, h: ♥ 0–5, f: hora da ração (0 = com fome), p: dia do último carinho }
     updatedAt: now
 });
 
@@ -68,7 +70,7 @@ const cleanEstate = raw => {
     const legacyField = raw.field === undefined && Object.keys(raw.tiles || {}).length > 9 ? FIELD_MAX_LEVEL : 0;
     const field = Number.isInteger(raw.field) ? Math.max(0, Math.min(FIELD_MAX_LEVEL, raw.field)) : legacyField;
     const builds = Array.isArray(raw.builds) ? [...new Set(raw.builds.filter(id => RECANTO_BUILDINGS[id]))] : [];
-    return { field, plots, furn, builds };
+    return { field, plots, furn, builds, animals: cleanAnimals(raw.animals) };
 };
 
 // Aceita qualquer coisa salva antes e devolve um estado válido.
@@ -83,7 +85,7 @@ export const migrateFarmState = (raw, now = Date.now()) => {
         if (/^\d+,\d+$/.test(k) && t && typeof t === 'object') tiles[k] = { c: RECANTO_CROPS[t.c] ? t.c : '', w: Number(t.w) || 0, ...(t.f && t.c ? { f: 1 } : {}) };
     });
     const inv = {};
-    Object.entries(raw.inv || {}).forEach(([k, n]) => { if (/^(seed|crop|item):[a-z]+$/.test(k) && Number(n) > 0) inv[k] = Math.floor(Number(n)); });
+    Object.entries(raw.inv || {}).forEach(([k, n]) => { if (/^(seed|crop|item|prod):[a-z_]+$/.test(k) && Number(n) > 0) inv[k] = Math.floor(Number(n)); });
     return {
         ...base,
         coins: Math.max(0, Math.floor(Number(raw.coins) || 0)),

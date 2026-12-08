@@ -1,0 +1,89 @@
+// Recanto do Elo, bloco C5: animais da fazenda (regras puras, usadas pelo jogo e pela limpeza do save).
+//
+// Ciclo de cada animal: dar ração → depois de prodMs ele tem um produto pronto → coletar → dar ração de novo.
+// Carinho (♥ 0–5): um carinho por dia sobe 1 ♥; cada dia sem carinho (depois do primeiro) desce 1 ♥.
+// Quanto mais ♥, maior a chance do produto sair "dourado" (vale o dobro): ♥ × 10%.
+
+const HOUR = 60 * 60 * 1000;
+
+export const RECANTO_ANIMAL_HEARTS_MAX = 5;
+export const RECANTO_GOLD_CHANCE_PER_HEART = 0.1;
+
+export const RECANTO_FEED = { key: 'item:racao', name: 'Ração', emoji: '🌾', price: 6 };
+
+export const RECANTO_ANIMALS = {
+    chicken: { id: 'chicken', name: 'Galinha', emoji: '🐔', home: 'galinheiro', price: 400, max: 6, feed: 1, prodMs: 2 * HOUR, product: 'egg' },
+    cow: { id: 'cow', name: 'Vaca', emoji: '🐄', home: 'celeiro', price: 2500, max: 4, feed: 2, prodMs: 4 * HOUR, product: 'milk', model: 'cow', height: 1.35 },
+    alpaca: { id: 'alpaca', name: 'Alpaca', emoji: '🦙', home: 'celeiro', price: 3200, max: 4, feed: 2, prodMs: 6 * HOUR, product: 'wool', model: 'alpaca', height: 1.55 }
+};
+export const RECANTO_ANIMAL_IDS = Object.keys(RECANTO_ANIMALS);
+
+// Produtos: vão para o inventário como "prod:<id>" (e "prod:<id>_gold"), vendidos na caixa.
+// energy > 0: dá para comer/beber.
+export const RECANTO_PRODUCTS = {
+    egg: { id: 'egg', name: 'Ovo', emoji: '🥚', sellPrice: 45, energy: 12 },
+    milk: { id: 'milk', name: 'Leite', emoji: '🥛', sellPrice: 150, energy: 20 },
+    wool: { id: 'wool', name: 'Lã', emoji: '🧶', sellPrice: 240, energy: 0 }
+};
+export const productInfo = key => {
+    const raw = String(key || '').replace(/^prod:/, '');
+    const gold = raw.endsWith('_gold');
+    const p = RECANTO_PRODUCTS[gold ? raw.slice(0, -5) : raw];
+    if (!p) return null;
+    return gold
+        ? { ...p, key: `prod:${raw}`, gold: true, name: `${p.name} dourado`, sellPrice: p.sellPrice * 2, energy: Math.round(p.energy * 1.5) }
+        : { ...p, key: `prod:${raw}`, gold: false };
+};
+
+// Onde cada casa de animal deixa eles andarem (retângulos no mundo) e onde fica a placa.
+export const RECANTO_ANIMAL_AREAS = {
+    galinheiro: { x0: -20.6, x1: -15.8, z0: 0.8, z1: 5.6, avoid: { x0: -21, x1: -18.2, z0: 0.8, z1: 3.2 }, sign: { x: -14.4, z: 4.6 } },
+    celeiro: { x0: 7.4, x1: 16.6, z0: -17.6, z1: -12.4, sign: { x: 9.8, z: -10.9 } }
+};
+
+const NAMES = {
+    chicken: ['Pipoca', 'Cocada', 'Pintada', 'Gema', 'Paçoca', 'Canjica', 'Farofa', 'Quindim'],
+    cow: ['Mimosa', 'Estrela', 'Malhada', 'Bonina', 'Pitanga', 'Jabuticaba'],
+    alpaca: ['Nuvem', 'Algodão', 'Fofura', 'Caramelo', 'Pompom', 'Marshmallow']
+};
+export const animalName = (species, taken = []) => {
+    const list = NAMES[species] || ['Bichinho'];
+    return list.find(n => !taken.includes(n)) || `${list[0]} ${taken.length + 1}`;
+};
+
+// ♥ de hoje, contando os dias sem carinho (dia = dia dos pedidos, 00:00 de Brasília).
+export const animalHearts = (a, today) => {
+    const h = Math.max(0, Math.min(RECANTO_ANIMAL_HEARTS_MAX, a?.h | 0));
+    if (!a?.p) return h;
+    const missed = Math.max(0, today - a.p - 1);
+    return Math.max(0, h - missed);
+};
+
+// 0..1 até o produto ficar pronto; -1 = com fome (sem ração).
+export const animalProgress = (a, now, speed = 1) => {
+    const def = RECANTO_ANIMALS[a?.s];
+    if (!def || !a.f) return -1;
+    return Math.max(0, Math.min(1, ((now - a.f) * speed) / def.prodMs));
+};
+
+export const RECANTO_MAX_ANIMALS = RECANTO_ANIMAL_IDS.reduce((s, id) => s + RECANTO_ANIMALS[id].max, 0);
+
+// Limpa a lista de animais do save.
+export const cleanAnimals = raw => {
+    const out = [];
+    const count = {};
+    (Array.isArray(raw) ? raw : []).forEach(a => {
+        const def = a && RECANTO_ANIMALS[a.s];
+        if (!def) return;
+        count[a.s] = (count[a.s] || 0) + 1;
+        if (count[a.s] > def.max) return;
+        out.push({
+            s: a.s,
+            n: typeof a.n === 'string' && a.n ? a.n.slice(0, 20) : animalName(a.s, out.map(o => o.n)),
+            h: Math.max(0, Math.min(RECANTO_ANIMAL_HEARTS_MAX, a.h | 0)),
+            f: Number.isFinite(a.f) && a.f > 0 ? a.f : 0,
+            p: Number.isInteger(a.p) && a.p > 0 ? a.p : 0
+        });
+    });
+    return out;
+};

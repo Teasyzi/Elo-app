@@ -333,6 +333,12 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - **2 terrenos à venda** (🪙 6.000 e 🪙 9.000): em cada um, construir uma casa ou uma plantação (até 3 casas);
   - **construções compradas** no lugar marcado: galinheiro, celeiro, silo, moinho, caixa d'água, galpão (por enquanto enfeite);
   - save com `field`, `plots`, `furn`, `builds` (o `house` antigo migra) e Rules atualizadas (Rules 26/26).
+- **Recanto, bloco C5: animais** (§21 do RECANTO-DO-ELO.md):
+  - galinhas (🥚) no galinheiro; vacas (🥛) e alpacas (🧶) num pasto novo ao lado do celeiro; o moinho foi para o oeste;
+  - comprar na placa de cada construção; dar ração 🌾, coletar o produto e fazer carinho (♥ 0–5, um por dia);
+  - mais ♥, mais chance de produto **dourado** (vale o dobro); ovo e leite também dão energia; tudo vende na caixa;
+  - modelos animados de vaca e alpaca (Quaternius, CC0, 401 KB juntos); a galinha é feita no código;
+  - save com `animals` e Rules atualizadas (Rules 26/26).
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).

@@ -1248,3 +1248,11 @@ body[data-elo-tab="chat"] .elo-chat-voucher p { font-size:12px!important; }
 .recanto-estate .recanto-skin>div{flex:1;min-width:0}
 .recanto-estate .recanto-skin small{display:block;font-size:.6rem;color:#64748b}
 .recanto-estate .recanto-skin .recanto-pill{white-space:nowrap}
+/* Recanto: animais (animals.js) */
+.recanto-slot.is-gold{background:linear-gradient(135deg,#fef9c3,#fde68a);box-shadow:0 0 0 2px #facc15 inset}
+.recanto-animal-count{display:inline;font-size:.6rem;color:#64748b;font-weight:800}
+.recanto-animal-row{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:.15rem .5rem;padding:.4rem .6rem;border-radius:.8rem;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:.3rem}
+.recanto-animal-row span{grid-row:span 2;font-size:1.2rem}
+.recanto-animal-row b{font-size:.75rem;color:#0f172a}
+.recanto-animal-row em{font-style:normal;font-size:.7rem;color:#ec4899;letter-spacing:.05em}
+.recanto-animal-row small{grid-column:2 / 4;font-size:.6rem;color:#64748b}

@@ -23,6 +23,8 @@ import { callRecanto } from '../core/worker-client.js';
 import { loadWorldAssets, makeInstanced, makeProp } from './world-assets.js';
 import { HOUSE_CAMERA, createHouses } from './house.js';
 import { ESTATE_RESERVED, createEstate, inAnyPlot } from './estate.js';
+import { createAnimals } from './animals.js';
+import { RECANTO_FEED, productInfo } from '../../shared/recanto-animals.js';
 import { RECANTO_ADUBO, cellInRects, unlockedFieldRects } from '../../shared/recanto-farm.js';
 import { MAIN_ROAD, SCENERY_PATHS, SCENERY_RESERVED, WORLD_HALF, buildScenery } from './scenery.js';
 import {
@@ -514,7 +516,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     };
     const beacons = { crate: makeBeacon(SPOTS.crate, '#facc15'), well: makeBeacon(SPOTS.well, '#38bdf8') };
     const updateBeacons = time => {
-        const hasCrops = Object.keys(save.inv).some(k => k.startsWith('crop:'));
+        const hasCrops = Object.keys(save.inv).some(k => k.startsWith('crop:') || k.startsWith('prod:'));
         beacons.crate.group.visible = hasCrops && !near(SPOTS.crate);
         beacons.well.group.visible = save.water === 0 && !near(SPOTS.well);
         Object.values(beacons).forEach(b => {
@@ -579,7 +581,15 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         getSave: () => save,
         onCoins: () => { coinHold = 0; },
         onBuilt: () => { if (renderer) applyShadowFlags(); },
-        onChange: () => { fieldRects = unlockedFieldRects(save); cropsDirty = true; house.sync(); renderShop(); }
+        onChange: () => { fieldRects = unlockedFieldRects(save); cropsDirty = true; house.sync(); animals?.sync(); renderShop(); }
+    });
+    // Animais (bloco C5): galinheiro e celeiro.
+    const animals = createAnimals({
+        scene, lambert, root, toast, sfx, persist, fx, burst, invAdd, invCount, slotFor,
+        getSave: () => save,
+        onCoins: () => { coinHold = 0; },
+        speed: () => speed(),
+        today: () => recantoOrderDay(clockNow())
     });
     staticMeshes.push(...estate.groups);
     estate.rebuild();
@@ -598,10 +608,12 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     const hotbarItems = () => {
         const seeds = Object.keys(save.inv).filter(k => k.startsWith('seed:')).sort();
         const crops = Object.keys(save.inv).filter(k => k.startsWith('crop:')).sort();
-        return ['water', ...seeds, ...crops];
+        const prods = Object.keys(save.inv).filter(k => k.startsWith('prod:') && productInfo(k)).sort();
+        return ['water', ...seeds, ...crops, ...prods];
     };
     const itemInfo = key => {
         if (key === 'water') return { emoji: '💧', label: 'Regador', count: `${save.water}/${RECANTO_WATER_MAX}` };
+        if (key.startsWith('prod:')) { const p = productInfo(key); return { emoji: p?.emoji || '❔', label: p?.name || key, count: invCount(save, key), gold: p?.gold }; }
         const [kind, id] = key.split(':');
         const crop = RECANTO_CROPS[id];
         return { emoji: crop?.emoji || '❔', label: `${kind === 'seed' ? 'Semente de ' : ''}${crop?.name || id}`, count: invCount(save, key), seed: kind === 'seed' };
@@ -615,7 +627,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         lastHotbar = sig;
         $('hotbar').innerHTML = items.map(key => {
             const info = itemInfo(key);
-            return `<button class="recanto-slot ${save.sel === key ? 'is-selected' : ''} ${info.seed ? 'is-seed' : ''}" data-key="${key}" data-click="recantoSelect('${key}')" title="${escapeText(info.label)}">
+            return `<button class="recanto-slot ${save.sel === key ? 'is-selected' : ''} ${info.seed ? 'is-seed' : ''} ${info.gold ? 'is-gold' : ''}" data-key="${key}" data-click="recantoSelect('${key}')" title="${escapeText(info.label)}">
                 <span>${info.emoji}</span><small>${escapeText(String(info.count))}</small>${info.seed ? '<i class="ph-fill ph-plant"></i>' : ''}</button>`;
         }).join('');
     };
@@ -626,7 +638,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     let exchangeOpen = false;
     let wardrobeOpen = false;
     let wardrobeTab = 'shop';
-    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobeOpen || !!house?.panelOpen || !!estate?.open;
+    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobeOpen || !!house?.panelOpen || !!estate?.open || !!animals?.open;
     let fps = 0;
     const cloudLabel = () => (cloudStatus === 'on' ? '☁️ Salvo na sua conta' : cloudStatus === 'denied' ? '📱 Salvo só neste aparelho (Rules da V37 ainda não publicadas)' : '📱 Salvo neste aparelho (sem conexão com a nuvem)');
     const renderSettings = () => {
@@ -684,6 +696,12 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                         <button class="recanto-pill" ${save.coins >= RECANTO_ADUBO.price ? '' : 'disabled'} data-click="recantoBuyAdubo(1)">🪙 ${RECANTO_ADUBO.price}</button>
                         <button class="recanto-pill" ${save.coins >= RECANTO_ADUBO.price * 5 ? '' : 'disabled'} data-click="recantoBuyAdubo(5)">5× 🪙 ${RECANTO_ADUBO.price * 5}</button>
                     </div>
+                    ${(save.builds || []).some(id => id === 'galinheiro' || id === 'celeiro') ? `<div class="recanto-shop-row">
+                        <span class="recanto-shop-emoji">${RECANTO_FEED.emoji}</span>
+                        <div><b>${RECANTO_FEED.name}</b><small>para os animais · você tem ${invCount(save, RECANTO_FEED.key)}</small></div>
+                        <button class="recanto-pill" ${save.coins >= RECANTO_FEED.price ? '' : 'disabled'} data-click="recantoBuyFeed(1)">🪙 ${RECANTO_FEED.price}</button>
+                        <button class="recanto-pill" ${save.coins >= RECANTO_FEED.price * 10 ? '' : 'disabled'} data-click="recantoBuyFeed(10)">10× 🪙 ${RECANTO_FEED.price * 10}</button>
+                    </div>` : ''}
                 </div>
                 <p class="recanto-settings-note">Cada estação dura uma semana e tem sementes próprias. O que já está plantado continua crescendo.</p>
             </div>`;
@@ -1047,6 +1065,8 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         } else {
             const door = house.nearDoorOutside(player);
             if (door) return { kind: 'house', label: 'Entrar em casa', icon: 'ph-door-open', run: () => house.walkIn(door, player) };
+            const animal = animals.actionAt(player);
+            if (animal) return animal;
             const est = estate.actionAt(player);
             if (est) return est;
         }
@@ -1061,8 +1081,9 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 : { kind: 'idle', label: 'Regador cheio', icon: 'ph-drop', disabled: true };
         }
         if (near(SPOTS.crate)) {
-            const crops = Object.keys(save.inv).filter(k => k.startsWith('crop:') && RECANTO_CROPS[k.slice(5)]);
-            const total = crops.reduce((s, k) => s + invCount(save, k) * RECANTO_CROPS[k.slice(5)].sellPrice, 0);
+            const unitPrice = k => (k.startsWith('prod:') ? productInfo(k)?.sellPrice : RECANTO_CROPS[k.slice(5)]?.sellPrice) || 0;
+            const crops = Object.keys(save.inv).filter(k => (k.startsWith('crop:') || k.startsWith('prod:')) && unitPrice(k) > 0);
+            const total = crops.reduce((s, k) => s + invCount(save, k) * unitPrice(k), 0);
             const n = crops.reduce((s, k) => s + invCount(save, k), 0);
             return n > 0
                 ? { kind: 'sell', label: `Vender ${n} (🪙 ${total})`, icon: 'ph-coins', run: () => {
@@ -1128,6 +1149,16 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             } };
         }
 
+        // Ovo e leite também dão energia.
+        if (save.sel.startsWith('prod:') && invCount(save, save.sel) > 0 && productInfo(save.sel)?.energy > 0) {
+            const p = productInfo(save.sel);
+            if (energyNow() >= RECANTO_ENERGY_MAX - 0.5) return { kind: 'idle', label: 'Energia cheia', icon: 'ph-lightning', disabled: true };
+            return { kind: 'eat', label: `Comer ${p.emoji} (+${p.energy})`, icon: 'ph-fork-knife', run: () => {
+                invAdd(save, save.sel, -1); gainEnergy(p.energy);
+                burst({ x: player.x, z: player.z }, 'eat', 1.2); sfx('eat');
+                fx.float({ x: player.x, z: player.z }, `+${p.energy} ⚡`, 'energy', { y: 2.3 });
+            } };
+        }
         // Fora do campo, com comida escolhida: comer.
         if (save.sel.startsWith('crop:') && invCount(save, save.sel) > 0) {
             const crop = RECANTO_CROPS[save.sel.slice(5)];
@@ -1235,7 +1266,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     const collide = () => {
         player.x = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.x));
         player.z = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.z));
-        colliders.concat(estate.colliders).forEach(c => {
+        colliders.concat(estate.colliders, animals.colliders).forEach(c => {
             if (c.type === 'circle') {
                 const dx = player.x - c.x, dz = player.z - c.z, d = Math.hypot(dx, dz), min = c.r + PLAYER_RADIUS;
                 if (d < min && d > 0.0001) { player.x = c.x + dx / d * min; player.z = c.z + dz / d * min; }
@@ -1342,6 +1373,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         lastNight = night;
         updateClock(night);
         scenery.update(time, night);
+        animals.update(dt, time);
         if (fireflies.visible) fireflies.rotation.y += dt * 0.03;
         portal.rotation.z += dt * 0.4;
         bankCoin.rotation.y += dt * 1.6;
@@ -1450,6 +1482,9 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         estateBuy() { estate.buy(); },
         estateBuild(what) { estate.build(what); },
         estateClose() { estate.close(); },
+        animalBuy(id) { animals.buy(id); },
+        buyFeed(n) { animals.buyFeed(n); renderShop(); },
+        animalsClose() { animals.close(); },
         buyAdubo(n) {
             const cost = RECANTO_ADUBO.price * n;
             if (save.coins < cost) { sfx('error'); toast('Moedas insuficientes'); return; }
@@ -1576,7 +1611,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             if (house.inside) house.walkOut(player);
             cropsDirty = true; lastHotbar = ''; lastEnergyPct = -1; ordersDay = -1;
             fieldRects = unlockedFieldRects(save);
-            house.rebuildAll(); estate.rebuild();
+            house.rebuildAll(); estate.rebuild(); animals.sync();
             updateCoins(); persist();
             settingsOpen = false; renderSettings();
             if (save.look) setCharacter(save.look);
@@ -1673,6 +1708,9 @@ window.recantoWearAll = id => G?.wearAll(id);
 window.recantoWearPart = (part, id) => G?.wearPart(part, id);
 window.recantoTestEnterHouse = () => G?.testEnterHouse();
 window.recantoEstateBuy = () => G?.estateBuy();
+window.recantoAnimalBuy = id => G?.animalBuy(id);
+window.recantoBuyFeed = n => G?.buyFeed(n);
+window.recantoAnimalsClose = () => G?.animalsClose();
 window.recantoEstateBuild = what => G?.estateBuild(what);
 window.recantoEstateClose = () => G?.estateClose();
 window.recantoBuyAdubo = n => G?.buyAdubo(n);

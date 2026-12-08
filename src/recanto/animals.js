@@ -1,0 +1,362 @@
+// Recanto do Elo · animais da fazenda (bloco C5).
+// - Galinhas no cercado do galinheiro; vacas e alpacas no pasto atrás do celeiro.
+// - Perto de um animal: Coletar (produto pronto) → Dar ração (com fome) → Carinho (1 por dia).
+// - Placa de cada construção abre a janela de comprar animais e ração.
+// Vaca e alpaca: modelos animados do Quaternius (scripts/recanto-animals.mjs). Galinha: feita aqui, de formas simples.
+
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import {
+    RECANTO_ANIMALS, RECANTO_ANIMAL_AREAS, RECANTO_ANIMAL_HEARTS_MAX, RECANTO_ANIMAL_IDS, RECANTO_FEED, RECANTO_GOLD_CHANCE_PER_HEART,
+    animalHearts, animalName, animalProgress, productInfo
+} from '../../shared/recanto-animals.js';
+import { RECANTO_BUILDINGS } from '../../shared/recanto-farm.js';
+
+const MODELS_URL = `${import.meta.env.BASE_URL || '/'}recanto/models/`;
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const models = new Map();
+const loadModel = id => {
+    if (!models.has(id)) {
+        const p = loader.loadAsync(`${MODELS_URL}animal-${id}.glb`);
+        p.catch(() => models.delete(id));
+        models.set(id, p);
+    }
+    return models.get(id);
+};
+
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const price = n => Number(n).toLocaleString('pt-BR');
+const hearts = h => '♥'.repeat(h) + '♡'.repeat(RECANTO_ANIMAL_HEARTS_MAX - h);
+const left = ms => { const m = Math.ceil(ms / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ''}`; };
+
+// Balão com emoji em cima do animal.
+const bubbleTex = new Map();
+const bubbleTexture = emoji => {
+    if (!bubbleTex.has(emoji)) {
+        const c = document.createElement('canvas');
+        c.width = c.height = 128;
+        const g = c.getContext('2d');
+        g.fillStyle = 'rgba(255,255,255,0.92)';
+        g.beginPath(); g.arc(64, 58, 50, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.moveTo(52, 100); g.lineTo(76, 100); g.lineTo(64, 122); g.fill();
+        g.font = '60px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(emoji, 64, 62);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        bubbleTex.set(emoji, tex);
+    }
+    return bubbleTex.get(emoji);
+};
+
+export function createAnimals(ctx) {
+    const { scene, lambert, getSave, persist, toast, sfx, root, onCoins, speed, today, fx, burst, invAdd, invCount, slotFor } = ctx;
+    const save = () => getSave();
+    const list = () => save().animals || (save().animals = []);
+    const has = id => (save().builds || []).includes(id);
+    const group = new THREE.Group();
+    scene.add(group);
+    const colliders = [];
+    let ents = [];
+    let sig = '';
+
+    // ---------- Galinha (formas simples, animada no código) ----------
+    const mesh = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; return m; };
+    const makeChicken = () => {
+        const g = new THREE.Group();
+        const body = new THREE.Group();
+        g.add(body);
+        const white = lambert('#fafaf9'), red = lambert('#dc2626'), yellow = lambert('#f59e0b'), dark = lambert('#1f2937');
+        const torso = mesh(new THREE.SphereGeometry(0.2, 12, 10), white, 0, 0.32, 0);
+        torso.scale.set(1, 0.9, 1.25);
+        const tail = mesh(new THREE.BoxGeometry(0.16, 0.18, 0.1), white, 0, 0.42, -0.24);
+        tail.rotation.x = -0.5;
+        const wingL = mesh(new THREE.SphereGeometry(0.1, 8, 6), white, 0.17, 0.33, -0.02);
+        wingL.scale.set(0.45, 0.8, 1.4);
+        const wingR = wingL.clone(); wingR.position.x = -0.17;
+        [-0.07, 0.07].forEach(x => body.add(mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.16, 5), yellow, x, 0.08, 0)));
+        const head = new THREE.Group();
+        head.position.set(0, 0.46, 0.16);
+        head.add(mesh(new THREE.SphereGeometry(0.11, 10, 8), white, 0, 0.06, 0.02));
+        head.add(mesh(new THREE.BoxGeometry(0.035, 0.08, 0.13), red, 0, 0.19, 0.01));
+        const beak = mesh(new THREE.ConeGeometry(0.035, 0.09, 6), yellow, 0, 0.05, 0.14);
+        beak.rotation.x = Math.PI / 2;
+        head.add(beak, mesh(new THREE.SphereGeometry(0.03, 6, 5), red, 0, -0.02, 0.1));
+        [-0.065, 0.065].forEach(x => head.add(mesh(new THREE.SphereGeometry(0.018, 6, 5), dark, x, 0.09, 0.09)));
+        body.add(torso, tail, wingL, wingR, head);
+        g.userData.parts = { body, head, wingL, wingR };
+        return g;
+    };
+
+    // ---------- Vaca e alpaca (modelo animado) ----------
+    const lambertOf = new Map();
+    const toLambert = m => {
+        if (!lambertOf.has(m)) lambertOf.set(m, new THREE.MeshLambertMaterial({ color: m.color ? m.color.clone() : new THREE.Color('#ffffff') }));
+        return lambertOf.get(m);
+    };
+    const attachModel = async e => {
+        const def = RECANTO_ANIMALS[e.a.s];
+        try {
+            const gltf = await loadModel(def.model);
+            if (!ents.includes(e)) return;
+            const obj = cloneSkinned(gltf.scene);
+            obj.traverse(o => { if (o.isMesh) { o.material = Array.isArray(o.material) ? o.material.map(toLambert) : toLambert(o.material); o.castShadow = true; o.frustumCulled = false; } });
+            const size = new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3());
+            obj.scale.setScalar(def.height / Math.max(0.01, size.y));
+            e.group.add(obj);
+            e.mixer = new THREE.AnimationMixer(obj);
+            const clip = name => gltf.animations.find(c => c.name === name);
+            e.actions = {};
+            ['Idle', 'Walk', 'Eating', 'Idle_HitReact1'].forEach(n => { const c = clip(n); if (c) e.actions[n] = e.mixer.clipAction(c); });
+            if (e.actions.Idle_HitReact1) { e.actions.Idle_HitReact1.setLoop(THREE.LoopOnce, 1); e.actions.Idle_HitReact1.clampWhenFinished = true; }
+            e.cur = '';
+            play(e, e.state === 'walk' ? 'Walk' : 'Idle');
+        } catch (err) {
+            console.warn('Recanto: animal sem modelo', err);
+        }
+    };
+    const play = (e, name) => {
+        if (!e.actions || e.cur === name || !e.actions[name]) return;
+        const next = e.actions[name], prev = e.actions[e.cur];
+        next.reset().setEffectiveWeight(1).fadeIn(0.25).play();
+        if (prev) prev.fadeOut(0.25);
+        e.cur = name;
+    };
+
+    // ---------- Lugar de cada um ----------
+    const areaOf = a => RECANTO_ANIMAL_AREAS[RECANTO_ANIMALS[a.s].home];
+    const inAvoid = (area, x, z) => area.avoid && x > area.avoid.x0 - 0.2 && x < area.avoid.x1 + 0.2 && z > area.avoid.z0 - 0.2 && z < area.avoid.z1 + 0.2;
+    const randomSpot = area => {
+        for (let k = 0; k < 20; k++) {
+            const x = area.x0 + Math.random() * (area.x1 - area.x0), z = area.z0 + Math.random() * (area.z1 - area.z0);
+            if (!inAvoid(area, x, z)) return { x, z };
+        }
+        return { x: (area.x0 + area.x1) / 2, z: area.z1 - 0.5 };
+    };
+
+    const disposeEnt = e => {
+        e.mixer?.stopAllAction();
+        e.group.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && o.geometry && !o.userData.keep) o.geometry.dispose(); });
+        group.remove(e.group);
+    };
+    const sync = () => {
+        const animals = has('galinheiro') || has('celeiro') ? list() : [];
+        const next = animals.map(a => `${a.s}:${a.n}`).join('|') + `#${has('galinheiro')}${has('celeiro')}`;
+        if (next === sig) { ents.forEach((e, i) => { e.a = animals[i]; }); return; }
+        sig = next;
+        const old = ents;
+        ents = [];
+        animals.forEach((a, i) => {
+            const def = RECANTO_ANIMALS[a.s];
+            if (!has(def.home)) return;
+            const prev = old.find(e => e.key === `${a.s}:${a.n}`);
+            if (prev) { prev.a = a; prev.idx = i; ents.push(prev); old.splice(old.indexOf(prev), 1); return; }
+            const spot = randomSpot(areaOf(a));
+            const g = new THREE.Group();
+            g.position.set(spot.x, 0, spot.z);
+            g.rotation.y = Math.random() * Math.PI * 2;
+            const bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTexture('🌾'), transparent: true, depthWrite: false }));
+            bubble.scale.setScalar(a.s === 'chicken' ? 0.42 : 0.6);
+            bubble.position.y = a.s === 'chicken' ? 0.95 : def.height + 0.45;
+            bubble.visible = false;
+            bubble.userData.keep = true;
+            const e = { key: `${a.s}:${a.n}`, a, idx: i, group: g, bubble, bubbleEmoji: '', state: 'idle', t: Math.random() * 3, tx: spot.x, tz: spot.z, cur: '', react: 0, phase: Math.random() * 10 };
+            if (a.s === 'chicken') g.add(makeChicken());
+            g.add(bubble);
+            group.add(g);
+            ents.push(e);
+            if (def.model) attachModel(e);
+        });
+        old.forEach(disposeEnt);
+    };
+
+    // ---------- A cada quadro ----------
+    let lastPlayer = null;
+    const update = (dt, time) => {
+        const now = Date.now(), sp = speed();
+        colliders.length = 0;
+        ents.forEach(e => {
+            const def = RECANTO_ANIMALS[e.a.s];
+            const area = areaOf(e.a);
+            const g = e.group;
+            const pd = lastPlayer ? Math.hypot(lastPlayer.x - g.position.x, lastPlayer.z - g.position.z) : 99;
+            e.t -= dt;
+            if (e.react > 0) e.react -= dt;
+            if (pd < 1.5 && e.react <= 0) {
+                // Perto da pessoa: para e olha para ela.
+                if (e.state === 'walk') { e.state = 'idle'; e.t = 1.5; }
+                const want = Math.atan2(lastPlayer.x - g.position.x, lastPlayer.z - g.position.z);
+                let d = want - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
+                g.rotation.y += d * Math.min(1, dt * 5);
+                play(e, 'Idle');
+            } else if (e.state === 'walk') {
+                const dx = e.tx - g.position.x, dz = e.tz - g.position.z, d = Math.hypot(dx, dz);
+                const v = (e.a.s === 'chicken' ? 0.75 : 0.55) * dt;
+                if (d < 0.08) {
+                    e.state = 'idle'; e.t = 2 + Math.random() * 5;
+                    e.eating = Math.random() < 0.5;
+                    play(e, e.eating ? 'Eating' : 'Idle');
+                } else {
+                    const nx = g.position.x + dx / d * Math.min(v, d), nz = g.position.z + dz / d * Math.min(v, d);
+                    if (inAvoid(area, nx, nz)) { e.t = 0; e.state = 'idle'; } else g.position.set(nx, 0, nz);
+                    const want = Math.atan2(dx, dz);
+                    let a = want - g.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a));
+                    g.rotation.y += a * Math.min(1, dt * 6);
+                }
+            } else if (e.t <= 0 && e.react <= 0) {
+                const s = randomSpot(area);
+                const far = Math.hypot(s.x - g.position.x, s.z - g.position.z);
+                const k = Math.min(1, 2.5 / Math.max(0.1, far)); // passeios curtos
+                e.tx = g.position.x + (s.x - g.position.x) * k; e.tz = g.position.z + (s.z - g.position.z) * k;
+                e.state = 'walk';
+                play(e, 'Walk');
+            }
+            // Galinha: anda balançando e bica o chão.
+            const parts = g.children[0]?.userData?.parts;
+            if (parts) {
+                const t = time + e.phase;
+                const walking = e.state === 'walk';
+                parts.body.position.y = walking ? Math.abs(Math.sin(t * 14)) * 0.035 : (e.react > 0 ? Math.abs(Math.sin(t * 18)) * 0.12 : 0);
+                parts.body.rotation.z = walking ? Math.sin(t * 14) * 0.08 : 0;
+                parts.head.rotation.x = !walking && e.eating ? Math.max(0, Math.sin(t * 6)) * 1.1 : 0;
+                const flap = e.react > 0 ? Math.sin(t * 30) * 0.6 : 0;
+                parts.wingL.rotation.z = -flap; parts.wingR.rotation.z = flap;
+            }
+            e.mixer?.update(dt);
+            // Balão: produto pronto (pulando) ou com fome.
+            const p = animalProgress(e.a, now, sp);
+            const emoji = p >= 1 ? productInfo(def.product).emoji : p < 0 ? RECANTO_FEED.emoji : '';
+            if (emoji !== e.bubbleEmoji) { e.bubbleEmoji = emoji; if (emoji) e.bubble.material.map = bubbleTexture(emoji); e.bubble.material.needsUpdate = true; }
+            e.bubble.visible = !!emoji;
+            e.bubble.material.opacity = p >= 1 ? 1 : 0.7;
+            if (p >= 1) e.bubble.position.y = (e.a.s === 'chicken' ? 0.95 : def.height + 0.45) + Math.abs(Math.sin(time * 4)) * 0.12;
+            if (e.a.s !== 'chicken') colliders.push({ type: 'circle', x: g.position.x, z: g.position.z, r: 0.5 });
+        });
+    };
+
+    // ---------- Ações ----------
+    const statusText = (a, now) => {
+        const def = RECANTO_ANIMALS[a.s], p = animalProgress(a, now, speed());
+        if (p < 0) return 'com fome';
+        if (p >= 1) return `${productInfo(def.product).emoji} pronto`;
+        return `${productInfo(def.product).emoji} em ${left((1 - p) * def.prodMs / speed())}`;
+    };
+    const actionAt = player => {
+        lastPlayer = player;
+        const s = save();
+        for (const home of ['galinheiro', 'celeiro']) {
+            const at = RECANTO_ANIMAL_AREAS[home].sign;
+            if (has(home) && Math.hypot(player.x - at.x, player.z - at.z) < 1.5) {
+                return { kind: 'house', label: RECANTO_BUILDINGS[home].name, icon: home === 'celeiro' ? 'ph-cow' : 'ph-bird', run: () => open(home) };
+            }
+        }
+        let best = null, bestD = 1.5;
+        ents.forEach(e => { const d = Math.hypot(player.x - e.group.position.x, player.z - e.group.position.z); if (d < bestD) { bestD = d; best = e; } });
+        if (!best) return null;
+        const a = best.a, def = RECANTO_ANIMALS[a.s], now = Date.now(), day = today();
+        const at = { x: best.group.position.x, z: best.group.position.z };
+        const h = animalHearts(a, day);
+        const p = animalProgress(a, now, speed());
+        const face = () => { const dx = at.x - player.x, dz = at.z - player.z, l = Math.hypot(dx, dz); if (l > 0.05) player.dir.set(dx / l, 0, dz / l); };
+        if (p >= 1) {
+            const prod = productInfo(def.product);
+            return { kind: 'harvest', label: `Coletar ${prod.emoji}`, icon: 'ph-hand-grabbing', run: () => {
+                face();
+                const gold = Math.random() < h * RECANTO_GOLD_CHANCE_PER_HEART;
+                const item = productInfo(gold ? `${def.product}_gold` : def.product);
+                invAdd(s, item.key, 1);
+                a.f = 0;
+                burst(at, 'harvest', 0.6); sfx(gold ? 'claim' : 'harvest');
+                fx.float(at, gold ? `✨ ${item.name}!` : `+1 ${item.emoji}`, 'crop', { y: 1.4 });
+                fx.fly(at, item.emoji, () => slotFor(item.key), { y: 1 });
+            } };
+        }
+        if (p < 0) {
+            const have = invCount(s, RECANTO_FEED.key);
+            if (have < def.feed) return { kind: 'blocked', label: `${def.emoji} com fome · sem ração`, icon: 'ph-bowl-food', disabled: true };
+            return { kind: 'plant', label: `Dar ração ${RECANTO_FEED.emoji}${def.feed > 1 ? ` ×${def.feed}` : ''} (${have})`, icon: 'ph-bowl-food', run: () => {
+                face();
+                invAdd(s, RECANTO_FEED.key, -def.feed);
+                a.f = Date.now();
+                best.state = 'idle'; best.t = 3; best.eating = true; play(best, 'Eating');
+                burst(at, 'plant', 0.3); sfx('plant');
+                fx.float(at, `${RECANTO_FEED.emoji} ${def.name} comendo`, 'crop', { y: 1.4 });
+            } };
+        }
+        if (a.p !== day) {
+            return { kind: 'house', label: `Carinho em ${a.n} 💗`, icon: 'ph-heart', run: () => {
+                face();
+                a.h = Math.min(RECANTO_ANIMAL_HEARTS_MAX, h + 1); a.p = day;
+                best.react = 1.2; best.state = 'idle'; best.t = 2;
+                if (best.actions?.Idle_HitReact1) { best.cur = ''; play(best, 'Idle_HitReact1'); setTimeout(() => { if (best.cur === 'Idle_HitReact1') play(best, 'Idle'); }, 1100); }
+                sfx('claim');
+                fx.float(at, `💗 ${hearts(a.h)}`, 'energy', { y: 1.5 });
+            } };
+        }
+        return { kind: 'idle', label: `${def.emoji} ${a.n} ${hearts(h)} · ${statusText(a, now)}`, icon: 'ph-heart', disabled: true };
+    };
+
+    // ---------- Janela: comprar animais e ração ----------
+    root.insertAdjacentHTML('beforeend', '<div class="recanto-modal is-hidden" data-recanto="animals"></div>');
+    const el = root.querySelector('[data-recanto="animals"]');
+    let openHome = '';
+    const open = home => { openHome = home; render(); sfx('open'); };
+    const close = () => { openHome = ''; render(); };
+    const render = () => {
+        if (!openHome) { el.classList.add('is-hidden'); return; }
+        const s = save(), b = RECANTO_BUILDINGS[openHome], now = Date.now(), day = today();
+        const species = RECANTO_ANIMAL_IDS.filter(id => RECANTO_ANIMALS[id].home === openHome);
+        const buyRows = species.map(id => {
+            const d = RECANTO_ANIMALS[id], n = list().filter(a => a.s === id).length, prod = productInfo(d.product);
+            const can = s.coins >= d.price && n < d.max;
+            return `<div class="recanto-skin"><span class="recanto-skin-emoji">${d.emoji}</span><div><b>${esc(d.name)} <small class="recanto-animal-count">${n}/${d.max}</small></b>
+                <small>${prod.emoji} ${esc(prod.name)} a cada ${left(d.prodMs)} · come ${d.feed} ${RECANTO_FEED.emoji} · vende por 🪙 ${prod.sellPrice}</small></div>
+                ${n >= d.max ? '<span class="recanto-skin-owned">Cheio</span>' : `<button class="recanto-pill is-active" ${can ? '' : 'disabled'} data-click="recantoAnimalBuy('${id}')">🪙 ${price(d.price)}</button>`}</div>`;
+        }).join('');
+        const mine = list().filter(a => RECANTO_ANIMALS[a.s].home === openHome).map(a => {
+            const d = RECANTO_ANIMALS[a.s], h = animalHearts(a, day);
+            return `<div class="recanto-animal-row"><span>${d.emoji}</span><b>${esc(a.n)}</b><em>${hearts(h)}</em><small>${esc(statusText(a, now))}${a.p === day ? ' · 💗 hoje' : ''}</small></div>`;
+        }).join('') || '<p class="recanto-estate-text">Nenhum ainda. Compre o primeiro aqui em cima.</p>';
+        const feed = invCount(s, RECANTO_FEED.key);
+        el.innerHTML = `
+            <div class="recanto-modal-card recanto-estate recanto-animals">
+                <div class="recanto-settings-head"><div><p class="recanto-eyebrow">Você tem 🪙 ${price(s.coins)}</p><b>${b.emoji} ${esc(b.name)}</b></div>
+                <button class="recanto-btn is-small" data-click="recantoAnimalsClose()"><i class="ph-bold ph-x"></i></button></div>
+                <p class="recanto-settings-label">Comprar</p>${buyRows}
+                <p class="recanto-settings-label">Seus animais</p>${mine}
+                <p class="recanto-settings-label">Ração · você tem ${feed} ${RECANTO_FEED.emoji}</p>
+                <div class="recanto-pills is-center">
+                    <button class="recanto-pill" ${s.coins >= RECANTO_FEED.price ? '' : 'disabled'} data-click="recantoBuyFeed(1)">1 ${RECANTO_FEED.emoji} · 🪙 ${RECANTO_FEED.price}</button>
+                    <button class="recanto-pill" ${s.coins >= RECANTO_FEED.price * 10 ? '' : 'disabled'} data-click="recantoBuyFeed(10)">10 ${RECANTO_FEED.emoji} · 🪙 ${RECANTO_FEED.price * 10}</button>
+                </div>
+                <p class="recanto-settings-note">Dê ração e espere o produto. Um carinho por dia sobe 1 ♥; mais ♥, mais chance de produto dourado (vale o dobro).</p>
+            </div>`;
+        el.classList.remove('is-hidden');
+    };
+    const buy = id => {
+        const s = save(), d = RECANTO_ANIMALS[id];
+        if (!d || !has(d.home)) return;
+        if (list().filter(a => a.s === id).length >= d.max) return;
+        if (s.coins < d.price) { sfx('error'); toast(`Faltam 🪙 ${price(d.price - s.coins)}`); return; }
+        s.coins -= d.price; onCoins(); sfx('buy');
+        const name = animalName(id, list().map(a => a.n));
+        list().push({ s: id, n: name, h: 0, f: 0, p: 0 });
+        persist(); sync(); render();
+        toast(`${d.emoji} ${name} chegou! Dê ração ${RECANTO_FEED.emoji} para ela produzir.`);
+    };
+    const buyFeed = n => {
+        const s = save(), cost = RECANTO_FEED.price * n;
+        if (s.coins < cost) { sfx('error'); toast('Moedas insuficientes'); return; }
+        s.coins -= cost; invAdd(s, RECANTO_FEED.key, n); onCoins(); sfx('buy'); persist(); render();
+    };
+
+    sync();
+    return {
+        colliders, sync, update, actionAt, buy, buyFeed, close, render,
+        get open() { return !!openHome; },
+        get count() { return ents.length; },
+        preload: () => Promise.all(['cow', 'alpaca'].map(loadModel)).catch(() => {})
+    };
+}

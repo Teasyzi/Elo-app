@@ -127,7 +127,7 @@ service cloud.firestore {
 
     function recantoStateIsHonest() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['v', 'coins', 'energy', 'energyAt', 'water', 'inv', 'tiles', 'sel', 'look', 'fast', 'shift', 'stats', 'daily', 'skins', 'house', 'field', 'plots', 'furn', 'builds', 'updatedAt'])
+      return d.keys().hasOnly(['v', 'coins', 'energy', 'energyAt', 'water', 'inv', 'tiles', 'sel', 'look', 'fast', 'shift', 'stats', 'daily', 'skins', 'house', 'field', 'plots', 'furn', 'builds', 'animals', 'updatedAt'])
         && d.v == 2
         && d.coins is int && d.coins >= 0 && d.coins <= 100000000
         && d.energy is number && d.energy >= 0 && d.energy <= 100
@@ -149,6 +149,8 @@ service cloud.firestore {
         && (!('plots' in d) || (d.plots is map && d.plots.size() <= 6))
         && (!('furn' in d) || (d.furn is map && d.furn.size() <= 64))
         && (!('builds' in d) || (d.builds is list && d.builds.size() <= 20))
+        // Animais (bloco C5): lista curta (até 14 no jogo).
+        && (!('animals' in d) || (d.animals is list && d.animals.size() <= 20))
         && d.updatedAt is number;
     }
 

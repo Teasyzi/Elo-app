@@ -12,6 +12,7 @@ import {
 import { RECANTO_FIELD } from '../../shared/recanto.js';
 import { RECANTO_HOUSES, RECANTO_HOUSE_IDS, newHouseOnPlot } from '../../shared/recanto-house.js';
 import { houseFitsPlot } from './house.js';
+import { RECANTO_ANIMAL_AREAS } from '../../shared/recanto-animals.js';
 
 const FIELD = RECANTO_FIELD;
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,7 +24,13 @@ export const rectBounds = r => ({ x0: FIELD.x0 + r.i0 - 0.7, x1: FIELD.x0 + r.i1
 const gateX = r => (r.main ? 3 : FIELD.x0 + (r.i0 + r.i1) / 2);
 
 // Lugares reservados (para não nascer árvore/flor em cima).
-export const ESTATE_RESERVED = RECANTO_BUILDING_IDS.map(id => ({ x: RECANTO_BUILDINGS[id].x, z: RECANTO_BUILDINGS[id].z, r: RECANTO_BUILDINGS[id].r + 0.8 }));
+const PASTURE = RECANTO_ANIMAL_AREAS.celeiro;
+export const ESTATE_RESERVED = [
+    ...RECANTO_BUILDING_IDS.map(id => ({ x: RECANTO_BUILDINGS[id].x, z: RECANTO_BUILDINGS[id].z, r: RECANTO_BUILDINGS[id].r + 0.8 })),
+    // Pasto do celeiro (atrás dele) e as placas dos animais.
+    ...[0.25, 0.5, 0.75].map(t => ({ x: PASTURE.x0 + (PASTURE.x1 - PASTURE.x0) * t, z: (PASTURE.z0 + PASTURE.z1) / 2, r: 3.6 })),
+    ...Object.values(RECANTO_ANIMAL_AREAS).map(a => ({ x: a.sign.x, z: a.sign.z, r: 1 }))
+];
 export const inAnyPlot = (x, z, pad = 0) => RECANTO_PLOT_IDS.some(id => { const p = RECANTO_PLOTS[id]; return x > p.x0 - pad && x < p.x1 + pad && z > p.z0 - pad && z < p.z1 + pad; });
 const signText = (lines, color = '#7c2d12') => {
     const c = document.createElement('canvas');
@@ -130,17 +137,34 @@ export function createEstate(ctx) {
         const s = save();
         const has = id => (s.builds || []).includes(id);
         const coll = [];
+        const fence = (a0, a1, fixed, horiz) => {
+            const len = a1 - a0, c = (a0 + a1) / 2;
+            [0.25, 0.48].forEach(y => box(built, horiz ? len : 0.07, 0.07, horiz ? 0.07 : len, '#c89a6a', horiz ? c : fixed, y, horiz ? fixed : c));
+            for (let t = 0; t <= len + 0.01; t += 1.2) box(built, 0.1, 0.6, 0.1, '#c89a6a', horiz ? a0 + t : fixed, 0.3, horiz ? fixed : a0 + t);
+            coll.push(horiz ? { type: 'box', minX: a0, maxX: a1, minZ: fixed - 0.08, maxZ: fixed + 0.08 } : { type: 'box', minX: fixed - 0.08, maxX: fixed + 0.08, minZ: a0, maxZ: a1 });
+        };
         if (has('galinheiro')) {
             // Cercado com porteira virada para o caminho do lago.
             const x0 = -21, x1 = -15.4, z0 = 0.4, z1 = 6;
-            const fence = (a0, a1, fixed, horiz) => {
-                const len = a1 - a0, c = (a0 + a1) / 2;
-                [0.25, 0.48].forEach(y => box(built, horiz ? len : 0.07, 0.07, horiz ? 0.07 : len, '#c89a6a', horiz ? c : fixed, y, horiz ? fixed : c));
-                for (let t = 0; t <= len + 0.01; t += 1.2) box(built, 0.1, 0.6, 0.1, '#c89a6a', horiz ? a0 + t : fixed, 0.3, horiz ? fixed : a0 + t);
-                coll.push(horiz ? { type: 'box', minX: a0, maxX: a1, minZ: fixed - 0.08, maxZ: fixed + 0.08 } : { type: 'box', minX: fixed - 0.08, maxX: fixed + 0.08, minZ: a0, maxZ: a1 });
-            };
             fence(x0, x1, z0, true); fence(x0, x1, z1, true); fence(z0, z1, x0, false); fence(z0, 2.6, x1, false); fence(3.8, z1, x1, false);
+            const at = RECANTO_ANIMAL_AREAS.galinheiro.sign;
+            sign(built, at.x, at.z, ['GALINHEIRO', 'Galinhas e ração'], '#9a3412');
             [[-20.2, 5.2], [-19.4, 5.3]].forEach(([x, z]) => { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.5, 12).rotateZ(Math.PI / 2), lambert('#e7c45a')); h.position.set(x, 0.32, z); built.add(h); });
+        }
+        if (has('celeiro')) {
+            // Pasto ao lado do celeiro (nordeste), porteira virada para a estrada.
+            const x0 = PASTURE.x0 - 0.6, x1 = PASTURE.x1 + 0.6, z0 = PASTURE.z0 - 0.5, z1 = PASTURE.z1 + 0.6;
+            fence(x0, x1, z0, true); fence(z0, z1, x0, false); fence(z0, z1, x1, false);
+            fence(x0, 9, z1, true); fence(10.6, x1, z1, true);
+            const grass = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), lambert('#86b05a'));
+            grass.position.set((x0 + x1) / 2, 0.011, (z0 + z1) / 2);
+            built.add(grass);
+            [[8.2, -17], [9.2, -17.2]].forEach(([x, z]) => { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.5, 12).rotateZ(Math.PI / 2), lambert('#e7c45a')); h.position.set(x, 0.32, z); built.add(h); coll.push({ type: 'circle', x, z, r: 0.4 }); });
+            box(built, 1.6, 0.3, 0.5, '#8b5a2b', 15.4, 0.15, -17.3);
+            box(built, 1.4, 0.06, 0.36, '#d9b45a', 15.4, 0.31, -17.3);
+            coll.push({ type: 'box', minX: 14.6, maxX: 16.2, minZ: -17.55, maxZ: -17.05 });
+            const at = RECANTO_ANIMAL_AREAS.celeiro.sign;
+            sign(built, at.x, at.z, ['CELEIRO', 'Vacas, alpacas e ração'], '#9a3412');
         }
         colliders.push(...coll);
         if (!prop) return;
@@ -148,7 +172,7 @@ export function createEstate(ctx) {
         P('galinheiro', 'farm', 'ChickenCoop', { x: -19.6, z: 2, height: 1.9, rotY: Math.PI / 2 }, { type: 'box', minX: -20.8, maxX: -18.4, minZ: 1, maxZ: 3 });
         P('celeiro', 'farm', 'Barn', { x: 4, z: -9.6, height: 4.2 }, { type: 'box', minX: 1.6, maxX: 6.4, minZ: -11.6, maxZ: -7.6 });
         P('silo', 'farm', 'Silo', { x: 13.5, z: 8.5, height: 4.6 }, { type: 'circle', x: 13.5, z: 8.5, r: 1.3 });
-        P('moinho', 'farm', 'Windmill', { x: 13, z: -9.5, height: 6.5, rotY: -0.5 }, { type: 'circle', x: 13, z: -9.5, r: 1.6 });
+        P('moinho', 'farm', 'Windmill', { x: -16, z: -15.5, height: 6.5, rotY: 0.5 }, { type: 'circle', x: -16, z: -15.5, r: 1.6 });
         P('caixa', 'farm', 'WaterTower', { x: -18.5, z: -9, height: 5 }, { type: 'circle', x: -18.5, z: -9, r: 1.4 });
         P('galpao', 'farm', 'OpenBarn', { x: 19, z: -7, height: 3.4, rotY: -Math.PI / 2 }, { type: 'box', minX: 17.2, maxX: 20.8, minZ: -9.2, maxZ: -4.8 });
     };
@@ -217,7 +241,7 @@ export function createEstate(ctx) {
         } else {
             const b = RECANTO_BUILDINGS[target.id];
             html = card(b.emoji, b.name, 'Construção', `
-                <p class="recanto-estate-text">Em breve: <b>${esc(b.soon)}</b>. Já pode construir e ela fica pronta na hora.</p>
+                <p class="recanto-estate-text">${b.live ? "Libera" : "Em breve"}: <b>${esc(b.soon)}</b>. Fica pronta na hora.</p>
                 <div class="recanto-pills is-center">${buyBtn(b.price, 'recantoEstateBuy()', 'Construir')}</div>`);
         }
         el.innerHTML = html;
