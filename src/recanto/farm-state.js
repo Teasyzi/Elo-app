@@ -5,7 +5,7 @@
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../core/firebase.js';
 import {
-    RECANTO_CROPS, RECANTO_ENERGY_MAX, RECANTO_ORDER_COUNT, RECANTO_STARTING_COINS, RECANTO_WATER_MAX, recantoStartingInventory
+    RECANTO_CROPS, RECANTO_ENERGY_MAX, RECANTO_ORDER_COUNT, RECANTO_SKINS, RECANTO_STARTING_COINS, RECANTO_WATER_MAX, RECANTO_WEAR_PARTS, recantoStartingInventory
 } from '../../shared/recanto.js';
 
 export const FARM_VERSION = 2;
@@ -24,8 +24,20 @@ export const newFarmState = (now = Date.now(), look = null) => ({
     shift: 0,            // só no Sandbox de ADM: relógio do jogo adiantado
     stats: { harvested: 0, earned: 0 },
     daily: emptyDaily(0),  // pedidos do dia: d = dia (recantoOrderDay), p = progresso, c = entregue (0/1)
+    skins: [],           // skins temáticas compradas (ids de RECANTO_SKINS)
     updatedAt: now
 });
+
+// look.wear: de onde vem cada parte do personagem ('' = a roupa normal do avatar; ou o id de uma skin comprada).
+export const cleanWear = (wear, skins, body) => {
+    const out = {};
+    RECANTO_WEAR_PARTS.forEach(part => {
+        const id = wear && typeof wear === 'object' ? wear[part] : '';
+        out[part] = id && skins.includes(id) && RECANTO_SKINS[id]?.body === body ? id : '';
+    });
+    return out;
+};
+const cleanSkins = raw => Array.isArray(raw) ? [...new Set(raw.filter(id => RECANTO_SKINS[id]))] : [];
 
 export const emptyDaily = day => ({ d: day, p: Array(RECANTO_ORDER_COUNT).fill(0), c: Array(RECANTO_ORDER_COUNT).fill(0) });
 const migrateDaily = raw => {
@@ -39,6 +51,8 @@ export const migrateFarmState = (raw, now = Date.now()) => {
     if (!raw || typeof raw !== 'object') return newFarmState(now);
     if (raw.v !== FARM_VERSION) return newFarmState(now, raw.look || null); // protótipo: só o personagem passa adiante
     const base = newFarmState(now, raw.look || null);
+    const skins = cleanSkins(raw.skins);
+    if (base.look) base.look = { ...base.look, wear: cleanWear(base.look.wear, skins, base.look.body === 'f' ? 'f' : 'm') };
     const tiles = {};
     Object.entries(raw.tiles || {}).forEach(([k, t]) => {
         if (/^\d+,\d+$/.test(k) && t && typeof t === 'object') tiles[k] = { c: RECANTO_CROPS[t.c] ? t.c : '', w: Number(t.w) || 0 };
@@ -58,6 +72,7 @@ export const migrateFarmState = (raw, now = Date.now()) => {
         shift: Number(raw.shift) || 0,
         stats: { harvested: Number(raw.stats?.harvested) || 0, earned: Number(raw.stats?.earned) || 0 },
         daily: migrateDaily(raw.daily),
+        skins,
         updatedAt: Number(raw.updatedAt) || now
     };
 };

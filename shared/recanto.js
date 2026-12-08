@@ -138,3 +138,41 @@ export const recantoEnergyNow = (energy, energyAt, now = Date.now(), speed = 1) 
     const regen = Math.max(0, now - (energyAt || now)) * speed * (RECANTO_ENERGY_MAX / RECANTO_ENERGY_FULL_MS);
     return Math.min(RECANTO_ENERGY_MAX, Math.max(0, (Number(energy) || 0) + regen));
 };
+
+// ---------- Skins temáticas (Fase 2, bloco C) ----------
+// Compradas com moedas da fazenda numa loja semanal: toda semana (segunda, horário de Brasília)
+// entra 1 skin para cada corpo, igual para todo mundo. Quem compra usa a skin inteira ou só
+// algumas partes (cabeça, corpo, pernas, pés) no guarda-roupa da casa.
+export const RECANTO_SKINS = {
+    'm-king': { body: 'm', file: 'king', name: 'Rei', emoji: '👑', price: 3000 },
+    'm-spacesuit': { body: 'm', file: 'spacesuit', name: 'Astronauta', emoji: '🚀', price: 2500 },
+    'm-swat': { body: 'm', file: 'swat', name: 'Tático', emoji: '🛡️', price: 2000 },
+    'f-scifi': { body: 'f', file: 'scifi', name: 'Galáctica', emoji: '🛸', price: 2500 },
+    'f-soldier': { body: 'f', file: 'soldier', name: 'Soldado', emoji: '🎖️', price: 2000 }
+};
+export const RECANTO_SKIN_IDS = Object.keys(RECANTO_SKINS);
+export const RECANTO_WEAR_PARTS = ['head', 'body', 'legs', 'feet'];
+export const recantoSkinsFor = body => RECANTO_SKIN_IDS.filter(id => RECANTO_SKINS[id].body === body);
+// Semana da loja: vira na segunda 00:00 de Brasília (1/1/1970 foi quinta; +3 dias e -3 h caem na segunda).
+const SHOP_WEEK_OFFSET_MS = 3 * DAY + RECANTO_ORDER_TZ_MS;
+export const recantoWeekIndex = (now = Date.now()) => Math.floor((now + SHOP_WEEK_OFFSET_MS) / WEEK_MS);
+// Skin à venda nesta semana para um corpo.
+export const recantoSkinOffer = (body, now = Date.now()) => {
+    const list = recantoSkinsFor(body);
+    return list.length ? list[recantoWeekIndex(now) % list.length] : null;
+};
+// Em quantos dias a semana atual acaba (a loja troca).
+export const recantoShopDaysLeft = (now = Date.now()) => {
+    const week = recantoWeekIndex(now);
+    const end = (week + 1) * WEEK_MS - SHOP_WEEK_OFFSET_MS;
+    return Math.max(1, Math.ceil((end - now) / DAY));
+};
+// Em quantos dias uma skin volta à loja (0 = está à venda agora).
+export const recantoSkinBackInDays = (id, now = Date.now()) => {
+    const skin = RECANTO_SKINS[id]; if (!skin) return null;
+    const list = recantoSkinsFor(skin.body);
+    const week = recantoWeekIndex(now);
+    const idx = list.indexOf(id);
+    const ahead = (idx - (week % list.length) + list.length) % list.length;
+    return ahead === 0 ? 0 : recantoShopDaysLeft(now) + (ahead - 1) * 7;
+};

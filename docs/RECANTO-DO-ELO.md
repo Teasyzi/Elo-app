@@ -530,3 +530,15 @@ Ordem combinada: primeiro o polimento (A), depois o câmbio (B), o guarda-roupa 
 - **Testes:**
   - `cloudflare-worker/test/recanto.emulator.test.mjs` (5 testes): troca na mesma transação, limite e virada do dia, só moeda ganha, recusas;
   - Rules: o dono não grava o `exchange`.
+
+## 17. Fase 2, bloco C: guarda-roupa e loja semanal de skins
+Decisões do usuário: **moedas da fazenda** e **loja semanal**.
+- **Onde:** na porta da casa aparece o botão **Guarda-roupa** (`SPOTS.house`). Abre um painel na lateral (no celular deitado, o personagem continua visível à esquerda) com duas abas:
+  - **🛍️ Loja da semana:** a skin à venda nesta semana para o seu corpo, com o preço ou "Faltam 🪙 N"; abaixo, as outras com "volta em N dias". Troca toda **segunda 00:00 de Brasília**, igual para todo mundo (`recantoWeekIndex`, `recantoSkinOffer`, `recantoShopDaysLeft`, `recantoSkinBackInDays` em `shared/recanto.js`);
+  - **👕 Guarda-roupa:** "Meu visual" ou uma skin inteira com um toque, e **Misturar partes** (Cabeça, Corpo, Pernas, Pés: Normal ou cada skin comprada).
+- **Skins e preços** (`RECANTO_SKINS`): homens Rei 👑 3.000, Astronauta 🚀 2.500, Tático 🛡️ 2.000; mulheres Galáctica 🛸 2.500, Soldado 🎖️ 2.000. Por semana entra 1 para cada corpo (homens repetem a cada 3 semanas, mulheres a cada 2).
+- **Ao comprar:** desconta as moedas, já veste a skin inteira, o personagem acena.
+- **Personagem por partes** (`character-gltf.js`): `look.wear = { head, body, legs, feet }`, cada uma `''` (roupa do avatar) ou o id da skin. As partes vêm do arquivo da skin e são religadas ao mesmo esqueleto (o mesmo truque da cabeça). Peças de skin ficam com as cores originais; pele e cabelo seguem o avatar.
+- **Save:** `skins` (ids comprados) no `userProfiles/{uid}/recanto/state`; `look.wear` limpo ao carregar (`cleanWear`: só skins compradas e do mesmo corpo). Rules: `skins` é lista de até 20 (teste novo). Como o resto da fazenda, é gravado pelo aparelho (moeda do jogo, não Elo Coins).
+- **Sandbox:** Configurações → Testes → **Guarda-roupa** abre o painel em qualquer lugar; "+200 moedas" ajuda a comprar. "Recomeçar fazenda" apaga as skins.
+- **Testado no Sandbox (812×375):** loja (oferta, faltam moedas, volta em N dias), compra com moedas de teste, vestir inteira, misturar partes (os modelos `m-spacesuit` + cabeça do avatar carregam sem erro). **Falta conferir de perto no celular** como ficou cada mistura.

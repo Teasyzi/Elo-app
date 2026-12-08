@@ -127,7 +127,7 @@ service cloud.firestore {
 
     function recantoStateIsHonest() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['v', 'coins', 'energy', 'energyAt', 'water', 'inv', 'tiles', 'sel', 'look', 'fast', 'shift', 'stats', 'daily', 'updatedAt'])
+      return d.keys().hasOnly(['v', 'coins', 'energy', 'energyAt', 'water', 'inv', 'tiles', 'sel', 'look', 'fast', 'shift', 'stats', 'daily', 'skins', 'updatedAt'])
         && d.v == 2
         && d.coins is int && d.coins >= 0 && d.coins <= 100000000
         && d.energy is number && d.energy >= 0 && d.energy <= 100
@@ -137,6 +137,8 @@ service cloud.firestore {
         // Pedidos do dia (Fase 2): dia, progresso e entregues, 3 de cada.
         && (!('daily' in d) || (d.daily is map && d.daily.keys().hasOnly(['d', 'p', 'c'])
             && d.daily.d is int && d.daily.p is list && d.daily.p.size() <= 3 && d.daily.c is list && d.daily.c.size() <= 3))
+        // Skins temáticas compradas com moeda da fazenda (Fase 2, bloco C): lista de ids.
+        && (!('skins' in d) || (d.skins is list && d.skins.size() <= 20))
         && d.updatedAt is number;
     }
 

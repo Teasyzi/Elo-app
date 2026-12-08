@@ -72,8 +72,8 @@ Testes no emulador: **Worker 38/38, Rules 26/26**. O teste do Recanto (`userProf
     - avisos no chão;
     - pedidos do dia (campo `daily` no save e nas Rules).
   - **Fase 2, bloco B (feito, §16):** câmbio no Worker (`/recanto`, `recanto.exchange`) e balcão no jogo. Só funciona de verdade depois do deploy do Worker V37.
-  - **Fase 2, próximos blocos, nesta ordem: C guarda-roupa e skins, D portal e visitas.**
-    - Falta decidir para as skins: pagar com moeda da fazenda ou com Elo Coins, e caixa surpresa ou loja semanal.
+  - **Fase 2, bloco C (feito, §17):** guarda-roupa na casa e loja semanal de skins com moedas da fazenda (skin inteira ou por partes).
+  - **Fase 2, próximo bloco: D portal e visitas.**
     - câmbio por Elo Coins pelo Worker (10:1, até 50 por dia);
     - portal e visitas à fazenda do parceiro;
     - guarda-roupa na casa (itens do avatar grátis);

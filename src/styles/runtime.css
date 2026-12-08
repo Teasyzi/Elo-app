@@ -1203,3 +1203,25 @@ body[data-elo-tab="chat"] .elo-chat-voucher p { font-size:12px!important; }
 .elo-chat-shell.is-social .elo-chat-history{display:flex;justify-content:center;padding:6px 0}
 .elo-chat-shell.is-social .elo-chat-history button{padding:5px 12px;border-radius:999px;font-size:11px;font-weight:800;color:var(--elo-muted,#94a3b8);background:var(--elo-surface,#21161a)}
 .elo-chat-shell.is-social .elo-wa-input textarea#social-chat-input{padding-left:.95rem!important;outline:none}
+
+/* ===== Recanto · guarda-roupa e loja semanal de skins (Fase 2, bloco C) ===== */
+.recanto-modal.is-side{place-items:center end;background:linear-gradient(90deg,transparent 40%,rgba(15,23,42,.35));padding:.8rem max(.8rem,env(safe-area-inset-right))}
+.recanto-wardrobe{width:min(21rem,56vw);max-height:calc(100% - .4rem);display:flex;flex-direction:column;text-align:left;padding:1rem}
+.recanto-wardrobe .recanto-pills.is-center{justify-content:center;margin:.5rem 0 .1rem}
+.recanto-wardrobe-body{overflow-y:auto;min-height:0;padding-right:.15rem}
+.recanto-skin{display:flex;align-items:center;gap:.6rem;padding:.55rem .65rem;border-radius:.9rem;border:1px solid #e2e8f0;background:#f8fafc;margin-bottom:.4rem}
+.recanto-skin.is-offer{border-color:#f9a8d4;background:linear-gradient(135deg,#fdf2f8,#fff)}
+.recanto-skin>div{flex:1;min-width:0}
+.recanto-skin b{display:block;font-size:.78rem;font-weight:900;color:#0f172a}
+.recanto-skin small{display:block;font-size:.62rem;color:#64748b}
+.recanto-skin-emoji{width:2.3rem;height:2.3rem;border-radius:.7rem;display:grid;place-items:center;font-size:1.25rem;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.12);flex:none}
+.recanto-skin.is-offer .recanto-skin-emoji{background:#fce7f3}
+.recanto-skin-owned{font-size:.62rem;font-weight:900;color:#16a34a;white-space:nowrap}
+.recanto-skin-soon{font-size:.6rem;font-weight:800;color:#94a3b8;white-space:nowrap}
+.recanto-looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.6rem,1fr));gap:.4rem}
+.recanto-look{display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.5rem .3rem;border-radius:.8rem;border:1px solid #e2e8f0;background:#f8fafc}
+.recanto-look span{font-size:1.3rem}.recanto-look b{font-size:.6rem;font-weight:800;color:#334155}
+.recanto-look.is-active{border-color:#db2777;background:#fdf2f8;box-shadow:0 0 0 1px #db2777}
+.recanto-wear-row{margin-bottom:.45rem}
+.recanto-wear-row>small{display:block;font-size:.62rem;font-weight:800;color:#475569;margin-bottom:.2rem}
+@media (orientation:portrait){.recanto-wardrobe{width:min(21rem,100%)}.recanto-modal.is-side{place-items:end center;background:linear-gradient(180deg,transparent 35%,rgba(15,23,42,.35))}.recanto-wardrobe{max-height:58%}}

@@ -84,7 +84,7 @@ const mainClothMaterial = obj => {
     return [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
 };
 
-const recolor = (parts, look) => {
+const recolor = (parts, look, { keepTop = false } = {}) => {
     const hair = new THREE.Color(look.hairColor);
     const brows = hair.clone().multiplyScalar(0.7);
     Object.values(parts).forEach(part => skinnedIn(part).forEach(m => {
@@ -95,7 +95,7 @@ const recolor = (parts, look) => {
         else if (/^Eyebrows/i.test(name)) m.material.color.copy(brows);
         else if (/^Moustache/i.test(name)) m.material.color.set(look.facialHairColor);
     }));
-    const top = parts.body && mainClothMaterial(parts.body);
+    const top = !keepTop && parts.body && mainClothMaterial(parts.body);
     if (top) top.color.set(look.topColor);
     if (look.pantsCustom && parts.legs) {
         const pants = mainClothMaterial(parts.legs);
@@ -136,29 +136,41 @@ export async function loadOutfitModel(file) {
     return group;
 }
 
+// look.wear (Fase 2, bloco C): cada parte pode vir de uma skin comprada ('m-king' → arquivo m-king).
+const skinFile = (body, id) => (typeof id === 'string' && id.startsWith(`${body}-`) && RECANTO_THEMED_SKINS.has(id) ? id : '');
+
 export async function loadCharacter(look) {
     const body = look.body === 'f' ? 'f' : 'm';
-    const bodyFile = `${body}-${BODY_OUTFIT[body][look.top] || BODY_OUTFIT[body].tshirt}`;
-    const headFile = `${body}-${headFor(body, look)}`;
-    const [bodyGltf, headGltf, animsGltf] = await Promise.all([loadGltf(bodyFile), loadGltf(headFile), loadGltf(`${body}-anims`)]);
+    const baseFile = `${body}-${BODY_OUTFIT[body][look.top] || BODY_OUTFIT[body].tshirt}`;
+    const wear = look.wear || {};
+    const files = {
+        head: skinFile(body, wear.head) || `${body}-${headFor(body, look)}`,
+        body: skinFile(body, wear.body) || baseFile,
+        legs: skinFile(body, wear.legs) || baseFile,
+        feet: skinFile(body, wear.feet) || baseFile
+    };
+    const uniq = [...new Set([baseFile, ...Object.values(files)])];
+    const [gltfs, animsGltf] = await Promise.all([Promise.all(uniq.map(loadGltf)), loadGltf(`${body}-anims`)]);
+    const byFile = Object.fromEntries(uniq.map((f, i) => [f, gltfs[i]]));
 
-    const model = cloneSkinned(bodyGltf.scene);
+    const model = cloneSkinned(byFile[baseFile].scene);
     const parts = findParts(model);
 
-    // Troca a cabeça pela do arquivo do cabelo escolhido.
-    if (headFile !== bodyFile && parts.head) {
-        const headSource = cloneSkinned(headGltf.scene);
-        const newHead = findParts(headSource).head;
-        if (newHead && skinnedIn(newHead).every(m => rebind(m, model))) {
-            const parent = parts.head.parent;
-            parent.remove(parts.head);
-            parent.add(newHead);
-            parts.head = newHead;
+    // Troca cada parte pela do arquivo escolhido (cabelo do avatar ou skin), no mesmo esqueleto.
+    for (const part of ['head', 'body', 'legs', 'feet']) {
+        if (files[part] === baseFile || !parts[part]) continue;
+        const source = findParts(cloneSkinned(byFile[files[part]].scene))[part];
+        if (source && skinnedIn(source).every(m => rebind(m, model))) {
+            const parent = parts[part].parent;
+            parent.remove(parts[part]);
+            parent.add(source);
+            parts[part] = source;
         }
     }
 
     const materials = ownMaterials(model);
-    recolor(parts, look);
+    // Peças de skin ficam com as cores originais; só pele e cabelo seguem o avatar.
+    recolor(parts, { ...look, pantsCustom: look.pantsCustom && files.legs === baseFile }, { keepTop: files.body !== baseFile });
     model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.userData.character = true; } });
 
     // Altura padronizada (o modelo vem em outra escala).

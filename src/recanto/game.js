@@ -8,7 +8,8 @@ import {
     RECANTO_CROPS, RECANTO_DAILY_ELO_COIN_CAP, RECANTO_DAYLIGHT_FRACTION, RECANTO_ENERGY_COST, RECANTO_ENERGY_MAX, RECANTO_FARM_COINS_PER_ELO_COIN,
     RECANTO_FIELD, RECANTO_WATER_MAX, recantoExchangeDay, recantoExchangeableCoins,
     recantoClockLabel, recantoCropProgress, recantoCropStage, recantoDailyOrders, recantoDayFraction, recantoEnergyNow,
-    recantoOrderDay, recantoOrderMatches, recantoSeasonIndex, recantoSeasonName, recantoSeedsForSeason
+    recantoOrderDay, recantoOrderMatches, recantoSeasonIndex, recantoSeasonName, recantoSeedsForSeason,
+    RECANTO_SKINS, RECANTO_WEAR_PARTS, recantoShopDaysLeft, recantoSkinBackInDays, recantoSkinOffer, recantoSkinsFor
 } from '../../shared/recanto.js';
 import { createRecantoAudio } from './audio.js';
 import { buildCharacter } from './character.js';
@@ -17,7 +18,7 @@ import { createHudFx } from './hud-fx.js';
 import { closeRecantoShowcase, openRecantoShowcase } from './showcase.js';
 import { lookFromAvatar } from './appearance.js';
 import { isRecantoFullscreen, toggleRecantoFullscreen } from './immersive.js';
-import { createFarmSaver, emptyDaily, invAdd, invCount, loadExchangeLedger, loadFarm, newFarmState } from './farm-state.js';
+import { cleanWear, createFarmSaver, emptyDaily, invAdd, invCount, loadExchangeLedger, loadFarm, newFarmState } from './farm-state.js';
 import { callRecanto } from '../core/worker-client.js';
 import { loadWorldAssets, makeInstanced, makeProp } from './world-assets.js';
 import {
@@ -44,7 +45,8 @@ const SPOTS = {
     crate: { x: 10.8, z: 2, r: 1.6 },
     shop: { x: -7.6, z: 6.4, r: 1.9 },
     portal: { x: 11, z: -5, r: 2 },
-    bank: { x: 7.6, z: -3.6, r: 1.7 }
+    bank: { x: 7.6, z: -3.6, r: 1.7 },
+    house: { x: -7, z: -2.7, r: 1.5 }   // porta da casa: guarda-roupa e loja semanal de skins
 };
 
 let G = null;
@@ -88,6 +90,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         <div class="recanto-modal is-hidden" data-recanto="shop"></div>
         <div class="recanto-modal is-hidden" data-recanto="orders"></div>
         <div class="recanto-modal is-hidden" data-recanto="exchange"></div>
+        <div class="recanto-modal is-side is-hidden" data-recanto="wardrobe"></div>
         <div class="recanto-loading" data-recanto="loading"><i class="ph-bold ph-spinner"></i> Preparando a fazenda…</div>
         <div class="recanto-rotate is-hidden" data-recanto="rotate">
             <i class="ph-bold ph-device-rotate"></i>
@@ -614,7 +617,9 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     let shopOpen = false;
     let ordersOpen = false;
     let exchangeOpen = false;
-    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen;
+    let wardrobeOpen = false;
+    let wardrobeTab = 'shop';
+    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobeOpen;
     let fps = 0;
     const cloudLabel = () => (cloudStatus === 'on' ? '☁️ Salvo na sua conta' : cloudStatus === 'denied' ? '📱 Salvo só neste aparelho (Rules da V37 ainda não publicadas)' : '📱 Salvo neste aparelho (sem conexão com a nuvem)');
     const renderSettings = () => {
@@ -638,6 +643,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 <button class="recanto-pill" data-click="recantoTestCoins()">+200 moedas</button>
                 <button class="recanto-pill" data-click="recantoNextOrders()">Outros pedidos</button>
                 <button class="recanto-pill" data-click="recantoOpenShowcase()">Vitrine</button>
+                <button class="recanto-pill" data-click="recantoOpenWardrobe()">Guarda-roupa</button>
                 <button class="recanto-pill" data-click="recantoRemakeCharacter()">Refazer personagem</button>
                 <button class="recanto-pill" data-click="recantoResetFarm()">Recomeçar fazenda</button>
             </div>`;
@@ -667,6 +673,78 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 <p class="recanto-settings-note">Cada estação dura uma semana e tem sementes próprias. O que já está plantado continua crescendo.</p>
             </div>`;
         el.classList.remove('is-hidden');
+    };
+
+    // ---------- Guarda-roupa e loja semanal de skins (Fase 2, bloco C) ----------
+    const myBody = () => (save.look?.body === 'f' ? 'f' : 'm');
+    const wearNow = () => cleanWear(save.look?.wear, save.skins || [], myBody());
+    const PART_LABEL = { head: 'Cabeça', body: 'Corpo', legs: 'Pernas', feet: 'Pés' };
+    const skinCard = (id, { offer = false } = {}) => {
+        const sk = RECANTO_SKINS[id];
+        const owned = (save.skins || []).includes(id);
+        const back = recantoSkinBackInDays(id, Date.now());
+        let right;
+        if (owned) right = '<span class="recanto-skin-owned"><i class="ph-bold ph-check"></i> Sua</span>';
+        else if (offer) right = `<button class="recanto-pill is-active" ${save.coins >= sk.price ? '' : 'disabled'} data-click="recantoBuySkin('${id}')">🪙 ${sk.price.toLocaleString('pt-BR')}</button>`;
+        else right = `<span class="recanto-skin-soon">volta em ${back} ${back === 1 ? 'dia' : 'dias'}</span>`;
+        return `<div class="recanto-skin ${offer ? 'is-offer' : ''} ${owned ? 'is-owned' : ''}"><span class="recanto-skin-emoji">${sk.emoji}</span><div><b>${escapeText(sk.name)}</b><small>${offer && !owned ? (save.coins >= sk.price ? 'À venda esta semana' : `Faltam 🪙 ${(sk.price - save.coins).toLocaleString('pt-BR')}`) : `🪙 ${sk.price.toLocaleString('pt-BR')}`}</small></div>${right}</div>`;
+    };
+    const renderWardrobe = () => {
+        const el = $('wardrobe');
+        if (!wardrobeOpen) { el.classList.add('is-hidden'); return; }
+        const body = myBody();
+        const offer = recantoSkinOffer(body, Date.now());
+        const others = recantoSkinsFor(body).filter(id => id !== offer);
+        const owned = (save.skins || []).filter(id => RECANTO_SKINS[id]?.body === body);
+        const wear = wearNow();
+        const days = recantoShopDaysLeft(Date.now());
+        const tab = (id, label) => `<button class="recanto-pill ${wardrobeTab === id ? 'is-active' : ''}" data-click="recantoWardrobeTab('${id}')">${label}</button>`;
+        let content;
+        if (wardrobeTab === 'shop') {
+            content = `
+                <p class="recanto-settings-label">Esta semana · troca em ${days} ${days === 1 ? 'dia' : 'dias'}</p>
+                ${offer ? skinCard(offer, { offer: true }) : ''}
+                ${others.length ? `<p class="recanto-settings-label">Nas próximas semanas</p>${others.map(id => skinCard(id)).join('')}` : ''}
+                <p class="recanto-settings-note">Toda segunda entra uma skin nova para cada corpo, igual para todo mundo. Pague com moedas da fazenda.</p>`;
+        } else {
+            const full = id => RECANTO_WEAR_PARTS.every(p => wear[p] === id);
+            const plain = RECANTO_WEAR_PARTS.every(p => !wear[p]);
+            const looks = [`<button class="recanto-look ${plain ? 'is-active' : ''}" data-click="recantoWearAll('')"><span>🧑‍🌾</span><b>Meu visual</b></button>`]
+                .concat(owned.map(id => `<button class="recanto-look ${full(id) ? 'is-active' : ''}" data-click="recantoWearAll('${id}')"><span>${RECANTO_SKINS[id].emoji}</span><b>${escapeText(RECANTO_SKINS[id].name)}</b></button>`)).join('');
+            const parts = owned.length ? RECANTO_WEAR_PARTS.map(part => `
+                <div class="recanto-wear-row"><small>${PART_LABEL[part]}</small><div class="recanto-pills">
+                    <button class="recanto-pill ${!wear[part] ? 'is-active' : ''}" data-click="recantoWearPart('${part}','')">Normal</button>
+                    ${owned.map(id => `<button class="recanto-pill ${wear[part] === id ? 'is-active' : ''}" data-click="recantoWearPart('${part}','${id}')">${RECANTO_SKINS[id].emoji} ${escapeText(RECANTO_SKINS[id].name)}</button>`).join('')}
+                </div></div>`).join('') : '<p class="recanto-settings-note">Compre uma skin na loja da semana para misturar as partes aqui.</p>';
+            content = `
+                <p class="recanto-settings-label">Visual inteiro</p>
+                <div class="recanto-looks">${looks}</div>
+                ${owned.length ? '<p class="recanto-settings-label">Misturar partes</p>' : ''}
+                ${parts}
+                <p class="recanto-settings-note">Pele e cabelo seguem o seu avatar. "Normal" usa a roupa do seu avatar.</p>`;
+        }
+        el.innerHTML = `
+            <div class="recanto-modal-card recanto-wardrobe">
+                <div class="recanto-settings-head"><div><p class="recanto-eyebrow">Casa</p><b>Você tem 🪙 ${save.coins.toLocaleString('pt-BR')}</b></div>
+                <button class="recanto-btn is-small" data-click="recantoCloseWardrobe()"><i class="ph-bold ph-x"></i></button></div>
+                <div class="recanto-pills is-center">${tab('shop', '🛍️ Loja da semana')}${tab('wear', '👕 Guarda-roupa')}</div>
+                <div class="recanto-wardrobe-body">${content}</div>
+            </div>`;
+        el.classList.remove('is-hidden');
+    };
+    const applyWear = wear => {
+        if (!save.look) return;
+        save.look = { ...save.look, wear: cleanWear(wear, save.skins || [], myBody()) };
+        persist();
+        setCharacter(save.look);
+        renderWardrobe();
+    };
+    const openWardrobe = () => {
+        wardrobeOpen = true;
+        wardrobeTab = (save.skins || []).some(id => RECANTO_SKINS[id]?.body === myBody()) ? 'wear' : 'shop';
+        player.dir.set(0, 0, 1); // vira para a câmera, para ver a roupa
+        renderWardrobe();
+        sfx('open');
     };
 
     // ---------- Pedidos do dia ----------
@@ -841,6 +919,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         if (e.code === 'Escape') {
             e.preventDefault();
             if (isRecantoFullscreen()) toggleRecantoFullscreen();
+            else if (wardrobeOpen) window.recantoCloseWardrobe();
             else if (shopOpen) window.recantoCloseShop();
             else if (ordersOpen) window.recantoToggleOrders();
             else if (exchangeOpen) window.recantoCloseExchange();
@@ -962,6 +1041,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 } }
                 : { kind: 'idle', label: 'Caixa de venda', icon: 'ph-package', disabled: true };
         }
+        if (near(SPOTS.house)) return { kind: 'house', label: 'Guarda-roupa', icon: 'ph-t-shirt', run: () => { if (save.look) openWardrobe(); } };
         if (near(SPOTS.bank)) return { kind: 'bank', label: 'Câmbio 🪙 → 💗', icon: 'ph-swap', run: () => { sfx('open'); openExchange(); } };
         if (near(SPOTS.portal)) return { kind: 'portal', label: 'Portal (em breve)', icon: 'ph-sparkle', run: () => { sfx('portal'); toast('O portal liga sua fazenda à do seu amor (Fase 2).'); } };
 
@@ -1284,7 +1364,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 if (len > 0.05) player.dir.set(dx / len, 0, dz / len);
             }
             a.run();
-            if (a.kind !== 'shop' && a.kind !== 'bank') player.char?.swing();
+            if (a.kind !== 'shop' && a.kind !== 'bank' && a.kind !== 'house') player.char?.swing();
             persist();
             lastActionKey = '';
             lastHotbar = '';
@@ -1314,6 +1394,25 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             toast(`+${n} ${crop.emoji} sementes`);
         },
         closeShop() { shopOpen = false; renderShop(); sfx('close'); },
+        openWardrobe() { settingsOpen = false; renderSettings(); if (save.look) openWardrobe(); },
+        closeWardrobe() { wardrobeOpen = false; renderWardrobe(); sfx('close'); },
+        wardrobeTab(id) { wardrobeTab = id === 'wear' ? 'wear' : 'shop'; renderWardrobe(); sfx('select'); },
+        buySkin(id) {
+            const sk = RECANTO_SKINS[id];
+            if (!sk || sk.body !== myBody() || recantoSkinOffer(myBody(), Date.now()) !== id) { sfx('error'); toast('Essa skin não está à venda esta semana'); return; }
+            if ((save.skins || []).includes(id)) return;
+            if (save.coins < sk.price) { sfx('error'); toast('Moedas insuficientes'); return; }
+            save.coins -= sk.price;
+            save.skins = [...(save.skins || []), id];
+            updateCoins();
+            sfx('buy');
+            player.char?.setMood('wave');
+            wardrobeTab = 'wear';
+            applyWear({ head: id, body: id, legs: id, feet: id });
+            toast(`${sk.emoji} Skin ${sk.name} comprada! Já está usando.`);
+        },
+        wearAll(id) { applyWear(Object.fromEntries(RECANTO_WEAR_PARTS.map(p => [p, id || '']))); sfx('select'); },
+        wearPart(part, id) { if (!RECANTO_WEAR_PARTS.includes(part)) return; applyWear({ ...wearNow(), [part]: id || '' }); sfx('select'); },
         closeExchange() { if (ex.busy) return; exchangeOpen = false; renderExchange(); sfx('close'); },
         exchangeStep(d) { ex.amount += d; ex.error = ''; renderExchange(); sfx('select'); },
         exchangeSet(n) { ex.amount = Number(n) || 1; ex.error = ''; renderExchange(); sfx('select'); },
@@ -1400,12 +1499,13 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         testCoins() { save.coins += 200; updateCoins(); persist(); toast('+200 moedas (teste)'); },
         remakeCharacter() { save.look = null; persist(); settingsOpen = false; renderSettings(); showChooser(); },
         resetFarm() {
-            const fresh = newFarmState(Date.now(), save.look);
+            const fresh = newFarmState(Date.now(), save.look ? { ...save.look, wear: {} } : null);
             Object.keys(save).forEach(k => delete save[k]);
             Object.assign(save, fresh);
             cropsDirty = true; lastHotbar = ''; lastEnergyPct = -1; ordersDay = -1;
             updateCoins(); persist();
             settingsOpen = false; renderSettings();
+            if (save.look) setCharacter(save.look);
             toast('Fazenda recomeçada');
         },
         chooseBody(body) {
@@ -1490,6 +1590,12 @@ window.recantoSetVolume = (kind, value) => G?.setVolume(kind, value);
 window.recantoRemakeCharacter = () => G?.remakeCharacter();
 window.recantoResetFarm = () => G?.resetFarm();
 window.recantoChooseBody = body => G?.chooseBody(body);
+window.recantoOpenWardrobe = () => G?.openWardrobe();
+window.recantoCloseWardrobe = () => G?.closeWardrobe();
+window.recantoWardrobeTab = id => G?.wardrobeTab(id);
+window.recantoBuySkin = id => G?.buySkin(id);
+window.recantoWearAll = id => G?.wearAll(id);
+window.recantoWearPart = (part, id) => G?.wearPart(part, id);
 
 let starting = null;
 export function startRecanto(options) {

@@ -310,6 +310,10 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - **dados:** `eloSocialChats/{a__b}` ganha `lastAt`, `lastSenderCoupleId`, `lastSenderName` e `readBy.{uid}` ("lido até" de cada pessoa). Um listener por amigo; não lidas contadas com `count()` só quando há novidade. Sem índice novo;
   - **Rules:** a conversa ainda vazia pode ser escutada pelos dois Elos (pelo id `elo1__elo2`); cada pessoa só mexe no próprio `readBy`; ninguém grava o outro Elo como autor da última mensagem. Novo teste (**Rules 26/26**). Publicar as Rules junto com o app;
   - "Online"/presença e o aviso de "chat aberto" para as notificações nativas só contam com o chat do casal aberto (não na lista).
+- **Recanto, Fase 2 bloco C: guarda-roupa e loja semanal de skins** (detalhes em `docs/RECANTO-DO-ELO.md` §17):
+  - botão **Guarda-roupa** na porta da casa: **Loja da semana** (1 skin por corpo, troca segunda 00:00 de Brasília, paga com moedas da fazenda) e **Guarda-roupa** (skin inteira ou misturar Cabeça/Corpo/Pernas/Pés);
+  - skins: Rei 3.000, Astronauta 2.500, Tático 2.000 (homens); Galáctica 2.500, Soldado 2.000 (mulheres);
+  - save ganha `skins` e `look.wear`; Rules aceitam `skins` (lista até 20), com teste (**Rules 26/26**).
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).

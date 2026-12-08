@@ -344,6 +344,10 @@ test('Recanto: só o dono lê e grava a própria fazenda, com formato válido', 
   await assertSucceeds(setDoc(mine, { ...farm, daily: { d: 20795, p: [2, 0, 9], c: [0, 0, 1] } }));
   await assertFails(setDoc(mine, { ...farm, daily: { d: 20795, p: [0, 0, 0], c: [0, 0, 0], bonus: 999 } }));
   await assertFails(setDoc(mine, { ...farm, daily: { d: 20795, p: [0, 0, 0, 0], c: [0, 0, 0] } }));
+  // Skins (Fase 2, bloco C): lista de ids e o que está vestindo dentro do look.
+  await assertSucceeds(setDoc(mine, { ...farm, skins: ['f-scifi'], look: { body: 'f', wear: { head: '', body: 'f-scifi', legs: 'f-scifi', feet: '' } } }));
+  await assertFails(setDoc(mine, { ...farm, skins: 'f-scifi' }));
+  await assertFails(setDoc(mine, { ...farm, skins: Array.from({ length: 21 }, (_, i) => `s${i}`) }));
   // Parceiro e estranhos não leem nem gravam.
   await assertFails(getDoc(doc(as(BETO), 'userProfiles', ANA, 'recanto', 'state')));
   await assertFails(setDoc(doc(as(BETO), 'userProfiles', ANA, 'recanto', 'state'), farm));
