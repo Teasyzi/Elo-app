@@ -18,6 +18,8 @@ import { cacheNativeNotificationAvatars } from '../notifications/config.js';
 import { consumeDeferredNativeAction, consumeNativeNotificationAction } from '../notifications/native-push.js';
 import { initForegroundPush, scheduleFirstEntryExperience } from '../notifications/onboarding.js';
 import { ensureSocialProfile } from '../social/social.js';
+import { scheduleSocialSync } from '../social/social-cards.js';
+import { checkPendingFriendInvite } from '../social/social-invite.js';
 import { inventoryForSnapshot, startInventorySync } from '../store/inventory.js';
 import { noticePartnerThinking } from '../home/thinking.js';
 import { updateUI } from '../ui/render.js';
@@ -125,6 +127,8 @@ export const setupSync = () => {
                     // V34: cria o perfil social apenas quando o Elo já possui as duas pessoas.
                     if (Object.keys(coupleData.users || {}).length >= 2) {
                         ensureSocialProfile().catch(()=>{});
+                        scheduleSocialSync();
+                        setTimeout(() => checkPendingFriendInvite().catch(()=>{}), 1200);
                     }
                 } else {
                     // V37 · Um snapshot vindo do cache (app aberto offline ou rede ruim)

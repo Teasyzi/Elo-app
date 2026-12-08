@@ -4,7 +4,7 @@
 import test, { before, after, beforeEach } from 'node:test';
 import fs from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, increment, deleteField, arrayUnion } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, increment, deleteField, arrayUnion, query, orderBy, limit } from 'firebase/firestore';
 
 const RULES = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080').split(':');
@@ -301,6 +301,32 @@ test('Recanto: só o dono lê e grava a própria fazenda, com formato válido', 
   await assertSucceeds(getDoc(ledger));
   await assertFails(setDoc(ledger, { day: 1, today: 0, totalEloCoins: 0, totalFarmCoins: 0 }));
   await assertSucceeds(deleteDoc(mine));
+});
+
+test('Amizades: cartão e mural do Elo só para o próprio Elo e Elos amigos; ninguém grava pelo app', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'userProfiles', 'amigoA'), { uid: 'amigoA', coupleId: AMIGO, name: 'A' });
+    await setDoc(doc(db, 'userProfiles', ESTRANHO), { uid: ESTRANHO, coupleId: OUTRO, name: 'E' });
+    await setDoc(doc(db, 'socialCards', ELO), { coupleId: ELO, displayName: 'Ana & Beto', people: [], updatedAt: 1 });
+    await setDoc(doc(db, 'socialCards', ELO, 'posts', 'level_2_ana'), { kind: 'level', value: 2, createdAt: 1, reactions: {} });
+    await setDoc(doc(db, 'socialCards', OUTRO), { coupleId: OUTRO, displayName: 'Outros', people: [], updatedAt: 1 });
+  });
+  // O próprio Elo lê.
+  await assertSucceeds(getDoc(doc(as(ANA), 'socialCards', ELO)));
+  await assertSucceeds(getDoc(doc(as(BETO), 'socialCards', ELO, 'posts', 'level_2_ana')));
+  // Elo amigo lê o cartão e o mural (lista também).
+  await assertSucceeds(getDoc(doc(as('amigoA'), 'socialCards', ELO)));
+  await assertSucceeds(getDocs(query(collection(as('amigoA'), 'socialCards', ELO, 'posts'), orderBy('createdAt', 'desc'), limit(5))));
+  // Quem não é amigo não lê; nem um Elo amigo lê o cartão de quem não é amigo dele.
+  await assertFails(getDoc(doc(as(ESTRANHO), 'socialCards', ELO)));
+  await assertFails(getDocs(collection(as(ESTRANHO), 'socialCards', ELO, 'posts')));
+  await assertFails(getDoc(doc(as('amigoA'), 'socialCards', OUTRO)));
+  // Listar todos os cartões não é permitido.
+  await assertFails(getDocs(collection(as(ANA), 'socialCards')));
+  // Ninguém grava pelo app (nem no próprio cartão, nem reação direta no mural).
+  await assertFails(setDoc(doc(as(ANA), 'socialCards', ELO), { coupleId: ELO, people: [], updatedAt: 2 }));
+  await assertFails(updateDoc(doc(as('amigoA'), 'socialCards', ELO, 'posts', 'level_2_ana'), { 'reactions.x': { emoji: '❤️' } }));
 });
 
 test('admin (admins/{uid}.enabled) tem acesso total', async () => {

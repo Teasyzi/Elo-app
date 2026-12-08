@@ -30,6 +30,7 @@
     "@fontsource/inter": "5.1.1",
     "@phosphor-icons/web": "2.1.2",
     "firebase": "10.8.0",
+    "qrcode-generator": "^1.5.2",
     "three": "^0.187.0"
   },
   "overrides": {

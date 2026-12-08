@@ -7,15 +7,8 @@ import { S } from '../core/state.js';
 import { getUserCoins } from '../core/progress.js';
 import { getStreakData } from '../streak/streak.js';
 
-const ACHIEVEMENTS = [
-    ['first_message','Primeira Conversa','Envie sua primeira mensagem.','chat'],
-    ['first_moment','Primeira Memória','Registre seu primeiro momento.','camera'],
-    ['streak_7','7 Dias de Chama','Mantenha a chama por 7 dias.','fire'],
-    ['streak_30','30 Dias de Chama','Mantenha a chama por 30 dias.','fire'],
-    ['quests_10','Românticos','Concluam 10 missões.','target'],
-    ['synergy_80','Conexão','Alcancem 80 de Sinergia.','heart'],
-    ['coins_1000','Primeiros 1.000','Acumule 1.000 Elo Coins.','coin']
-];
+// Lista em shared/elo-social.js (o Worker também usa, no cartão e no mural dos Elos amigos).
+import { ACHIEVEMENTS } from '../../shared/elo-social.js';
 const getAchievements = data => data?.achievements || {};
 export const countCompletedQuests = data => Object.values(data?.quests||{}).filter(v=>v==='completed').length;
 window.unlockAchievement = async id => { if(!coupleData || coupleData.achievements?.[id]) return; try { await updateDoc(doc(db,'relationships',coupleId),{[`achievements.${id}`]:Date.now()}); showToast('🏆 Conquista desbloqueada!','reward'); }catch(e){} };

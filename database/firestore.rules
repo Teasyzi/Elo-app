@@ -147,6 +147,30 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Cartão do Elo e mural da amizade (escritos só pelo Worker, em /social).
+    // Leem: quem é do Elo e quem é de um Elo amigo (o Elo de quem lê vem do coupleId do perfil,
+    // que as Rules de userProfiles só deixam apontar para um Elo do qual a pessoa faz parte).
+    function myEloId() {
+      return get(/databases/$(database)/documents/userProfiles/$(me())).data.get('coupleId', '');
+    }
+    function isFriendOfMyElo(relationshipId) {
+      let mine = myEloId();
+      return mine is string && mine != '' && isMemberOf(mine) && areFriends(mine, relationshipId);
+    }
+    function canSeeSocialCard(relationshipId) {
+      return signedIn() && (isAdmin() || isMemberOf(relationshipId) || isFriendOfMyElo(relationshipId));
+    }
+    match /socialCards/{relationshipId} {
+      allow get: if canSeeSocialCard(relationshipId);
+      allow list: if false;
+      allow write: if isAdmin();
+
+      match /posts/{postId} {
+        allow read: if canSeeSocialCard(relationshipId);
+        allow write: if isAdmin();
+      }
+    }
+
     // ------------------------------------------------------------------
     // Convites
     // ------------------------------------------------------------------

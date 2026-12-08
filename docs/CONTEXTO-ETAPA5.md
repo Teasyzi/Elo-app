@@ -32,11 +32,20 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `34554f1` → `7af21f9` | **Recanto do Elo**: desenho e Fase 0 (protótipo, personagens, pulo, câmera) |
 | `5b5c6f4` → `94f0777` | **Recanto do Elo**: Fase 1 (fazenda completa, testada no Sandbox) |
 | `69cbe1d` → `4531d82` | **Recanto do Elo**: Fase 2, bloco A (som e música, retorno das ações, pedidos do dia) |
-| (parte 18) | **Recanto do Elo**: Fase 2, bloco B (câmbio por Elo Coins no Worker, `/recanto`) |
+| `160fb0d` | **Recanto do Elo**: Fase 2, bloco B (câmbio por Elo Coins no Worker, `/recanto`) |
+| (parte 19) | **Amizades**, primeira leva: cartão do Elo, privacidade, mural com reações, convite por link e QR code |
 
-Testes no emulador: **Worker 33/33, Rules 23/23**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
+Testes no emulador: **Worker 37/37, Rules 24/24**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
 ## 3. Backlog
+- 🟢 **Amizades (primeira leva feita, parte 19 no changelog).** Ideias da próxima leva, ainda não aprovadas:
+  - notificação quando um amigo reage ou publica;
+  - desafios e duelos entre Elos;
+  - presentear um Elo amigo com vale;
+  - visitar a fazenda do Recanto de um Elo amigo.
+- 🟡 **Design do app, depois das amizades:**
+  - primeiro consertar o que está quebrado: o selo MODO ADM sobre o nome, a letra no lugar do avatar, as moedas repetidas, os itens da loja com o mesmo ícone, a busca cortada e os textos de 10px;
+  - depois renovar tela a tela, começando pela Início e pela Amigos.
 - 🟢 **Recanto do Elo**: documento completo em **`docs/RECANTO-DO-ELO.md`**.
   - **§14: Fase 1 feita e testada no Sandbox.**
     - campo 12×8 e 8 culturas por estação;

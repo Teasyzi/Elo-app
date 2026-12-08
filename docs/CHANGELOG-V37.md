@@ -146,9 +146,49 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - Dependências novas: `three` 0.187 (pedaço separado do build, carregado só ao abrir o jogo) e `@gltf-transform/cli` 4.5.1 (dev).
   - `src/runtime.js` redesenha a aba atual depois da verificação de ADM. Antes, cards só de ADM apareciam só depois de trocar de aba.
   - Sem mudanças no Worker nem nas Rules.
+- **Amizades entre Elos, primeira leva** (antes só havia o código e o chat):
+  - **Cartão do Elo:**
+    - tocar num Elo amigo abre o perfil: os dois avatares, nomes, nível e título de cada um, a chama (atual e recorde), há quanto tempo estão juntos, as conquistas e quantos amigos têm;
+    - botões Conversar e Remover;
+    - o cartão fica em `socialCards/{coupleId}`, montado e gravado **só pelo Worker** (`social.refreshCard`), sem moedas, conversas ou respostas;
+    - o app pede a atualização quando algo do cartão muda (no máximo 1 vez por minuto) ou a cada 6 h.
+  - **Privacidade:**
+    - o casal escolhe o que os amigos veem: nível, chama, conquistas e datas;
+    - tudo ligado por padrão; qualquer um dos dois muda (`social.setShare`, campo `social.share` do Elo);
+    - vale para o cartão e para o mural.
+  - **Mural da amizade:**
+    - o app avisa o Worker (`social.post`) quando acontece algo no Elo:
+      - alguém sobe de nível;
+      - a chama bate uma marca (7, 14, 30, 50, 100… dias);
+      - desbloqueiam uma conquista;
+      - fazem mesversário ou aniversário de namoro;
+    - o Worker **confere no próprio Elo** antes de publicar: nível já atingido, chama viva na marca, conquista dos últimos 14 dias, data nos últimos 3 dias. Os ids dos posts são fixos, então nada sai duas vezes. São até 6 por chamada;
+    - o mural mostra os posts do próprio Elo e dos amigos (os 6 últimos de cada, até 24);
+    - reações ❤️ 🔥 👏 😂 🥹, uma por Elo, tocar de novo tira (`social.react`, só o próprio Elo ou Elos amigos). Mostra quem reagiu.
+  - **Adicionar amigos:**
+    - o código aparece como **#CÓDIGO**;
+    - tela nova com **QR code** e botões **Enviar convite** (compartilhar do celular) e **Copiar link**. O QR é gerado no aparelho pela `qrcode-generator` 1.5.2 (MIT, aprovada), carregada só ao abrir a tela (22 KB);
+    - o link é `https://teasyzi.github.io/Elo-app/?amigo=CÓDIGO`:
+      - quem já usa o Elo e abre o link (ou aponta a câmera para o QR) vê "{Elo} quer ser amigo de vocês" com Adicionar / Agora não;
+      - quem não tem conta cai no site. A tela de entrada avisa do convite; o código fica guardado no aparelho e a pergunta aparece quando o Elo tiver as duas pessoas;
+      - link de código inexistente, do próprio Elo ou de quem já é amigo é ignorado.
+  - **Aba Amigos reorganizada:**
+    - cartão do casal no topo, com o código e o atalho de privacidade;
+    - pedidos recebidos;
+    - amigos em fileira com os avatares e a chama;
+    - mural embaixo.
+  - **Código compartilhado:** `shared/elo-social.js` reúne níveis (`XP_LEVELS`), conquistas (`ACHIEVEMENTS`), chama viva, datas de Brasília e as regras do mural. `src/core/progress.js` e `src/home/achievements.js` usam de lá, sem mudança de comportamento.
+  - **Rules:**
+    - `socialCards/{id}` e `posts/` são lidos pelo próprio Elo e pelos Elos amigos (o Elo de quem lê vem de `userProfiles/{uid}.coupleId`);
+    - ninguém grava pelo app, e listar todos os cartões é proibido.
+  - **Testes:**
+    - Worker 37/37 (+4: cartão e privacidade, chama vencida/intruso/Elo incompleto, mural, reações);
+    - Rules 24/24 (+1: cartão e mural só para o Elo e amigos);
+    - testado no Sandbox com o Worker simulado: aba, perfil, mural, reações, privacidade, QR e o link `?amigo=`.
+  - ⚠️ Depende do deploy do Worker V37 e das Rules novas. Até lá, a aba funciona, mas o cartão e o mural ficam vazios.
 
 ### Para publicar (Etapa 5)
-1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos e o câmbio do Recanto (`/recanto`).
+1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).
 2. **Índices e TTL** (`firebase deploy --only firestore:indexes`): índice `messages (type, timestamp)` e TTL de `notifications.expiresAt`. Pode ir antes do app.
 3. **App** (web + APK), depois do Worker.
 4. **Rules** (staging → produção), como na Etapa 3.
