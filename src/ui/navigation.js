@@ -20,7 +20,9 @@ window.switchTab = (tab) => {
     if (main && S.activeTab !== 'chat') eloTabScrollPositions[S.activeTab] = main.scrollTop || 0;
     if (tab !== 'quests') stopDailyQuestTimer();
     if (main) main.classList.add('elo-tab-changing');
+    if (tab === 'chat' && S.activeTab && S.activeTab !== 'chat') S.chatReturnTab = S.activeTab;
     S.activeTab = tab; window.activeTab = tab; document.body.dataset.eloTab = tab;
+    if (tab !== 'chat') document.getElementById('elo-chat-menu')?.remove();
     syncNativeChatVisibility();
     if(tab==='chat'){S.chatForceBottomOnOpen=true;S.chatUserAwayFromBottom=false;S.chatNewMessagesWhileAway=0;markChatRead();}
     if(tab!=='friends' && S.socialView==='chat'){

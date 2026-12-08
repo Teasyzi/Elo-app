@@ -84,6 +84,8 @@ window.eloHandleAndroidBack = () => {
     const attach=document.getElementById('elo-chat-attach-sheet');
     if(attach){ attach.remove(); return true; }
     if(profileModal && !profileModal.classList.contains('hidden')){ closeGenericModal(); return true; }
+    if(document.getElementById('elo-chat-menu')){ window.closeChatMenu?.(); return true; }
+    if(window.activeTab==='chat'){ S.androidBackExitArmedAt = 0; window.closeChat?.(); return true; }
     if(window.activeTab && window.activeTab!=='home'){
         S.androidBackExitArmedAt = 0;
         window.switchTab?.('home');

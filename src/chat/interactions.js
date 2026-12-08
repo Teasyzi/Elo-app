@@ -3,6 +3,7 @@
 
 import { S } from '../core/state.js';
 import { effectivePartnerPresence } from './presence.js';
+import { chatStatus, chatStatusClass } from './chat-header.js';
 
 const animateChatReactionBurst=(anchor,emoji)=>{
     if(!anchor)return; const r=anchor.getBoundingClientRect(); const el=document.createElement('div');el.className='elo-reaction-fly';el.textContent=emoji;el.style.left=`${r.left+r.width/2}px`;el.style.top=`${r.top+Math.min(28,r.height/2)}px`;document.body.appendChild(el);setTimeout(()=>el.remove(),620);
@@ -200,8 +201,9 @@ export const updateChatPresenceOnly = () => {
     const presence=effectivePartnerPresence(partner);
     const typing=presence.typing;
     const online=presence.online;
-    const statusText=typing?'digitando…':online?'online agora':presence.lastSeen?'visto recentemente':'offline';
-    const statusClass=typing||online?'text-emerald-400':'text-slate-500';
+    const st=chatStatus(presence);
+    const statusText=st.text;
+    const statusClassName=chatStatusClass(st.live);
 
     const name=document.getElementById('elo-chat-partner-name');
     const status=document.getElementById('elo-chat-partner-status');
@@ -210,8 +212,7 @@ export const updateChatPresenceOnly = () => {
     if(name && name.textContent !== (partner.name||'Seu amor')) name.textContent=partner.name||'Seu amor';
     if(status){
         if(status.textContent !== statusText) status.textContent=statusText;
-        const nextClass=`text-[10px] ${statusClass}`;
-        if(status.className !== nextClass) status.className=nextClass;
+        if(status.className !== statusClassName) status.className=statusClassName;
     }
     if(dot){
         const nextDot=`w-1.5 h-1.5 rounded-full ${online?'bg-emerald-400':'bg-slate-600'}`;
