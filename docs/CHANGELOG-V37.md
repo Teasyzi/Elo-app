@@ -252,6 +252,13 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - **o que é guardado:** "o que esta pessoa já viu hoje" fica no aparelho (`elo_quests_seen_<elo>_<uid>`). O primeiro acesso do dia não comemora o que já estava feito. Sem mudança no Worker nem nas Rules;
   - testado no Sandbox (375 px) com estados simulados só na tela: concluída, esperando, recusada e as 4 concluídas.
 
+- **Bolsa renovada** (`src/ui/tabs/inventory.js`):
+  - no topo, o saldo e três números: vales **para usar**, **combinados** e **já usados**;
+  - **Para usar:** cada vale com o emoji do item, a descrição da Loja e um botão "Usar" maior. A descrição vem do catálogo pelo `itemId` (vale de duelo não tem);
+  - **Combinados** (antes "Pendências"): "Você faz para <nome>" (laranja) e "<nome> faz para você" (roxo). Tocar abre o Chat, como antes;
+  - **Bolsa vazia:** sugere até 4 itens da Loja que cabem no saldo, um por categoria e os mais caros primeiro. Sem saldo, os 3 mais baratos. Tocar abre o item; há também "Ver a Loja toda";
+  - testado no Sandbox (375 px) vazia e com vales simulados só na tela.
+
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).
 2. **Índices e TTL** (`firebase deploy --only firestore:indexes`): índice `messages (type, timestamp)` e TTL de `notifications.expiresAt`. Pode ir antes do app.
