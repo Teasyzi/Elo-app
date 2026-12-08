@@ -6,6 +6,7 @@ import { S } from '../../core/state.js';
 import { getUserCoins } from '../../core/progress.js';
 import { STORE_CATEGORY_INFO, STORE_RECOMMENDED_ORDER } from '../../store/catalog.js';
 import { escapeHTML } from '../html.js';
+import { storeItemEmoji } from '../../store/item-emoji.js';
 
 export function renderStoreTab() {
     let html = '';
@@ -44,7 +45,7 @@ export function renderStoreTab() {
                         <div class="elo-store-toolbar">
                             <div class="relative flex-1 min-w-0">
                                 <i class="ph-bold ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"></i>
-                                <input id="store-search-input" value="${escapeHTML(storeSearchQuery)}" data-input="setStoreSearch(this.value)" placeholder="Pesquisar por nome, efeito ou categoria..." class="w-full bg-slate-900 border border-slate-800 focus:border-purple-500/70 outline-none rounded-2xl py-3 pl-10 pr-10 text-sm text-white placeholder:text-slate-600">
+                                <input id="store-search-input" value="${escapeHTML(storeSearchQuery)}" data-input="setStoreSearch(this.value)" placeholder="Buscar na loja" class="w-full bg-slate-900 border border-slate-800 focus:border-purple-500/70 outline-none rounded-2xl py-3 pl-10 pr-10 text-sm text-white placeholder:text-slate-600">
                                 <button id="store-search-clear" data-click="clearStoreSearch()" class="${storeSearchQuery ? '' : 'hidden '}absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slate-800 text-slate-400 grid place-items-center"><i class="ph-bold ph-x"></i></button>
                             </div>
                             <select class="elo-store-sort" data-change="setStoreSort(this.value)" aria-label="Ordenar itens da loja">
@@ -73,13 +74,11 @@ export function renderStoreTab() {
                             const hiddenBySearch = q && !searchText.includes(q);
                             return `
                             <div data-store-card data-store-search="${escapeHTML(searchText)}" role="button" data-click="openStoreItemDetails('${item.id}')" class="${hiddenBySearch ? 'hidden ' : ''}elo-store-card bg-slate-900 rounded-2xl p-3.5 border border-slate-800 flex gap-3 items-center cursor-pointer active:scale-[.992] transition-transform">
-                                <div class="w-11 h-11 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 shrink-0">
-                                    <i class="ph-fill ph-${STORE_CATEGORY_INFO[item.category]?.icon || 'bag'} text-xl"></i>
-                                </div>
+                                <div class="elo-store-ico is-${escapeHTML(item.category)}" aria-hidden="true">${storeItemEmoji(item)}</div>
                                 <div class="flex-1 min-w-0">
-                                    <div class="flex items-start gap-2"><h4 class="font-bold text-slate-100 text-sm leading-tight flex-1">${escapeHTML(item.title)}</h4><span class="text-[8px] uppercase font-black text-slate-500 bg-slate-950/70 rounded-full px-2 py-0.5">${STORE_CATEGORY_INFO[item.category]?.name || item.category}</span></div>
-                                    <p class="text-[10px] text-slate-500 mt-1 line-clamp-2 leading-relaxed">${escapeHTML(item.desc)}</p>
-                                    <div class="flex items-center justify-between mt-2"><span class="text-xs font-black text-yellow-400"><i class="ph-fill ph-coin"></i> ${item.price.toLocaleString('pt-BR')}</span><span class="text-[10px] font-black text-purple-400">Ver detalhes <i class="ph-bold ph-caret-right"></i></span></div>
+                                    <div class="flex items-start gap-2"><h4 class="font-bold text-slate-100 text-sm leading-tight flex-1">${escapeHTML(item.title)}</h4><span class="elo-store-cat is-${escapeHTML(item.category)}">${STORE_CATEGORY_INFO[item.category]?.name || item.category}</span></div>
+                                    <p class="text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed">${escapeHTML(item.desc)}</p>
+                                    <div class="flex items-center justify-between mt-2"><span class="text-sm font-black text-yellow-400"><i class="ph-fill ph-coin"></i> ${item.price.toLocaleString('pt-BR')}</span><span class="text-xs font-black text-purple-400">Ver detalhes <i class="ph-bold ph-caret-right"></i></span></div>
                                 </div>
                             </div>
                         `}).join('')}

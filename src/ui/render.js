@@ -35,14 +35,24 @@ export const updateUI = () => {
     // Header Setup
     const hAvatar = document.getElementById('header-avatar');
     const hInitial = document.getElementById('header-initial');
-    if (myData.photoUrl) {
-        if (hAvatar.getAttribute('src') !== myData.photoUrl) hAvatar.src = myData.photoUrl;
-        hAvatar.classList.remove('hidden');
-        hInitial.classList.add('hidden');
-    } else {
-        hAvatar.classList.add('hidden');
-        hInitial.classList.remove('hidden');
-        const initial = myData.name.charAt(0).toUpperCase();
+    const hCharacter = document.getElementById('header-character');
+    // V37 · Etapa 5: o personagem do Elo vem primeiro; depois a foto da conta; por último a inicial.
+    const charKey = myData.character ? JSON.stringify(myData.character) : '';
+    const headerMode = charKey && hCharacter && typeof window.renderAvatar === 'function' ? 'character'
+        : myData.photoUrl && hAvatar.dataset.failed !== myData.photoUrl ? 'photo' : 'initial';
+    hCharacter?.classList.toggle('hidden', headerMode !== 'character');
+    hAvatar.classList.toggle('hidden', headerMode !== 'photo');
+    hInitial.classList.toggle('hidden', headerMode !== 'initial');
+    if (headerMode === 'character' && hCharacter.dataset.key !== charKey) {
+        hCharacter.dataset.key = charKey;
+        hCharacter.innerHTML = window.renderAvatar(myData.character, currentUser.uid);
+    }
+    if (headerMode === 'photo' && hAvatar.getAttribute('src') !== myData.photoUrl) {
+        hAvatar.onerror = () => { hAvatar.dataset.failed = myData.photoUrl; updateUI(); };
+        hAvatar.src = myData.photoUrl;
+    }
+    if (headerMode === 'initial') {
+        const initial = String(myData.name || '?').charAt(0).toUpperCase();
         if (hInitial.textContent !== initial) hInitial.textContent = initial;
     }
 

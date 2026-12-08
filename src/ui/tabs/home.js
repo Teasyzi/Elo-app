@@ -2,7 +2,7 @@
 // Devolve a string de HTML.
 
 import { S } from '../../core/state.js';
-import { getSpendableCoins, getUserLevelInfo } from '../../core/progress.js';
+import { getUserLevelInfo } from '../../core/progress.js';
 import { getNextMilestone, getRelationshipDays } from '../../elo/couple.js';
 import { MOODS } from '../../home/extras.js';
 import { formatDailyQuestCountdown, getDailyQuestsForUser, getGameDateKey, getTimeUntilNextDay } from '../../quests/daily-quests.js';
@@ -11,6 +11,13 @@ import { escapeHTML } from '../html.js';
 import { countdownCardHTML } from '../../home/countdown.js';
 import { thinkingCardHTML } from '../../home/thinking.js';
 import { recantoEntryHTML } from '../../recanto/index.js';
+
+// V37 · Etapa 5: no lugar de "Suas coins" (já estão no cabeçalho), os dias juntos.
+const homeTogetherStat = () => {
+    const days = getRelationshipDays(coupleData);
+    if (days === null) return `<button data-click="openRelationshipDateModal()" class="elo-home-stat"><i class="ph-fill ph-calendar-heart"></i><span><small>Juntos</small><b class="is-cta">Definir</b></span></button>`;
+    return `<button data-click="openRelationshipDateModal()" class="elo-home-stat"><i class="ph-fill ph-calendar-heart"></i><span><small>Juntos há</small><b>${days.toLocaleString('pt-BR')}<em> ${days === 1 ? 'dia' : 'dias'}</em></b></span></button>`;
+};
 
 export function renderHomeTab({ stats, myData, streak, today, myCheckedToday, partnerUid, partnerData }) {
     let html = '';
@@ -65,7 +72,7 @@ export function renderHomeTab({ stats, myData, streak, today, myCheckedToday, pa
 
                         <div class="elo-home-stats">
                             <button data-click="openSynergyInfo()" class="elo-home-stat"><i class="ph-fill ph-link"></i><span><small>Sinergia</small><b>${synergy}<em>/100</em></b></span></button>
-                            <div class="elo-home-stat"><i class="ph-fill ph-coin"></i><span><small>Suas coins</small><b>${Number(getSpendableCoins(coupleData, currentUser.uid)).toLocaleString('pt-BR')}</b></span></div>
+                            ${homeTogetherStat()}
                             <button data-click="openProfileModal()" class="elo-home-stat"><i class="ph-fill ph-sparkle"></i><span><small>Nível</small><b>${levelInfo.level}</b></span></button>
                         </div>
                     </section>

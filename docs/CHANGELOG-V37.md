@@ -186,6 +186,19 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
     - Rules 24/24 (+1: cartão e mural só para o Elo e amigos);
     - testado no Sandbox com o Worker simulado: aba, perfil, mural, reações, privacidade, QR e o link `?amigo=`.
   - ⚠️ Depende do deploy do Worker V37 e das Rules novas. Até lá, a aba funciona, mas o cartão e o mural ficam vazios.
+- **Design, consertos (antes da renovação das telas):**
+  - **Cabeçalho:**
+    - o avatar mostra o personagem do Elo. Antes, aparecia a foto da conta Google e, quando ela não carregava, só a inicial ("L"); a foto continua como segunda opção;
+    - o botão **ADM** saiu do canto superior direito, onde cobria a Chama, e virou uma aba fina na lateral direita;
+    - no Sandbox, a própria aba fica vermelha e diz **MODO ADM**. Antes, um selo fixo ficava por cima do nome.
+  - **Início:** o quadro "Suas coins" repetia o saldo do cabeçalho. No lugar entrou **"Juntos há N dias"**; sem data definida, mostra "Definir" e abre a escolha da data.
+  - **Loja e Bolsa:**
+    - cada item ganhou um emoji pelo nome (`src/store/item-emoji.js`: 💆 massagem, 🍕 pizza, 🎬 cinema… são 112 diferentes nos 236 itens). Antes, todos os itens da categoria tinham o mesmo ícone (todo Presente era um coração);
+    - cada categoria tem sua cor no ícone e na etiqueta;
+    - a busca ("Buscar na loja") não fica mais cortada pelo seletor de ordem;
+    - as descrições e o preço ficaram maiores.
+  - **Textos pequenos:** os textos de 8, 9 e 10px (160 lugares) passam a 10, 10,5 e 11px.
+  - Testado no Sandbox em tela de celular (375 px): Início, Missões, Loja, Bolsa e Amigos, sem estouro de largura.
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).

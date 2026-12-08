@@ -44,8 +44,8 @@ Testes no emulador: **Worker 37/37, Rules 24/24**. O teste do Recanto (`userProf
   - presentear um Elo amigo com vale;
   - visitar a fazenda do Recanto de um Elo amigo.
 - 🟡 **Design do app, depois das amizades:**
-  - primeiro consertar o que está quebrado: o selo MODO ADM sobre o nome, a letra no lugar do avatar, as moedas repetidas, os itens da loja com o mesmo ícone, a busca cortada e os textos de 10px;
-  - depois renovar tela a tela, começando pela Início e pela Amigos.
+  - consertos feitos (parte 20 no changelog): selo MODO ADM, avatar, moedas repetidas, ícones da loja, busca cortada, textos de 10px;
+  - próximo: renovar tela a tela, começando pela Início e pela Amigos (proposta a aprovar).
 - 🟢 **Recanto do Elo**: documento completo em **`docs/RECANTO-DO-ELO.md`**.
   - **§14: Fase 1 feita e testada no Sandbox.**
     - campo 12×8 e 8 culturas por estação;

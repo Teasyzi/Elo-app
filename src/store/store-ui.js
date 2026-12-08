@@ -6,6 +6,7 @@ import { S } from '../core/state.js';
 import { getPartnerProfile } from '../core/people.js';
 import { getUserCoins } from '../core/progress.js';
 import { STORE_CATEGORY_INFO, getStoreItemGuide } from './catalog.js';
+import { storeItemEmoji } from './item-emoji.js';
 import { escapeHTML } from '../ui/html.js';
 import { updateUI } from '../ui/render.js';
 
@@ -74,7 +75,7 @@ window.openStoreItemDetails = (id) => {
                     <div class="flex items-start justify-between gap-3">
                         <div>
                             <span class="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest font-black text-purple-300 bg-purple-500/10 border border-purple-500/20 rounded-full px-2.5 py-1"><i class="ph-fill ph-${STORE_CATEGORY_INFO[item.category]?.icon || 'bag'}"></i>${guide.categoryName}</span>
-                            <h3 class="text-xl font-black text-white mt-2">${escapeHTML(item.title)}</h3>
+                            <h3 class="text-xl font-black text-white mt-2"><span class="mr-1">${storeItemEmoji(item)}</span>${escapeHTML(item.title)}</h3>
                             <p class="text-sm text-slate-300 mt-1">${escapeHTML(item.desc)}</p>
                         </div>
                         <button data-click="closeGenericModal()" class="w-9 h-9 shrink-0 rounded-full bg-slate-900 text-slate-400 grid place-items-center"><i class="ph-bold ph-x"></i></button>
