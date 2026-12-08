@@ -889,3 +889,63 @@ body[data-elo-tab="chat"] .elo-chat-shell .elo-wa-header {
 .elo-wa-menu button:active { background:color-mix(in srgb,var(--elo-text,#fff) 8%,transparent); }
 .elo-wa-menu i { font-size:1.15rem; color:var(--elo-muted,#94a3b8); }
 @keyframes eloWaMenu { from { opacity:0; transform:scale(.9); } }
+
+/* ===== Chat padrão WhatsApp · parte 2: balões, fundo com desenhos, datas e não lidas (Etapa 5, design) ===== */
+:root { --elo-chat-doodle:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22240%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%22.075%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cg%20transform%3D%22translate(28%2030)%20rotate(-12)%22%3E%3Cpath%20d%3D%22M0%206C-9-2-7-11%200-6C7-11%209-2%200%206Z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(120%2022)%20rotate(8)%22%3E%3Cpath%20d%3D%22M0-8L2.4-2.5L8.5-2.5L3.6%201.3L5.4%207.5L0%203.8L-5.4%207.5L-3.6%201.3L-8.5-2.5L-2.4-2.5Z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(205%2040)%20rotate(-6)%22%3E%3Cpath%20d%3D%22M0%209C-6%209-8%204-6-1C-5%202-3%203-2%202C-4-3%200-7%201-10C2-5%208-3%207%203C6%207%203%209%200%209Z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(70%2092)%20rotate(0)%22%3E%3Cpath%20d%3D%22M0-6V6M-6%200H6M-3.5-3.5L3.5%203.5M3.5-3.5L-3.5%203.5%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(168%20100)%20rotate(14)%22%3E%3Cpath%20d%3D%22M-3%206A2.6%202.2%200%201%201-3%205.9V-6L5-8V3A2.6%202.2%200%201%201%205%202.9%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(24%20150)%20rotate(6)%22%3E%3Cpath%20d%3D%22M-8-5H8V4H-2L-6%208V4H-8Z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(110%20165)%20rotate(-10)%22%3E%3Cpath%20d%3D%22M0%209C-6%209-8%204-6-1C-5%202-3%203-2%202C-4-3%200-7%201-10C2-5%208-3%207%203C6%207%203%209%200%209Z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(200%20170)%20rotate(10)%22%3E%3Cpath%20d%3D%22M0%206C-9-2-7-11%200-6C7-11%209-2%200%206Z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(60%20215)%20rotate(-4)%22%3E%3Cpath%20d%3D%22M0-8L2.4-2.5L8.5-2.5L3.6%201.3L5.4%207.5L0%203.8L-5.4%207.5L-3.6%201.3L-8.5-2.5L-2.4-2.5Z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(150%20222)%20rotate(0)%22%3E%3Ccircle%20r%3D%224%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(225%20110)%20rotate(0)%22%3E%3Ccircle%20r%3D%224%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(95%2060)%20rotate(0)%22%3E%3Ccircle%20r%3D%221.6%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(185%2060)%20rotate(0)%22%3E%3Ccircle%20r%3D%221.6%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(45%20120)%20rotate(0)%22%3E%3Ccircle%20r%3D%221.6%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(230%20230)%20rotate(0)%22%3E%3Cpath%20d%3D%22M0-6V6M-6%200H6M-3.5-3.5L3.5%203.5M3.5-3.5L-3.5%203.5%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
+body[data-elo-tab="chat"] .elo-chat-stage #chat-messages {
+  background-image:var(--elo-chat-doodle),linear-gradient(var(--elo-chat-wallpaper-overlay),var(--elo-chat-wallpaper-overlay)),var(--elo-chat-wallpaper)!important;
+  background-size:240px 240px,cover,cover!important; background-repeat:repeat,no-repeat,no-repeat!important; background-position:0 0,center,center!important;
+  padding:.5rem .55rem .6rem!important;
+}
+body.elo-chat-no-doodle[data-elo-tab="chat"] .elo-chat-stage #chat-messages {
+  background-image:linear-gradient(var(--elo-chat-wallpaper-overlay),var(--elo-chat-wallpaper-overlay)),var(--elo-chat-wallpaper)!important;
+  background-size:cover,cover!important; background-repeat:no-repeat!important;
+}
+/* Papel de parede escolhido (imagem ou preset) fica na .elo-chat-stage: a lista fica transparente por cima. */
+body.elo-chat-own-wall[data-elo-tab="chat"] .elo-chat-stage #chat-messages { background:transparent!important; }
+
+/* Balões: cantos de mensageiro, rabinho na primeira da sequência, hora e ✓✓ dentro do balão. */
+body[data-elo-tab="chat"] .elo-message-row { margin:.12rem 0!important; padding:0 .35rem!important; }
+body[data-elo-tab="chat"] .elo-message-row:not(.grouped-prev) { margin-top:.5rem!important; }
+body[data-elo-tab="chat"] .elo-message-stack { max-width:82%; }
+body[data-elo-tab="chat"] .elo-message-bubble:not(.special-card) { border-radius:.75rem!important; box-shadow:0 1px 1.5px rgba(0,0,0,.28)!important; border:0!important; font-size:.95rem; line-height:1.36; }
+body[data-elo-tab="chat"] .elo-message-bubble:not(.media):not(.special-card) { padding:.38rem .55rem .4rem .6rem!important; min-width:0!important; }
+body[data-elo-tab="chat"] .elo-message-row.me:not(.grouped-prev) .elo-message-bubble:not(.special-card) { border-top-right-radius:0!important; }
+body[data-elo-tab="chat"] .elo-message-row.them:not(.grouped-prev) .elo-message-bubble:not(.special-card) { border-top-left-radius:0!important; }
+body[data-elo-tab="chat"] .elo-message-row:not(.grouped-prev) .elo-message-stack { position:relative; }
+body[data-elo-tab="chat"] .elo-message-row.me:not(.grouped-prev) .elo-message-stack:has(> .elo-message-bubble:not(.special-card))::before,
+body[data-elo-tab="chat"] .elo-message-row.them:not(.grouped-prev) .elo-message-stack:has(> .elo-message-bubble:not(.special-card))::before {
+  content:""; position:absolute; top:0; width:.55rem; height:.7rem; z-index:1;
+}
+body[data-elo-tab="chat"] .elo-message-row.me:not(.grouped-prev) .elo-message-stack:has(> .elo-message-bubble:not(.special-card))::before { right:-.5rem; background:var(--elo-chat-me); clip-path:polygon(0 0,100% 0,0 100%); }
+body[data-elo-tab="chat"] .elo-message-row.them:not(.grouped-prev) .elo-message-stack:has(> .elo-message-bubble:not(.special-card))::before { left:-.5rem; background:var(--elo-chat-them); clip-path:polygon(0 0,100% 0,100% 100%); }
+body[data-elo-tab="chat"] .elo-message-bubble:not(.media) .elo-message-meta { font-size:.68rem!important; min-height:0; }
+body[data-elo-tab="chat"] .elo-message-bubble:has(> .elo-message-text) { position:relative; }
+body[data-elo-tab="chat"] .elo-message-bubble:has(> .elo-message-text) .elo-message-meta { position:absolute; right:.5rem; bottom:.3rem; margin:0!important; }
+body[data-elo-tab="chat"] .elo-message-bubble > .elo-message-text::after { content:""; display:inline-block; width:3.6rem; height:.7rem; vertical-align:baseline; }
+body[data-elo-tab="chat"] .elo-message-row.them .elo-message-bubble > .elo-message-text::after { width:2.7rem; }
+body[data-elo-tab="chat"] .elo-message-bubble.is-edited > .elo-message-text::after { width:6.6rem; }
+body[data-elo-tab="chat"] .elo-message-row.them .elo-message-bubble.is-edited > .elo-message-text::after { width:5.7rem; }
+body[data-elo-tab="chat"] .elo-message-meta .ph-checks, body[data-elo-tab="chat"] .elo-message-meta .ph-check { font-size:.95rem!important; }
+body[data-elo-tab="chat"] .elo-message-meta .ph-checks.text-sky-400 { color:#53bdeb!important; }
+
+/* Data presa no topo enquanto rola, e faixa de não lidas. */
+body[data-elo-tab="chat"] .elo-chat-day { position:sticky; top:.35rem; z-index:6; justify-content:center; margin:.6rem 0 .3rem!important; pointer-events:none; }
+body[data-elo-tab="chat"] .elo-chat-day::before, body[data-elo-tab="chat"] .elo-chat-day::after { display:none!important; }
+body[data-elo-tab="chat"] .elo-chat-day span { font-size:.74rem!important; font-weight:600!important; text-transform:none!important; letter-spacing:0!important;
+  padding:.3rem .7rem!important; border-radius:.55rem!important; background:var(--elo-surface-2,#2a1c21)!important; color:var(--elo-muted,#cbd5e1)!important;
+  border:0!important; box-shadow:0 1px 2px rgba(0,0,0,.3); }
+.elo-chat-unread { display:flex; justify-content:center; margin:.6rem -.6rem .4rem; padding:.3rem 0; background:color-mix(in srgb,var(--elo-surface-2,#2a1c21) 80%,transparent); }
+.elo-chat-unread span { font-size:.74rem; font-weight:700; color:var(--elo-text,#fff); padding:.15rem .7rem; border-radius:.5rem; background:var(--elo-surface,#21161a); }
+
+/* Botão ↓ redondo no canto, com o número de novas. */
+.elo-wa-down { position:absolute; right:.7rem; bottom:.7rem; z-index:20; width:2.6rem; height:2.6rem; border-radius:999px; display:grid; place-items:center;
+  background:var(--elo-surface-2,#2a1c21); color:var(--elo-muted,#cbd5e1); font-size:1.15rem; box-shadow:0 2px 8px rgba(0,0,0,.4); }
+.elo-wa-down.hidden { display:none; }
+.elo-wa-down b { position:absolute; top:-.4rem; left:50%; transform:translateX(-50%); min-width:1.3rem; height:1.3rem; padding:0 .3rem; border-radius:999px;
+  background:#25d366; background:var(--elo-primary,#25d366); color:#fff; font-size:.68rem; font-weight:800; display:grid; place-items:center; }
+/* Reação: pílula pequena encostada embaixo do balão, como no WhatsApp. */
+body[data-elo-tab="chat"] .elo-message-reactions { margin-top:-.4rem!important; padding:0 .55rem!important; }
+body[data-elo-tab="chat"] .elo-reaction-pill { display:inline-flex!important; align-items:center; gap:.15rem; height:1.45rem!important; min-height:0!important; width:auto!important;
+  padding:0 .38rem!important; border-radius:999px!important; font-size:.82rem!important; line-height:1!important; color:var(--elo-muted,#cbd5e1);
+  background:var(--elo-surface-2,#2a1c21)!important; border:2px solid var(--elo-bg,#130d10)!important; box-shadow:none!important; }

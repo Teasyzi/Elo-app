@@ -21,7 +21,10 @@ export const chatDateLabel = ts => {
     const yesterday = new Date(); yesterday.setDate(today.getDate()-1);
     if (chatDateKey(d) === chatDateKey(today)) return 'Hoje';
     if (chatDateKey(d) === chatDateKey(yesterday)) return 'Ontem';
-    return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:d.getFullYear()!==today.getFullYear()?'numeric':undefined}).replace('.','');
+    // Como no WhatsApp: dia da semana na última semana; antes disso, a data por extenso.
+    const days = Math.round((new Date(today.getFullYear(),today.getMonth(),today.getDate()) - new Date(d.getFullYear(),d.getMonth(),d.getDate())) / 86400000);
+    if (days > 1 && days < 7) return d.toLocaleDateString('pt-BR',{weekday:'long'});
+    return d.toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:d.getFullYear()!==today.getFullYear()?'numeric':undefined});
 };
 export const resizeChatComposer = el => {
     if (!el) return;

@@ -109,9 +109,13 @@ export const isChatNearBottom = (el, threshold = 90) => !el || (el.scrollHeight 
 export const updateChatNewMessagesButton = () => {
     const btn = document.getElementById('chat-new-messages');
     if (!btn) return;
-    const show = S.chatUserAwayFromBottom && S.chatNewMessagesWhileAway > 0;
+    // Padrão WhatsApp: botão redondo ↓ sempre que a conversa está longe do fim, com o número de novas.
+    const show = !!S.chatUserAwayFromBottom;
     btn.classList.toggle('hidden', !show);
-    btn.textContent = S.chatNewMessagesWhileAway > 1 ? `↓ ${S.chatNewMessagesWhileAway} novas mensagens` : '↓ 1 nova mensagem';
+    const n = S.chatNewMessagesWhileAway;
+    const html = `<i class="ph-bold ph-caret-double-down"></i>${n > 0 ? `<b>${n > 99 ? '99+' : n}</b>` : ''}`;
+    if (btn.innerHTML !== html) btn.innerHTML = html;
+    btn.setAttribute('aria-label', n > 0 ? `${n} mensage${n === 1 ? 'm nova' : 'ns novas'}: ir para o fim` : 'Ir para a última mensagem');
 };
 export const bindChatScrollBehavior = el => {
     if (!el || el.dataset.eloScrollBound === '1') return;

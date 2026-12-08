@@ -24,6 +24,8 @@ window.switchTab = (tab) => {
     S.activeTab = tab; window.activeTab = tab; document.body.dataset.eloTab = tab;
     if (tab !== 'chat') document.getElementById('elo-chat-menu')?.remove();
     syncNativeChatVisibility();
+    // Faixa "N mensagens não lidas": guarda até onde a pessoa tinha lido antes de abrir.
+    if(tab==='chat'){S.chatUnreadMarkerAt=S.chatLastSeenAt||0;S.chatUnreadMarkerUntil=Date.now();}else S.chatUnreadMarkerAt=0;
     if(tab==='chat'){S.chatForceBottomOnOpen=true;S.chatUserAwayFromBottom=false;S.chatNewMessagesWhileAway=0;markChatRead();}
     if(tab!=='friends' && S.socialView==='chat'){
         if(S.unsubscribeSocialChat){S.unsubscribeSocialChat();S.unsubscribeSocialChat=null;}
