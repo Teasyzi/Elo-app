@@ -41,7 +41,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `78f2baf` | **Momentos**: álbum por mês, tela cheia e "Neste dia" |
 | `88de18c` | **Cápsula do Tempo**: envelopes, criação em etapas, abertura animada e texto lacrado nas Rules |
 | `67fae33` | **Conquistas**: 28 com níveis, progresso e comemoração; Notificações no Perfil |
-| (próximo) | **Lista de conversas**: seu amor + Elos amigos, chat com amigos no visual novo |
+| `955c9ef` | **Lista de conversas**: seu amor + Elos amigos, chat com amigos no visual novo |
 
 Testes no emulador: **Worker 38/38, Rules 26/26**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
