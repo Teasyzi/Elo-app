@@ -354,3 +354,36 @@ body.recanto-open #elo-admin-fab,body.recanto-open.elo-admin-sandbox::after{disp
 .recanto-jump{position:absolute;right:calc(max(1.3rem,env(safe-area-inset-right,0px)) + 5.6rem);bottom:calc(env(safe-area-inset-bottom,0px) + 2.2rem);width:3.4rem;height:3.4rem;border-radius:999px;border:0;display:grid;place-items:center;font-size:1.4rem;color:#1e1b2e;background:rgba(255,255,255,.9);box-shadow:0 6px 16px rgba(15,23,42,.25);touch-action:manipulation}
 .recanto-jump:active{transform:scale(.9)}
 @media (max-height:480px){.recanto-jump{width:3rem;height:3rem;right:calc(max(1.3rem,env(safe-area-inset-right,0px)) + 4.8rem);bottom:calc(env(safe-area-inset-bottom,0px) + 1.4rem)}}
+/* Recanto Fase 1: energia, barra de itens, loja, carregamento */
+.recanto-hud-stack{display:flex;flex-direction:column;gap:.3rem;margin-right:auto;pointer-events:none}
+.recanto-hud-stack>*{pointer-events:auto}
+.recanto-hud-top [data-recanto="clock"]{margin-right:0}
+.recanto-energy{display:flex;align-items:center;gap:.35rem;width:9.5rem;padding:.25rem .55rem;border-radius:999px;background:rgba(255,255,255,.88);box-shadow:0 4px 14px rgba(15,23,42,.15);font-size:.75rem;color:#f59e0b}
+.recanto-energy span{flex:1;height:.45rem;border-radius:999px;background:#e2e8f0;overflow:hidden}
+.recanto-energy b{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#facc15,#22c55e);transition:width .3s}
+.recanto-energy.is-low{color:#ef4444}
+.recanto-energy.is-low b{background:linear-gradient(90deg,#ef4444,#f97316)}
+.recanto-hotbar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + .7rem);display:flex;gap:.3rem;max-width:calc(100% - 22rem);overflow-x:auto;padding:.3rem;border-radius:1rem;background:rgba(30,27,46,.35);backdrop-filter:blur(4px);scrollbar-width:none}
+.recanto-hotbar::-webkit-scrollbar{display:none}
+.recanto-hotbar:empty{display:none}
+.recanto-slot{position:relative;flex:0 0 auto;width:2.9rem;height:2.9rem;border-radius:.8rem;border:2px solid transparent;background:rgba(255,255,255,.9);display:grid;place-items:center;touch-action:manipulation}
+.recanto-slot span{font-size:1.35rem;line-height:1}
+.recanto-slot small{position:absolute;right:.15rem;bottom:.05rem;font-size:.55rem;font-weight:900;color:#1e1b2e}
+.recanto-slot i{position:absolute;left:.15rem;top:.15rem;font-size:.6rem;color:#16a34a}
+.recanto-slot.is-seed{background:rgba(236,253,245,.95)}
+.recanto-slot.is-selected{border-color:#db2777;box-shadow:0 0 0 2px rgba(219,39,119,.25);transform:translateY(-3px)}
+.recanto-action-wrap[data-kind="shop"] .recanto-action{background:linear-gradient(145deg,#a78bfa,#6d28d9);box-shadow:0 8px 22px rgba(109,40,217,.45)}
+.recanto-action-wrap[data-kind="eat"] .recanto-action{background:linear-gradient(145deg,#fb7185,#be123c);box-shadow:0 8px 22px rgba(190,18,60,.45)}
+.recanto-action-wrap[data-kind="blocked"] .recanto-action-label{background:#fee2e2;color:#991b1b}
+.recanto-action-wrap[data-kind="shop"] .recanto-action-label{background:#ede9fe;color:#5b21b6}
+.recanto-action-wrap[data-kind="eat"] .recanto-action-label{background:#ffe4e6;color:#9f1239}
+.recanto-shop{width:min(30rem,100%);max-height:calc(100% - 1rem);display:flex;flex-direction:column;text-align:left}
+.recanto-shop-list{display:flex;flex-direction:column;gap:.45rem;margin-top:.6rem;overflow:auto}
+.recanto-shop-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:.5rem;padding:.5rem .6rem;border-radius:.9rem;background:#f8fafc;border:1px solid #e2e8f0}
+.recanto-shop-row b{display:block;font-size:.8rem}
+.recanto-shop-row small{display:block;font-size:.6rem;color:#64748b}
+.recanto-shop-emoji{font-size:1.5rem}
+.recanto-pill[disabled]{opacity:.4}
+.recanto-loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:.6rem 1rem;border-radius:999px;background:rgba(30,27,46,.8);color:#fff;font-size:.75rem;font-weight:700;pointer-events:none}
+.recanto-loading i{display:inline-block;animation:spin 1s linear infinite}
+@media (max-height:480px){.recanto-hotbar{bottom:calc(env(safe-area-inset-bottom,0px) + .4rem);max-width:calc(100% - 19rem)}.recanto-slot{width:2.5rem;height:2.5rem}.recanto-slot span{font-size:1.15rem}}

@@ -12,7 +12,8 @@
     "test:worker": "node --no-warnings --test --test-timeout=60000 cloudflare-worker/test/economy.emulator.test.mjs cloudflare-worker/test/social.emulator.test.mjs cloudflare-worker/test/elo.emulator.test.mjs",
     "test:rules": "npm --prefix database/tests test",
     "test": "npm run check && npm run build && npm run test:worker && npm run test:rules",
-    "recanto:assets": "node scripts/recanto-assets.mjs ../assets-work"
+    "recanto:assets": "node scripts/recanto-assets.mjs ../assets-work",
+    "recanto:world": "node scripts/recanto-world-assets.mjs ../assets-work"
   },
   "devDependencies": {
     "@capacitor/android": "^8.0.0",

@@ -1,0 +1,128 @@
+// Recanto do Elo: estado da fazenda (Fase 1) e como ele é salvo.
+// Fica na conta da pessoa (userProfiles/{uid}/recanto/state) e também no aparelho (localStorage),
+// para abrir rápido e continuar funcionando se o Firestore recusar (ex.: Rules V37 ainda não publicadas).
+
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { db } from '../core/firebase.js';
+import {
+    RECANTO_CROPS, RECANTO_ENERGY_MAX, RECANTO_STARTING_COINS, RECANTO_WATER_MAX, recantoStartingInventory
+} from '../../shared/recanto.js';
+
+export const FARM_VERSION = 2;
+
+export const newFarmState = (now = Date.now(), look = null) => ({
+    v: FARM_VERSION,
+    coins: RECANTO_STARTING_COINS,
+    energy: RECANTO_ENERGY_MAX,
+    energyAt: now,
+    water: RECANTO_WATER_MAX,
+    inv: recantoStartingInventory(now),
+    tiles: {},           // "i,j" → { c: id da cultura ou '', w: hora da rega (0 = não regada) }
+    sel: '',             // item escolhido na barra (ex.: "seed:carrot")
+    look,
+    fast: true,          // só no Sandbox de ADM: crescimento e energia ×60
+    shift: 0,            // só no Sandbox de ADM: relógio do jogo adiantado
+    stats: { harvested: 0, earned: 0 },
+    updatedAt: now
+});
+
+// Aceita qualquer coisa salva antes e devolve um estado válido.
+export const migrateFarmState = (raw, now = Date.now()) => {
+    if (!raw || typeof raw !== 'object') return newFarmState(now);
+    if (raw.v !== FARM_VERSION) return newFarmState(now, raw.look || null); // protótipo: só o personagem passa adiante
+    const base = newFarmState(now, raw.look || null);
+    const tiles = {};
+    Object.entries(raw.tiles || {}).forEach(([k, t]) => {
+        if (/^\d+,\d+$/.test(k) && t && typeof t === 'object') tiles[k] = { c: RECANTO_CROPS[t.c] ? t.c : '', w: Number(t.w) || 0 };
+    });
+    const inv = {};
+    Object.entries(raw.inv || {}).forEach(([k, n]) => { if (/^(seed|crop):[a-z]+$/.test(k) && Number(n) > 0) inv[k] = Math.floor(Number(n)); });
+    return {
+        ...base,
+        coins: Math.max(0, Math.floor(Number(raw.coins) || 0)),
+        energy: Math.max(0, Math.min(RECANTO_ENERGY_MAX, Number(raw.energy) || 0)),
+        energyAt: Number(raw.energyAt) || now,
+        water: Math.max(0, Math.min(RECANTO_WATER_MAX, Math.floor(Number(raw.water) || 0))),
+        inv,
+        tiles,
+        sel: typeof raw.sel === 'string' ? raw.sel : '',
+        fast: raw.fast !== false,
+        shift: Number(raw.shift) || 0,
+        stats: { harvested: Number(raw.stats?.harvested) || 0, earned: Number(raw.stats?.earned) || 0 },
+        updatedAt: Number(raw.updatedAt) || now
+    };
+};
+
+export const invCount = (state, key) => state.inv[key] || 0;
+export const invAdd = (state, key, n) => {
+    const next = (state.inv[key] || 0) + n;
+    if (next > 0) state.inv[key] = next; else delete state.inv[key];
+};
+
+// ---------- Salvar ----------
+const localKey = uid => `elo_recanto_v2_${uid || 'anon'}`;
+const legacyKey = uid => `elo_recanto_proto_v1_${uid || 'anon'}`;
+const remoteRef = uid => doc(db, 'userProfiles', uid, 'recanto', 'state');
+
+const readLocal = uid => {
+    try {
+        const v2 = JSON.parse(localStorage.getItem(localKey(uid)) || 'null');
+        if (v2) return v2;
+        const proto = JSON.parse(localStorage.getItem(legacyKey(uid)) || 'null'); // protótipo da Fase 0
+        if (proto?.look) return { look: proto.look };
+    } catch (_) {}
+    return null;
+};
+
+const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
+
+// Carrega o mais recente entre o aparelho e a nuvem.
+export async function loadFarm(uid) {
+    const local = readLocal(uid);
+    let remote = null;
+    let cloud = 'off';
+    if (uid) {
+        try {
+            const snap = await withTimeout(getDoc(remoteRef(uid)), 3500);
+            remote = snap.exists() ? snap.data() : null;
+            cloud = 'on';
+        } catch (error) {
+            cloud = error?.code === 'permission-denied' ? 'denied' : 'off';
+        }
+    }
+    const pick = remote && (!local?.updatedAt || Number(remote.updatedAt) >= Number(local.updatedAt)) ? remote : local;
+    return { state: migrateFarmState(pick), cloud };
+}
+
+// Salva no aparelho logo depois de cada mudança e na nuvem a cada poucos segundos.
+export function createFarmSaver(uid, getState, onCloudStatus = () => {}) {
+    let localTimer = 0, remoteTimer = 0;
+    let cloudBlocked = false;
+    const writeLocal = () => { try { localStorage.setItem(localKey(uid), JSON.stringify(getState())); } catch (_) {} };
+    const writeRemote = async () => {
+        if (!uid || cloudBlocked) return;
+        try {
+            await setDoc(remoteRef(uid), JSON.parse(JSON.stringify(getState())));
+            onCloudStatus('on');
+        } catch (error) {
+            if (error?.code === 'permission-denied') { cloudBlocked = true; onCloudStatus('denied'); }
+            else onCloudStatus('off');
+        }
+    };
+    return {
+        touch() {
+            getState().updatedAt = Date.now();
+            clearTimeout(localTimer);
+            localTimer = setTimeout(writeLocal, 300);
+            clearTimeout(remoteTimer);
+            remoteTimer = setTimeout(writeRemote, 4000);
+        },
+        flush() {
+            clearTimeout(localTimer);
+            clearTimeout(remoteTimer);
+            writeLocal();
+            return writeRemote();
+        },
+        clearLocal() { try { localStorage.removeItem(localKey(uid)); } catch (_) {} }
+    };
+}

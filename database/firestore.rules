@@ -114,6 +114,27 @@ service cloud.firestore {
       match /fcmTokens/{tokenId} {
         allow read, write: if signedIn() && (me() == uid || isAdmin());
       }
+
+      // Recanto do Elo (Fase 1): a fazenda de cada pessoa, num único documento "state".
+      // Só o dono lê e grava. A moeda da fazenda é do jogo (não vale Elo Coins);
+      // o câmbio por Elo Coins (Fase 2) passa pelo Worker, com limite diário.
+      match /recanto/{docId} {
+        allow read: if signedIn() && (me() == uid || isAdmin());
+        allow create, update: if signedIn() && me() == uid && docId == 'state' && recantoStateIsHonest();
+        allow delete: if signedIn() && (me() == uid || isAdmin());
+      }
+    }
+
+    function recantoStateIsHonest() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['v', 'coins', 'energy', 'energyAt', 'water', 'inv', 'tiles', 'sel', 'look', 'fast', 'shift', 'stats', 'updatedAt'])
+        && d.v == 2
+        && d.coins is int && d.coins >= 0 && d.coins <= 100000000
+        && d.energy is number && d.energy >= 0 && d.energy <= 100
+        && d.water is int && d.water >= 0 && d.water <= 20
+        && d.inv is map && d.inv.size() <= 64
+        && d.tiles is map && d.tiles.size() <= 96
+        && d.updatedAt is number;
     }
 
     // Perfil público mínimo de amizade (escrito só pelo Worker).

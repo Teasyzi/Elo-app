@@ -278,6 +278,23 @@ test('chat entre Elos amigos', async () => {
   await assertFails(setDoc(doc(as(ANA), 'eloSocialChats', chatId), { members: [ELO, OUTRO] }, { merge: true }));
 });
 
+test('Recanto: só o dono lê e grava a própria fazenda, com formato válido', async () => {
+  const farm = { v: 2, coins: 150, energy: 87.5, energyAt: 1, water: 20, inv: { 'seed:carrot': 6 }, tiles: { '0,0': { c: 'carrot', w: 0 } }, sel: '', look: { body: 'f' }, fast: true, shift: 0, stats: { harvested: 0, earned: 0 }, updatedAt: 2 };
+  const mine = doc(as(ANA), 'userProfiles', ANA, 'recanto', 'state');
+  await assertSucceeds(setDoc(mine, farm));
+  await assertSucceeds(getDoc(mine));
+  await assertSucceeds(setDoc(mine, { ...farm, coins: 300 }));
+  // Parceiro e estranhos não leem nem gravam.
+  await assertFails(getDoc(doc(as(BETO), 'userProfiles', ANA, 'recanto', 'state')));
+  await assertFails(setDoc(doc(as(BETO), 'userProfiles', ANA, 'recanto', 'state'), farm));
+  // Formato: campos desconhecidos, moeda negativa, energia acima do máximo e outro documento são recusados.
+  await assertFails(setDoc(mine, { ...farm, eloCoins: 999 }));
+  await assertFails(setDoc(mine, { ...farm, coins: -1 }));
+  await assertFails(setDoc(mine, { ...farm, energy: 500 }));
+  await assertFails(setDoc(doc(as(ANA), 'userProfiles', ANA, 'recanto', 'outro'), farm));
+  await assertSucceeds(deleteDoc(mine));
+});
+
 test('admin (admins/{uid}.enabled) tem acesso total', async () => {
   await assertSucceeds(getDoc(doc(as(ADMIN), 'relationships', ELO)));
   await assertSucceeds(updateDoc(doc(as(ADMIN), 'relationships', ELO), { [`users.${ANA}.coins`]: 1000 }));
