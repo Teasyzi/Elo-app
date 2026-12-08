@@ -595,7 +595,7 @@ Pedido do usuário: entrar na casa sem trocar de mapa; celeiro e o resto comprad
 ### Próximos blocos (desenho para aprovar, ainda não programados)
 - **C4 · Ferramentas:** feito, ver §22. Ficou para depois: mochila e energia máxima maior.
 - **C5 · Animais:** feito, ver §21. Fica para depois: ração feita no **Moinho**, feno no **Silo**, bebedouro pela **Caixa d'água**.
-- **C6 · Máquinas** (renda que cresce): queijeira (leite → queijo), tear (lã → tecido), maionese, geleia na cozinha da casa; vendem por mais que o produto cru.
+- **C6 · Máquinas:** feito, ver §23. Ficou para depois: geleia/conserva da colheita e cozinhar na casa.
 - Depois: pesca no lago, cozinhar para recuperar energia, visitas do parceiro (bloco D).
 
 ## 21. Fase 2, bloco C5: animais
@@ -624,3 +624,17 @@ Escolhido pelo usuário depois do C5 ("C4 ferramentas").
 - **Como age:** a área é contada a partir do quadrado mirado. "3 em linha" segue para onde a pessoa olha; "3×3" é em volta. Só entram os quadrados da área que estão no mesmo ponto do mirado (ex.: arar só os sem arar, regar só os plantados sem água), limitados pela energia, água e sementes que a pessoa tem. O botão mostra quantos (ex.: "Arar ×9"), e os outros quadrados da área ficam marcados no chão com a cor da ação. Pedidos do dia contam cada quadrado.
 - **Save:** `tools: { hoe, can, seeder, sickle }` (nível; sem a chave = 0). A água vai até 80. **Rules:** `tools` mapa até 8 e `water` até 80 (teste nas Rules, 26/26).
 - **Testado no Sandbox (812×375):** construir o Celeiro aberto, comprar enxada de ouro, regador médio e foice afiada, arar 3×3 (×9), regar em linha, colher 3×3 (×9), marcação da área no chão. **Falta ver no celular.**
+
+## 23. Fase 2, bloco C6: máquinas
+Escolhido pelo usuário depois do C4 ("Sim, C6 máquinas").
+- **Oficina** (`src/recanto/machines.js`, dados em `shared/recanto-machines.js`): 3 lugares com piso de tábuas ao sul da estrada, perto da caixa de venda, e a placa **"OFICINA"**, que abre a janela de comprar máquinas. As máquinas são feitas de formas simples e se mexem enquanto trabalham.
+- **Máquinas** (um lote por vez, até 5 receitas de uma vez; perto dela: **Colocar** → espera → **Retirar**):
+  - 🥣 **Batedeira** 🪙 1.800: 2 🥚 → 1 🫙 Maionese (vende 🪙 140, dá +10 ⚡) em 1 h;
+  - 🧀 **Queijeira** 🪙 3.000: 1 🥛 → 1 🧀 Queijo (vende 🪙 380, dá +25 ⚡) em 3 h;
+  - 🧵 **Tear** 🪙 4.500: 1 🧶 → 1 🧣 Tecido (vende 🪙 620) em 4 h.
+  - Produto **dourado** entra e sai dourado (vale o dobro). Primeiro vão os normais, depois os dourados.
+- **Moinho** (a construção de 🪙 6.000 agora funciona): 1 colheita → 4 🌾 ração, até 10 de uma vez, em 20 min. Usa a colheita escolhida na barra ou, sem escolha, a mais barata que a pessoa tem.
+- **Balão** em cima da máquina: ⏳ trabalhando, o produto pulando quando está pronto.
+- **Mapa:** o **Silo** foi para o leste do caminho (20,5; 7) para não tapar a oficina.
+- **Save:** `machines: { id: { n, g, s, k } }` (lotes, quantos dourados, hora de início, colheita do moinho). **Rules:** `machines` mapa até 8 (teste nas Rules, 26/26).
+- **Testado no Sandbox (812×375):** comprar as 3 máquinas, colocar 4 leites (1 dourado) e retirar 3 queijos + 1 queijo dourado, colocar ovos na batedeira, construir o moinho e moer 9 alfaces em 36 rações. **Falta ver no celular.**

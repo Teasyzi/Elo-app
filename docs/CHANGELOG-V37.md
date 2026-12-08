@@ -344,6 +344,11 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - as melhores trabalham 3 em linha ou 3×3 de uma vez (ex.: "Arar ×9"), com a área marcada no chão;
   - enxada melhor gasta menos energia por quadrado; regador maior leva até 80 de água;
   - save com `tools`, água até 80 e Rules atualizadas (Rules 26/26).
+- **Recanto, bloco C6: máquinas** (§23 do RECANTO-DO-ELO.md):
+  - oficina perto da caixa de venda: batedeira (🥚 → maionese), queijeira (🥛 → queijo), tear (🧶 → tecido), que vendem por mais que o produto cru;
+  - o moinho agora mói colheita em ração;
+  - produto dourado continua dourado; o silo mudou de lugar para não tapar a oficina;
+  - save com `machines` e Rules atualizadas (Rules 26/26).
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).

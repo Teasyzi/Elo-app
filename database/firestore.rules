@@ -127,7 +127,7 @@ service cloud.firestore {
 
     function recantoStateIsHonest() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['v', 'coins', 'energy', 'energyAt', 'water', 'inv', 'tiles', 'sel', 'look', 'fast', 'shift', 'stats', 'daily', 'skins', 'house', 'field', 'plots', 'furn', 'builds', 'animals', 'tools', 'updatedAt'])
+      return d.keys().hasOnly(['v', 'coins', 'energy', 'energyAt', 'water', 'inv', 'tiles', 'sel', 'look', 'fast', 'shift', 'stats', 'daily', 'skins', 'house', 'field', 'plots', 'furn', 'builds', 'animals', 'tools', 'machines', 'updatedAt'])
         && d.v == 2
         && d.coins is int && d.coins >= 0 && d.coins <= 100000000
         && d.energy is number && d.energy >= 0 && d.energy <= 100
@@ -153,6 +153,8 @@ service cloud.firestore {
         && (!('animals' in d) || (d.animals is list && d.animals.size() <= 20))
         // Ferramentas (bloco C4): nível de cada uma (o regador grande leva até 80 de água).
         && (!('tools' in d) || (d.tools is map && d.tools.size() <= 8))
+        // Máquinas (bloco C6): uma entrada por máquina.
+        && (!('machines' in d) || (d.machines is map && d.machines.size() <= 8))
         && d.updatedAt is number;
     }
 

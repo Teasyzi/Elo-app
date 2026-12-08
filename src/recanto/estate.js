@@ -183,7 +183,7 @@ export function createEstate(ctx) {
         const P = (id, pack, name, opts, collider) => { if (has(id)) { const o = prop(pack, name, opts); if (o) { o.traverse(m => { m.userData.shared = true; }); built.add(o); } if (collider) colliders.push(collider); } };
         P('galinheiro', 'farm', 'ChickenCoop', { x: -19.6, z: 2, height: 1.9, rotY: Math.PI / 2 }, { type: 'box', minX: -20.8, maxX: -18.4, minZ: 1, maxZ: 3 });
         P('celeiro', 'farm', 'Barn', { x: 4, z: -9.6, height: 4.2 }, { type: 'box', minX: 1.6, maxX: 6.4, minZ: -11.6, maxZ: -7.6 });
-        P('silo', 'farm', 'Silo', { x: 13.5, z: 8.5, height: 4.6 }, { type: 'circle', x: 13.5, z: 8.5, r: 1.3 });
+        P('silo', 'farm', 'Silo', { x: 20.5, z: 7, height: 4.6 }, { type: 'circle', x: 20.5, z: 7, r: 1.3 });
         P('moinho', 'farm', 'Windmill', { x: -16, z: -15.5, height: 6.5, rotY: 0.5 }, { type: 'circle', x: -16, z: -15.5, r: 1.6 });
         P('caixa', 'farm', 'WaterTower', { x: -18.5, z: -9, height: 5 }, { type: 'circle', x: -18.5, z: -9, r: 1.4 });
         P('galpao', 'farm', 'OpenBarn', { x: 19, z: -7, height: 3.4, rotY: -Math.PI / 2 }, { type: 'box', minX: 17.2, maxX: 20.8, minZ: -9.2, maxZ: -4.8 });

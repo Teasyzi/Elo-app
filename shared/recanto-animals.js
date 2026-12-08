@@ -23,7 +23,11 @@ export const RECANTO_ANIMAL_IDS = Object.keys(RECANTO_ANIMALS);
 export const RECANTO_PRODUCTS = {
     egg: { id: 'egg', name: 'Ovo', emoji: '🥚', sellPrice: 45, energy: 12 },
     milk: { id: 'milk', name: 'Leite', emoji: '🥛', sellPrice: 150, energy: 20 },
-    wool: { id: 'wool', name: 'Lã', emoji: '🧶', sellPrice: 240, energy: 0 }
+    wool: { id: 'wool', name: 'Lã', emoji: '🧶', sellPrice: 240, energy: 0 },
+    // Feitos nas máquinas da oficina (bloco C6).
+    mayo: { id: 'mayo', name: 'Maionese', emoji: '🫙', sellPrice: 140, energy: 10 },
+    cheese: { id: 'cheese', name: 'Queijo', emoji: '🧀', sellPrice: 380, energy: 25 },
+    cloth: { id: 'cloth', name: 'Tecido', emoji: '🧣', sellPrice: 620, energy: 0 }
 };
 export const productInfo = key => {
     const raw = String(key || '').replace(/^prod:/, '');

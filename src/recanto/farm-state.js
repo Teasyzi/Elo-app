@@ -11,6 +11,7 @@ import { cleanFurn, cleanHouseOnPlot, newHouseOnPlot } from '../../shared/recant
 import { FIELD_MAX_LEVEL, RECANTO_BUILDINGS, RECANTO_PLOTS } from '../../shared/recanto-farm.js';
 import { cleanAnimals } from '../../shared/recanto-animals.js';
 import { cleanTools, waterMax } from '../../shared/recanto-tools.js';
+import { cleanMachines } from '../../shared/recanto-machines.js';
 
 export const FARM_VERSION = 2;
 
@@ -34,6 +35,7 @@ export const newFarmState = (now = Date.now(), look = null) => ({
     furn: {},            // móveis guardados (valem para todas as casas)
     builds: [],          // construções compradas (ids de RECANTO_BUILDINGS)
     tools: {},           // nível das ferramentas (bloco C4): { hoe, can, seeder, sickle } — sem a chave = nível 0
+    machines: {},        // máquinas (bloco C6): id → { n: lotes, g: dourados, s: hora de início (0 = parada), k: colheita no moinho }
     animals: [],         // animais (bloco C5): { s: espécie, n: nome, h: ♥ 0–5, f: hora da ração (0 = com fome), p: dia do último carinho }
     updatedAt: now
 });
@@ -72,7 +74,7 @@ const cleanEstate = raw => {
     const legacyField = raw.field === undefined && Object.keys(raw.tiles || {}).length > 9 ? FIELD_MAX_LEVEL : 0;
     const field = Number.isInteger(raw.field) ? Math.max(0, Math.min(FIELD_MAX_LEVEL, raw.field)) : legacyField;
     const builds = Array.isArray(raw.builds) ? [...new Set(raw.builds.filter(id => RECANTO_BUILDINGS[id]))] : [];
-    return { field, plots, furn, builds, animals: cleanAnimals(raw.animals) };
+    return { field, plots, furn, builds, animals: cleanAnimals(raw.animals), machines: cleanMachines(raw.machines, builds) };
 };
 
 // Aceita qualquer coisa salva antes e devolve um estado válido.

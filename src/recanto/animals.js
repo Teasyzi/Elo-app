@@ -33,7 +33,7 @@ const left = ms => { const m = Math.ceil(ms / 60000); return m < 60 ? `${m} min`
 
 // Balão com emoji em cima do animal.
 const bubbleTex = new Map();
-const bubbleTexture = emoji => {
+export const bubbleTexture = emoji => {
     if (!bubbleTex.has(emoji)) {
         const c = document.createElement('canvas');
         c.width = c.height = 128;

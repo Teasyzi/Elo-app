@@ -25,6 +25,7 @@ import { HOUSE_CAMERA, createHouses } from './house.js';
 import { ESTATE_RESERVED, createEstate, inAnyPlot } from './estate.js';
 import { createAnimals } from './animals.js';
 import { createToolBench } from './tools.js';
+import { WORKSHOP_RESERVED, createMachines } from './machines.js';
 import { toolCells, toolNow, waterMax } from '../../shared/recanto-tools.js';
 import { RECANTO_FEED, productInfo } from '../../shared/recanto-animals.js';
 import { RECANTO_ADUBO, cellInRects, unlockedFieldRects } from '../../shared/recanto-farm.js';
@@ -210,7 +211,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         { x: 13, z: -9.5, r: 3 }, { x: 13.5, z: 8.5, r: 2.4 }, { x: -13, z: -10, r: 2.6 }, { x: 4, z: -9.5, r: 3.4 },
         ...SCENERY_RESERVED
     ];
-    reserved.push(...ESTATE_RESERVED);
+    reserved.push(...ESTATE_RESERVED, ...WORKSHOP_RESERVED);
     const isFree = (x, z, pad = 0) => !inFieldArea(x, z, 0.8 + pad) && !inAnyPlot(x, z, 0.6 + pad) && !onPath(x, z, 0.4 + pad) && !reserved.some(r => Math.hypot(x - r.x, z - r.z) < r.r + pad);
 
     let seed = 11;
@@ -589,7 +590,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         getSave: () => save,
         onCoins: () => { coinHold = 0; },
         onBuilt: () => { if (renderer) applyShadowFlags(); },
-        onChange: () => { fieldRects = unlockedFieldRects(save); cropsDirty = true; house.sync(); animals?.sync(); toolBench?.sync(); renderShop(); }
+        onChange: () => { fieldRects = unlockedFieldRects(save); cropsDirty = true; house.sync(); animals?.sync(); toolBench?.sync(); workshop?.sync(); renderShop(); }
     });
     // Bancada de ferramentas (bloco C4), no Celeiro aberto.
     const toolBench = createToolBench({
@@ -597,6 +598,13 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         getSave: () => save,
         onCoins: () => { coinHold = 0; },
         onChange: () => { lastHotbar = ''; }
+    });
+    // Oficina de máquinas e moinho (bloco C6).
+    const workshop = createMachines({
+        scene, lambert, root, toast, sfx, persist, fx, burst, invAdd, invCount, slotFor,
+        getSave: () => save,
+        onCoins: () => { coinHold = 0; },
+        speed: () => speed()
     });
     // Animais (bloco C5): galinheiro e celeiro.
     const animals = createAnimals({
@@ -653,7 +661,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     let exchangeOpen = false;
     let wardrobeOpen = false;
     let wardrobeTab = 'shop';
-    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobeOpen || !!house?.panelOpen || !!estate?.open || !!animals?.open || !!toolBench?.open;
+    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobeOpen || !!house?.panelOpen || !!estate?.open || !!animals?.open || !!toolBench?.open || !!workshop?.open;
     let fps = 0;
     const cloudLabel = () => (cloudStatus === 'on' ? '☁️ Salvo na sua conta' : cloudStatus === 'denied' ? '📱 Salvo só neste aparelho (Rules da V37 ainda não publicadas)' : '📱 Salvo neste aparelho (sem conexão com a nuvem)');
     const renderSettings = () => {
@@ -1084,6 +1092,8 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             if (animal) return animal;
             const tb = toolBench.actionAt(player);
             if (tb) return tb;
+            const mach = workshop.actionAt(player);
+            if (mach) return mach;
             const est = estate.actionAt(player);
             if (est) return est;
         }
@@ -1305,7 +1315,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     const collide = () => {
         player.x = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.x));
         player.z = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.z));
-        colliders.concat(estate.colliders, animals.colliders, toolBench.colliders).forEach(c => {
+        colliders.concat(estate.colliders, animals.colliders, toolBench.colliders, workshop.colliders).forEach(c => {
             if (c.type === 'circle') {
                 const dx = player.x - c.x, dz = player.z - c.z, d = Math.hypot(dx, dz), min = c.r + PLAYER_RADIUS;
                 if (d < min && d > 0.0001) { player.x = c.x + dx / d * min; player.z = c.z + dz / d * min; }
@@ -1417,6 +1427,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         updateClock(night);
         scenery.update(time, night);
         animals.update(dt, time);
+        workshop.update(dt, time);
         if (fireflies.visible) fireflies.rotation.y += dt * 0.03;
         portal.rotation.z += dt * 0.4;
         bankCoin.rotation.y += dt * 1.6;
@@ -1527,6 +1538,8 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         estateClose() { estate.close(); },
         toolBuy(id) { toolBench.buy(id); },
         toolsClose() { toolBench.close(); },
+        machineBuy(id) { workshop.buy(id); },
+        machinesClose() { workshop.close(); },
         animalBuy(id) { animals.buy(id); },
         buyFeed(n) { animals.buyFeed(n); renderShop(); },
         animalsClose() { animals.close(); },
@@ -1656,7 +1669,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             if (house.inside) house.walkOut(player);
             cropsDirty = true; lastHotbar = ''; lastEnergyPct = -1; ordersDay = -1;
             fieldRects = unlockedFieldRects(save);
-            house.rebuildAll(); estate.rebuild(); animals.sync(); toolBench.sync();
+            house.rebuildAll(); estate.rebuild(); animals.sync(); toolBench.sync(); workshop.sync();
             updateCoins(); persist();
             settingsOpen = false; renderSettings();
             if (save.look) setCharacter(save.look);
@@ -1754,6 +1767,8 @@ window.recantoWearPart = (part, id) => G?.wearPart(part, id);
 window.recantoTestEnterHouse = () => G?.testEnterHouse();
 window.recantoEstateBuy = () => G?.estateBuy();
 window.recantoToolBuy = id => G?.toolBuy(id);
+window.recantoMachineBuy = id => G?.machineBuy(id);
+window.recantoMachinesClose = () => G?.machinesClose();
 window.recantoToolsClose = () => G?.toolsClose();
 window.recantoAnimalBuy = id => G?.animalBuy(id);
 window.recantoBuyFeed = n => G?.buyFeed(n);
