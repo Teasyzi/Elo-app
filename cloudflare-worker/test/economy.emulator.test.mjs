@@ -63,6 +63,25 @@ test('store.buy recusa saldo insuficiente, item inexistente e quem não é do El
   assert.equal((await bag(id)).length, 0);
 });
 
+test('revisão da Loja: item retirado não é vendido, mas o vale que já está na Bolsa ainda vale', async () => {
+  const live = STORE_ITEMS.filter(isStoreItemLive);
+  const titles = live.map(i => i.title.trim().toLowerCase());
+  assert.equal(new Set(titles).size, titles.length, 'nenhum título repetido à venda');
+  const retired = STORE_ITEMS.find(i => i.retired && i.id === '30'); // Beijo Extra → Vale-Beijo
+  assert.ok(retired && !isStoreItemLive(retired));
+  const legacy = [{ id: 'inv_beijo', itemId: '30', title: 'Beijo Extra', owner: A, status: 'available', purchasedAt: 1, price: 100 }];
+  const id = await freshCouple({ inventory: legacy });
+  await rejects(act(A, { action: 'store.buy', coupleId: id, itemId: '30' }), 'unavailable');
+  await rejects(act(A, { action: 'store.giftVoucher', coupleId: id, itemId: '30' }), 'unavailable');
+  assert.equal(await coins(id, A), 5000, 'nada cobrado');
+  const used = await act(A, { action: 'inventory.use', coupleId: id, invId: 'inv_beijo' });
+  assert.equal(used.title, 'Beijo Extra');
+  const novo = STORE_ITEMS.find(i => i.id === '308');
+  assert.ok(isStoreItemLive(novo), 'item novo à venda');
+  const r = await act(A, { action: 'store.buy', coupleId: id, itemId: '308' });
+  assert.equal(r.balance, 5000 - novo.price);
+});
+
 test('compras simultâneas não gastam mais do que o saldo', async () => {
   const id = await freshCouple({ alice: voucherItem.price * 3 });
   const results = await Promise.allSettled(Array.from({ length: 6 }, () => act(A, { action: 'store.buy', coupleId: id, itemId: voucherItem.id })));

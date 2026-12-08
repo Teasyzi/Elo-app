@@ -210,8 +210,7 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
     - **o que é guardado:** "o que esta pessoa já viu" fica no aparelho (`elo_flame_seen_<elo>_<uid>`). Sem mudança no Worker nem nas Rules.
   - **Ajuste depois de ver no celular:**
     - a chama ficou sozinha e maior, sem o coração atrás;
-    - o fio vermelho virou o **fio do destino (akai ito, 赤い糸)**: ele sai de um laço junto a cada um, passa por baixo da chama (sem cobrir) e tem um brilho que corre de um para o outro. Ele balança de leve e dá um puxão quando alguém toca nele ou quando chega um "pensando em você";
-    - embaixo do casal, a legenda "赤い糸 unidos pelo fio vermelho do destino".
+    - o fio vermelho (akai ito) **saiu da Início por enquanto**. Ele não lembrava o fio do destino; volta depois, num lugar que combine. Testamos uma versão com laços e a legenda 赤い糸, mas não ficou boa.
   - O card grande da Chama saiu. Abaixo do casal ficou uma faixa com Você ✓ / tempo até a virada / parceiro ✓, o botão "Manter a chama hoje" (na cor da chama) e "Faltam N dias para a próxima cor".
   - **"Hoje" em quadradinhos coloridos:** Missões (x/4), Pergunta do dia (Responder / Esperando / Ver respostas), Jogo rápido e Como estou. Cada um ganha ✓ verde quando está feito. O card do Chat saiu, porque a barra de baixo já tem o Chat com o aviso de novas mensagens.
   - **Novidade dos amigos:** o post mais recente de um Elo amigo no mural. Tocar leva para a aba Amigos.
@@ -219,6 +218,25 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - **Nossa história** virou uma faixa: os dias juntos e quanto falta para o próximo marco (100 dias, 1 ano, 500 dias…).
   - Textos da Início maiores e quadradinhos entrando com animação leve. Quem prefere menos movimento no celular vê tudo parado.
   - Testado no Sandbox (375 px) com a chama simulada em 52 dias: a comemoração rosa → azul, o pulo do dia novo, a folha de detalhes e o resto da tela. Para rever a comemoração, no console: `eloTestFlame(50)`.
+- **Revisão da Loja** (proposta aprovada em `docs/LOJA-REVISAO.md`):
+  - **64 itens repetidos saíram da vitrine**, por exemplo:
+    - Beijo Extra × Vale-Beijo;
+    - dois "Você controla a TV";
+    - três "Férias" a 100.000;
+    - vários "Vale-…" que repetiam outro item mais barato;
+    - os "Vales" épicos sem descrição;
+    - Coringa Supremo e Passe Livre Sup., que dependiam de coringas inexistentes.
+  - **Ajustes de nome e preço:**
+    - ex.: Vale-Beijo 100, Passe Livre/Duplo/Triplo 100/180/250, Controle da TV, Mimo à Escolha, Dia de Realeza;
+    - nomes abreviados escritos por inteiro.
+  - **24 itens novos** (ids 308–331), por exemplo:
+    - Cafuné, Banho Relaxante, Mercado por Minha Conta, Hoje Eu Cozinho;
+    - Veto, Noite de Jogos, Cozinhar Juntos, Ver as Estrelas, Aula a Dois;
+    - Carta para o Futuro, Pote de Recados, Show dos Sonhos.
+  - Vitrine: **196 itens** (antes 236), sem título repetido.
+  - **Como saem:** `STORE_RETIRED_IDS` em `shared/elo-economy-v37.js` marca `retired: true`. O item continua no catálogo, mas `isStoreItemLive()` devolve falso. O Worker recusa comprar ou presentear (`unavailable`), e **quem já tem o vale na Bolsa continua usando**.
+  - **Teste:** Worker 38/38 (+1: nenhum título repetido, item retirado recusado sem cobrar, vale retirado na Bolsa ainda usável, item novo à venda). Rules 24/24.
+  - ⚠️ App e Worker V37 têm que ir juntos, porque o catálogo é compartilhado.
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).

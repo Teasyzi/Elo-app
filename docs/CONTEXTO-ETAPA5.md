@@ -35,7 +35,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `160fb0d` | **Recanto do Elo**: Fase 2, bloco B (câmbio por Elo Coins no Worker, `/recanto`) |
 | `d7cef9b` | **Amizades**, primeira leva: cartão do Elo, privacidade, mural com reações, convite por link e QR code |
 
-Testes no emulador: **Worker 37/37, Rules 24/24**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
+Testes no emulador: **Worker 38/38, Rules 24/24**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
 ## 3. Backlog
 - 🟢 **Amizades (primeira leva feita, parte 19 no changelog).** Ideias da próxima leva, ainda não aprovadas:
@@ -45,7 +45,7 @@ Testes no emulador: **Worker 37/37, Rules 24/24**. O teste do Recanto (`userProf
   - visitar a fazenda do Recanto de um Elo amigo.
 - 🟡 **Design do app, depois das amizades:**
   - consertos feitos (parte 20 no changelog): selo MODO ADM, avatar, moedas repetidas, ícones da loja, busca cortada, textos de 10px;
-  - nova Início com a chama viva feita (parte 21). Próximo: revisar a Loja (itens repetidos) e seguir renovando as outras telas.
+  - nova Início com a chama viva feita (partes 21–22) e Loja revisada (parte 23). Pendente: um lugar novo para o fio vermelho (akai ito). Próximo: seguir renovando as outras telas.
 - 🟢 **Recanto do Elo**: documento completo em **`docs/RECANTO-DO-ELO.md`**.
   - **§14: Fase 1 feita e testada no Sandbox.**
     - campo 12×8 e 8 culturas por estação;

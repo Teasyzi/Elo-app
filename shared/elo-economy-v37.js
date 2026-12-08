@@ -327,10 +327,96 @@ export const VIRTUAL_GIFTS = [
     {id:'306',category:'presentes',title:'Coração Especial',desc:'Um coração especial com destaque maior no Chat.',price:1000,delivery:'chat_gift',emoji:'💖',giftKind:'heart'},
     {id:'307',category:'presentes',title:'Chuva de Corações',desc:'Um presente premium com uma chuva de corações no Chat.',price:1500,delivery:'chat_gift',emoji:'💕',giftKind:'heart_rain'}
 ];
-export const STORE_ITEMS = [...VIRTUAL_GIFTS, ...baseStoreItems];
+// V37 · Etapa 5 · Revisão da Loja (docs/LOJA-REVISAO.md): itens repetidos saem da vitrine.
+// Um item retirado continua no catálogo (quem já tem o vale na Bolsa usa normalmente), mas
+// não é mais vendido: isStoreItemLive() devolve false e o Worker recusa a compra.
+export const STORE_RETIRED_IDS = new Set([
+    // mimos
+    '55','30','266','70','69','66','22','101','102',
+    // tarefas
+    '50','5','57','58',
+    // controle
+    '197','67','196','188','183','186','182','202','203','187','198','68','210','195',
+    // experiências
+    '76','217','16','218','215','216','214','220','219','123',
+    // épicos
+    '285','284','300','283','281','272','273','279','289','297','288','290','278','291','292','293','298','299','295','296','127','271','207','280',
+    // lembranças
+    '26','252','261','73'
+]);
+const STORE_EDITS = {
+    // mimos
+    '71': { price: 100, desc: '10 beijos quando você quiser.' },
+    '265': { price: 100, desc: 'O parceiro escolhe a hora de te surpreender com um beijo.' },
+    '31': { price: 100 },
+    '72': { price: 150 },
+    '33': { price: 200, desc: '15 minutos de colo.' },
+    '34': { title: 'Mimo à Escolha', desc: 'Você escolhe o mimo e o parceiro realiza.' },
+    '98': { desc: 'Um dia de beleza e autocuidado em casa.' },
+    // tarefas
+    '59': { price: 100, desc: 'O parceiro faz 1 tarefa à sua escolha.' },
+    '60': { price: 180, desc: 'O parceiro faz 2 tarefas à sua escolha.' },
+    '61': { price: 250, desc: 'O parceiro faz 3 tarefas à sua escolha.' },
+    '62': { price: 500, desc: 'Livre das tarefas num dia à sua escolha.' },
+    // controle
+    '44': { title: 'Controle da TV', price: 150, desc: 'Você controla a TV hoje.' },
+    '185': { price: 300, desc: 'Você dá 2 opções e o parceiro aceita uma delas.' },
+    '191': { title: 'Diretor da Noite', price: 500 },
+    '199': { price: 300 },
+    '200': { price: 150 },
+    '208': { price: 500 },
+    '209': { price: 900 },
+    // experiências
+    '81': { price: 600 },
+    '124': { price: 2500 },
+    '97': { price: 800 },
+    // épicos
+    '136': { price: 30000 },
+    '206': { title: 'Dia de Realeza', desc: 'Um dia inteiro de mimos e cuidados para você.' },
+    // lembranças
+    '251': { price: 400 },
+    '262': { price: 300 },
+    '263': { price: 600 },
+    '253': { title: 'Declaração Pública' },
+    '260': { title: 'Memória Favorita' }
+};
+// Itens novos da revisão (ids a partir de 308).
+const STORE_NEW_ITEMS = [
+    { id: '308', category: 'mimos', title: 'Cafuné', desc: '10 minutos de cafuné.', price: 150, emoji: '💆' },
+    { id: '309', category: 'mimos', title: 'Banho Relaxante', desc: 'O parceiro prepara um banho caprichado: música, toalha e cheirinho.', price: 400, emoji: '🛁' },
+    { id: '310', category: 'mimos', title: 'Café da Tarde', desc: 'O parceiro prepara um café da tarde para vocês.', price: 300, emoji: '☕' },
+    { id: '311', category: 'mimos', title: 'Recadinhos Escondidos', desc: '5 bilhetinhos espalhados pela casa para você achar.', price: 250, emoji: '📝' },
+    { id: '312', category: 'tarefas', title: 'Mercado por Minha Conta', desc: 'O parceiro faz as compras da semana.', price: 200, emoji: '🛒' },
+    { id: '313', category: 'tarefas', title: 'Roupa Lavada', desc: 'O parceiro lava e estende a roupa.', price: 150, emoji: '👕' },
+    { id: '314', category: 'tarefas', title: 'Hoje Eu Cozinho', desc: 'O parceiro cozinha o jantar e lava a louça.', price: 250, emoji: '🍝' },
+    { id: '315', category: 'tarefas', title: 'Pet por Minha Conta', desc: 'O parceiro passeia e cuida do pet hoje.', price: 100, emoji: '🐶' },
+    { id: '316', category: 'tarefas', title: 'Banheiro Brilhando', desc: 'O parceiro limpa o banheiro.', price: 150, emoji: '🚿' },
+    { id: '317', category: 'controle', title: 'Veto', desc: 'Vete uma escolha do parceiro, uma vez.', price: 300, emoji: '✋' },
+    { id: '318', category: 'controle', title: 'Cardápio da Semana', desc: 'Você escolhe o cardápio dos jantares da semana.', price: 400, emoji: '📋' },
+    { id: '319', category: 'experiencias', title: 'Noite de Jogos', desc: 'Jogos de tabuleiro ou de cartas, com petiscos.', price: 400, emoji: '🎲' },
+    { id: '320', category: 'experiencias', title: 'Cozinhar Juntos', desc: 'Uma receita nova feita a dois.', price: 600, emoji: '👩‍🍳' },
+    { id: '321', category: 'experiencias', title: 'Ver as Estrelas', desc: 'Uma noite olhando o céu, com manta e lanche.', price: 800, emoji: '🌌' },
+    { id: '322', category: 'experiencias', title: 'Feirinha', desc: 'Passeio por uma feira ou mercadinho de rua.', price: 600, emoji: '🧺' },
+    { id: '323', category: 'experiencias', title: 'Ensaio a Dois', desc: 'Uma tarde de fotos do casal.', price: 1500, emoji: '📷' },
+    { id: '324', category: 'experiencias', title: 'Aula a Dois', desc: 'Aula de dança, cerâmica, culinária… algo novo para os dois.', price: 2500, emoji: '🎨' },
+    { id: '325', category: 'lembrancas', title: 'Carta para o Futuro', desc: 'Uma carta para abrir daqui a 1 ano (use a Cápsula do tempo).', price: 400, emoji: '⏳' },
+    { id: '326', category: 'lembrancas', title: 'Mapa do Nosso Amor', desc: 'Um mapa com os lugares importantes de vocês.', price: 800, emoji: '🗺️' },
+    { id: '327', category: 'lembrancas', title: 'Pote de Recados', desc: 'Um pote com 30 bilhetinhos para abrir um por dia.', price: 1200, emoji: '🫙' },
+    { id: '328', category: 'lembrancas', title: 'Retrospectiva', desc: 'Um vídeo ou slides com o melhor do ano de vocês.', price: 1500, emoji: '🎞️' },
+    { id: '329', category: 'epicos', title: 'Show dos Sonhos', desc: 'Ingresso para o show de um artista que você ama.', price: 12000, emoji: '🎤' },
+    { id: '330', category: 'epicos', title: 'Ensaio Profissional', desc: 'Ensaio do casal com fotógrafo.', price: 10000, emoji: '📸' },
+    { id: '331', category: 'epicos', title: 'Acampamento de Verdade', desc: 'Um fim de semana acampando.', price: 8000, emoji: '🏕️' }
+];
+const revisedStoreItems = [...baseStoreItems.map(item => {
+    const edit = STORE_EDITS[item.id];
+    const out = edit ? { ...item, ...edit } : item;
+    return STORE_RETIRED_IDS.has(item.id) ? { ...out, retired: true } : out;
+}), ...STORE_NEW_ITEMS];
+
+export const STORE_ITEMS = [...VIRTUAL_GIFTS, ...revisedStoreItems];
 
 export const STORE_LIVE_CATEGORIES = new Set(['presentes','tarefas','mimos','experiencias','controle','lembrancas','epicos']);
-export const isStoreItemLive = item => !!item && STORE_LIVE_CATEGORIES.has(item.category);
+export const isStoreItemLive = item => !!item && !item.retired && STORE_LIVE_CATEGORIES.has(item.category);
 export const getStoreItem = id => STORE_ITEMS.find(item => String(item.id) === String(id));
 
 // Preços de aparência. Temas fora desta lista (akai, red, blue, green, museum, cinema, rustic) são gratuitos.

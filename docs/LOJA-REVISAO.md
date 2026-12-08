@@ -4,7 +4,7 @@ Hoje a vitrine tem **229 itens** em 7 categorias. Muitos são o mesmo item com o
 
 **Como funciona a retirada:** o item sai da vitrine (`retired: true` no catálogo), mas continua conhecido pelo app e pelo Worker. Quem já tem o vale na Bolsa continua usando normalmente, e o Worker recusa compra de item retirado. Mudar o preço não mexe em vales já comprados.
 
-Resultado: **~65 saem e 24 entram, ficando ~188 itens**, sem repetidos.
+Resultado (aplicado na parte 23): **64 saem e 24 entram, ficando 196 itens** à venda (contando os 7 presentes virtuais), sem repetidos.
 
 ---
 
