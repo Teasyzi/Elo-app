@@ -544,6 +544,8 @@ async function createGame({ uid, avatarCharacter, onClose }) {
 
     // ---------- Regras da fazenda ----------
     const speed = () => (save.fast ? PROTO_SPEED : 1);
+    const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+    let testWeekShift = 0;
     const energyNow = () => recantoEnergyNow(save.energy, save.energyAt, Date.now(), speed());
     const spendEnergy = n => { save.energy = Math.max(0, energyNow() - n); save.energyAt = Date.now(); };
     const gainEnergy = n => { save.energy = Math.min(RECANTO_ENERGY_MAX, energyNow() + n); save.energyAt = Date.now(); };
@@ -640,7 +642,8 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             <div class="recanto-pills">
                 <button class="recanto-pill ${save.fast ? 'is-active' : ''}" data-click="recantoToggleFast()">Tempo ×${PROTO_SPEED}</button>
                 <button class="recanto-pill" data-click="recantoShiftClock()">Avançar 5 min</button>
-                <button class="recanto-pill" data-click="recantoTestCoins()">+200 moedas</button>
+                <button class="recanto-pill" data-click="recantoTestCoins()">+1.000 moedas</button>
+                <button class="recanto-pill" data-click="recantoNextWeek()">Avançar 1 semana${testWeekShift ? ` (+${Math.round(testWeekShift / WEEK_MS)})` : ''}</button>
                 <button class="recanto-pill" data-click="recantoNextOrders()">Outros pedidos</button>
                 <button class="recanto-pill" data-click="recantoOpenShowcase()">Vitrine</button>
                 <button class="recanto-pill" data-click="recantoOpenWardrobe()">Guarda-roupa</button>
@@ -682,7 +685,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     const skinCard = (id, { offer = false } = {}) => {
         const sk = RECANTO_SKINS[id];
         const owned = (save.skins || []).includes(id);
-        const back = recantoSkinBackInDays(id, Date.now());
+        const back = recantoSkinBackInDays(id, clockNow());
         let right;
         if (owned) right = '<span class="recanto-skin-owned"><i class="ph-bold ph-check"></i> Sua</span>';
         else if (offer) right = `<button class="recanto-pill is-active" ${save.coins >= sk.price ? '' : 'disabled'} data-click="recantoBuySkin('${id}')">🪙 ${sk.price.toLocaleString('pt-BR')}</button>`;
@@ -693,11 +696,11 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         const el = $('wardrobe');
         if (!wardrobeOpen) { el.classList.add('is-hidden'); return; }
         const body = myBody();
-        const offer = recantoSkinOffer(body, Date.now());
+        const offer = recantoSkinOffer(body, clockNow());
         const others = recantoSkinsFor(body).filter(id => id !== offer);
         const owned = (save.skins || []).filter(id => RECANTO_SKINS[id]?.body === body);
         const wear = wearNow();
-        const days = recantoShopDaysLeft(Date.now());
+        const days = recantoShopDaysLeft(clockNow());
         const tab = (id, label) => `<button class="recanto-pill ${wardrobeTab === id ? 'is-active' : ''}" data-click="recantoWardrobeTab('${id}')">${label}</button>`;
         let content;
         if (wardrobeTab === 'shop') {
@@ -1144,7 +1147,8 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     };
 
     // ---------- Dia e noite ----------
-    const clockNow = () => Date.now() + (save.shift || 0);
+    // "Avançar 1 semana" (teste) só vale nesta sessão: estação e loja semanal andam juntas.
+    const clockNow = () => Date.now() + (save.shift || 0) + testWeekShift;
     const skyColor = new THREE.Color();
     let lastSeason = -1;
     const updateDayNight = () => {
@@ -1399,7 +1403,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         wardrobeTab(id) { wardrobeTab = id === 'wear' ? 'wear' : 'shop'; renderWardrobe(); sfx('select'); },
         buySkin(id) {
             const sk = RECANTO_SKINS[id];
-            if (!sk || sk.body !== myBody() || recantoSkinOffer(myBody(), Date.now()) !== id) { sfx('error'); toast('Essa skin não está à venda esta semana'); return; }
+            if (!sk || sk.body !== myBody() || recantoSkinOffer(myBody(), clockNow()) !== id) { sfx('error'); toast('Essa skin não está à venda esta semana'); return; }
             if ((save.skins || []).includes(id)) return;
             if (save.coins < sk.price) { sfx('error'); toast('Moedas insuficientes'); return; }
             save.coins -= sk.price;
@@ -1496,7 +1500,14 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             renderer.render(scene, camera);
             toast(`Relógio do jogo: ${recantoClockLabel(clockNow())}`);
         },
-        testCoins() { save.coins += 200; updateCoins(); persist(); toast('+200 moedas (teste)'); },
+        testCoins() { save.coins += 1000; updateCoins(); persist(); toast('+1.000 moedas (teste)'); },
+        nextWeek() {
+            testWeekShift += WEEK_MS;
+            updateClock(updateDayNight());
+            renderer.render(scene, camera);
+            renderSettings();
+            toast(`Semana de teste: ${recantoSeasonName(clockNow())} · recarregue para voltar`);
+        },
         remakeCharacter() { save.look = null; persist(); settingsOpen = false; renderSettings(); showChooser(); },
         resetFarm() {
             const fresh = newFarmState(Date.now(), save.look ? { ...save.look, wear: {} } : null);
@@ -1576,6 +1587,7 @@ window.recantoSetQuality = id => G?.setQuality(id);
 window.recantoToggleFast = () => G?.toggleFast();
 window.recantoShiftClock = () => G?.shiftClock();
 window.recantoTestCoins = () => G?.testCoins();
+window.recantoNextWeek = () => G?.nextWeek();
 window.recantoOpenShowcase = () => { if (!G) return; G.toggleSettings(); openRecantoShowcase(); };
 window.recantoToggleFullscreen = () => toggleRecantoFullscreen();
 window.recantoToggleMute = () => G?.toggleMute();

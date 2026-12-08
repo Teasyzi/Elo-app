@@ -42,6 +42,8 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `88de18c` | **Cápsula do Tempo**: envelopes, criação em etapas, abertura animada e texto lacrado nas Rules |
 | `67fae33` | **Conquistas**: 28 com níveis, progresso e comemoração; Notificações no Perfil |
 | `955c9ef` | **Lista de conversas**: seu amor + Elos amigos, chat com amigos no visual novo |
+| `024f56c` | **Recanto bloco C**: guarda-roupa e loja semanal de skins (moedas da fazenda) |
+| (próximo) | **Painel ADM com ferramentas de teste**; estações e loja do Recanto viram na segunda 00:00 de Brasília |
 
 Testes no emulador: **Worker 38/38, Rules 26/26**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 

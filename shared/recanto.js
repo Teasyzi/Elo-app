@@ -10,7 +10,9 @@ export const RECANTO_DAYLIGHT_FRACTION = 0.75;
 // Estação = 1 semana real (segunda a domingo), em ciclo de 4.
 export const RECANTO_SEASONS = ['Primavera', 'Verão', 'Outono', 'Inverno'];
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-const MONDAY_OFFSET_MS = 4 * 24 * 60 * 60 * 1000; // 1/1/1970 foi quinta-feira
+// A semana (estação e loja de skins) vira na segunda 00:00 de Brasília: 1/1/1970 foi quinta,
+// então +3 dias cai no domingo/segunda UTC, e -3 h acerta o fuso. (Antes: +4 dias, que virava sábado 21h.)
+const MONDAY_OFFSET_MS = 3 * 24 * 60 * 60 * 1000 - 3 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
 
 // ---------- Economia (Fase 2) ----------
@@ -153,8 +155,8 @@ export const RECANTO_SKINS = {
 export const RECANTO_SKIN_IDS = Object.keys(RECANTO_SKINS);
 export const RECANTO_WEAR_PARTS = ['head', 'body', 'legs', 'feet'];
 export const recantoSkinsFor = body => RECANTO_SKIN_IDS.filter(id => RECANTO_SKINS[id].body === body);
-// Semana da loja: vira na segunda 00:00 de Brasília (1/1/1970 foi quinta; +3 dias e -3 h caem na segunda).
-const SHOP_WEEK_OFFSET_MS = 3 * DAY + RECANTO_ORDER_TZ_MS;
+// Semana da loja: a mesma das estações (segunda 00:00 de Brasília).
+const SHOP_WEEK_OFFSET_MS = MONDAY_OFFSET_MS;
 export const recantoWeekIndex = (now = Date.now()) => Math.floor((now + SHOP_WEEK_OFFSET_MS) / WEEK_MS);
 // Skin à venda nesta semana para um corpo.
 export const recantoSkinOffer = (body, now = Date.now()) => {

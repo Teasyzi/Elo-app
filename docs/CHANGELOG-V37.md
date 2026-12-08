@@ -314,6 +314,11 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - botão **Guarda-roupa** na porta da casa: **Loja da semana** (1 skin por corpo, troca segunda 00:00 de Brasília, paga com moedas da fazenda) e **Guarda-roupa** (skin inteira ou misturar Cabeça/Corpo/Pernas/Pés);
   - skins: Rei 3.000, Astronauta 2.500, Tático 2.000 (homens); Galáctica 2.500, Soldado 2.000 (mulheres);
   - save ganha `skins` e `look.wear`; Rules aceitam `skins` (lista até 20), com teste (**Rules 26/26**).
+- **Recanto: estações e loja viram na segunda 00:00 de Brasília** (antes viravam no sábado às 21h; `MONDAY_OFFSET_MS` em `shared/recanto.js`, o mesmo para a loja semanal).
+- **Painel ADM com ferramentas de teste** (`src/admin/admin-tests.js`):
+  - **Telas e comemorações (só na tela, nada grava):** chama muda de cor, dia completo das missões, conquista, conversa cheia (18 mensagens, reações, 3 não lidas), Elos amigos na lista de conversas, álbum com "Neste dia" (foto de 1 ano atrás), cápsulas (fechadas, abrindo hoje, abertas), "Rever avisos de uma vez" (apaga as memórias `elo_ach_seen_*`, `elo_caps_opened_*`, `elo_quests_seen_*`, `elo_flame_seen_*`) e "Recarregar" para voltar aos dados reais;
+  - **Parceiro técnico (grava só no Sandbox `__admin_*`):** digitando por 10 s, ficar online, reagir ❤️ à sua última mensagem, mandar 3 mensagens;
+  - **Recanto:** abrir pelo painel; nos Testes do jogo, **+1.000 moedas** e **Avançar 1 semana** (só nesta sessão: estação e loja semanal andam juntas).
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).
