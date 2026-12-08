@@ -47,7 +47,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `8647cba` | **Recanto bloco C2**: casa por dentro, casas compráveis, móveis e guarda-roupa como móvel |
 | `94755e4` | **Recanto: mapa maior** (±23) com lago, cercado, pomar, celeiro aberto e postes |
 | `cfd8989` | **Recanto bloco C3**: casa no mapa, plantação 3×3 que cresce, adubo, terrenos e construções compradas |
-| (próximo) | **Recanto bloco C5**: galinhas, vacas e alpacas com ração, carinho e produtos dourados |
+| `ff4e965` | **Recanto bloco C5**: galinhas, vacas e alpacas com ração, carinho e produtos dourados |
 
 Testes no emulador: **Worker 38/38, Rules 26/26**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
