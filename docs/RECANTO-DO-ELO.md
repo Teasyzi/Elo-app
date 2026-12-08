@@ -593,11 +593,7 @@ Pedido do usuário: entrar na casa sem trocar de mapa; celeiro e o resto comprad
 - **Testado no Sandbox (812×375):** entrar e sair pela porta (telhado some, mundo com neve continua), plantação 3×3 → 4×4, arar/plantar/regar/adubar, comprar o Terreno do sul e construir uma Casinha nele, construir o Silo. **Falta ver no celular.**
 
 ### Próximos blocos (desenho para aprovar, ainda não programados)
-- **C4 · Ferramentas que melhoram** (ferreiro na loja):
-  - **Enxada**: madeira (1 quadrado) → ferro (3 em linha, 🪙 2.000) → ouro (3×3, 🪙 8.000);
-  - **Regador**: 20 → 40 → 80 de água e rega 1 → 3 quadrados;
-  - **Foice**: colhe 3×3 de uma vez;
-  - **Mochila**: mais espaço por item; **Energia máxima** +20 por nível (comida da cozinha).
+- **C4 · Ferramentas:** feito, ver §22. Ficou para depois: mochila e energia máxima maior.
 - **C5 · Animais:** feito, ver §21. Fica para depois: ração feita no **Moinho**, feno no **Silo**, bebedouro pela **Caixa d'água**.
 - **C6 · Máquinas** (renda que cresce): queijeira (leite → queijo), tear (lã → tecido), maionese, geleia na cozinha da casa; vendem por mais que o produto cru.
 - Depois: pesca no lago, cozinhar para recuperar energia, visitas do parceiro (bloco D).
@@ -616,3 +612,15 @@ Escolhido pelo usuário depois do C3 ("C5 animais").
 - **Venda:** a caixa de venda aceita colheita e produtos juntos.
 - **Save:** `animals: [{ s, n, h, f, p }]` (espécie, nome, ♥, hora da ração, dia do último carinho); produtos no inventário como `prod:egg`, `prod:milk_gold` etc.; ração `item:racao`. **Rules:** `animals` lista até 20 (teste nas Rules, 26/26).
 - **Testado no Sandbox (812×375):** construir galinheiro e celeiro, comprar galinha, vaca e alpaca, dar ração, carinho, coletar (saiu lã dourada), ver os três andando. **Falta ver no celular** (fps com os animais animados).
+
+## 22. Fase 2, bloco C4: ferramentas que melhoram
+Escolhido pelo usuário depois do C5 ("C4 ferramentas").
+- **Onde:** **bancada de ferramentas** na frente do **Celeiro aberto** (galpão, 🪙 4.000), com placa "FERRAMENTAS" (`src/recanto/tools.js`). A janela mostra o nível atual e o próximo de cada ferramenta.
+- **Ferramentas** (`shared/recanto-tools.js`):
+  - ⛏️ **Enxada:** de madeira (1 quadrado, 3 ⚡) → de ferro 🪙 1.500 (3 em linha, 2 ⚡ cada) → de ouro 🪙 6.000 (3×3, 1,5 ⚡ cada);
+  - 🚿 **Regador:** pequeno (1 quadrado, 20 💧) → médio 🪙 1.200 (3 em linha, 40 💧) → grande 🪙 5.000 (3×3, 80 💧);
+  - 🌱 **Semeadeira:** na mão (1) → de empurrar 🪙 2.500 (3×3, gasta 1 semente por quadrado);
+  - 🌾 **Foice:** na mão (1) → afiada 🪙 2.000 (colhe 3×3 o que estiver pronto).
+- **Como age:** a área é contada a partir do quadrado mirado. "3 em linha" segue para onde a pessoa olha; "3×3" é em volta. Só entram os quadrados da área que estão no mesmo ponto do mirado (ex.: arar só os sem arar, regar só os plantados sem água), limitados pela energia, água e sementes que a pessoa tem. O botão mostra quantos (ex.: "Arar ×9"), e os outros quadrados da área ficam marcados no chão com a cor da ação. Pedidos do dia contam cada quadrado.
+- **Save:** `tools: { hoe, can, seeder, sickle }` (nível; sem a chave = 0). A água vai até 80. **Rules:** `tools` mapa até 8 e `water` até 80 (teste nas Rules, 26/26).
+- **Testado no Sandbox (812×375):** construir o Celeiro aberto, comprar enxada de ouro, regador médio e foice afiada, arar 3×3 (×9), regar em linha, colher 3×3 (×9), marcação da área no chão. **Falta ver no celular.**

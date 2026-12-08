@@ -48,6 +48,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `94755e4` | **Recanto: mapa maior** (±23) com lago, cercado, pomar, celeiro aberto e postes |
 | `cfd8989` | **Recanto bloco C3**: casa no mapa, plantação 3×3 que cresce, adubo, terrenos e construções compradas |
 | `ff4e965` | **Recanto bloco C5**: galinhas, vacas e alpacas com ração, carinho e produtos dourados |
+| (próximo) | **Recanto bloco C4**: bancada de ferramentas (enxada, regador, semeadeira, foice) com área 3 em linha / 3×3 |
 
 Testes no emulador: **Worker 38/38, Rules 26/26**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
@@ -82,7 +83,8 @@ Testes no emulador: **Worker 38/38, Rules 26/26**. O teste do Recanto (`userProf
   - **Fase 2, bloco C2 (feito, §18):** casa por dentro (vista de cima, sem teto), 4 casas compráveis, 44 móveis e o guarda-roupa como móvel.
   - **Fase 2, bloco C3 (feito, §20):** casa no mesmo mapa, plantação 3×3 que cresce, adubo, 2 terrenos à venda (casa ou plantação), construções compradas.
   - **Fase 2, bloco C5 (feito, §21):** galinhas, vacas e alpacas; ração, carinho, produtos (dourados com mais ♥).
-  - **Próximos (desenho em §20, esperando ok):** C4 ferramentas, C6 máquinas. Depois **D portal e visitas.**
+  - **Fase 2, bloco C4 (feito, §22):** bancada no Celeiro aberto; enxada, regador, semeadeira e foice com área maior.
+  - **Próximos (desenho em §20, esperando ok):** C6 máquinas. Depois **D portal e visitas.**
     - câmbio por Elo Coins pelo Worker (10:1, até 50 por dia);
     - portal e visitas à fazenda do parceiro;
     - guarda-roupa na casa (itens do avatar grátis);

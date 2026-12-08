@@ -29,7 +29,8 @@ export const ESTATE_RESERVED = [
     ...RECANTO_BUILDING_IDS.map(id => ({ x: RECANTO_BUILDINGS[id].x, z: RECANTO_BUILDINGS[id].z, r: RECANTO_BUILDINGS[id].r + 0.8 })),
     // Pasto do celeiro (atrás dele) e as placas dos animais.
     ...[0.25, 0.5, 0.75].map(t => ({ x: PASTURE.x0 + (PASTURE.x1 - PASTURE.x0) * t, z: (PASTURE.z0 + PASTURE.z1) / 2, r: 3.6 })),
-    ...Object.values(RECANTO_ANIMAL_AREAS).map(a => ({ x: a.sign.x, z: a.sign.z, r: 1 }))
+    ...Object.values(RECANTO_ANIMAL_AREAS).map(a => ({ x: a.sign.x, z: a.sign.z, r: 1 })),
+    { x: 15.9, z: -7, r: 1.8 } // bancada de ferramentas (tools.js)
 ];
 export const inAnyPlot = (x, z, pad = 0) => RECANTO_PLOT_IDS.some(id => { const p = RECANTO_PLOTS[id]; return x > p.x0 - pad && x < p.x1 + pad && z > p.z0 - pad && z < p.z1 + pad; });
 const signText = (lines, color = '#7c2d12') => {
@@ -43,6 +44,17 @@ const signText = (lines, color = '#7c2d12') => {
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
+};
+
+// Placa de madeira com texto (de frente para a câmera padrão, que olha de +z). Usada também pela bancada (tools.js).
+export const addSign = (group, lambert, x, z, lines, color) => {
+    const post = (px, py, pz, w, h, d, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lambert(c)); m.position.set(px, py, pz); group.add(m); };
+    post(x - 0.42, 0.45, z, 0.1, 0.9, 0.1, '#7c4f2c');
+    post(x + 0.42, 0.45, z, 0.1, 0.9, 0.1, '#7c4f2c');
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.6), new THREE.MeshLambertMaterial({ map: signText(lines, color) }));
+    board.position.set(x, 1.05, z + 0.06);
+    group.add(board);
+    post(x, 1.05, z, 1.26, 0.66, 0.06, '#a16207');
 };
 
 export function createEstate(ctx) {

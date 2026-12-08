@@ -41,7 +41,7 @@ export const RECANTO_BUILDINGS = {
     silo: { name: 'Silo', emoji: '🌾', price: 3000, x: 13.5, z: 8.5, r: 1.8, soon: 'guardar a colheita e fazer ração' },
     moinho: { name: 'Moinho', emoji: '🌬️', price: 6000, x: -16, z: -15.5, r: 2, soon: 'farinha e ração mais barata' },
     caixa: { name: "Caixa d'água", emoji: '💧', price: 2500, x: -18.5, z: -9, r: 1.8, soon: 'regador maior e irrigação' },
-    galpao: { name: 'Celeiro aberto', emoji: '🚜', price: 4000, x: 19, z: -7, r: 2.6, soon: 'ferramentas melhores' }
+    galpao: { name: 'Celeiro aberto', emoji: '🚜', price: 4000, x: 19, z: -7, r: 2.6, soon: 'bancada de ferramentas (enxada, regador, semeadeira e foice melhores)', live: true }
 };
 export const RECANTO_BUILDING_IDS = Object.keys(RECANTO_BUILDINGS);
 

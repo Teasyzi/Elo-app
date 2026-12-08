@@ -339,6 +339,11 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - mais ♥, mais chance de produto **dourado** (vale o dobro); ovo e leite também dão energia; tudo vende na caixa;
   - modelos animados de vaca e alpaca (Quaternius, CC0, 401 KB juntos); a galinha é feita no código;
   - save com `animals` e Rules atualizadas (Rules 26/26).
+- **Recanto, bloco C4: ferramentas que melhoram** (§22 do RECANTO-DO-ELO.md):
+  - bancada de ferramentas no Celeiro aberto: enxada (ferro, ouro), regador (médio, grande), semeadeira e foice;
+  - as melhores trabalham 3 em linha ou 3×3 de uma vez (ex.: "Arar ×9"), com a área marcada no chão;
+  - enxada melhor gasta menos energia por quadrado; regador maior leva até 80 de água;
+  - save com `tools`, água até 80 e Rules atualizadas (Rules 26/26).
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).

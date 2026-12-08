@@ -127,11 +127,11 @@ service cloud.firestore {
 
     function recantoStateIsHonest() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['v', 'coins', 'energy', 'energyAt', 'water', 'inv', 'tiles', 'sel', 'look', 'fast', 'shift', 'stats', 'daily', 'skins', 'house', 'field', 'plots', 'furn', 'builds', 'animals', 'updatedAt'])
+      return d.keys().hasOnly(['v', 'coins', 'energy', 'energyAt', 'water', 'inv', 'tiles', 'sel', 'look', 'fast', 'shift', 'stats', 'daily', 'skins', 'house', 'field', 'plots', 'furn', 'builds', 'animals', 'tools', 'updatedAt'])
         && d.v == 2
         && d.coins is int && d.coins >= 0 && d.coins <= 100000000
         && d.energy is number && d.energy >= 0 && d.energy <= 100
-        && d.water is int && d.water >= 0 && d.water <= 20
+        && d.water is int && d.water >= 0 && d.water <= 80
         && d.inv is map && d.inv.size() <= 64
         && d.tiles is map && d.tiles.size() <= 260
         // Pedidos do dia (Fase 2): dia, progresso e entregues, 3 de cada.
@@ -151,6 +151,8 @@ service cloud.firestore {
         && (!('builds' in d) || (d.builds is list && d.builds.size() <= 20))
         // Animais (bloco C5): lista curta (até 14 no jogo).
         && (!('animals' in d) || (d.animals is list && d.animals.size() <= 20))
+        // Ferramentas (bloco C4): nível de cada uma (o regador grande leva até 80 de água).
+        && (!('tools' in d) || (d.tools is map && d.tools.size() <= 8))
         && d.updatedAt is number;
     }
 

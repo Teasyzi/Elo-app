@@ -24,6 +24,8 @@ import { loadWorldAssets, makeInstanced, makeProp } from './world-assets.js';
 import { HOUSE_CAMERA, createHouses } from './house.js';
 import { ESTATE_RESERVED, createEstate, inAnyPlot } from './estate.js';
 import { createAnimals } from './animals.js';
+import { createToolBench } from './tools.js';
+import { toolCells, toolNow, waterMax } from '../../shared/recanto-tools.js';
 import { RECANTO_FEED, productInfo } from '../../shared/recanto-animals.js';
 import { RECANTO_ADUBO, cellInRects, unlockedFieldRects } from '../../shared/recanto-farm.js';
 import { MAIN_ROAD, SCENERY_PATHS, SCENERY_RESERVED, WORLD_HALF, buildScenery } from './scenery.js';
@@ -240,6 +242,12 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     cursor.position.y = 0.1;
     cursor.visible = false;
     scene.add(cursor);
+    // Área das ferramentas melhores (bloco C4): os outros quadrados que a ação alcança.
+    const areaMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.2, depthWrite: false });
+    const areaMarks = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.8, 0.8).rotateX(-Math.PI / 2), areaMat, 9);
+    areaMarks.count = 0;
+    areaMarks.frustumCulled = false;
+    scene.add(areaMarks);
 
     // Estrelinhas sobre plantas prontas para colher.
     const readyStars = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.1, 0), new THREE.MeshBasicMaterial({ color: '#fde047' }), MAX_TILES);
@@ -581,7 +589,14 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         getSave: () => save,
         onCoins: () => { coinHold = 0; },
         onBuilt: () => { if (renderer) applyShadowFlags(); },
-        onChange: () => { fieldRects = unlockedFieldRects(save); cropsDirty = true; house.sync(); animals?.sync(); renderShop(); }
+        onChange: () => { fieldRects = unlockedFieldRects(save); cropsDirty = true; house.sync(); animals?.sync(); toolBench?.sync(); renderShop(); }
+    });
+    // Bancada de ferramentas (bloco C4), no Celeiro aberto.
+    const toolBench = createToolBench({
+        scene, lambert, root, toast, sfx, persist,
+        getSave: () => save,
+        onCoins: () => { coinHold = 0; },
+        onChange: () => { lastHotbar = ''; }
     });
     // Animais (bloco C5): galinheiro e celeiro.
     const animals = createAnimals({
@@ -612,7 +627,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         return ['water', ...seeds, ...crops, ...prods];
     };
     const itemInfo = key => {
-        if (key === 'water') return { emoji: '💧', label: 'Regador', count: `${save.water}/${RECANTO_WATER_MAX}` };
+        if (key === 'water') return { emoji: '💧', label: 'Regador', count: `${save.water}/${waterMax(save)}` };
         if (key.startsWith('prod:')) { const p = productInfo(key); return { emoji: p?.emoji || '❔', label: p?.name || key, count: invCount(save, key), gold: p?.gold }; }
         const [kind, id] = key.split(':');
         const crop = RECANTO_CROPS[id];
@@ -638,7 +653,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     let exchangeOpen = false;
     let wardrobeOpen = false;
     let wardrobeTab = 'shop';
-    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobeOpen || !!house?.panelOpen || !!estate?.open || !!animals?.open;
+    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobeOpen || !!house?.panelOpen || !!estate?.open || !!animals?.open || !!toolBench?.open;
     let fps = 0;
     const cloudLabel = () => (cloudStatus === 'on' ? '☁️ Salvo na sua conta' : cloudStatus === 'denied' ? '📱 Salvo só neste aparelho (Rules da V37 ainda não publicadas)' : '📱 Salvo neste aparelho (sem conexão com a nuvem)');
     const renderSettings = () => {
@@ -1067,15 +1082,18 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             if (door) return { kind: 'house', label: 'Entrar em casa', icon: 'ph-door-open', run: () => house.walkIn(door, player) };
             const animal = animals.actionAt(player);
             if (animal) return animal;
+            const tb = toolBench.actionAt(player);
+            if (tb) return tb;
             const est = estate.actionAt(player);
             if (est) return est;
         }
         if (near(SPOTS.shop)) return { kind: 'shop', label: 'Loja de sementes', icon: 'ph-storefront', run: () => { shopOpen = true; renderShop(); sfx('open'); } };
         if (near(SPOTS.well)) {
-            return save.water < RECANTO_WATER_MAX
-                ? { kind: 'water', label: `Encher regador (${save.water}/${RECANTO_WATER_MAX})`, icon: 'ph-drop-half-bottom', run: () => {
-                    save.water = RECANTO_WATER_MAX; burst(SPOTS.well, 'water'); sfx('refill');
-                    fx.float(SPOTS.well, `💧 ${RECANTO_WATER_MAX}/${RECANTO_WATER_MAX}`, 'water', { y: 2 });
+            const wMax = waterMax(save);
+            return save.water < wMax
+                ? { kind: 'water', label: `Encher regador (${save.water}/${wMax})`, icon: 'ph-drop-half-bottom', run: () => {
+                    save.water = wMax; burst(SPOTS.well, 'water'); sfx('refill');
+                    fx.float(SPOTS.well, `💧 ${wMax}/${wMax}`, 'water', { y: 2 });
                     fx.fly(SPOTS.well, '💧', () => slotFor('water'), { y: 1.2 });
                 } }
                 : { kind: 'idle', label: 'Regador cheio', icon: 'ph-drop', disabled: true };
@@ -1106,25 +1124,39 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             const key = tileKey(tile.i, tile.j);
             const t = save.tiles[key];
             const at = tilePos(tile);
+            // Ferramentas melhores (bloco C4): a ação vale para os quadrados da área que estão no mesmo ponto.
+            const reach = (toolId, ok) => toolCells(toolNow(save, toolId).area, tile.i, tile.j, player.dir.x, player.dir.z)
+                .filter(c => c.i >= 0 && c.j >= 0 && cellInRects(fieldRects, c.i, c.j) && ok(save.tiles[tileKey(c.i, c.j)]));
+            const times = n => (n > 1 ? ` ×${n}` : '');
             if (!t) {
-                const cost = RECANTO_ENERGY_COST.till;
+                const cost = toolNow(save, 'hoe').cost;
                 if (energyNow() < cost) return { kind: 'blocked', label: 'Sem energia', icon: 'ph-battery-empty', tile, disabled: true };
-                return { kind: 'till', label: 'Arar', icon: 'ph-shovel', tile, run: () => { save.tiles[key] = { c: '', w: 0 }; spendEnergy(cost); burst(at, 'till'); sfx('till'); shake = 0.09; fx.float(at, `−${cost} ⚡`, 'cost', { y: 0.9 }); progressOrder('till'); } };
+                const cells = reach('hoe', x => !x).slice(0, Math.max(1, Math.floor(energyNow() / cost)));
+                return { kind: 'till', label: `Arar${times(cells.length)}`, icon: 'ph-shovel', tile, tiles: cells, run: () => {
+                    cells.forEach(c => { save.tiles[tileKey(c.i, c.j)] = { c: '', w: 0 }; burst(tilePos(c), 'till'); });
+                    const spent = Math.round(cost * cells.length * 10) / 10;
+                    spendEnergy(spent); sfx('till'); shake = 0.09 + 0.02 * (cells.length - 1); fx.float(at, `−${spent} ⚡`, 'cost', { y: 0.9 }); progressOrder('till', '', cells.length);
+                } };
             }
             if (!t.c) {
                 const id = seedToPlant();
                 if (!id) return { kind: 'blocked', label: 'Sem sementes (loja)', icon: 'ph-storefront', tile, disabled: true };
                 const crop = RECANTO_CROPS[id];
-                return { kind: 'plant', label: `Plantar ${crop.emoji}`, icon: 'ph-plant', tile, run: () => {
-                    t.c = id; t.w = 0; invAdd(save, `seed:${id}`, -1); burst(at, 'plant'); sfx('plant'); fx.float(at, '🌱', 'crop', { y: 0.8 }); cropsDirty = true;
+                const cells = reach('seeder', x => x && !x.c).slice(0, invCount(save, `seed:${id}`));
+                return { kind: 'plant', label: `Plantar ${crop.emoji}${times(cells.length)}`, icon: 'ph-plant', tile, tiles: cells, run: () => {
+                    cells.forEach(c => { const x = save.tiles[tileKey(c.i, c.j)]; x.c = id; x.w = 0; burst(tilePos(c), 'plant'); });
+                    invAdd(save, `seed:${id}`, -cells.length); sfx('plant'); fx.float(at, cells.length > 1 ? `🌱 ×${cells.length}` : '🌱', 'crop', { y: 0.8 }); cropsDirty = true;
                 } };
             }
             if (!t.w) {
                 if (save.water <= 0) return { kind: 'blocked', label: 'Regador vazio (poço)', icon: 'ph-drop-slash', tile, disabled: true };
                 const cost = RECANTO_ENERGY_COST.water;
                 if (energyNow() < cost) return { kind: 'blocked', label: 'Sem energia', icon: 'ph-battery-empty', tile, disabled: true };
-                return { kind: 'water', label: `Regar (${save.water})`, icon: 'ph-drop', tile, run: () => {
-                    t.w = Date.now(); save.water -= 1; spendEnergy(cost); burst(at, 'water'); sfx('water'); fx.float(at, `💧 ${save.water}`, 'water', { y: 1 }); progressOrder('water'); cropsDirty = true;
+                const cells = reach('can', x => x && x.c && !x.w).slice(0, Math.min(save.water, Math.max(1, Math.floor(energyNow() / cost))));
+                return { kind: 'water', label: `Regar${times(cells.length)} (${save.water})`, icon: 'ph-drop', tile, tiles: cells, run: () => {
+                    const now = Date.now();
+                    cells.forEach(c => { save.tiles[tileKey(c.i, c.j)].w = now; burst(tilePos(c), 'water'); });
+                    save.water -= cells.length; spendEnergy(cost * cells.length); sfx('water'); fx.float(at, `💧 ${save.water}`, 'water', { y: 1 }); progressOrder('water', '', cells.length); cropsDirty = true;
                 } };
             }
             const p = tileProgress(t);
@@ -1138,14 +1170,21 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 const left = crop.growMs * (1 - p) / growSpeed(t);
                 return { kind: 'wait', label: `${crop.emoji} ${Math.floor(p * 100)}% · ${hours(left)}`, icon: 'ph-hourglass-medium', tile, disabled: true };
             }
-            return { kind: 'harvest', label: `Colher ${crop.emoji}`, icon: 'ph-basket', tile, run: () => {
+            const ripe = reach('sickle', x => x && x.c && x.w && tileProgress(x) >= 1);
+            return { kind: 'harvest', label: `Colher ${crop.emoji}${times(ripe.length)}`, icon: 'ph-basket', tile, tiles: ripe, run: () => {
                 if (!t.c) return;
-                invAdd(save, `crop:${t.c}`, 1); save.stats.harvested += 1;
-                t.c = ''; t.w = 0; delete t.f; cropsDirty = true;
-                burst(at, 'harvest'); sfx('harvest'); player.char.setMood('happy');
-                fx.float(at, `+1 ${crop.emoji}`, 'crop', { y: 1.2 });
-                fx.fly(at, crop.emoji, () => slotFor(`crop:${crop.id}`));
-                progressOrder('harvest', crop.id);
+                ripe.forEach((c, k) => {
+                    const x = save.tiles[tileKey(c.i, c.j)];
+                    if (!x?.c) return;
+                    const cr = RECANTO_CROPS[x.c], pos = tilePos(c);
+                    invAdd(save, `crop:${x.c}`, 1); save.stats.harvested += 1;
+                    x.c = ''; x.w = 0; delete x.f;
+                    burst(pos, 'harvest');
+                    if (k < 4) fx.fly(pos, cr.emoji, () => slotFor(`crop:${cr.id}`), { delay: k * 0.06 });
+                    progressOrder('harvest', cr.id);
+                });
+                cropsDirty = true; sfx('harvest'); player.char.setMood('happy');
+                fx.float(at, `+${ripe.length} ${crop.emoji}`, 'crop', { y: 1.2 });
             } };
         }
 
@@ -1266,7 +1305,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     const collide = () => {
         player.x = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.x));
         player.z = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.z));
-        colliders.concat(estate.colliders, animals.colliders).forEach(c => {
+        colliders.concat(estate.colliders, animals.colliders, toolBench.colliders).forEach(c => {
             if (c.type === 'circle') {
                 const dx = player.x - c.x, dz = player.z - c.z, d = Math.hypot(dx, dz), min = c.r + PLAYER_RADIUS;
                 if (d < min && d > 0.0001) { player.x = c.x + dx / d * min; player.z = c.z + dz / d * min; }
@@ -1356,6 +1395,10 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             cursor.scale.set(pulse, 1, pulse);
             cursorFill.material.opacity = 0.22 + Math.sin(time * 6) * 0.08;
         }
+        const extra = cursor.visible && action.tiles?.length > 1 ? action.tiles.filter(c => c.i !== action.tile.i || c.j !== action.tile.j).slice(0, 9) : [];
+        extra.forEach((c, k) => { const p = tilePos(c); areaMarks.setMatrixAt(k, m4.makeTranslation(p.x, 0.09, p.z)); });
+        areaMarks.count = extra.length;
+        if (extra.length) { areaMarks.instanceMatrix.needsUpdate = true; areaMat.color.set(CURSOR_COLORS[action.kind] || '#ffffff'); areaMat.opacity = 0.16 + Math.sin(time * 6) * 0.06; }
         G.action = action;
 
         // O campo é refeito quando algo muda e, de vez em quando, para os estágios de crescimento.
@@ -1482,6 +1525,8 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         estateBuy() { estate.buy(); },
         estateBuild(what) { estate.build(what); },
         estateClose() { estate.close(); },
+        toolBuy(id) { toolBench.buy(id); },
+        toolsClose() { toolBench.close(); },
         animalBuy(id) { animals.buy(id); },
         buyFeed(n) { animals.buyFeed(n); renderShop(); },
         animalsClose() { animals.close(); },
@@ -1611,7 +1656,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             if (house.inside) house.walkOut(player);
             cropsDirty = true; lastHotbar = ''; lastEnergyPct = -1; ordersDay = -1;
             fieldRects = unlockedFieldRects(save);
-            house.rebuildAll(); estate.rebuild(); animals.sync();
+            house.rebuildAll(); estate.rebuild(); animals.sync(); toolBench.sync();
             updateCoins(); persist();
             settingsOpen = false; renderSettings();
             if (save.look) setCharacter(save.look);
@@ -1708,6 +1753,8 @@ window.recantoWearAll = id => G?.wearAll(id);
 window.recantoWearPart = (part, id) => G?.wearPart(part, id);
 window.recantoTestEnterHouse = () => G?.testEnterHouse();
 window.recantoEstateBuy = () => G?.estateBuy();
+window.recantoToolBuy = id => G?.toolBuy(id);
+window.recantoToolsClose = () => G?.toolsClose();
 window.recantoAnimalBuy = id => G?.animalBuy(id);
 window.recantoBuyFeed = n => G?.buyFeed(n);
 window.recantoAnimalsClose = () => G?.animalsClose();

@@ -10,6 +10,7 @@ import {
 import { cleanFurn, cleanHouseOnPlot, newHouseOnPlot } from '../../shared/recanto-house.js';
 import { FIELD_MAX_LEVEL, RECANTO_BUILDINGS, RECANTO_PLOTS } from '../../shared/recanto-farm.js';
 import { cleanAnimals } from '../../shared/recanto-animals.js';
+import { cleanTools, waterMax } from '../../shared/recanto-tools.js';
 
 export const FARM_VERSION = 2;
 
@@ -32,6 +33,7 @@ export const newFarmState = (now = Date.now(), look = null) => ({
     plots: { p1: newHouseOnPlot('casinha') }, // terrenos: k = 'house' (m, hs, it) | 'field' | '' (vazio)
     furn: {},            // móveis guardados (valem para todas as casas)
     builds: [],          // construções compradas (ids de RECANTO_BUILDINGS)
+    tools: {},           // nível das ferramentas (bloco C4): { hoe, can, seeder, sickle } — sem a chave = nível 0
     animals: [],         // animais (bloco C5): { s: espécie, n: nome, h: ♥ 0–5, f: hora da ração (0 = com fome), p: dia do último carinho }
     updatedAt: now
 });
@@ -91,7 +93,8 @@ export const migrateFarmState = (raw, now = Date.now()) => {
         coins: Math.max(0, Math.floor(Number(raw.coins) || 0)),
         energy: Math.max(0, Math.min(RECANTO_ENERGY_MAX, Number(raw.energy) || 0)),
         energyAt: Number(raw.energyAt) || now,
-        water: Math.max(0, Math.min(RECANTO_WATER_MAX, Math.floor(Number(raw.water) || 0))),
+        water: Math.max(0, Math.min(waterMax({ tools: cleanTools(raw.tools) }), Math.floor(Number(raw.water) || 0))),
+        tools: cleanTools(raw.tools),
         inv,
         tiles,
         sel: typeof raw.sel === 'string' ? raw.sel : '',
