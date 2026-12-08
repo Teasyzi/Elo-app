@@ -40,6 +40,7 @@ const routeNativeNotification = data => {
         : ['friends','friend','social'].includes(type) ? 'friends'
         : 'home';
     if (currentUser && coupleId && typeof window.switchTab === 'function') {
+        if (target === 'chat') { if (window.activeTab === 'chat') window.eloEnterChatView?.('couple'); else S.chatNextView = 'couple'; }
         window.switchTab(target);
         if (target === 'home' && ['checkin','streak'].includes(type)) {
             setTimeout(()=>document.getElementById('elo-streak-card')?.scrollIntoView({behavior:'smooth',block:'center'}),180);
@@ -65,7 +66,7 @@ export const consumePendingNativeNotification = () => {
 let nativeChatHeartbeat = 0;
 export const syncNativeChatVisibility = () => {
     if (!isNativeApp || !nativeNotificationActions?.setChatActive) return;
-    const active = document.visibilityState === 'visible' && window.activeTab === 'chat' && !!coupleId;
+    const active = document.visibilityState === 'visible' && window.activeTab === 'chat' && S.chatView === 'couple' && !!coupleId;
     nativeNotificationActions.setChatActive({active, coupleId: coupleId || ''}).catch(()=>{});
     if (active && nativeNotificationActions?.dismissConversation) {
         const senderUid = partnerUidOf();
@@ -75,7 +76,7 @@ export const syncNativeChatVisibility = () => {
     nativeChatHeartbeat = 0;
     if (active) {
         nativeChatHeartbeat = setInterval(() => {
-            if (document.visibilityState !== 'visible' || window.activeTab !== 'chat' || !coupleId) {
+            if (document.visibilityState !== 'visible' || window.activeTab !== 'chat' || S.chatView !== 'couple' || !coupleId) {
                 clearInterval(nativeChatHeartbeat); nativeChatHeartbeat = 0;
                 nativeNotificationActions.setChatActive({active:false, coupleId:coupleId || ''}).catch(()=>{});
                 return;
@@ -202,7 +203,7 @@ export const initNativePush = async ({requestPermission=false, silent=false}={})
             // V36.6.2 · o Android já exibe a notificação nativa. Não criamos uma
             // segunda notificação/toast dentro da interface do Elo.
             const data = notification?.data || {};
-            if (window.activeTab === 'chat' && ['chat','chat_image','chat_audio'].includes(String(data.type||''))) return;
+            if (window.activeTab === 'chat' && S.chatView === 'couple' && ['chat','chat_image','chat_audio'].includes(String(data.type||''))) return;
         });
         await nativePush.addListener('pushNotificationActionPerformed', action => {
             routeNativeNotification(action?.notification?.data || {});

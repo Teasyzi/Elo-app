@@ -41,7 +41,7 @@ window.createDuel = async () => {
         closeGenericModal();
         const myName = coupleData?.users?.[currentUser.uid]?.name || 'Seu amor';
         createPartnerNotification({ title: `⚔️ ${myName} te desafiou`, body: 'Jogo da velha no chat. Aceita?', type: 'game' });
-        if (window.activeTab !== 'chat') window.switchTab?.('chat');
+        window.openCoupleChat?.();
     } catch (e) { errorToast(e, 'Não foi possível enviar o desafio.'); }
     finally { busy.delete('new'); }
 };

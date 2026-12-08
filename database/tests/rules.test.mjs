@@ -314,6 +314,26 @@ test('chat entre Elos amigos', async () => {
   await assertFails(setDoc(doc(as(ANA), 'eloSocialChats', chatId), { members: [ELO, OUTRO] }, { merge: true }));
 });
 
+test('lista de conversas: resumo, "lido até" por pessoa e conversa ainda vazia', async () => {
+  const chatId = [ELO, AMIGO].sort().join('__');
+  const chat = uid => doc(as(uid), 'eloSocialChats', chatId);
+  // Antes da primeira mensagem, os dois Elos já podem escutar o documento (vazio); estranho não.
+  await assertSucceeds(getDoc(chat(ANA)));
+  await assertSucceeds(getDoc(chat('amigoA')));
+  await assertFails(getDoc(chat(ESTRANHO)));
+  await assertFails(getDoc(doc(as(ESTRANHO), 'eloSocialChats', [ELO, '9999'].sort().join('__'))));
+  await assertFails(getDoc(doc(as(ESTRANHO), 'eloSocialChats', 'semformato')));
+  // Resumo da última mensagem + lido até de quem mandou.
+  await assertSucceeds(setDoc(chat(ANA), { members: [ELO, AMIGO], updatedAt: 1, lastMessage: 'oi', lastAt: 1, lastSenderCoupleId: ELO, lastSenderName: 'Ana & Beto', readBy: { [ANA]: 1 } }, { merge: true }));
+  // Cada um marca só o próprio "lido até".
+  await assertSucceeds(setDoc(chat('amigoA'), { members: [AMIGO, ELO], readBy: { amigoA: 5 } }, { merge: true }));
+  await assertFails(setDoc(chat('amigoA'), { members: [AMIGO, ELO], readBy: { [ANA]: 0 } }, { merge: true }));
+  // Ninguém se passa pelo outro Elo como autor da última mensagem.
+  await assertFails(setDoc(chat(ANA), { members: [ELO, AMIGO], lastAt: 9, lastSenderCoupleId: AMIGO }, { merge: true }));
+  await assertSucceeds(setDoc(chat('amigoB'), { members: [AMIGO, ELO], lastAt: 9, lastSenderCoupleId: AMIGO, lastMessage: 'olá' }, { merge: true }));
+  await assertFails(setDoc(chat(ANA), { members: [ELO, AMIGO], outroCampo: 1 }, { merge: true }));
+});
+
 test('Recanto: só o dono lê e grava a própria fazenda, com formato válido', async () => {
   const farm = { v: 2, coins: 150, energy: 87.5, energyAt: 1, water: 20, inv: { 'seed:carrot': 6 }, tiles: { '0,0': { c: 'carrot', w: 0 } }, sel: '', look: { body: 'f' }, fast: true, shift: 0, stats: { harvested: 0, earned: 0 }, updatedAt: 2 };
   const mine = doc(as(ANA), 'userProfiles', ANA, 'recanto', 'state');

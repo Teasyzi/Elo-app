@@ -82,7 +82,8 @@ window.jumpToChatMessage = async id => {
     S.chatSuppressNewMessageCounter=true;
     S.chatMessages=mergeChatMessages(S.chatMessages,context);
     closeGenericModal();
-    if(window.activeTab!=='chat'){S.activeTab='chat';window.activeTab='chat';document.body.dataset.eloTab='chat';updateUI();}
+    if(window.activeTab!=='chat'){S.chatNextView='couple';window.switchTab('chat');}
+    else if(S.chatView!=='couple')window.eloEnterChatView?.('couple');
     renderChatOnly();
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
         const target=document.querySelector(`[data-chat-message="${CSS.escape(id)}"]`);

@@ -17,9 +17,14 @@ import { duelCardHTML } from '../games/duel.js';
 import { chatPartnerAvatarHTML, chatStatus, chatStatusClass } from './chat-header.js';
 import './emoji-panel.js';
 import { bindHoldToRecord } from './hold-record.js';
+import { renderChatList } from './chat-list.js';
+import { renderSocialChatOnly } from '../social/social.js';
 
 export const renderChatOnly = () => {
     if (window.activeTab !== 'chat') return;
+    document.body.dataset.eloChatView = S.chatView;
+    if (S.chatView === 'list') return renderChatList();
+    if (S.chatView === 'friend') return renderSocialChatOnly();
     const main=document.getElementById('main-content'); if(!main)return;
 
     const oldInput=document.getElementById('chat-input');
@@ -187,7 +192,7 @@ export const renderChatOnly = () => {
 
 
     const emptyHTML='<div class="elo-chat-empty"><div class="w-14 h-14 mx-auto rounded-2xl bg-pink-500/10 text-pink-400 grid place-items-center mb-3"><i class="ph-fill ph-chat-teardrop-text text-3xl"></i></div><p class="font-bold text-slate-300">Comecem uma conversa ❤️</p><p class="mt-1 text-xs">Mensagens, fotos, áudios e carinho ficam aqui.</p></div>';
-    const existingShell=main.querySelector('.elo-chat-shell');
+    const existingShell=main.querySelector('.elo-chat-shell:not(.is-social)');
     const existingSelection=!!main.querySelector('.elo-chat-selection-bar');
     const selectionChanged=existingShell && (existingSelection!==S.chatSelectionMode);
     if(selectionChanged) existingShell.remove();

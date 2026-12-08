@@ -97,11 +97,11 @@ export const startChatSync = async () => {
             const latest = recent.filter(m => m.senderId !== currentUser.uid && m.timestamp > S.chatLastSeenAt);
             S.chatUnreadCount = latest.length;
             updateChatBadge();
-            if (window.activeTab === 'chat') {
+            if (window.activeTab === 'chat' && S.chatView === 'couple') {
                 markChatRead();
                 renderChatOnly();
                 if (S.chatForceBottomOnOpen) forceChatToLatestOnEntry();
-            }
+            } else if (window.activeTab === 'chat' && S.chatView === 'list') renderChatOnly();
         }, err => console.warn('Sincronização do chat:', err));
     } catch (e) { console.warn('Chat sync:', e); }
 };
@@ -143,10 +143,12 @@ export const updateChatBadge = () => {
         badge.className = 'chat-unread-badge absolute -top-0.5 right-0 min-w-4 h-4 px-1 rounded-full bg-pink-600 text-white text-[8px] font-black items-center justify-center';
         nav.appendChild(badge);
     }
-    badge.textContent = S.chatUnreadCount > 99 ? '99+' : String(S.chatUnreadCount);
-    badge.classList.toggle('hidden', !S.chatUnreadCount);
-    badge.classList.toggle('flex', !!S.chatUnreadCount);
+    const total = Number(S.chatUnreadCount || 0) + Number(window.eloSocialUnreadTotal?.() || 0);
+    badge.textContent = total > 99 ? '99+' : String(total);
+    badge.classList.toggle('hidden', !total);
+    badge.classList.toggle('flex', !!total);
 };
+window.eloUpdateChatBadge = () => updateChatBadge();
 
 export const markChatRead = () => {
     if (!currentUser) return;

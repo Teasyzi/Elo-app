@@ -66,6 +66,10 @@ export const S = {
     momentsHistoryLoaded: false,
     momentsLoadingOlder: false,
     socialView: 'list',
+    chatView: 'list',       // aba Chat: 'list' (conversas), 'couple' ou 'friend'
+    chatNextView: '',
+    chatListQuery: '',
+    chatListFilter: 'all',
     socialChatFriendId: '',
     socialChatMessages: [],
     unsubscribeSocialChat: null,

@@ -2,18 +2,12 @@
 // Devolve a string de HTML, ou null quando o chat social se renderiza sozinho.
 
 import { S } from '../../core/state.js';
-import { getEloSocialName, getIncomingFriendRequests, getOutgoingFriendRequests, getSocialFriends, normalizeSocialCode, renderSocialChatOnly } from '../../social/social.js';
+import { getEloSocialName, getIncomingFriendRequests, getOutgoingFriendRequests, getSocialFriends, normalizeSocialCode } from '../../social/social.js';
 import { escapeHTML } from '../html.js';
 import { couplePortrait, onFriendsTabOpen, renderFeedPost } from '../../social/social-cards.js';
 import '../../social/social-invite.js';
 
 export function renderFriendsTab({ users }) {
-    if (S.socialView === 'chat' && S.socialChatFriendId) {
-        // O chat social preserva o textarea e só atualiza a lista de mensagens.
-        renderSocialChatOnly();
-        return null;
-    }
-
     const socialCode = normalizeSocialCode(coupleData?.social?.code || '');
     const friends = getSocialFriends();
     const incoming = getIncomingFriendRequests();

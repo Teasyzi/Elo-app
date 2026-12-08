@@ -42,7 +42,7 @@ export function renderInventoryTab({ partnerData } = {}) {
             <button data-click="useInventoryItem('${v.id}')" class="elo-bag-use">Usar</button>
         </article>`;
     const dealCard = (v, mine) => `
-        <button data-click="switchTab('chat')" class="elo-bag-deal ${mine ? 'is-owe' : 'is-owed'}">
+        <button data-click="openCoupleChat()" class="elo-bag-deal ${mine ? 'is-owe' : 'is-owed'}">
             ${ico(v)}
             <div class="min-w-0 flex-1"><small>${mine ? `Você faz para ${partnerName}` : `${partnerName} faz para você`}</small><h4>${escapeHTML(v.title)}</h4><p>Combinem e concluam pelo Chat</p></div>
             <i class="ph-bold ph-chat-circle-text"></i>

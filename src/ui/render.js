@@ -3,6 +3,7 @@
 
 import { S } from '../core/state.js';
 import { renderChatOnly } from '../chat/render.js';
+import { syncSocialSummaries } from '../chat/chat-list.js';
 import { updateChatBadge } from '../chat/sync.js';
 import { defaultCharacter } from '../elo/membership.js';
 import { updateNotificationDot } from '../notifications/center.js';
@@ -83,6 +84,7 @@ export const updateUI = () => {
     let html = '';
 
     const ctx = { stats, users, myData, streak, today, myCheckedToday, uids, partnerUid, partnerData };
+    syncSocialSummaries();
     if (S.activeTab === 'chat') {
         // O chat tem renderização própria e persistente. Não montamos uma tela temporária
         // antes dele, evitando flicker, salto de scroll e trabalho duplicado no iPhone.

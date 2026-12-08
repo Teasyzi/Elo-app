@@ -64,7 +64,7 @@ export const ensurePresenceSync = () => {
     if (!presenceHeartbeat) {
         // "Online" só aparece com o chat aberto: 1 escrita por minuto nesse caso, nenhuma fora dele.
         presenceHeartbeat = setInterval(() => {
-            if (!document.hidden && window.activeTab === 'chat') writeMyPresence();
+            if (!document.hidden && window.activeTab === 'chat' && S.chatView === 'couple') writeMyPresence();
         }, 60000);
     }
 };

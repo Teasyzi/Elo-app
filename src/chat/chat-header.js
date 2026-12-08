@@ -31,6 +31,10 @@ export const chatPartnerAvatarHTML = (partner, partnerUid) => {
 
 // Voltar: para a aba de onde a pessoa veio (Início se veio direto).
 window.closeChat = () => {
+    if (window.activeTab === 'chat' && S.chatView !== 'list') {
+        if (S.chatView === 'friend') return window.closeSocialChat?.();
+        return window.eloEnterChatView?.('list');
+    }
     const back = S.chatReturnTab && S.chatReturnTab !== 'chat' ? S.chatReturnTab : 'home';
     window.switchTab?.(back);
 };

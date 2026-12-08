@@ -859,7 +859,7 @@ body.recanto-open #elo-admin-fab,body.recanto-open.elo-admin-sandbox::after{disp
 
 /* ===== Chat padrão WhatsApp · parte 1: tela cheia e topo (Etapa 5, design) ===== */
 @media (max-width:1023px){
-  body[data-elo-tab="chat"] #main-header, body[data-elo-tab="chat"] #main-nav, body[data-elo-tab="chat"] #elo-update-banner { display:none!important; }
+  body[data-elo-tab="chat"]:not([data-elo-chat-view="list"]) #main-header, body[data-elo-tab="chat"]:not([data-elo-chat-view="list"]) #main-nav, body[data-elo-tab="chat"]:not([data-elo-chat-view="list"]) #elo-update-banner { display:none!important; }
   body[data-elo-tab="chat"] .elo-chat-shell {
     position:fixed!important; left:0; right:0; top:var(--elo-vv-top,0px); margin:0 auto;
     height:var(--elo-visible-vh,100dvh)!important; max-height:none!important; min-height:0!important; width:100%; max-width:40rem;
@@ -892,17 +892,17 @@ body[data-elo-tab="chat"] .elo-chat-shell .elo-wa-header {
 
 /* ===== Chat padrão WhatsApp · parte 2: balões, fundo com desenhos, datas e não lidas (Etapa 5, design) ===== */
 :root { --elo-chat-doodle:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22240%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%22.075%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cg%20transform%3D%22translate(28%2030)%20rotate(-12)%22%3E%3Cpath%20d%3D%22M0%206C-9-2-7-11%200-6C7-11%209-2%200%206Z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(120%2022)%20rotate(8)%22%3E%3Cpath%20d%3D%22M0-8L2.4-2.5L8.5-2.5L3.6%201.3L5.4%207.5L0%203.8L-5.4%207.5L-3.6%201.3L-8.5-2.5L-2.4-2.5Z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(205%2040)%20rotate(-6)%22%3E%3Cpath%20d%3D%22M0%209C-6%209-8%204-6-1C-5%202-3%203-2%202C-4-3%200-7%201-10C2-5%208-3%207%203C6%207%203%209%200%209Z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(70%2092)%20rotate(0)%22%3E%3Cpath%20d%3D%22M0-6V6M-6%200H6M-3.5-3.5L3.5%203.5M3.5-3.5L-3.5%203.5%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(168%20100)%20rotate(14)%22%3E%3Cpath%20d%3D%22M-3%206A2.6%202.2%200%201%201-3%205.9V-6L5-8V3A2.6%202.2%200%201%201%205%202.9%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(24%20150)%20rotate(6)%22%3E%3Cpath%20d%3D%22M-8-5H8V4H-2L-6%208V4H-8Z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(110%20165)%20rotate(-10)%22%3E%3Cpath%20d%3D%22M0%209C-6%209-8%204-6-1C-5%202-3%203-2%202C-4-3%200-7%201-10C2-5%208-3%207%203C6%207%203%209%200%209Z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(200%20170)%20rotate(10)%22%3E%3Cpath%20d%3D%22M0%206C-9-2-7-11%200-6C7-11%209-2%200%206Z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(60%20215)%20rotate(-4)%22%3E%3Cpath%20d%3D%22M0-8L2.4-2.5L8.5-2.5L3.6%201.3L5.4%207.5L0%203.8L-5.4%207.5L-3.6%201.3L-8.5-2.5L-2.4-2.5Z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(150%20222)%20rotate(0)%22%3E%3Ccircle%20r%3D%224%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(225%20110)%20rotate(0)%22%3E%3Ccircle%20r%3D%224%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(95%2060)%20rotate(0)%22%3E%3Ccircle%20r%3D%221.6%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(185%2060)%20rotate(0)%22%3E%3Ccircle%20r%3D%221.6%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(45%20120)%20rotate(0)%22%3E%3Ccircle%20r%3D%221.6%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(230%20230)%20rotate(0)%22%3E%3Cpath%20d%3D%22M0-6V6M-6%200H6M-3.5-3.5L3.5%203.5M3.5-3.5L-3.5%203.5%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
-body[data-elo-tab="chat"] .elo-chat-stage #chat-messages {
+body[data-elo-tab="chat"] .elo-chat-stage #chat-messages, body[data-elo-tab="chat"] .elo-chat-stage #social-chat-messages  {
   background-image:var(--elo-chat-doodle),linear-gradient(var(--elo-chat-wallpaper-overlay),var(--elo-chat-wallpaper-overlay)),var(--elo-chat-wallpaper)!important;
   background-size:240px 240px,cover,cover!important; background-repeat:repeat,no-repeat,no-repeat!important; background-position:0 0,center,center!important;
   padding:.5rem .55rem .6rem!important;
 }
-body.elo-chat-no-doodle[data-elo-tab="chat"] .elo-chat-stage #chat-messages {
+body.elo-chat-no-doodle[data-elo-tab="chat"] .elo-chat-stage #chat-messages, body.elo-chat-no-doodle[data-elo-tab="chat"] .elo-chat-stage #social-chat-messages  {
   background-image:linear-gradient(var(--elo-chat-wallpaper-overlay),var(--elo-chat-wallpaper-overlay)),var(--elo-chat-wallpaper)!important;
   background-size:cover,cover!important; background-repeat:no-repeat!important;
 }
 /* Papel de parede escolhido (imagem ou preset) fica na .elo-chat-stage: a lista fica transparente por cima. */
-body.elo-chat-own-wall[data-elo-tab="chat"] .elo-chat-stage #chat-messages { background:transparent!important; }
+body.elo-chat-own-wall[data-elo-tab="chat"] .elo-chat-stage #chat-messages, body.elo-chat-own-wall[data-elo-tab="chat"] .elo-chat-stage #social-chat-messages  { background:transparent!important; }
 
 /* Balões: cantos de mensageiro, rabinho na primeira da sequência, hora e ✓✓ dentro do balão. */
 body[data-elo-tab="chat"] .elo-message-row { margin:.12rem 0!important; padding:0 .35rem!important; }
@@ -955,7 +955,7 @@ body[data-elo-tab="chat"] .elo-chat-shell .elo-chat-composer { background:transp
 body[data-elo-tab="chat"] .elo-compose-row { align-items:flex-end; gap:.35rem!important; }
 body[data-elo-tab="chat"] .elo-chat-input-wrap.elo-wa-input { flex:1; display:flex; align-items:flex-end; gap:0; min-height:2.9rem; padding:0 .2rem;
   border-radius:1.45rem!important; background:var(--elo-surface-2,#2a1c21)!important; border:0!important; box-shadow:0 1px 2px rgba(0,0,0,.25)!important; }
-body[data-elo-tab="chat"] .elo-wa-input textarea#chat-input { flex:1; min-width:0; padding:.78rem .2rem!important; font-size:1rem!important; line-height:1.35!important;
+body[data-elo-tab="chat"] .elo-wa-input textarea#chat-input, body[data-elo-tab="chat"] .elo-wa-input textarea#social-chat-input { flex:1; min-width:0; padding:.78rem .2rem!important; font-size:1rem!important; line-height:1.35!important;
   background:transparent!important; border:0!important; color:var(--elo-text,#fff)!important; resize:none; max-height:7rem; }
 .elo-wa-in-btn { width:2.5rem; height:2.9rem; flex:none; display:grid; place-items:center; color:var(--elo-muted,#94a3b8); font-size:1.4rem; border-radius:999px; }
 .elo-wa-in-btn:active { color:var(--elo-text,#fff); }
@@ -1157,3 +1157,49 @@ body[data-elo-tab="chat"] .elo-chat-voucher p { font-size:12px!important; }
 .elo-ach-party-more{position:relative;font-size:12px;font-weight:800;color:#f9a8d4;margin-top:6px}
 .elo-ach-party-hint{position:relative;font-size:11px;color:#64748b;margin-top:22px}
 @media (prefers-reduced-motion:reduce){.elo-ach-party-rays{animation:none}.elo-ach-party.is-in .elo-ach-party-medal{animation:none;transform:none}}
+
+/* ===== Lista de conversas (Etapa 5) ===== */
+.elo-chats{display:flex;flex-direction:column;gap:10px;padding-bottom:16px}
+.elo-chats-head h2{font-size:24px;font-weight:900;color:var(--elo-text,#fff);margin:2px 4px 0}
+.elo-chats-search{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;background:var(--elo-surface-2,#1e293b);color:var(--elo-muted,#94a3b8)}
+.elo-chats-search input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--elo-text,#fff);font-size:15px}
+.elo-chats-search input::-webkit-search-cancel-button{filter:invert(.6)}
+.elo-chats-chips{display:flex;gap:8px}
+.elo-chats-chips button{padding:6px 14px;border-radius:999px;font-size:13px;font-weight:800;color:var(--elo-muted,#94a3b8);background:var(--elo-surface-2,#1e293b)}
+.elo-chats-chips button.on{color:var(--elo-text,#fff);background:color-mix(in srgb,var(--elo-primary,#ec4899) 28%,var(--elo-surface-2,#1e293b))}
+.elo-chats-chips button span{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:4px;border-radius:999px;font-size:10px;background:var(--elo-primary,#ec4899);color:#fff}
+.elo-chats-list{display:flex;flex-direction:column}
+.elo-chats-label{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.12em;color:var(--elo-muted,#94a3b8);margin:14px 6px 4px}
+.elo-chat-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 8px;border-radius:16px}
+.elo-chat-row:active{background:color-mix(in srgb,var(--elo-text,#fff) 7%,transparent)}
+.elo-chat-row.is-love{background:linear-gradient(135deg,color-mix(in srgb,var(--elo-primary,#ec4899) 16%,transparent),transparent 75%);border:1px solid color-mix(in srgb,var(--elo-primary,#ec4899) 22%,transparent)}
+.elo-chat-row-avatar{position:relative;width:54px;height:54px;flex:none;border-radius:999px;overflow:hidden;display:grid;place-items:center;background:var(--elo-surface-2,#1e293b)}
+.elo-chat-row-avatar img{width:100%;height:100%;object-fit:cover}
+.elo-chat-row-avatar.is-pair{overflow:visible;background:transparent}
+.elo-chat-row-avatar.is-pair .elo-pair{transform:scale(.95)}
+.elo-chat-row-online{position:absolute;right:2px;bottom:2px;width:13px;height:13px;border-radius:999px;background:#22c55e;border:2px solid var(--elo-bg,#130d10)}
+.elo-chat-row-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding-bottom:2px}
+.elo-chat-row-top,.elo-chat-row-bottom{display:flex;align-items:center;gap:8px;min-width:0}
+.elo-chat-row-top b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px;font-weight:800;color:var(--elo-text,#fff)}
+.elo-chat-row-heart{font-size:12px}
+.elo-chat-row-top time{flex:none;font-size:11.5px;color:var(--elo-muted,#94a3b8)}
+.elo-chat-row-preview{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px;color:var(--elo-muted,#94a3b8)}
+.elo-chat-row-preview .ph-checks{color:#38bdf8;font-size:13px;vertical-align:-1px}
+.elo-chat-row-preview .is-live{color:#22c55e;font-weight:700}
+.elo-chat-row-flame{flex:none;font-size:12px;font-weight:900}
+.elo-chat-row-badge{flex:none;min-width:21px;height:21px;padding:0 6px;border-radius:999px;display:grid;place-items:center;font-size:11px;font-weight:900;color:#fff;background:var(--elo-primary,#ec4899)}
+.elo-chat-row.is-unread time{color:var(--elo-primary,#ec4899);font-weight:800}
+.elo-chat-row.is-unread .elo-chat-row-preview{color:var(--elo-text,#fff)}
+.elo-chats-invite{display:flex;align-items:center;gap:12px;margin-top:14px;padding:14px;border-radius:16px;text-align:left;color:var(--elo-text,#fff);background:var(--elo-surface-2,#1e293b);border:1px dashed color-mix(in srgb,var(--elo-muted,#94a3b8) 40%,transparent)}
+.elo-chats-invite>span:first-child{font-size:26px}
+.elo-chats-invite b{display:block;font-weight:900}.elo-chats-invite small{display:block;font-size:12px;color:var(--elo-muted,#94a3b8)}
+.elo-chats-empty{text-align:center;color:var(--elo-muted,#94a3b8);padding:28px 8px;font-size:14px}
+/* Chat com Elo amigo no mesmo visual */
+.elo-social-chat-pair{flex:none;display:grid;place-items:center;width:2.9rem;height:2.55rem}
+.elo-social-chat-pair .elo-pair{transform:scale(.8)}
+.elo-social-sender{font-size:11.5px;font-weight:800;color:var(--elo-primary,#ec4899);margin:0 0 1px}
+.elo-social-chat-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:48px 20px;color:var(--elo-muted,#94a3b8)}
+.elo-social-chat-empty b{color:var(--elo-text,#fff);font-weight:900}
+.elo-chat-shell.is-social .elo-chat-history{display:flex;justify-content:center;padding:6px 0}
+.elo-chat-shell.is-social .elo-chat-history button{padding:5px 12px;border-radius:999px;font-size:11px;font-weight:800;color:var(--elo-muted,#94a3b8);background:var(--elo-surface,#21161a)}
+.elo-chat-shell.is-social .elo-wa-input textarea#social-chat-input{padding-left:.95rem!important;outline:none}

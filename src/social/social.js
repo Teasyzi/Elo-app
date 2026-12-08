@@ -8,6 +8,11 @@ import { SOCIAL_CHAT_HISTORY_PAGE, SOCIAL_CHAT_INITIAL_LIMIT } from '../core/sta
 import { callSocial } from '../core/worker-client.js';
 import { escapeHTML } from '../ui/html.js';
 import { updateUI } from '../ui/render.js';
+import { markSocialChatRead, noteSocialMessageSent } from '../chat/chat-list.js';
+import { chatDateKey, chatDateLabel } from '../chat/composer.js';
+import { renderChatText } from '../chat/messages.js';
+import { couplePortrait } from './social-cards.js';
+import { applyChatAppearance } from '../themes/chat-appearance.js';
 
 /* =========================================================
    V34 · AMIZADES ENTRE ELOS
@@ -183,11 +188,18 @@ window.openSocialChat = friendId => {
     S.socialChatHasMore = true;
     S.socialChatLoadingOlder = false;
     S.socialScrollRestore = null;
-    S.activeTab = 'friends';
-    window.activeTab = 'friends';
-    document.body.dataset.eloTab = 'friends';
+    // V37 · Etapa 5: a conversa com o Elo amigo abre na aba Chat (lista de conversas).
+    if (window.activeTab !== 'chat' && window.activeTab) S.chatReturnTab = window.activeTab;
+    S.activeTab = 'chat';
+    window.activeTab = 'chat';
+    document.body.dataset.eloTab = 'chat';
+    S.chatView = 'friend';
+    document.body.dataset.eloChatView = 'friend';
+    const mainEl = document.getElementById('main-content');
+    if (mainEl) mainEl.innerHTML = '';
 
     updateUI();
+    markSocialChatRead(friendId, true);
 
     try {
         const chatId = getSocialChatId(friendId);
@@ -226,16 +238,17 @@ window.openSocialChat = friendId => {
 
                 S.socialChatReady = true;
 
-                if (window.activeTab === 'friends' &&
-                    S.socialView === 'chat' &&
+                if (window.activeTab === 'chat' &&
+                    S.chatView === 'friend' &&
                     S.socialChatFriendId === friendId) {
                     renderSocialChatOnly();
+                    if (!document.hidden) markSocialChatRead(friendId);
                 }
             },
             err => {
                 console.warn('Chat social:',err);
                 S.socialChatReady = true;
-                if (window.activeTab === 'friends') renderSocialChatOnly();
+                if (window.activeTab === 'chat') renderSocialChatOnly();
             }
         );
     } catch (e) {
@@ -305,7 +318,7 @@ window.closeSocialChat = () => {
     S.socialScrollRestore = null;
     S.socialView = 'list';
 
-    if (window.activeTab === 'friends') updateUI();
+    if (window.activeTab === 'chat') window.eloEnterChatView?.('list');
 };
 
 window.sendSocialMessage = async () => {
@@ -346,15 +359,18 @@ window.sendSocialMessage = async () => {
         const {id,_optimistic,...remoteMessage} = message;
         await setDoc(messageRef,remoteMessage);
 
-        setDoc(
-            doc(db,'eloSocialChats',getSocialChatId(friendId)),
-            {
-                members:[coupleId,friendId],
-                updatedAt:Date.now(),
-                lastMessage:text.slice(0,100)
-            },
-            {merge:true}
-        ).catch(()=>{});
+        const now = Date.now();
+        const summary = {
+            members:[coupleId,friendId],
+            updatedAt:now,
+            lastMessage:text.slice(0,100),
+            lastAt:message.timestamp,
+            lastSenderCoupleId:coupleId,
+            lastSenderName:message.senderName,
+            readBy:{[currentUser.uid]:now}
+        };
+        noteSocialMessageSent(friendId, summary);
+        setDoc(doc(db,'eloSocialChats',getSocialChatId(friendId)), summary, {merge:true}).catch(()=>{});
     } catch (e) {
         console.error('Enviar mensagem social:',e);
         S.socialChatMessages = S.socialChatMessages.filter(m=>m.id!==messageRef.id);
@@ -364,19 +380,14 @@ window.sendSocialMessage = async () => {
 };
 
 export const renderSocialChatOnly = () => {
-    if (window.activeTab !== 'friends' || S.socialView !== 'chat') return;
+    if (window.activeTab !== 'chat' || S.chatView !== 'friend') return;
 
     const main = document.getElementById('main-content');
     if (!main) return;
 
-    const friend = coupleData?.social?.friends?.[S.socialChatFriendId];
-
-    if (!friend) {
-        S.socialView='list';
-        S.socialChatFriendId='';
-        updateUI();
-        return;
-    }
+    const friendId = S.socialChatFriendId;
+    const friend = coupleData?.social?.friends?.[friendId];
+    if (!friend) { window.closeSocialChat(); return; }
 
     const oldInput = document.getElementById('social-chat-input');
     const draft = oldInput?.value || '';
@@ -386,58 +397,57 @@ export const renderSocialChatOnly = () => {
         ? oldScroller.scrollHeight-oldScroller.scrollTop-oldScroller.clientHeight < 100
         : true;
 
-    const historyControl = S.socialChatHasMore
-        ? `<div class="flex justify-center py-1"><button ${S.socialChatLoadingOlder?'disabled':''} data-click="loadOlderSocialMessages()" class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-[9px] font-black text-slate-400 disabled:opacity-60">${S.socialChatLoadingOlder?'<i class="ph-bold ph-spinner-gap animate-spin mr-1"></i>Carregando…':'↑ Mensagens anteriores'}</button></div>`
-        : (S.socialChatMessages.length ? '<p class="text-center text-[8px] text-slate-700 py-1">Início da conversa</p>' : '');
+    const card = S.socialCards?.[friendId] || { people: [] };
+    const name = friend.displayName || card.displayName || 'Elo amigo';
+    const hm = t => new Date(Number(t||Date.now())).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 
-    const messagesHTML = S.socialChatMessages.length
-        ? S.socialChatMessages.map(m=>{
+    const historyControl = S.socialChatHasMore && S.socialChatMessages.length
+        ? `<div class="elo-chat-history"><button ${S.socialChatLoadingOlder?'disabled':''} data-click="loadOlderSocialMessages()">${S.socialChatLoadingOlder?'Carregando…':'Carregar mensagens antigas'}</button></div>`
+        : '';
+
+    let lastDay = '';
+    const list = S.socialChatMessages;
+    const messagesHTML = list.length
+        ? list.map((m, i) => {
             const mine = m.senderCoupleId === coupleId;
-            return `
-                        <div class="flex ${mine?'justify-end':'justify-start'}">
-                            <div class="max-w-[82%] rounded-2xl ${mine?'bg-purple-600 text-white rounded-br-md':'bg-slate-800 text-slate-200 border border-slate-700 rounded-bl-md'} px-3 py-2 shadow-md ${m._optimistic?'opacity-80':''}">
-                                ${mine?'':`<p class="text-[8px] uppercase tracking-widest font-black text-purple-300 mb-1">${escapeHTML(m.senderName||friend.displayName||'Elo amigo')}</p>`}
-                                <p class="text-sm whitespace-pre-wrap break-words">${escapeHTML(m.text||'')}</p>
-                                <p class="text-[8px] ${mine?'text-purple-100/70':'text-slate-500'} mt-1 text-right">${m._optimistic?'<i class="ph-bold ph-clock mr-1"></i>':''}${new Date(Number(m.timestamp||Date.now())).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</p>
-                            </div>
-                        </div>
-                    `;
+            const day = chatDateKey(m.timestamp);
+            const divider = day !== lastDay ? `<div class="elo-chat-day"><span>${chatDateLabel(m.timestamp)}</span></div>` : '';
+            lastDay = day;
+            const prev = list[i-1], next = list[i+1];
+            const same = (a, b) => a && b && a.senderCoupleId === b.senderCoupleId && chatDateKey(a.timestamp) === chatDateKey(b.timestamp) && Math.abs(Number(a.timestamp)-Number(b.timestamp)) < 5*60*1000;
+            const groupedPrev = !divider && same(prev, m);
+            const groupedNext = same(m, next) && chatDateKey(next?.timestamp) === day;
+            const cls = [mine?'me':'them', groupedPrev?'grouped grouped-prev':'', groupedNext?'grouped-next':''].filter(Boolean).join(' ');
+            const who = !mine && !groupedPrev ? `<p class="elo-social-sender">${escapeHTML(m.senderName||name)}</p>` : '';
+            const meta = `<div class="elo-message-meta"><span>${hm(m.timestamp)}</span>${mine ? (m._optimistic ? '<i class="ph-bold ph-clock"></i>' : '<i class="ph-bold ph-check text-[11px] text-white/55"></i>') : ''}</div>`;
+            return `${divider}<div class="elo-message-row ${cls}"><div class="elo-message-stack"><div class="elo-message-bubble">${who}<div class="elo-message-text">${renderChatText(m.text||'')}</div>${meta}</div></div></div>`;
         }).join('')
         : S.socialChatReady
-            ? `<div class="text-center text-slate-500 py-12"><i class="ph-fill ph-chat-circle-dots text-3xl text-purple-400"></i><p class="text-sm font-bold mt-3">Comecem a conversar 👋</p><p class="text-xs mt-1">Este chat é entre os dois Elos.</p></div>`
-            : `<div class="text-center text-slate-500 py-12"><i class="ph-bold ph-spinner-gap animate-spin text-2xl text-purple-400"></i><p class="text-xs font-bold mt-3">Abrindo conversa…</p></div>`;
+            ? `<div class="elo-social-chat-empty">${couplePortrait(card,'md')}<b>Comecem a conversar 👋</b><small>Este chat é entre os dois Elos: vocês dois e ${escapeHTML(name)}.</small></div>`
+            : `<div class="elo-social-chat-empty"><i class="ph-bold ph-spinner-gap animate-spin text-2xl"></i><small>Abrindo conversa…</small></div>`;
 
-    main.innerHTML=`
-                <div class="h-[calc(100dvh-175px)] flex flex-col">
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 flex items-center gap-3 shadow-lg">
-                        <button data-click="closeSocialChat()" class="w-9 h-9 rounded-xl bg-slate-800 text-slate-300 grid place-items-center"><i class="ph-bold ph-arrow-left"></i></button>
-                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500/20 to-pink-500/20 border border-purple-500/20 grid place-items-center text-purple-300"><i class="ph-fill ph-users-three text-xl"></i></div>
-                        <div class="min-w-0 flex-1">
-                            <p class="font-black text-white truncate">${escapeHTML(friend.displayName||'Elo amigo')}</p>
-                            <p class="text-[9px] text-slate-500">Chat entre Elos · ${escapeHTML(friend.code||'')}</p>
-                        </div>
-                        <button data-click="removeEloFriend('${S.socialChatFriendId}')" class="w-9 h-9 rounded-xl bg-slate-800 text-slate-500 grid place-items-center" title="Remover amizade"><i class="ph-bold ph-dots-three-vertical"></i></button>
-                    </div>
-
-                    <div id="social-chat-messages" class="flex-1 min-h-0 overflow-y-auto hide-scrollbar space-y-2 px-1 py-3 overscroll-contain">
-                        ${historyControl}
-                        ${messagesHTML}
-                    </div>
-
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2 flex items-end gap-2">
-                        <textarea
-                            id="social-chat-input"
-                            rows="1"
-                            maxlength="1500"
-                            placeholder="Mensagem para este Elo…"
-                            data-input="eloAutoGrow(this, 100)"
-                            data-enter="sendSocialMessage()"
-                            class="flex-1 min-w-0 resize-none bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500 max-h-[100px]"
-                        >${escapeHTML(draft)}</textarea>
-                        <button data-click="sendSocialMessage()" class="w-11 h-11 shrink-0 rounded-xl bg-purple-600 text-white grid place-items-center active:scale-95"><i class="ph-fill ph-paper-plane-right text-xl"></i></button>
-                    </div>
-                </div>
-            `;
+    const existing = main.querySelector('.elo-chat-shell.is-social');
+    if (existing && existing.dataset.friend === friendId) {
+        const box = document.getElementById('social-chat-messages');
+        if (box) box.innerHTML = historyControl + messagesHTML;
+    } else {
+        main.innerHTML = `<div class="elo-chat-shell is-social" data-friend="${escapeHTML(friendId)}">
+            <div class="elo-chat-header elo-wa-header">
+                <button type="button" data-click="closeSocialChat()" class="elo-wa-back" aria-label="Voltar"><i class="ph-bold ph-arrow-left"></i></button>
+                <button type="button" data-click="openFriendProfile('${escapeHTML(friendId)}')" class="elo-wa-who" aria-label="Ver o Elo amigo">
+                    <span class="elo-social-chat-pair">${couplePortrait(card,'sm')}</span>
+                    <span class="flex-1 min-w-0 text-left"><span class="elo-wa-name block truncate">${escapeHTML(name)}</span><span class="elo-wa-status block">Elo amigo${friend.code ? ' · #'+escapeHTML(friend.code) : ''}</span></span>
+                </button>
+                <button data-click="openFriendProfile('${escapeHTML(friendId)}')" class="elo-wa-icon" aria-label="Mais opções"><i class="ph-bold ph-dots-three-vertical"></i></button>
+            </div>
+            <div class="elo-chat-stage relative flex-1 min-h-0"><div class="elo-chat-messages hide-scrollbar h-full" id="social-chat-messages">${historyControl}${messagesHTML}</div></div>
+            <div class="elo-chat-composer"><div class="elo-compose-row has-text">
+                <div class="elo-chat-input-wrap elo-wa-input"><textarea id="social-chat-input" rows="1" maxlength="1500" placeholder="Mensagem" data-input="eloAutoGrow(this, 110)" data-enter="sendSocialMessage()">${escapeHTML(draft)}</textarea></div>
+                <button data-click="sendSocialMessage()" class="elo-chat-send elo-social-send" aria-label="Enviar"><i class="ph-fill ph-paper-plane-right text-xl"></i></button>
+            </div></div>
+        </div>`;
+        requestAnimationFrame(() => applyChatAppearance());
+    }
 
     const scroller = document.getElementById('social-chat-messages');
     if (scroller) {
@@ -453,7 +463,7 @@ export const renderSocialChatOnly = () => {
     }
 
     const input = document.getElementById('social-chat-input');
-    if (hadFocus && input) {
+    if (hadFocus && input && document.activeElement !== input) {
         requestAnimationFrame(()=>input.focus({preventScroll:true}));
     }
 };

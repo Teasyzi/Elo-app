@@ -301,6 +301,15 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - **sem Elo Coins** por conquista, por enquanto; o aviso "🏆 Conquista desbloqueada!" saiu (a comemoração substitui);
   - **"Notificações do aparelho"** saiu das Conquistas e foi para o Perfil, acima de "Sair da conta";
   - o cartão e o mural dos Elos amigos mostram o emoji de cada conquista. O Worker usa a lista nova ao publicar (teste do cartão ajustado para a ordem da lista). Sem mudança nas Rules (só adicionar conquistas, como antes).
+- **Lista de conversas** (`src/chat/chat-list.js`; a aba Chat agora abre a lista):
+  - **"Conversas"** no padrão WhatsApp, com a barra de baixo visível: **seu amor fixo no topo** (personagem, ● online, 💗, a chama, a última mensagem com ✓✓ se foi sua, "digitando…" e o número de não lidas) e, abaixo, os **Elos amigos** pela última mensagem ("Júlia: bora jantar?", "Vocês: …", hora/Ontem/dia da semana, número de não lidas);
+  - **Pesquisar** por nome e filtros **Tudo / Não lidas**. Sem amigos, um convite leva à aba Amigos;
+  - o número no ícone do Chat soma o casal e os amigos;
+  - **← volta para a lista**; da lista, o ← (e o voltar do Android) volta para a aba de antes. Notificação de mensagem, "Ir para o chat" da Bolsa, desafio e "ir para a mensagem" da busca abrem **direto** o chat do casal;
+  - **conversa com Elo amigo** saiu da aba Amigos e abre dentro do Chat, **no mesmo visual** do chat do casal (topo com o casal, fundo com desenhos, balões agrupados com o nome de quem mandou, datas, campo redondo). Só texto e emojis por enquanto; áudio e foto ficam para depois;
+  - **dados:** `eloSocialChats/{a__b}` ganha `lastAt`, `lastSenderCoupleId`, `lastSenderName` e `readBy.{uid}` ("lido até" de cada pessoa). Um listener por amigo; não lidas contadas com `count()` só quando há novidade. Sem índice novo;
+  - **Rules:** a conversa ainda vazia pode ser escutada pelos dois Elos (pelo id `elo1__elo2`); cada pessoa só mexe no próprio `readBy`; ninguém grava o outro Elo como autor da última mensagem. Novo teste (**Rules 26/26**). Publicar as Rules junto com o app;
+  - "Online"/presença e o aviso de "chat aberto" para as notificações nativas só contam com o chat do casal aberto (não na lista).
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).
