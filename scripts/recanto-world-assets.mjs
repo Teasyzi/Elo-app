@@ -5,10 +5,12 @@
 //   crops/  → OBJ + MTL do "Ultimate Crops Pack" (pasta OBJ do zip)
 //   farm/   → OBJ + MTL do "Farm Buildings Pack" (pasta OBJ do zip)
 //   nature/ → glTF + texturas do "Stylized Nature MegaKit" (pastas glTF e Textures do zip)
+//   interior/ → OBJ + MTL do "Ultimate House Interior Pack" e do "Furniture Pack" (pastas OBJ dos zips)
+// Só um arquivo: node scripts/recanto-world-assets.mjs <pasta> interior
 //
-// Gera em public/recanto/models/ três arquivos, cada um com vários modelos lado a lado
+// Gera em public/recanto/models/ quatro arquivos, cada um com vários modelos lado a lado
 // (cada modelo é um nó com o nome original, ex.: "Carrot_3", "Well", "CommonTree_2"):
-//   crops.glb, farm.glb, nature.glb
+//   crops.glb, farm.glb, nature.glb, interior.glb
 // Os OBJ só têm cores (sem texturas); as texturas da natureza são reduzidas para 256 px em WebP.
 
 import { existsSync } from 'node:fs';
@@ -21,6 +23,8 @@ import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 
 const SRC = resolve(process.argv[2] || '../assets-work');
+const ONLY = process.argv[3] || '';
+const wants = name => !ONLY || ONLY === name;
 const OUT = resolve('public/recanto/models');
 
 // Culturas do jogo (shared/recanto.js): estágios 1–4 crescendo, "Crop" (o produto) e "Harvested" (pé colhido, nem todas têm).
@@ -33,6 +37,16 @@ const NATURE = [
     'Flower_3_Group', 'Flower_4_Group', 'Fern_1', 'Plant_1_Big', 'Mushroom_Common',
     'Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3', 'Pebble_Round_1', 'Pebble_Round_2',
     'RockPath_Round_Wide', 'RockPath_Round_Small_1', 'Grass_Common_Short', 'Grass_Wispy_Short', 'Clover_1'
+];
+
+// Casa por dentro (shared/recanto-house.js): móveis + portas e janelas das paredes.
+const INTERIOR = [
+    'Bed_Single', 'BedDouble', 'Bed_King', 'Bed_Bunk', 'NightStand_1', 'NightStand_3', 'Drawer_1', 'Drawer_4', 'Closet', 'Desk',
+    'Couch_Small2', 'Couch_Medium1', 'Couch_Large1', 'Couch_L', 'Sofa2', 'Table_RoundSmall', 'Chair_1', 'Chair_3', 'Bookshelf', 'Shelf_Small1', 'Fireplace',
+    'Kitchen_Fridge', 'Kitchen_Oven', 'Kitchen_Sink', 'Kitchen_2Drawers', 'Kitchen_Cabinet1', 'Table_RoundLarge', 'Stool', 'Trashcan_Cylindric',
+    'Bathroom_Toilet2', 'Bathroom_Sink', 'Bathroom_Bathtub', 'Bathroom_Shower1', 'Bathroom_WashingMachine',
+    'Carpet_1', 'Carpet_2', 'Carpet_Round', 'Houseplant_3', 'Houseplant_6', 'Houseplant_7', 'Houseplant_8',
+    'Light_Floor1', 'Light_Floor3', 'Light_Stand1', 'Window_Large1', 'Window_Small1', 'Door_1'
 ];
 
 await MeshoptEncoder.ready;
@@ -145,6 +159,9 @@ const write = async (doc, file, { textures = false } = {}) => {
     await writeFile(join(OUT, file), bytes);
     console.log(`${file.padEnd(14)} ${(bytes.byteLength / 1024).toFixed(0).padStart(6)} KB`);
 };
+
+if (wants('interior')) await write(await buildFromObj(join(SRC, 'interior'), INTERIOR), 'interior.glb');
+if (ONLY && ONLY !== 'crops' && ONLY !== 'farm' && ONLY !== 'nature') process.exit(0);
 
 const cropNames = CROPS.flatMap(c => CROP_PARTS.map(p => `${c}_${p}`)).filter(n => existsSync(join(SRC, 'crops', `${n}.obj`)));
 await write(await buildFromObj(join(SRC, 'crops'), cropNames), 'crops.glb');

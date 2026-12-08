@@ -2,6 +2,7 @@
 //   crops.glb  → culturas (estágios 1–4, produto "Crop")
 //   farm.glb   → poço, celeiro, silo, moinho…
 //   nature.glb → árvores, arbustos, flores, pedras
+//   interior.glb → móveis, portas e janelas da casa por dentro (carregado só ao entrar)
 // Cada modelo é um nó com o nome original. Aqui viram "partes" (geometria + material + posição relativa),
 // usadas tanto em objetos únicos (makeProp) quanto em muitos iguais de uma vez (makeInstanced).
 
@@ -39,13 +40,14 @@ const toLambert = src => {
 
 // Partes de um modelo: [{ geometry, material, matrix }] relativas à raiz do modelo + caixa envolvente.
 const partsCache = new Map();
-const modelParts = (gltf, name) => {
-    const key = `${gltf.uuid || ''}:${name}`;
+const modelParts = (gltf, name, { keepNode = false } = {}) => {
+    const key = `${gltf.uuid || ''}:${name}:${keepNode ? 1 : 0}`;
     if (partsCache.has(key)) return partsCache.get(key);
     const root = gltf.scene.getObjectByName(name);
     if (!root) return null;
     gltf.scene.updateMatrixWorld(true);
-    const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    // keepNode: mantém a escala do próprio nó (a compressão guarda nele o tamanho real), para medir em metros.
+    const inv = new THREE.Matrix4().copy(keepNode ? root.parent.matrixWorld : root.matrixWorld).invert();
     const parts = [];
     const box = new THREE.Box3();
     root.traverse(o => {
@@ -65,6 +67,13 @@ export async function loadWorldAssets() {
     crops.uuid = 'crops'; farm.uuid = 'farm'; nature.uuid = 'nature';
     const get = (pack, name) => modelParts({ crops, farm, nature }[pack], name);
     return { get };
+}
+
+// Móveis da casa: carregados na primeira vez que alguém entra.
+export async function loadInteriorAssets() {
+    const interior = await loadPack('interior');
+    interior.uuid = 'interior';
+    return { get: name => modelParts(interior, name, { keepNode: true }) };
 }
 
 // Escala para o modelo ficar com a altura pedida, apoiado no chão (y = 0).

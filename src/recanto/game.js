@@ -21,6 +21,7 @@ import { isRecantoFullscreen, toggleRecantoFullscreen } from './immersive.js';
 import { cleanWear, createFarmSaver, emptyDaily, invAdd, invCount, loadExchangeLedger, loadFarm, newFarmState } from './farm-state.js';
 import { callRecanto } from '../core/worker-client.js';
 import { loadWorldAssets, makeInstanced, makeProp } from './world-assets.js';
+import { HOUSE_CAMERA, createHouse } from './house.js';
 import {
     QUALITY_PRESETS, lowerQuality, pixelRatioFor, qualityFromFrameTime, readQualitySetting, saveQualitySetting
 } from './quality.js';
@@ -46,7 +47,7 @@ const SPOTS = {
     shop: { x: -7.6, z: 6.4, r: 1.9 },
     portal: { x: 11, z: -5, r: 2 },
     bank: { x: 7.6, z: -3.6, r: 1.7 },
-    house: { x: -7, z: -2.7, r: 1.5 }   // porta da casa: guarda-roupa e loja semanal de skins
+    house: { x: -7, z: -2.7, r: 1.5 }   // porta da casa: entrar (o guarda-roupa é um móvel lá dentro)
 };
 
 let G = null;
@@ -157,14 +158,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
 
     const addStatic = (obj, x, y, z) => { obj.position.set(x, y, z); staticMeshes.push(obj); scene.add(obj); return obj; };
 
-    // Casa (a do protótipo; o guarda-roupa entra nela na Fase 2).
-    addStatic(new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.2, 2.8), lambert('#f6e7d4')), -7, 1.1, -5);
-    const roof = addStatic(new THREE.Mesh(new THREE.ConeGeometry(2.75, 1.5, 4), lambert('#e0705e')), -7, 2.95, -5);
-    roof.rotation.y = Math.PI / 4;
-    roof.scale.z = 0.86;
-    addStatic(new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.2, 0.06), lambert('#8b5a2b')), -7, 0.6, -3.58);
-    addStatic(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.5, 0.06), lambert('#bfe3ff')), -8.2, 1.35, -3.58);
-    colliders.push({ type: 'box', minX: -8.8, maxX: -5.2, minZ: -6.5, maxZ: -3.6 });
+    // Casa: a fachada muda com o modelo comprado; por dentro fica em src/recanto/house.js (criada mais abaixo).
 
     // Caixa de venda.
     addStatic(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.62, 0.68), lambert('#b7793f')), SPOTS.crate.x, 0.31, SPOTS.crate.z);
@@ -354,6 +348,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     let cropsDirty = true;
     const worldReady = loadWorldAssets().then(world => {
         if (!root.isConnected) return;
+        setTimeout(() => house.preload().catch(() => {}), 1500); // móveis da casa em segundo plano
         const prop = (pack, name, opts, collider) => {
             const model = world.get(pack, name);
             if (!model) return;
@@ -578,6 +573,19 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         if ((diff > 0 && shownCoins > save.coins) || (diff < 0 && shownCoins < save.coins)) shownCoins = save.coins;
         $('coins').textContent = `🪙 ${shownCoins}`;
     };
+
+    // ---------- Casa (fachada e por dentro) ----------
+    const house = createHouse({
+        scene, lambert, colliders, staticMeshes, root, toast, sfx, persist,
+        getSave: () => save,
+        onCoins: () => { coinHold = 0; },
+        onBuilt: () => { if (renderer) applyShadowFlags(); }
+    });
+    const enterHouse = async () => {
+        if (!(await house.enter(player))) return;
+        focus.set(player.x, 0, player.z); cam.yaw = 0;
+    };
+    const leaveHouse = () => { house.exit(player); focus.set(player.x, 0, player.z); cam.yaw = 0; };
     let lastEnergyPct = -1;
     const updateEnergy = () => {
         const pct = Math.round(energyNow() / RECANTO_ENERGY_MAX * 100);
@@ -621,7 +629,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     let exchangeOpen = false;
     let wardrobeOpen = false;
     let wardrobeTab = 'shop';
-    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobeOpen;
+    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobeOpen || !!house?.panelOpen;
     let fps = 0;
     const cloudLabel = () => (cloudStatus === 'on' ? '☁️ Salvo na sua conta' : cloudStatus === 'denied' ? '📱 Salvo só neste aparelho (Rules da V37 ainda não publicadas)' : '📱 Salvo neste aparelho (sem conexão com a nuvem)');
     const renderSettings = () => {
@@ -646,7 +654,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 <button class="recanto-pill" data-click="recantoNextWeek()">Avançar 1 semana${testWeekShift ? ` (+${Math.round(testWeekShift / WEEK_MS)})` : ''}</button>
                 <button class="recanto-pill" data-click="recantoNextOrders()">Outros pedidos</button>
                 <button class="recanto-pill" data-click="recantoOpenShowcase()">Vitrine</button>
-                <button class="recanto-pill" data-click="recantoOpenWardrobe()">Guarda-roupa</button>
+                <button class="recanto-pill" data-click="recantoTestEnterHouse()">Entrar na casa</button>
                 <button class="recanto-pill" data-click="recantoRemakeCharacter()">Refazer personagem</button>
                 <button class="recanto-pill" data-click="recantoResetFarm()">Recomeçar fazenda</button>
             </div>`;
@@ -944,10 +952,11 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     const cam = { yaw: 0, zoom: 1, pointers: new Map(), pinch: 0, lastTap: 0 };
     const onCamDown = e => {
         cam.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        host.setPointerCapture?.(e.pointerId);
+        try { host.setPointerCapture?.(e.pointerId); } catch (_) { /* ponteiro já solto */ }
         if (cam.pointers.size === 1) {
             const now = performance.now();
-            if (now - cam.lastTap < 300) { cam.yaw = 0; cam.zoom = 1; }
+            if (now - cam.lastTap < 300 && !house.decorating) { cam.yaw = 0; cam.zoom = 1; }
+            cam.down = { x: e.clientX, y: e.clientY, t: now };
             cam.lastTap = now;
         }
         if (cam.pointers.size === 2) { const [a, b] = [...cam.pointers.values()]; cam.pinch = Math.hypot(a.x - b.x, a.y - b.y); }
@@ -965,7 +974,17 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             cam.pinch = d;
         }
     };
-    const onCamUp = e => { cam.pointers.delete(e.pointerId); if (cam.pointers.size < 2) cam.pinch = 0; };
+    const ndc = new THREE.Vector2();
+    const onCamUp = e => {
+        const wasSingle = cam.pointers.size === 1 && cam.pointers.has(e.pointerId);
+        cam.pointers.delete(e.pointerId); if (cam.pointers.size < 2) cam.pinch = 0;
+        if (wasSingle && house.decorating && cam.down && e.type === 'pointerup'
+            && Math.hypot(e.clientX - cam.down.x, e.clientY - cam.down.y) < 12 && performance.now() - cam.down.t < 450) {
+            const rect = host.getBoundingClientRect();
+            ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+            house.tap(house.floorPoint(ndc, camera));
+        }
+    };
     const onWheel = e => { e.preventDefault(); cam.zoom = Math.max(0.6, Math.min(1.45, cam.zoom * (e.deltaY > 0 ? 1.08 : 0.92))); };
     host.addEventListener('pointerdown', onCamDown);
     host.addEventListener('pointermove', onCamMove);
@@ -1017,6 +1036,11 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     // ---------- Ações ----------
     const currentAction = () => {
         if (!player.char) return { label: '', disabled: true };
+        if (house.inside) {
+            if (house.decorating) return { label: '', disabled: true };
+            if (house.nearWardrobe(player)) return { kind: 'house', label: 'Guarda-roupa', icon: 'ph-t-shirt', run: () => { if (save.look) openWardrobe(); } };
+            if (house.nearDoor(player)) return { kind: 'house', label: 'Sair de casa', icon: 'ph-door-open', run: leaveHouse };
+        }
         if (near(SPOTS.shop)) return { kind: 'shop', label: 'Loja de sementes', icon: 'ph-storefront', run: () => { shopOpen = true; renderShop(); sfx('open'); } };
         if (near(SPOTS.well)) {
             return save.water < RECANTO_WATER_MAX
@@ -1044,7 +1068,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 } }
                 : { kind: 'idle', label: 'Caixa de venda', icon: 'ph-package', disabled: true };
         }
-        if (near(SPOTS.house)) return { kind: 'house', label: 'Guarda-roupa', icon: 'ph-t-shirt', run: () => { if (save.look) openWardrobe(); } };
+        if (near(SPOTS.house)) return { kind: 'house', label: 'Entrar em casa', icon: 'ph-door-open', run: enterHouse };
         if (near(SPOTS.bank)) return { kind: 'bank', label: 'Câmbio 🪙 → 💗', icon: 'ph-swap', run: () => { sfx('open'); openExchange(); } };
         if (near(SPOTS.portal)) return { kind: 'portal', label: 'Portal (em breve)', icon: 'ph-sparkle', run: () => { sfx('portal'); toast('O portal liga sua fazenda à do seu amor (Fase 2).'); } };
 
@@ -1184,6 +1208,13 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         fireflies.visible = night && preset.effects >= 1;
         const season = recantoSeasonIndex(clockNow());
         if (season !== lastSeason) { lastSeason = season; groundMat.color.set(SEASON_GROUND[season]); }
+        if (house.inside) {
+            // Dentro de casa: luz clara e fundo escuro, sem depender da hora.
+            scene.background.set('#3a3346'); scene.fog.color.copy(scene.background);
+            sun.color.set('#fff4e0'); sun.intensity = 1.8; hemi.color.set('#ffffff'); hemi.intensity = 1.3;
+            sun.position.set(player.x + 3, 12, player.z + 5); sun.target.position.set(player.x, 0, player.z);
+            fireflies.visible = false;
+        }
         return night;
     };
 
@@ -1195,6 +1226,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
 
     // ---------- Movimento ----------
     const collide = () => {
+        if (house.inside) { house.collide(player, leaveHouse); return; }
         player.x = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.x));
         player.z = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.z));
         colliders.forEach(c => {
@@ -1259,7 +1291,9 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         blob.scale.setScalar(1 - Math.min(0.5, player.y * 0.6));
 
         focus.lerp(lookTarget.set(player.x, 0, player.z), 1 - Math.exp(-dt * 6));
-        camOffset.set(Math.sin(cam.yaw) * CAMERA_OFFSET.z, CAMERA_OFFSET.y, Math.cos(cam.yaw) * CAMERA_OFFSET.z).multiplyScalar(cam.zoom);
+        const offset = house.inside ? HOUSE_CAMERA : CAMERA_OFFSET;
+        camOffset.set(Math.sin(cam.yaw) * offset.z, offset.y, Math.cos(cam.yaw) * offset.z).multiplyScalar(cam.zoom);
+        house.update(cam.yaw, player);
         camera.position.copy(focus).add(camOffset);
         camera.lookAt(focus.x, 0.6, focus.z);
         if (shake > 0) {
@@ -1398,7 +1432,12 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             toast(`+${n} ${crop.emoji} sementes`);
         },
         closeShop() { shopOpen = false; renderShop(); sfx('close'); },
-        openWardrobe() { settingsOpen = false; renderSettings(); if (save.look) openWardrobe(); },
+        openWardrobe() { if (!house.inside || !house.nearWardrobe(player)) return; if (save.look) openWardrobe(); },
+        house,
+        testEnterHouse() { settingsOpen = false; renderSettings(); if (!house.inside) enterHouse(); },
+        houseBuy(id) { house.buy(id, player); },
+        housePlace(id) { house.place(id, player); },
+        houseSwitch(id) { house.switchHouse(id, player); },
         closeWardrobe() { wardrobeOpen = false; renderWardrobe(); sfx('close'); },
         wardrobeTab(id) { wardrobeTab = id === 'wear' ? 'wear' : 'shop'; renderWardrobe(); sfx('select'); },
         buySkin(id) {
@@ -1513,7 +1552,9 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             const fresh = newFarmState(Date.now(), save.look ? { ...save.look, wear: {} } : null);
             Object.keys(save).forEach(k => delete save[k]);
             Object.assign(save, fresh);
+            if (house.inside) leaveHouse();
             cropsDirty = true; lastHotbar = ''; lastEnergyPct = -1; ordersDay = -1;
+            house.rebuildAll();
             updateCoins(); persist();
             settingsOpen = false; renderSettings();
             if (save.look) setCharacter(save.look);
@@ -1608,6 +1649,20 @@ window.recantoWardrobeTab = id => G?.wardrobeTab(id);
 window.recantoBuySkin = id => G?.buySkin(id);
 window.recantoWearAll = id => G?.wearAll(id);
 window.recantoWearPart = (part, id) => G?.wearPart(part, id);
+window.recantoTestEnterHouse = () => G?.testEnterHouse();
+window.recantoHouseDecor = () => G?.house.decor(true);
+window.recantoHouseDecorDone = () => G?.house.decor(false);
+window.recantoHousePanel = tab => G?.house.openPanel(tab);
+window.recantoHousePanelClose = () => G?.house.closePanel();
+window.recantoHouseCat = id => G?.house.setCat(id);
+window.recantoHouseBuy = id => G?.houseBuy(id);
+window.recantoHousePlace = id => G?.housePlace(id);
+window.recantoHouseSwitch = id => G?.houseSwitch(id);
+window.recantoHouseRotate = () => G?.house.rotate();
+window.recantoHouseConfirm = () => G?.house.confirm();
+window.recantoHouseCancel = () => G?.house.cancel();
+window.recantoHouseMove = () => G?.house.moveSel();
+window.recantoHouseStore = () => G?.house.storeSel();
 
 let starting = null;
 export function startRecanto(options) {

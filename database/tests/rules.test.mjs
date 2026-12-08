@@ -348,6 +348,12 @@ test('Recanto: só o dono lê e grava a própria fazenda, com formato válido', 
   await assertSucceeds(setDoc(mine, { ...farm, skins: ['f-scifi'], look: { body: 'f', wear: { head: '', body: 'f-scifi', legs: 'f-scifi', feet: '' } } }));
   await assertFails(setDoc(mine, { ...farm, skins: 'f-scifi' }));
   await assertFails(setDoc(mine, { ...farm, skins: Array.from({ length: 21 }, (_, i) => `s${i}`) }));
+  // Casa por dentro: modelo, casas compradas, móveis colocados e guardados.
+  const house = { m: 'chale', hs: ['casinha', 'chale'], it: [{ i: 'wardrobe', x: 2, z: 1, r: 0 }], st: { plant: 2 } };
+  await assertSucceeds(setDoc(mine, { ...farm, house }));
+  await assertFails(setDoc(mine, { ...farm, house: { ...house, extra: 1 } }));
+  await assertFails(setDoc(mine, { ...farm, house: { ...house, it: Array.from({ length: 81 }, () => ({ i: 'plant', x: 0, z: 0, r: 0 })) } }));
+  await assertFails(setDoc(mine, { ...farm, house: { ...house, it: 'muitos' } }));
   // Parceiro e estranhos não leem nem gravam.
   await assertFails(getDoc(doc(as(BETO), 'userProfiles', ANA, 'recanto', 'state')));
   await assertFails(setDoc(doc(as(BETO), 'userProfiles', ANA, 'recanto', 'state'), farm));

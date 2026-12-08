@@ -533,7 +533,7 @@ Ordem combinada: primeiro o polimento (A), depois o câmbio (B), o guarda-roupa 
 
 ## 17. Fase 2, bloco C: guarda-roupa e loja semanal de skins
 Decisões do usuário: **moedas da fazenda** e **loja semanal**.
-- **Onde:** na porta da casa aparece o botão **Guarda-roupa** (`SPOTS.house`). Abre um painel na lateral (no celular deitado, o personagem continua visível à esquerda) com duas abas:
+- **Onde (mudou no §18: agora o guarda-roupa é um móvel dentro de casa):** na porta da casa aparecia o botão **Guarda-roupa** (`SPOTS.house`). Abre um painel na lateral (no celular deitado, o personagem continua visível à esquerda) com duas abas:
   - **🛍️ Loja da semana:** a skin à venda nesta semana para o seu corpo, com o preço ou "Faltam 🪙 N"; abaixo, as outras com "volta em N dias". Troca toda **segunda 00:00 de Brasília**, igual para todo mundo (`recantoWeekIndex`, `recantoSkinOffer`, `recantoShopDaysLeft`, `recantoSkinBackInDays` em `shared/recanto.js`);
   - **👕 Guarda-roupa:** "Meu visual" ou uma skin inteira com um toque, e **Misturar partes** (Cabeça, Corpo, Pernas, Pés: Normal ou cada skin comprada).
 - **Skins e preços** (`RECANTO_SKINS`): homens Rei 👑 3.000, Astronauta 🚀 2.500, Tático 🛡️ 2.000; mulheres Galáctica 🛸 2.500, Soldado 🎖️ 2.000. Por semana entra 1 para cada corpo (homens repetem a cada 3 semanas, mulheres a cada 2).
@@ -542,3 +542,29 @@ Decisões do usuário: **moedas da fazenda** e **loja semanal**.
 - **Save:** `skins` (ids comprados) no `userProfiles/{uid}/recanto/state`; `look.wear` limpo ao carregar (`cleanWear`: só skins compradas e do mesmo corpo). Rules: `skins` é lista de até 20 (teste novo). Como o resto da fazenda, é gravado pelo aparelho (moeda do jogo, não Elo Coins).
 - **Sandbox:** Configurações → Testes → **Guarda-roupa** abre o painel em qualquer lugar; "+1.000 moedas" ajuda a comprar e "Avançar 1 semana" mostra a próxima oferta (e a próxima estação) sem gravar nada. "Recomeçar fazenda" apaga as skins.
 - **Testado no Sandbox (812×375):** loja (oferta, faltam moedas, volta em N dias), compra com moedas de teste, vestir inteira, misturar partes (os modelos `m-spacesuit` + cabeça do avatar carregam sem erro). **Falta conferir de perto no celular** como ficou cada mistura.
+
+## 18. Fase 2, bloco C2: casa por dentro, móveis e casas compráveis
+Decisões do usuário: a casa é para **entrar**; vista **de cima, sem teto** (como no The Sims); **o guarda-roupa é sempre um móvel** (nada de botão na porta) e precisa ser comprado e colocado para as skins abrirem; **casas compráveis** (maiores) e **móveis** para mobiliar.
+- **Entrar:** na porta da casa o botão vira **"Entrar em casa"**. Dentro, a câmera fica mais alta (`HOUSE_CAMERA`), as paredes do lado da câmera baixam (e as de dentro, quando ficam entre a câmera e o personagem), o resto da fazenda some e a luz fica fixa (não depende da hora). Sai andando pela porta (ela "puxa" o personagem para o meio) ou com **"Sair de casa"**.
+- **Onde fica:** `src/recanto/house.js` (fachada, interior, piso quadriculado, modo decorar, catálogo). O interior fica longe da fazenda (`HOUSE_ORIGIN`, z = 220). Catálogo e regras em `shared/recanto-house.js`.
+- **Casas** (`RECANTO_HOUSES`), pagas com moedas da fazenda; casa comprada é para sempre (dá para voltar a uma menor):
+
+  | Casa | Cômodos | Tamanho | Preço |
+  |---|---|---|---|
+  | 🏡 Casinha | 1 | 6×5 m | grátis |
+  | 🛖 Chalé | sala + quarto | 9×6 m | 🪙 5.000 |
+  | 🏠 Casa de campo | sala, cozinha, quarto, banheiro | 12×9 m | 🪙 15.000 |
+  | 🏰 Casarão | sala grande, cozinha, 2 quartos, banheiro | 15×11 m | 🪙 40.000 |
+
+  Cada uma tem cômodos com piso próprio (madeira, rosa, lilás, cerâmica, azulejo), janelas nas paredes de fora e uma **fachada** diferente na fazenda (tamanho, cores, chaminé, 2º andar no Casarão). Ao trocar, os móveis que não cabem vão para **Guardados**.
+- **Móveis** (`RECANTO_FURNITURE`): 44 em 6 categorias (Quarto, Sala, Cozinha, Banheiro, Decoração, Luz), de 🪙 80 a 🪙 2.500, dos pacotes Ultimate House Interior e Furniture Pack (Quaternius, CC0) → `public/recanto/models/interior.glb` (482 KB, carregado em segundo plano depois da fazenda). Gerar de novo: extrair as pastas OBJ dos dois zips em `../assets-work/interior` e rodar `node scripts/recanto-world-assets.mjs ../assets-work interior`.
+- **Decorar** (botão rosa dentro de casa): piso quadriculado de 0,5 m; cada móvel ocupa um retângulo (medido do modelo) e gira de 90 em 90°.
+  - **Móveis**: comprar já entra no modo colocar; **toque no piso** para escolher o lugar (verde cabe, vermelho não), **Girar**, **Colocar**;
+  - toque num móvel colocado: **Mover**, **Girar**, **Guardar**; **Guardados** lista o que está guardado para colocar de novo;
+  - não pode: atravessar parede, ficar na frente da porta ou de um vão entre cômodos, nem em cima de outro móvel (tapetes podem ficar por baixo dos móveis);
+  - até 80 móveis colocados.
+- **Guarda-roupa:** móvel de 🪙 1.500 (1 por casa). Perto dele aparece **"Guarda-roupa"**, que abre a loja semanal de skins e o vestir (§17). Sem ele, não há como trocar de roupa.
+- **Save:** `house: { m, hs, it: [{ i, x, z, r }], st: { id: n } }` (casa atual, casas compradas, móveis colocados com quadradinho e giro, guardados). `cleanHouse` limpa ao carregar. Rules: `house` é um mapa só com essas chaves, `it` até 80, `hs` até 10, `st` até 64 (teste nas Rules, 26/26).
+- **Sandbox:** Configurações → Testes → **Entrar na casa** (de qualquer lugar) e "+1.000 moedas".
+- **Testado no Sandbox (812×375):** entrar, comprar e colocar guarda-roupa/poltrona/cama com toque no piso, abrir o guarda-roupa perto dele, sair andando pela porta, comprar a Casa de campo (fachada e cômodos novos), voltar para a Casinha. **Falta ver no celular** (toque de verdade, desempenho).
+- **Próximos (ideias, não aprovadas):** cama recuperar energia, geladeira guardar colheita, cores de parede e piso, mais móveis, visitas do parceiro à casa (bloco D).

@@ -319,6 +319,12 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - **Telas e comemorações (só na tela, nada grava):** chama muda de cor, dia completo das missões, conquista, conversa cheia (18 mensagens, reações, 3 não lidas), Elos amigos na lista de conversas, álbum com "Neste dia" (foto de 1 ano atrás), cápsulas (fechadas, abrindo hoje, abertas), "Rever avisos de uma vez" (apaga as memórias `elo_ach_seen_*`, `elo_caps_opened_*`, `elo_quests_seen_*`, `elo_flame_seen_*`) e "Recarregar" para voltar aos dados reais;
   - **Parceiro técnico (grava só no Sandbox `__admin_*`):** digitando por 10 s, ficar online, reagir ❤️ à sua última mensagem, mandar 3 mensagens;
   - **Recanto:** abrir pelo painel; nos Testes do jogo, **+1.000 moedas** e **Avançar 1 semana** (só nesta sessão: estação e loja semanal andam juntas).
+- **Recanto, Fase 2 bloco C2: casa por dentro** (detalhes em `docs/RECANTO-DO-ELO.md` §18):
+  - **entrar na casa**, com vista de cima e sem teto (paredes do lado da câmera baixam);
+  - **4 casas compráveis** com moedas da fazenda (Casinha grátis, Chalé 5.000, Casa de campo 15.000, Casarão 40.000), cada uma com cômodos e fachada próprios;
+  - **44 móveis** em 6 categorias, colocados num piso quadriculado: tocar para posicionar, girar, mover, guardar;
+  - **o guarda-roupa virou móvel** (🪙 1.500): saiu da porta; as skins só abrem perto dele, dentro de casa;
+  - modelos novos em `interior.glb` (482 KB); save ganha `house` e as Rules aceitam (com teste, **Rules 26/26**).
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).

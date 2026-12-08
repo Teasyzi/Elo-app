@@ -7,6 +7,7 @@ import { db } from '../core/firebase.js';
 import {
     RECANTO_CROPS, RECANTO_ENERGY_MAX, RECANTO_ORDER_COUNT, RECANTO_SKINS, RECANTO_STARTING_COINS, RECANTO_WATER_MAX, RECANTO_WEAR_PARTS, recantoStartingInventory
 } from '../../shared/recanto.js';
+import { cleanHouse, newHouseState } from '../../shared/recanto-house.js';
 
 export const FARM_VERSION = 2;
 
@@ -25,6 +26,7 @@ export const newFarmState = (now = Date.now(), look = null) => ({
     stats: { harvested: 0, earned: 0 },
     daily: emptyDaily(0),  // pedidos do dia: d = dia (recantoOrderDay), p = progresso, c = entregue (0/1)
     skins: [],           // skins temáticas compradas (ids de RECANTO_SKINS)
+    house: newHouseState(), // casa: m = modelo atual, hs = casas compradas, it = móveis colocados, st = guardados
     updatedAt: now
 });
 
@@ -73,6 +75,7 @@ export const migrateFarmState = (raw, now = Date.now()) => {
         stats: { harvested: Number(raw.stats?.harvested) || 0, earned: Number(raw.stats?.earned) || 0 },
         daily: migrateDaily(raw.daily),
         skins,
+        house: cleanHouse(raw.house),
         updatedAt: Number(raw.updatedAt) || now
     };
 };
