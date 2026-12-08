@@ -21,13 +21,16 @@ import { isRecantoFullscreen, toggleRecantoFullscreen } from './immersive.js';
 import { cleanWear, createFarmSaver, emptyDaily, invAdd, invCount, loadExchangeLedger, loadFarm, newFarmState } from './farm-state.js';
 import { callRecanto } from '../core/worker-client.js';
 import { loadWorldAssets, makeInstanced, makeProp } from './world-assets.js';
-import { HOUSE_CAMERA, createHouse } from './house.js';
+import { HOUSE_CAMERA, createHouses } from './house.js';
+import { ESTATE_RESERVED, createEstate, inAnyPlot } from './estate.js';
+import { RECANTO_ADUBO, cellInRects, unlockedFieldRects } from '../../shared/recanto-farm.js';
 import { MAIN_ROAD, SCENERY_PATHS, SCENERY_RESERVED, WORLD_HALF, buildScenery } from './scenery.js';
 import {
     QUALITY_PRESETS, lowerQuality, pixelRatioFor, qualityFromFrameTime, readQualitySetting, saveQualitySetting
 } from './quality.js';
 
 const FIELD = RECANTO_FIELD;
+const MAX_TILES = 260; // plantação principal (12×8) + plantações dos terrenos
 const HALF_WORLD = WORLD_HALF; // 23 (era 17): lago, pomar, cercado e celeiro aberto em volta (scenery.js)
 const PLAYER_RADIUS = 0.25;
 const SPEED = 3.2;
@@ -48,7 +51,6 @@ const SPOTS = {
     shop: { x: -7.6, z: 6.4, r: 1.9 },
     portal: { x: 11, z: -5, r: 2 },
     bank: { x: 7.6, z: -3.6, r: 1.7 },
-    house: { x: -7, z: -2.7, r: 1.5 }   // porta da casa: entrar (o guarda-roupa é um móvel lá dentro)
 };
 
 let G = null;
@@ -161,7 +163,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     const addStatic = (obj, x, y, z) => { obj.position.set(x, y, z); staticMeshes.push(obj); scene.add(obj); return obj; };
     const scenery = buildScenery({ scene, lambert, colliders, staticMeshes });
 
-    // Casa: a fachada muda com o modelo comprado; por dentro fica em src/recanto/house.js (criada mais abaixo).
+    // Casas, terrenos e construções: src/recanto/house.js e src/recanto/estate.js (criados mais abaixo).
 
     // Caixa de venda.
     addStatic(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.62, 0.68), lambert('#b7793f')), SPOTS.crate.x, 0.31, SPOTS.crate.z);
@@ -192,31 +194,9 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     bankCoin.add(bankHeart);
     colliders.push({ type: 'box', minX: SPOTS.bank.x - 0.85, maxX: SPOTS.bank.x + 0.85, minZ: SPOTS.bank.z - 0.45, maxZ: SPOTS.bank.z + 0.4 });
 
-    // Cerca em volta do campo (frente com porteira aberta).
-    const fenceMat = lambert('#c89a6a');
-    const fx0 = FIELD.x0 - 0.7, fx1 = FIELD.x0 + FIELD.cols - 0.3, fz0 = FIELD.z0 - 0.7, fz1 = FIELD.z0 + FIELD.rows - 0.3;
-    const gate = [2.2, 3.8];
-    const posts = [];
-    for (let x = fx0; x <= fx1 + 0.01; x += 1) { posts.push([x, fz0]); if (x < gate[0] || x > gate[1]) posts.push([x, fz1]); }
-    for (let z = fz0 + 1; z < fz1; z += 1) { posts.push([fx0, z]); posts.push([fx1, z]); }
     const m4 = new THREE.Matrix4();
-    const postMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.55, 0.1), fenceMat, posts.length);
-    posts.forEach(([x, z], i) => postMesh.setMatrixAt(i, m4.makeTranslation(x, 0.27, z)));
-    staticMeshes.push(postMesh);
-    scene.add(postMesh);
-    const rail = (x, z, w, d) => addStatic(new THREE.Mesh(new THREE.BoxGeometry(w, 0.07, d), fenceMat), x, 0.38, z);
-    rail((fx0 + fx1) / 2, fz0, fx1 - fx0, 0.06);
-    rail(fx0, (fz0 + fz1) / 2, 0.06, fz1 - fz0);
-    rail(fx1, (fz0 + fz1) / 2, 0.06, fz1 - fz0);
-    rail((fx0 + gate[0]) / 2 - 0.25, fz1, gate[0] - fx0 - 0.5, 0.06);
-    rail((gate[1] + fx1) / 2 + 0.25, fz1, fx1 - gate[1] - 0.5, 0.06);
-    colliders.push(
-        { type: 'box', minX: fx0 - 0.1, maxX: fx1 + 0.1, minZ: fz0 - 0.1, maxZ: fz0 + 0.1 },
-        { type: 'box', minX: fx0 - 0.1, maxX: fx0 + 0.1, minZ: fz0, maxZ: fz1 + 0.1 },
-        { type: 'box', minX: fx1 - 0.1, maxX: fx1 + 0.1, minZ: fz0, maxZ: fz1 + 0.1 },
-        { type: 'box', minX: fx0, maxX: gate[0] - 0.3, minZ: fz1 - 0.1, maxZ: fz1 + 0.1 },
-        { type: 'box', minX: gate[1] + 0.3, maxX: fx1, minZ: fz1 - 0.1, maxZ: fz1 + 0.1 }
-    );
+    // Área máxima da plantação principal (as cercas das partes liberadas ficam em estate.js).
+    const fx0 = FIELD.x0 - 0.7, fx1 = FIELD.x0 + FIELD.cols - 0.3, fz0 = FIELD.z0 - 0.7, fz1 = FIELD.z0 + FIELD.rows - 0.3;
     const inFieldArea = (x, z, pad = 0.8) => x > fx0 - pad && x < fx1 + pad && z > fz0 - pad && z < fz1 + pad;
 
     // Área reservada para cenário (casa, loja, poço, construções): nada de árvore/flor em cima.
@@ -226,7 +206,8 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         { x: 13, z: -9.5, r: 3 }, { x: 13.5, z: 8.5, r: 2.4 }, { x: -13, z: -10, r: 2.6 }, { x: 4, z: -9.5, r: 3.4 },
         ...SCENERY_RESERVED
     ];
-    const isFree = (x, z, pad = 0) => !inFieldArea(x, z, 0.8 + pad) && !onPath(x, z, 0.4 + pad) && !reserved.some(r => Math.hypot(x - r.x, z - r.z) < r.r + pad);
+    reserved.push(...ESTATE_RESERVED);
+    const isFree = (x, z, pad = 0) => !inFieldArea(x, z, 0.8 + pad) && !inAnyPlot(x, z, 0.6 + pad) && !onPath(x, z, 0.4 + pad) && !reserved.some(r => Math.hypot(x - r.x, z - r.z) < r.r + pad);
 
     let seed = 11;
     const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -242,14 +223,10 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     scene.add(grass);
 
     // Terra arada: um InstancedMesh com cor por quadrado (seca/molhada).
-    const soilMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.94, 0.08, 0.94), new THREE.MeshLambertMaterial({ color: '#ffffff' }), FIELD.cols * FIELD.rows);
+    const soilMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.94, 0.08, 0.94), new THREE.MeshLambertMaterial({ color: '#ffffff' }), MAX_TILES);
     soilMesh.count = 0;
     soilMesh.receiveShadow = true;
     scene.add(soilMesh);
-    const fieldBase = new THREE.Mesh(new THREE.PlaneGeometry(FIELD.cols, FIELD.rows).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: '#3f2a12', transparent: true, opacity: 0.12, depthWrite: false }));
-    fieldBase.position.set(FIELD.x0 + (FIELD.cols - 1) / 2, 0.012, FIELD.z0 + (FIELD.rows - 1) / 2);
-    scene.add(fieldBase);
 
     // Seleção do quadrado: na cor da ação, pulsando.
     const cursor = new THREE.Group();
@@ -263,7 +240,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     scene.add(cursor);
 
     // Estrelinhas sobre plantas prontas para colher.
-    const readyStars = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.1, 0), new THREE.MeshBasicMaterial({ color: '#fde047' }), FIELD.cols * FIELD.rows);
+    const readyStars = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.1, 0), new THREE.MeshBasicMaterial({ color: '#fde047' }), MAX_TILES);
     readyStars.count = 0;
     scene.add(readyStars);
 
@@ -352,7 +329,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     let cropsDirty = true;
     const worldReady = loadWorldAssets().then(world => {
         if (!root.isConnected) return;
-        setTimeout(() => house.preload().catch(() => {}), 1500); // móveis da casa em segundo plano
+        estate.setWorld(world, (pack, name, opts) => { const model = world.get(pack, name); return model ? makeProp(model, opts) : null; });
         const prop = (pack, name, opts, collider) => {
             const model = world.get(pack, name);
             if (!model) return;
@@ -364,10 +341,6 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         // Construções.
         prop('farm', 'Well', { x: SPOTS.well.x, z: SPOTS.well.z, height: 1.7, rotY: Math.PI / 2 }, { type: 'circle', x: SPOTS.well.x, z: SPOTS.well.z, r: 0.7 });
         prop('farm', 'SmallBarn', { x: -9.6, z: 6.4, height: 3.2, rotY: Math.PI / 2 }, { type: 'box', minX: -11.3, maxX: -8, minZ: 4.9, maxZ: 7.9 });
-        prop('farm', 'Windmill', { x: 13, z: -9.5, height: 6.5, rotY: -0.5 }, { type: 'circle', x: 13, z: -9.5, r: 1.6 });
-        prop('farm', 'Silo', { x: 13.5, z: 8.5, height: 4.6 }, { type: 'circle', x: 13.5, z: 8.5, r: 1.3 });
-        prop('farm', 'WaterTower', { x: -13, z: -10, height: 5 }, { type: 'circle', x: -13, z: -10, r: 1.4 });
-        prop('farm', 'Barn', { x: 4, z: -9.6, height: 4.2 }, { type: 'box', minX: 1.6, maxX: 6.4, minZ: -11.6, maxZ: -7.6 });
 
         // Árvores em volta, arbustos, flores e pedras espalhados (instanciados, um lote por modelo).
         const scatter = (names, count, test, heightRange, collideR = 0) => {
@@ -420,7 +393,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             [1, 2, 3, 4].forEach(stage => {
                 const model = world.get('crops', `${crop.model}_${stage}`);
                 if (!model) return;
-                const inst = makeInstanced(model, FIELD.cols * FIELD.rows);
+                const inst = makeInstanced(model, MAX_TILES);
                 inst.meshes.forEach(m => { m.userData.crop = true; });
                 cropRender.byKey.set(`${crop.id}_${stage}`, inst);
                 scene.add(inst.group);
@@ -563,7 +536,8 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     const gainEnergy = n => { save.energy = Math.min(RECANTO_ENERGY_MAX, energyNow() + n); save.energyAt = Date.now(); };
     const tileKey = (i, j) => `${i},${j}`;
     const tileAt = (i, j) => save.tiles[tileKey(i, j)];
-    const tileProgress = t => (t?.c && t.w ? recantoCropProgress(RECANTO_CROPS[t.c], t.w, Date.now(), speed()) : 0);
+    const growSpeed = t => speed() * (t?.f ? RECANTO_ADUBO.boost : 1);
+    const tileProgress = t => (t?.c && t.w ? recantoCropProgress(RECANTO_CROPS[t.c], t.w, Date.now(), growSpeed(t)) : 0);
     const persist = () => saver.touch();
 
     // ---------- HUD ----------
@@ -592,17 +566,23 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     };
 
     // ---------- Casa (fachada e por dentro) ----------
-    const house = createHouse({
-        scene, lambert, colliders, staticMeshes, root, toast, sfx, persist,
+    const house = createHouses({
+        scene, lambert, staticMeshes, root, toast, sfx, persist,
         getSave: () => save,
         onCoins: () => { coinHold = 0; },
         onBuilt: () => { if (renderer) applyShadowFlags(); }
     });
-    const enterHouse = async () => {
-        if (!(await house.enter(player))) return;
-        focus.set(player.x, 0, player.z); cam.yaw = 0;
-    };
-    const leaveHouse = () => { house.exit(player); focus.set(player.x, 0, player.z); cam.yaw = 0; };
+    house.preload().catch(e => console.warn('Recanto: móveis indisponíveis', e));
+    let fieldRects = unlockedFieldRects(save);
+    const estate = createEstate({
+        scene, lambert, root, toast, sfx, persist,
+        getSave: () => save,
+        onCoins: () => { coinHold = 0; },
+        onBuilt: () => { if (renderer) applyShadowFlags(); },
+        onChange: () => { fieldRects = unlockedFieldRects(save); cropsDirty = true; house.sync(); renderShop(); }
+    });
+    staticMeshes.push(...estate.groups);
+    estate.rebuild();
     let lastEnergyPct = -1;
     const updateEnergy = () => {
         const pct = Math.round(energyNow() / RECANTO_ENERGY_MAX * 100);
@@ -646,7 +626,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     let exchangeOpen = false;
     let wardrobeOpen = false;
     let wardrobeTab = 'shop';
-    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobeOpen || !!house?.panelOpen;
+    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobeOpen || !!house?.panelOpen || !!estate?.open;
     let fps = 0;
     const cloudLabel = () => (cloudStatus === 'on' ? '☁️ Salvo na sua conta' : cloudStatus === 'denied' ? '📱 Salvo só neste aparelho (Rules da V37 ainda não publicadas)' : '📱 Salvo neste aparelho (sem conexão com a nuvem)');
     const renderSettings = () => {
@@ -697,7 +677,14 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             <div class="recanto-modal-card recanto-shop">
                 <div class="recanto-settings-head"><div><p class="recanto-eyebrow">Loja de sementes · ${escapeText(recantoSeasonName(clockNow()))}</p><b>Você tem 🪙 ${save.coins}</b></div>
                 <button class="recanto-btn is-small" data-click="recantoCloseShop()"><i class="ph-bold ph-x"></i></button></div>
-                <div class="recanto-shop-list">${rows}</div>
+                <div class="recanto-shop-list">${rows}
+                    <div class="recanto-shop-row">
+                        <span class="recanto-shop-emoji">${RECANTO_ADUBO.emoji}</span>
+                        <div><b>${RECANTO_ADUBO.name}</b><small>num pé já regado, cresce 2× mais rápido · você tem ${invCount(save, RECANTO_ADUBO.key)}</small></div>
+                        <button class="recanto-pill" ${save.coins >= RECANTO_ADUBO.price ? '' : 'disabled'} data-click="recantoBuyAdubo(1)">🪙 ${RECANTO_ADUBO.price}</button>
+                        <button class="recanto-pill" ${save.coins >= RECANTO_ADUBO.price * 5 ? '' : 'disabled'} data-click="recantoBuyAdubo(5)">5× 🪙 ${RECANTO_ADUBO.price * 5}</button>
+                    </div>
+                </div>
                 <p class="recanto-settings-note">Cada estação dura uma semana e tem sementes próprias. O que já está plantado continua crescendo.</p>
             </div>`;
         el.classList.remove('is-hidden');
@@ -1027,7 +1014,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         let best = null, bestD = maxDist;
         for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
             const ii = i + di, jj = j + dj;
-            if (ii < 0 || jj < 0 || ii >= FIELD.cols || jj >= FIELD.rows) continue;
+            if (ii < 0 || jj < 0 || !cellInRects(fieldRects, ii, jj)) continue;
             const d = Math.hypot(FIELD.x0 + ii - x, FIELD.z0 + jj - z);
             if (d < bestD) { bestD = d; best = { i: ii, j: jj }; }
         }
@@ -1056,7 +1043,12 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         if (house.inside) {
             if (house.decorating) return { label: '', disabled: true };
             if (house.nearWardrobe(player)) return { kind: 'house', label: 'Guarda-roupa', icon: 'ph-t-shirt', run: () => { if (save.look) openWardrobe(); } };
-            if (house.nearDoor(player)) return { kind: 'house', label: 'Sair de casa', icon: 'ph-door-open', run: leaveHouse };
+            if (house.nearDoorInside(player)) return { kind: 'house', label: 'Sair de casa', icon: 'ph-door-open', run: () => house.walkOut(player) };
+        } else {
+            const door = house.nearDoorOutside(player);
+            if (door) return { kind: 'house', label: 'Entrar em casa', icon: 'ph-door-open', run: () => house.walkIn(door, player) };
+            const est = estate.actionAt(player);
+            if (est) return est;
         }
         if (near(SPOTS.shop)) return { kind: 'shop', label: 'Loja de sementes', icon: 'ph-storefront', run: () => { shopOpen = true; renderShop(); sfx('open'); } };
         if (near(SPOTS.well)) {
@@ -1085,7 +1077,6 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 } }
                 : { kind: 'idle', label: 'Caixa de venda', icon: 'ph-package', disabled: true };
         }
-        if (near(SPOTS.house)) return { kind: 'house', label: 'Entrar em casa', icon: 'ph-door-open', run: enterHouse };
         if (near(SPOTS.bank)) return { kind: 'bank', label: 'Câmbio 🪙 → 💗', icon: 'ph-swap', run: () => { sfx('open'); openExchange(); } };
         if (near(SPOTS.portal)) return { kind: 'portal', label: 'Portal (em breve)', icon: 'ph-sparkle', run: () => { sfx('portal'); toast('O portal liga sua fazenda à do seu amor (Fase 2).'); } };
 
@@ -1117,14 +1108,19 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             }
             const p = tileProgress(t);
             const crop = RECANTO_CROPS[t.c];
+            if (p < 1 && !t.f && invCount(save, RECANTO_ADUBO.key) > 0) {
+                return { kind: 'plant', label: `Adubar ${RECANTO_ADUBO.emoji} (${invCount(save, RECANTO_ADUBO.key)})`, icon: 'ph-flask', tile, run: () => {
+                    t.f = 1; invAdd(save, RECANTO_ADUBO.key, -1); burst(at, 'plant'); sfx('plant'); fx.float(at, `${RECANTO_ADUBO.emoji} 2× mais rápido`, 'crop', { y: 1 }); cropsDirty = true;
+                } };
+            }
             if (p < 1) {
-                const left = crop.growMs * (1 - p) / speed();
+                const left = crop.growMs * (1 - p) / growSpeed(t);
                 return { kind: 'wait', label: `${crop.emoji} ${Math.floor(p * 100)}% · ${hours(left)}`, icon: 'ph-hourglass-medium', tile, disabled: true };
             }
             return { kind: 'harvest', label: `Colher ${crop.emoji}`, icon: 'ph-basket', tile, run: () => {
                 if (!t.c) return;
                 invAdd(save, `crop:${t.c}`, 1); save.stats.harvested += 1;
-                t.c = ''; t.w = 0; cropsDirty = true;
+                t.c = ''; t.w = 0; delete t.f; cropsDirty = true;
                 burst(at, 'harvest'); sfx('harvest'); player.char.setMood('happy');
                 fx.float(at, `+1 ${crop.emoji}`, 'crop', { y: 1.2 });
                 fx.fly(at, crop.emoji, () => slotFor(`crop:${crop.id}`));
@@ -1167,6 +1163,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         let soil = 0, stars = 0;
         Object.entries(save.tiles).forEach(([key, t]) => {
             const [i, j] = key.split(',').map(Number);
+            if (!cellInRects(fieldRects, i, j)) return;
             const x = FIELD.x0 + i, z = FIELD.z0 + j;
             soilMesh.setMatrixAt(soil, m4.makeTranslation(x, 0.04, z));
             const p = tileProgress(t);
@@ -1225,13 +1222,6 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         fireflies.visible = night && preset.effects >= 1;
         const season = recantoSeasonIndex(clockNow());
         if (season !== lastSeason) { lastSeason = season; groundMat.color.set(SEASON_GROUND[season]); }
-        if (house.inside) {
-            // Dentro de casa: luz clara e fundo escuro, sem depender da hora.
-            scene.background.set('#3a3346'); scene.fog.color.copy(scene.background);
-            sun.color.set('#fff4e0'); sun.intensity = 1.8; hemi.color.set('#ffffff'); hemi.intensity = 1.3;
-            sun.position.set(player.x + 3, 12, player.z + 5); sun.target.position.set(player.x, 0, player.z);
-            fireflies.visible = false;
-        }
         return night;
     };
 
@@ -1243,10 +1233,9 @@ async function createGame({ uid, avatarCharacter, onClose }) {
 
     // ---------- Movimento ----------
     const collide = () => {
-        if (house.inside) { house.collide(player, leaveHouse); return; }
         player.x = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.x));
         player.z = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.z));
-        colliders.forEach(c => {
+        colliders.concat(estate.colliders).forEach(c => {
             if (c.type === 'circle') {
                 const dx = player.x - c.x, dz = player.z - c.z, d = Math.hypot(dx, dz), min = c.r + PLAYER_RADIUS;
                 if (d < min && d > 0.0001) { player.x = c.x + dx / d * min; player.z = c.z + dz / d * min; }
@@ -1259,12 +1248,15 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 }
             }
         });
+        house.collide(player);
     };
 
     // Pulo "de desenho animado": estica ao subir e achata ao pousar (o pacote não tem animação de pulo).
     let squash = 0, wasAirborne = false, stepDist = 0;
     const focus = new THREE.Vector3(player.x, 0, player.z);
     const camOffset = new THREE.Vector3();
+    const camBase = CAMERA_OFFSET.clone();
+    let lastNight = false;
     const lookTarget = new THREE.Vector3();
     const update = (dt, time) => {
         let ix = input.x, iz = input.z;
@@ -1308,9 +1300,10 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         blob.scale.setScalar(1 - Math.min(0.5, player.y * 0.6));
 
         focus.lerp(lookTarget.set(player.x, 0, player.z), 1 - Math.exp(-dt * 6));
-        const offset = house.inside ? HOUSE_CAMERA : CAMERA_OFFSET;
-        camOffset.set(Math.sin(cam.yaw) * offset.z, offset.y, Math.cos(cam.yaw) * offset.z).multiplyScalar(cam.zoom);
-        house.update(cam.yaw, player);
+        // Dentro de casa a câmera sobe (vista de cima); a troca é suave.
+        camBase.lerp(house.inside ? HOUSE_CAMERA : CAMERA_OFFSET, 1 - Math.exp(-dt * 5));
+        camOffset.set(Math.sin(cam.yaw) * camBase.z, camBase.y, Math.cos(cam.yaw) * camBase.z).multiplyScalar(cam.zoom);
+        house.update(cam.yaw, player, lastNight);
         camera.position.copy(focus).add(camOffset);
         camera.lookAt(focus.x, 0.6, focus.z);
         if (shake > 0) {
@@ -1346,6 +1339,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         updateBeacons(time);
         fx.update(dt);
         const night = updateDayNight();
+        lastNight = night;
         updateClock(night);
         scenery.update(time, night);
         if (fireflies.visible) fireflies.rotation.y += dt * 0.03;
@@ -1452,7 +1446,16 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         closeShop() { shopOpen = false; renderShop(); sfx('close'); },
         openWardrobe() { if (!house.inside || !house.nearWardrobe(player)) return; if (save.look) openWardrobe(); },
         house,
-        testEnterHouse() { settingsOpen = false; renderSettings(); if (!house.inside) enterHouse(); },
+        testEnterHouse() { settingsOpen = false; renderSettings(); if (!house.inside) house.enterPlot('p1', player); },
+        estateBuy() { estate.buy(); },
+        estateBuild(what) { estate.build(what); },
+        estateClose() { estate.close(); },
+        buyAdubo(n) {
+            const cost = RECANTO_ADUBO.price * n;
+            if (save.coins < cost) { sfx('error'); toast('Moedas insuficientes'); return; }
+            save.coins -= cost; invAdd(save, RECANTO_ADUBO.key, n); sfx('buy'); updateCoins(); persist(); renderShop();
+            toast(`+${n} ${RECANTO_ADUBO.emoji} adubo`);
+        },
         houseBuy(id) { house.buy(id, player); },
         housePlace(id) { house.place(id, player); },
         houseSwitch(id) { house.switchHouse(id, player); },
@@ -1570,9 +1573,10 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             const fresh = newFarmState(Date.now(), save.look ? { ...save.look, wear: {} } : null);
             Object.keys(save).forEach(k => delete save[k]);
             Object.assign(save, fresh);
-            if (house.inside) leaveHouse();
+            if (house.inside) house.walkOut(player);
             cropsDirty = true; lastHotbar = ''; lastEnergyPct = -1; ordersDay = -1;
-            house.rebuildAll();
+            fieldRects = unlockedFieldRects(save);
+            house.rebuildAll(); estate.rebuild();
             updateCoins(); persist();
             settingsOpen = false; renderSettings();
             if (save.look) setCharacter(save.look);
@@ -1668,6 +1672,10 @@ window.recantoBuySkin = id => G?.buySkin(id);
 window.recantoWearAll = id => G?.wearAll(id);
 window.recantoWearPart = (part, id) => G?.wearPart(part, id);
 window.recantoTestEnterHouse = () => G?.testEnterHouse();
+window.recantoEstateBuy = () => G?.estateBuy();
+window.recantoEstateBuild = what => G?.estateBuild(what);
+window.recantoEstateClose = () => G?.estateClose();
+window.recantoBuyAdubo = n => G?.buyAdubo(n);
 window.recantoHouseDecor = () => G?.house.decor(true);
 window.recantoHouseDecorDone = () => G?.house.decor(false);
 window.recantoHousePanel = tab => G?.house.openPanel(tab);

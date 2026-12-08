@@ -46,6 +46,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `8a1bcb7` | **Painel ADM com ferramentas de teste**; estações e loja do Recanto viram na segunda 00:00 de Brasília |
 | `8647cba` | **Recanto bloco C2**: casa por dentro, casas compráveis, móveis e guarda-roupa como móvel |
 | `94755e4` | **Recanto: mapa maior** (±23) com lago, cercado, pomar, celeiro aberto e postes |
+| (próximo) | **Recanto bloco C3**: casa no mapa, plantação 3×3 que cresce, adubo, terrenos e construções compradas |
 
 Testes no emulador: **Worker 38/38, Rules 26/26**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
@@ -78,7 +79,8 @@ Testes no emulador: **Worker 38/38, Rules 26/26**. O teste do Recanto (`userProf
   - **Fase 2, bloco B (feito, §16):** câmbio no Worker (`/recanto`, `recanto.exchange`) e balcão no jogo. Só funciona de verdade depois do deploy do Worker V37.
   - **Fase 2, bloco C (feito, §17):** loja semanal de skins com moedas da fazenda (skin inteira ou por partes).
   - **Fase 2, bloco C2 (feito, §18):** casa por dentro (vista de cima, sem teto), 4 casas compráveis, 44 móveis e o guarda-roupa como móvel.
-  - **Fase 2, próximo bloco: D portal e visitas.**
+  - **Fase 2, bloco C3 (feito, §20):** casa no mesmo mapa, plantação 3×3 que cresce, adubo, 2 terrenos à venda (casa ou plantação), construções compradas.
+  - **Próximos (desenho em §20, esperando ok):** C4 ferramentas, C5 animais, C6 máquinas. Depois **D portal e visitas.**
     - câmbio por Elo Coins pelo Worker (10:1, até 50 por dia);
     - portal e visitas à fazenda do parceiro;
     - guarda-roupa na casa (itens do avatar grátis);

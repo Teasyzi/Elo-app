@@ -580,3 +580,27 @@ Pedido do usuário: "deixe o mapa um pouco maior e mais bonito". Sem modelos nov
   - **6 postes** na estrada que acendem à noite.
 - **Mais natureza:** árvores da borda 46 → 74, árvores soltas 6 → 10, arbustos 34 → 56, flores 44 → 96, pedras 10 → 16, pedrinhas 20 → 32, tufos de grama 420 → 720 (todos instanciados).
 - **Testado no Sandbox (812×375):** lago e cercado de dia e de noite, sem erros. **Falta medir o fps no celular** (o Infinix dava 50–60 fps no Alto antes do mapa crescer).
+
+## 20. Fase 2, bloco C3: casa no mapa, plantação que cresce, adubo, terrenos e construções
+Pedido do usuário: entrar na casa sem trocar de mapa; celeiro e o resto comprados; começar com plantação 3×3 e ir expandindo; adubo; comprar terreno e depois casa (ou outra plantação), podendo ter 2 casas.
+- **Casa no mesmo mapa** (`src/recanto/house.js`, `createHouses`): cada casa fica de pé no seu terreno. Ao passar pela porta, o **telhado some** e as **paredes do lado da câmera baixam**; a câmera sobe um pouco (troca suave). O mundo, a neve, o céu e a hora continuam. À noite acende uma luz dentro. Não existe mais "teletransporte".
+- **Plantação começa 3×3** (`shared/recanto-farm.js`, `FIELD_LEVELS`): placa **"PLANTAÇÃO"** perto da porteira expande em 6 níveis: 4×4 🪙 150, 5×5 🪙 400, 6×6 🪙 800, 8×6 🪙 1.500, 10×7 🪙 2.500 e 12×8 🪙 4.000. A cerca anda junto (`src/recanto/estate.js`). Saves antigos com mais de 9 quadrados ficam com a plantação toda.
+- **Adubo 🧪** (loja de sementes, 🪙 12, de 1 ou 5): num pé já regado aparece **"Adubar"**; ele cresce **2× mais rápido** até a colheita (`f: 1` no quadrado).
+- **Terrenos** (`RECANTO_PLOTS`): **Terreno de casa** (já é seu, com a Casinha), **Terreno do sul** 🪙 6.000 (12×10 m) e **Terreno do leste** 🪙 9.000 (10×10 m). Estacas e placa "À VENDA"; depois de comprar, a placa vira "TERRENO · Construir aqui" e oferece **uma casa** (as que cabem no terreno, do preço normal) **ou uma plantação** cercada (10×8 🪙 2.500 / 8×8 🪙 2.000). Dá para ter até 3 casas, cada uma com seus móveis; os Guardados valem para todas.
+- **Construções** (`RECANTO_BUILDINGS`), cada uma com terreno marcado e placa no lugar: Galinheiro 🪙 5.000, Celeiro 🪙 8.000, Silo 🪙 3.000, Moinho 🪙 6.000, Caixa d'água 🪙 2.500, Galpão 🪙 4.000. **Por enquanto são enfeite** (a placa diz o que farão nos próximos blocos). Saíram do cenário fixo.
+- **Dinheiro no começo:** só a plantação (venda na caixa e pedidos do dia). O save novo começa com 🪙 150 (o preço do 4×4).
+- **Save:** `field` (nível 0–6), `plots: { p1: { k: 'house', m, hs, it } | { k: 'field' } | { k: '' } }`, `furn` (guardados), `builds` (ids). O `house` antigo vira `plots.p1` ao carregar. Até 260 quadrados plantados. **Rules:** aceitam essas chaves (`field` 0–10, `plots` ≤ 6, `furn` ≤ 64, `builds` ≤ 20, `tiles` ≤ 260), com teste (Rules 26/26). Enquanto as Rules novas não forem publicadas, o save do Recanto fica só no aparelho.
+- **Testado no Sandbox (812×375):** entrar e sair pela porta (telhado some, mundo com neve continua), plantação 3×3 → 4×4, arar/plantar/regar/adubar, comprar o Terreno do sul e construir uma Casinha nele, construir o Silo. **Falta ver no celular.**
+
+### Próximos blocos (desenho para aprovar, ainda não programados)
+- **C4 · Ferramentas que melhoram** (ferreiro na loja):
+  - **Enxada**: madeira (1 quadrado) → ferro (3 em linha, 🪙 2.000) → ouro (3×3, 🪙 8.000);
+  - **Regador**: 20 → 40 → 80 de água e rega 1 → 3 quadrados;
+  - **Foice**: colhe 3×3 de uma vez;
+  - **Mochila**: mais espaço por item; **Energia máxima** +20 por nível (comida da cozinha).
+- **C5 · Animais** (precisa do Celeiro/Galinheiro):
+  - **Galinheiro**: galinhas (🪙 300 cada, até 6) botam **ovos** todo dia se tiverem ração; **Celeiro**: vacas (**leite**), ovelhas (**lã**), porcos (trufas), até 4 de cada;
+  - cada animal tem **carinho** (♥ 0–5): fazer carinho e alimentar todo dia sobe; mais ♥ = produto melhor (ovo grande, leite dourado = vale mais);
+  - **ração**: comprada ou feita no **Moinho** com trigo/milho da plantação; o **Silo** guarda feno para o inverno; a **Caixa d'água** enche o regador e o bebedouro sozinha.
+- **C6 · Máquinas** (renda que cresce): queijeira (leite → queijo), tear (lã → tecido), maionese, geleia na cozinha da casa; vendem por mais que o produto cru.
+- Depois: pesca no lago, cozinhar para recuperar energia, visitas do parceiro (bloco D).

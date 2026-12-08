@@ -127,13 +127,13 @@ service cloud.firestore {
 
     function recantoStateIsHonest() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['v', 'coins', 'energy', 'energyAt', 'water', 'inv', 'tiles', 'sel', 'look', 'fast', 'shift', 'stats', 'daily', 'skins', 'house', 'updatedAt'])
+      return d.keys().hasOnly(['v', 'coins', 'energy', 'energyAt', 'water', 'inv', 'tiles', 'sel', 'look', 'fast', 'shift', 'stats', 'daily', 'skins', 'house', 'field', 'plots', 'furn', 'builds', 'updatedAt'])
         && d.v == 2
         && d.coins is int && d.coins >= 0 && d.coins <= 100000000
         && d.energy is number && d.energy >= 0 && d.energy <= 100
         && d.water is int && d.water >= 0 && d.water <= 20
         && d.inv is map && d.inv.size() <= 64
-        && d.tiles is map && d.tiles.size() <= 96
+        && d.tiles is map && d.tiles.size() <= 260
         // Pedidos do dia (Fase 2): dia, progresso e entregues, 3 de cada.
         && (!('daily' in d) || (d.daily is map && d.daily.keys().hasOnly(['d', 'p', 'c'])
             && d.daily.d is int && d.daily.p is list && d.daily.p.size() <= 3 && d.daily.c is list && d.daily.c.size() <= 3))
@@ -145,6 +145,10 @@ service cloud.firestore {
             && d.house.hs is list && d.house.hs.size() <= 10
             && d.house.it is list && d.house.it.size() <= 80
             && d.house.st is map && d.house.st.size() <= 64))
+        && (!('field' in d) || (d.field is int && d.field >= 0 && d.field <= 10))
+        && (!('plots' in d) || (d.plots is map && d.plots.size() <= 6))
+        && (!('furn' in d) || (d.furn is map && d.furn.size() <= 64))
+        && (!('builds' in d) || (d.builds is list && d.builds.size() <= 20))
         && d.updatedAt is number;
     }
 

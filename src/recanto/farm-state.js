@@ -7,7 +7,8 @@ import { db } from '../core/firebase.js';
 import {
     RECANTO_CROPS, RECANTO_ENERGY_MAX, RECANTO_ORDER_COUNT, RECANTO_SKINS, RECANTO_STARTING_COINS, RECANTO_WATER_MAX, RECANTO_WEAR_PARTS, recantoStartingInventory
 } from '../../shared/recanto.js';
-import { cleanHouse, newHouseState } from '../../shared/recanto-house.js';
+import { cleanFurn, cleanHouseOnPlot, newHouseOnPlot } from '../../shared/recanto-house.js';
+import { FIELD_MAX_LEVEL, RECANTO_BUILDINGS, RECANTO_PLOTS } from '../../shared/recanto-farm.js';
 
 export const FARM_VERSION = 2;
 
@@ -26,7 +27,10 @@ export const newFarmState = (now = Date.now(), look = null) => ({
     stats: { harvested: 0, earned: 0 },
     daily: emptyDaily(0),  // pedidos do dia: d = dia (recantoOrderDay), p = progresso, c = entregue (0/1)
     skins: [],           // skins temáticas compradas (ids de RECANTO_SKINS)
-    house: newHouseState(), // casa: m = modelo atual, hs = casas compradas, it = móveis colocados, st = guardados
+    field: 0,            // nível da plantação principal (0 = 3×3, FIELD_LEVELS em shared/recanto-farm.js)
+    plots: { p1: newHouseOnPlot('casinha') }, // terrenos: k = 'house' (m, hs, it) | 'field' | '' (vazio)
+    furn: {},            // móveis guardados (valem para todas as casas)
+    builds: [],          // construções compradas (ids de RECANTO_BUILDINGS)
     updatedAt: now
 });
 
@@ -48,6 +52,25 @@ const migrateDaily = raw => {
     return { d: Math.floor(Number(raw.d) || 0), p: list(raw.p, 999), c: list(raw.c, 1) };
 };
 
+// Terrenos, plantação, móveis guardados e construções. Saves de antes do bloco C3:
+// a casa única (house) vira a casa do terreno de casa; quem já plantava ganha a plantação inteira.
+const cleanEstate = raw => {
+    const furn = cleanFurn(raw.furn || raw.house?.st);
+    const plots = {};
+    const rawPlots = raw.plots && typeof raw.plots === 'object' ? raw.plots : { p1: raw.house ? { k: 'house', ...raw.house } : newHouseOnPlot('casinha') };
+    Object.entries(rawPlots).forEach(([id, p]) => {
+        if (!RECANTO_PLOTS[id] || !p || typeof p !== 'object') return;
+        if (p.k === 'house') plots[id] = cleanHouseOnPlot(p, furn);
+        else if (p.k === 'field' && RECANTO_PLOTS[id].field) plots[id] = { k: 'field' };
+        else plots[id] = { k: '' };
+    });
+    if (!plots.p1) plots.p1 = newHouseOnPlot('casinha');
+    const legacyField = raw.field === undefined && Object.keys(raw.tiles || {}).length > 9 ? FIELD_MAX_LEVEL : 0;
+    const field = Number.isInteger(raw.field) ? Math.max(0, Math.min(FIELD_MAX_LEVEL, raw.field)) : legacyField;
+    const builds = Array.isArray(raw.builds) ? [...new Set(raw.builds.filter(id => RECANTO_BUILDINGS[id]))] : [];
+    return { field, plots, furn, builds };
+};
+
 // Aceita qualquer coisa salva antes e devolve um estado válido.
 export const migrateFarmState = (raw, now = Date.now()) => {
     if (!raw || typeof raw !== 'object') return newFarmState(now);
@@ -57,10 +80,10 @@ export const migrateFarmState = (raw, now = Date.now()) => {
     if (base.look) base.look = { ...base.look, wear: cleanWear(base.look.wear, skins, base.look.body === 'f' ? 'f' : 'm') };
     const tiles = {};
     Object.entries(raw.tiles || {}).forEach(([k, t]) => {
-        if (/^\d+,\d+$/.test(k) && t && typeof t === 'object') tiles[k] = { c: RECANTO_CROPS[t.c] ? t.c : '', w: Number(t.w) || 0 };
+        if (/^\d+,\d+$/.test(k) && t && typeof t === 'object') tiles[k] = { c: RECANTO_CROPS[t.c] ? t.c : '', w: Number(t.w) || 0, ...(t.f && t.c ? { f: 1 } : {}) };
     });
     const inv = {};
-    Object.entries(raw.inv || {}).forEach(([k, n]) => { if (/^(seed|crop):[a-z]+$/.test(k) && Number(n) > 0) inv[k] = Math.floor(Number(n)); });
+    Object.entries(raw.inv || {}).forEach(([k, n]) => { if (/^(seed|crop|item):[a-z]+$/.test(k) && Number(n) > 0) inv[k] = Math.floor(Number(n)); });
     return {
         ...base,
         coins: Math.max(0, Math.floor(Number(raw.coins) || 0)),
@@ -75,7 +98,7 @@ export const migrateFarmState = (raw, now = Date.now()) => {
         stats: { harvested: Number(raw.stats?.harvested) || 0, earned: Number(raw.stats?.earned) || 0 },
         daily: migrateDaily(raw.daily),
         skins,
-        house: cleanHouse(raw.house),
+        ...cleanEstate(raw),
         updatedAt: Number(raw.updatedAt) || now
     };
 };

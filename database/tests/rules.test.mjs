@@ -354,6 +354,12 @@ test('Recanto: só o dono lê e grava a própria fazenda, com formato válido', 
   await assertFails(setDoc(mine, { ...farm, house: { ...house, extra: 1 } }));
   await assertFails(setDoc(mine, { ...farm, house: { ...house, it: Array.from({ length: 81 }, () => ({ i: 'plant', x: 0, z: 0, r: 0 })) } }));
   await assertFails(setDoc(mine, { ...farm, house: { ...house, it: 'muitos' } }));
+  // Bloco C3: terrenos, plantação que cresce, móveis guardados e construções.
+  const estate = { field: 2, plots: { p1: { k: 'house', ...house }, p2: { k: 'field' } }, furn: { plant: 2 }, builds: ['silo'] };
+  await assertSucceeds(setDoc(mine, { ...farm, ...estate }));
+  await assertFails(setDoc(mine, { ...farm, ...estate, field: 11 }));
+  await assertFails(setDoc(mine, { ...farm, ...estate, builds: 'silo' }));
+  await assertFails(setDoc(mine, { ...farm, ...estate, plots: Object.fromEntries(Array.from({ length: 7 }, (_, i) => ['p' + i, { k: '' }])) }));
   // Parceiro e estranhos não leem nem gravam.
   await assertFails(getDoc(doc(as(BETO), 'userProfiles', ANA, 'recanto', 'state')));
   await assertFails(setDoc(doc(as(BETO), 'userProfiles', ANA, 'recanto', 'state'), farm));

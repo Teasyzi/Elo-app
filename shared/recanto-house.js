@@ -13,57 +13,57 @@ export const HOUSE_DOOR_WIDTH = 1.3;
 // Coordenadas da casa por dentro, com o centro em (0, 0); a porta de entrada fica na parede da frente (z = +d/2).
 export const RECANTO_HOUSES = {
     casinha: {
-        name: 'Casinha', emoji: '🏡', price: 0, w: 6, d: 5, doorX: 0,
-        desc: '1 cômodo para começar.',
+        name: 'Casinha', emoji: '🏡', price: 1500, w: 6, d: 5, doorX: 0,
+        desc: '1 cômodo. A primeira já vem no terreno de casa.',
         rooms: [{ name: 'Casa', x0: -3, z0: -2.5, x1: 3, z1: 2.5, floor: 'wood' }],
         walls: [],
-        windows: [[-1.5, 'back'], [1.5, 'back']],
-        ext: { w: 3.4, d: 2.8, h: 2.2, wall: '#f6e7d4', roof: '#e0705e' }
+        windows: [[-1.5, 'back'], [1.5, 'back'], [0, 'left'], [0, 'right']],
+        roof: '#e0705e', wall: '#f6e7d4'
     },
     chale: {
-        name: 'Chalé', emoji: '🛖', price: 5000, w: 9, d: 6, doorX: -1.8,
+        name: 'Chalé', emoji: '🛖', price: 5000, w: 8, d: 6, doorX: -1.8,
         desc: 'Sala e quarto.',
         rooms: [
-            { name: 'Sala', x0: -4.5, z0: -3, x1: 1, z1: 3, floor: 'wood' },
-            { name: 'Quarto', x0: 1, z0: -3, x1: 4.5, z1: 3, floor: 'rose' }
+            { name: 'Sala', x0: -4, z0: -3, x1: 1, z1: 3, floor: 'wood' },
+            { name: 'Quarto', x0: 1, z0: -3, x1: 4, z1: 3, floor: 'rose' }
         ],
         walls: [{ x0: 1, z0: -3, x1: 1, z1: 3, gaps: [[0.9, 1.2]] }],
-        windows: [[-3, 'back'], [2.8, 'back'], [-1, 'left']],
-        ext: { w: 4.4, d: 3.2, h: 2.3, wall: '#fde8c8', roof: '#b45309' }
+        windows: [[-2.5, 'back'], [2.5, 'back'], [-1, 'left'], [0, 'right']],
+        roof: '#b45309', wall: '#fde8c8'
     },
     campo: {
-        name: 'Casa de campo', emoji: '🏠', price: 15000, w: 12, d: 9, doorX: -2.5,
+        name: 'Casa de campo', emoji: '🏠', price: 15000, w: 10, d: 8, doorX: -2,
         desc: 'Sala, cozinha, quarto e banheiro.',
         rooms: [
-            { name: 'Sala', x0: -6, z0: 0.5, x1: 1, z1: 4.5, floor: 'wood' },
-            { name: 'Cozinha', x0: 1, z0: 0.5, x1: 6, z1: 4.5, floor: 'tile' },
-            { name: 'Quarto', x0: -6, z0: -4.5, x1: 1, z1: 0.5, floor: 'rose' },
-            { name: 'Banheiro', x0: 1, z0: -4.5, x1: 6, z1: 0.5, floor: 'aqua' }
+            { name: 'Sala', x0: -5, z0: 0, x1: 1, z1: 4, floor: 'wood' },
+            { name: 'Cozinha', x0: 1, z0: 0, x1: 5, z1: 4, floor: 'tile' },
+            { name: 'Quarto', x0: -5, z0: -4, x1: 1, z1: 0, floor: 'rose' },
+            { name: 'Banheiro', x0: 1, z0: -4, x1: 5, z1: 0, floor: 'aqua' }
         ],
         walls: [
-            { x0: -6, z0: 0.5, x1: 6, z1: 0.5, gaps: [[-2.5, 1.2], [3.5, 1.2]] },
-            { x0: 1, z0: -4.5, x1: 1, z1: 4.5, gaps: [[2.5, 1.2]] }
+            { x0: -5, z0: 0, x1: 5, z1: 0, gaps: [[-2, 1.2], [3, 1.2]] },
+            { x0: 1, z0: -4, x1: 1, z1: 4, gaps: [[2, 1.2]] }
         ],
-        windows: [[-4, 'back'], [3.5, 'back'], [-2, 'left'], [2.5, 'right']],
-        ext: { w: 5.2, d: 3.8, h: 2.4, wall: '#e0f2fe', roof: '#475569' }
+        windows: [[-3, 'back'], [3, 'back'], [-2, 'left'], [2, 'right']],
+        roof: '#475569', wall: '#e0f2fe'
     },
     casarao: {
-        name: 'Casarão', emoji: '🏰', price: 40000, w: 15, d: 11, doorX: -2.5,
+        name: 'Casarão', emoji: '🏰', price: 40000, w: 12, d: 9, doorX: -2, tall: true,
         desc: 'Sala grande, cozinha, 2 quartos e banheiro.',
         rooms: [
-            { name: 'Sala', x0: -7.5, z0: 0, x1: 2.5, z1: 5.5, floor: 'wood' },
-            { name: 'Cozinha', x0: 2.5, z0: 0, x1: 7.5, z1: 5.5, floor: 'tile' },
-            { name: 'Quarto', x0: -7.5, z0: -5.5, x1: -2.5, z1: 0, floor: 'rose' },
-            { name: 'Banheiro', x0: -2.5, z0: -5.5, x1: 2.5, z1: 0, floor: 'aqua' },
-            { name: 'Quarto 2', x0: 2.5, z0: -5.5, x1: 7.5, z1: 0, floor: 'lilac' }
+            { name: 'Sala', x0: -6, z0: 0, x1: 2, z1: 4.5, floor: 'wood' },
+            { name: 'Cozinha', x0: 2, z0: 0, x1: 6, z1: 4.5, floor: 'tile' },
+            { name: 'Quarto', x0: -6, z0: -4.5, x1: -2, z1: 0, floor: 'rose' },
+            { name: 'Banheiro', x0: -2, z0: -4.5, x1: 2, z1: 0, floor: 'aqua' },
+            { name: 'Quarto 2', x0: 2, z0: -4.5, x1: 6, z1: 0, floor: 'lilac' }
         ],
         walls: [
-            { x0: -7.5, z0: 0, x1: 7.5, z1: 0, gaps: [[-5, 1.2], [0, 1.2], [5, 1.2]] },
-            { x0: -2.5, z0: -5.5, x1: -2.5, z1: 0, gaps: [] },
-            { x0: 2.5, z0: -5.5, x1: 2.5, z1: 5.5, gaps: [[2.75, 1.2]] }
+            { x0: -6, z0: 0, x1: 6, z1: 0, gaps: [[-4, 1.2], [0, 1.2], [4, 1.2]] },
+            { x0: -2, z0: -4.5, x1: -2, z1: 0, gaps: [] },
+            { x0: 2, z0: -4.5, x1: 2, z1: 4.5, gaps: [[2.25, 1.2]] }
         ],
-        windows: [[-5, 'back'], [0, 'back'], [5, 'back'], [-2.5, 'left'], [3, 'left'], [-2.5, 'right'], [3, 'right']],
-        ext: { w: 6, d: 4.4, h: 2.8, wall: '#fef3c7', roof: '#7c2d12' }
+        windows: [[-4, 'back'], [0, 'back'], [4, 'back'], [-2.2, 'left'], [2.2, 'left'], [-2.2, 'right'], [2.2, 'right']],
+        roof: '#7c2d12', wall: '#fef3c7'
     }
 };
 export const RECANTO_HOUSE_IDS = Object.keys(RECANTO_HOUSES);
@@ -130,32 +130,31 @@ export const RECANTO_FURNITURE = Object.fromEntries(FURNITURE.map(([id, model, n
 }]));
 export const RECANTO_FURNITURE_IDS = Object.keys(RECANTO_FURNITURE);
 
-// Casa nova: a Casinha, vazia.
-export const newHouseState = () => ({ m: 'casinha', hs: ['casinha'], it: [], st: {} });
+// Casa num terreno: m = modelo atual, hs = modelos comprados para este terreno, it = móveis colocados.
+export const newHouseOnPlot = (m = 'casinha') => ({ k: 'house', m, hs: [m], it: [] });
 
 const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : null);
 
-// Limpa o que veio do save: só casas e móveis que existem, dentro do piso da casa atual.
-// (Sobreposição é conferida no jogo, que conhece o tamanho de cada modelo.)
-export const cleanHouse = raw => {
+// Limpa uma casa do save: só modelos e móveis que existem, dentro do piso do modelo atual.
+// O que não couber vai para "Guardados" (furn). Sobreposição é conferida no jogo (conhece o tamanho dos modelos).
+export const cleanHouseOnPlot = (raw, furn) => {
     const h = raw && typeof raw === 'object' ? raw : {};
     const hs = Array.isArray(h.hs) ? [...new Set(h.hs.filter(id => RECANTO_HOUSES[id]))] : [];
-    if (!hs.includes('casinha')) hs.unshift('casinha');
-    const m = RECANTO_HOUSES[h.m] && hs.includes(h.m) ? h.m : 'casinha';
+    const m = RECANTO_HOUSES[h.m] ? h.m : (hs[0] || 'casinha');
+    if (!hs.includes(m)) hs.unshift(m);
     const house = RECANTO_HOUSES[m];
-    const st = {};
-    if (h.st && typeof h.st === 'object') {
-        Object.entries(h.st).forEach(([id, n]) => { if (RECANTO_FURNITURE[id] && Number.isInteger(n) && n > 0) st[id] = Math.min(99, n); });
-    }
     const it = [];
     (Array.isArray(h.it) ? h.it : []).forEach(item => {
         if (!item || !RECANTO_FURNITURE[item.i]) return;
         const x = int(item.x, 0, house.w / HOUSE_CELL - 1), z = int(item.z, 0, house.d / HOUSE_CELL - 1), r = int(item.r, 0, 3);
-        if (x === null || z === null || r === null || it.length >= HOUSE_MAX_ITEMS) { st[item.i] = Math.min(99, (st[item.i] || 0) + 1); return; }
+        if (x === null || z === null || r === null || it.length >= HOUSE_MAX_ITEMS) { furn[item.i] = Math.min(99, (furn[item.i] || 0) + 1); return; }
         it.push({ i: item.i, x, z, r });
     });
-    return { m, hs, it, st };
+    return { k: 'house', m, hs, it };
 };
-
-export const houseHasWardrobe = house => !!house?.it?.some(item => RECANTO_FURNITURE[item.i]?.wardrobe);
-export const houseOwnsFurniture = (house, id) => (house?.st?.[id] || 0) > 0 || !!house?.it?.some(item => item.i === id);
+export const cleanFurn = raw => {
+    const out = {};
+    if (raw && typeof raw === 'object') Object.entries(raw).forEach(([id, n]) => { if (RECANTO_FURNITURE[id] && Number.isInteger(n) && n > 0) out[id] = Math.min(99, n); });
+    return out;
+};
+export const housesHaveWardrobe = plots => Object.values(plots || {}).some(p => p?.k === 'house' && p.it?.some(item => RECANTO_FURNITURE[item.i]?.wardrobe));

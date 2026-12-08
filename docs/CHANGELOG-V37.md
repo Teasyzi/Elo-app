@@ -325,7 +325,14 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - **44 móveis** em 6 categorias, colocados num piso quadriculado: tocar para posicionar, girar, mover, guardar;
   - **o guarda-roupa virou móvel** (🪙 1.500): saiu da porta; as skins só abrem perto dele, dentro de casa;
   - modelos novos em `interior.glb` (482 KB); save ganha `house` e as Rules aceitam (com teste, **Rules 26/26**).
-- **Recanto: mapa maior e mais bonito** (`src/recanto/scenery.js`, §19 do RECANTO-DO-ELO.md): área andável de ±17 para ±23, lago com píer e banco, cercado com galinheiro, pomar, celeiro aberto, postes que acendem à noite e mais árvores, flores e grama.
+- **Recanto: mapa maior e mais bonito** (`src/recanto/scenery.js`, §19 do RECANTO-DO-ELO.md): área andável de ±17 para ±23, lago com píer e banco, postes que acendem à noite e mais árvores, flores e grama.
+- **Recanto, bloco C3: casa no mapa, plantação que cresce, adubo, terrenos e construções** (§20 do RECANTO-DO-ELO.md):
+  - a casa fica de pé no terreno: ao entrar pela porta o telhado some e as paredes da frente baixam, sem trocar de mapa;
+  - plantação começa **3×3** e cresce em 6 níveis (🪙 150 a 🪙 4.000) pela placa da porteira;
+  - **adubo** 🧪 (🪙 12) faz o pé crescer 2× mais rápido;
+  - **2 terrenos à venda** (🪙 6.000 e 🪙 9.000): em cada um, construir uma casa ou uma plantação (até 3 casas);
+  - **construções compradas** no lugar marcado: galinheiro, celeiro, silo, moinho, caixa d'água, galpão (por enquanto enfeite);
+  - save com `field`, `plots`, `furn`, `builds` (o `house` antigo migra) e Rules atualizadas (Rules 26/26).
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).
