@@ -639,7 +639,7 @@ Escolhido pelo usuário depois do C4 ("Sim, C6 máquinas").
 - **Save:** `machines: { id: { n, g, s, k } }` (lotes, quantos dourados, hora de início, colheita do moinho). **Rules:** `machines` mapa até 8 (teste nas Rules, 26/26).
 - **Testado no Sandbox (812×375):** comprar as 3 máquinas, colocar 4 leites (1 dourado) e retirar 3 queijos + 1 queijo dourado, colocar ovos na batedeira, construir o moinho e moer 9 alfaces em 36 rações. **Falta ver no celular.**
 
-## 24. Fase 2, bloco D: portal e visitas (desenho, esperando ok)
+## 24. Fase 2, bloco D: portal e visitas (desenho aprovado; D1 feito, §25)
 Base: §4 (o que o visitante pode e não pode) e §5 (o Worker faz o que mexe na fazenda de outra pessoa). Visitas **assíncronas**: o dono não precisa estar online. Os dois juntos ao mesmo tempo continua na Fase 5.
 
 ### Como é a visita
@@ -682,3 +682,18 @@ O regador do visitante não gasta a água dele (o "carinho" é o regador do dono
 - **Teste sem parceiro:** no Sandbox de ADM, um botão "Visitar uma fazenda de teste" que abre uma fazenda falsa (sem gravar nada), para testar sem precisar de outra conta. Proposto: sim.
 - **Visitar Elos amigos** (não só o parceiro): fica para a Fase 5, junto com jogar ao mesmo tempo. Proposto: depois.
 - **Funciona de verdade só depois do deploy** do Worker e das Rules (como o câmbio). Até lá, D2 e D3 são testados no emulador e no Sandbox com a fazenda de teste.
+
+## 25. Fase 2, bloco D1: portal novo e visita só de olhar
+Pedido do usuário junto com o D1: o portal estava feio; queria uma animação bonita e, na troca de mundo, o **fio vermelho (aka-ito)** puxando um para perto do outro.
+- **Portal novo** (`src/recanto/portal.js`): base de pedra com degrau, aro claro em pé enrolado num fio vermelho em espiral com laço em cima, miolo em redemoinho rosa (shader simples), corações que sobem e luz rosa. Apagado (cinza e parado) quando não dá para visitar; aceso quando a fazenda do outro existe. Brilha mais à noite.
+- **Ação do portal:** na sua fazenda, "Visitar Fulano 💗" (aceso) ou "Fulano ainda não abriu o Recanto" / "Entre num Elo para visitar" (apagado). Na visita, "Voltar para casa 💗".
+- **Transição** (`src/recanto/travel.js`): o fio vermelho sai da mão do personagem até o portal e o puxa para dentro (ele encolhe no caminho). A tela fica rosa com **dois corações com os nomes**, ligados por um fio frouxo que vai se esticando; quando a fazenda nova carrega, os corações se encontram, soltam faíscas e um clarão abre o outro mundo. Respeita "reduzir movimento".
+- **Visita** (`src/recanto/visit.js` + modo `visit` no `game.js`): lê `userProfiles/{parceiro}/recanto/state` na hora (até 4 s; se falhar, volta para casa com aviso) e abre a fazenda como ela está: plantação, casas e móveis, animais, construções e máquinas. Você chega na frente do portal com o seu personagem.
+  - **Nada é gravado:** o save da visita é uma cópia e o salvamento é desligado.
+  - **Dono na porta:** o personagem do dono fica ao lado da porta da casa, vira para você quando chega perto e **acena** ("Fulano 👋").
+  - **Faixa no topo:** "Visitando a fazenda de Fulano 💗 · Só para olhar · volte pelo portal". Moedas, energia, pedidos, barra de itens e o botão de decorar somem.
+  - **Pode:** andar, pular, entrar e sair das casas, voltar pelo portal. **Não pode** (botão mostra "Só o dono pode 💗"): arar, plantar, regar, colher, vender, comprar, máquinas, animais, guarda-roupa. Os botões de teste que mexem no save ficam desligados.
+- **Voltar:** pelo portal, com a mesma transição; você chega na frente do portal da sua fazenda. O modo tela cheia não sai na troca.
+- **Teste sem parceiro (ADM):** Configurações → Testes → **"Visitar fazenda de teste"** abre a fazenda da "Lia (teste)" (plantação cheia, chalé, galinheiro, celeiro, moinho, 4 animais, máquinas), que não existe em lugar nenhum.
+- **Rules:** quem é do mesmo Elo (pelo `coupleId` do perfil, como no cartão social) pode **ler** `recanto/state` do parceiro. Gravar continua só o dono; o `recanto/exchange` continua privado. Teste novo nas Rules (27/27).
+- **Testado no Sandbox (812×375):** portal apagado com "Parceiro ainda não abriu o Recanto" (o parceiro de teste não tem fazenda), viagem com o fio, chegada na fazenda de teste com a faixa, dono acenando na porta, "Entrar na casa" liberado, plantação bloqueada (moedas e quadrado sem mudar), volta pelo portal com a fazenda própria intacta, sair do jogo no meio da visita. **Falta:** ver no celular e a visita de verdade entre duas contas (só depois de publicar as Rules).

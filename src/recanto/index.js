@@ -24,9 +24,14 @@ window.openRecanto = async () => {
     try {
         const { startRecanto } = await import('./game.js');
         const uid = window.currentUser?.uid || '';
+        const users = window.coupleData?.users || {};
+        // Parceiro do Elo: o portal leva até a fazenda dele (bloco D1, só leitura).
+        const partnerUid = Object.keys(users).find(id => id !== uid) || '';
+        const partnerName = String(users[partnerUid]?.name || '').trim().split(/\s+/)[0] || 'seu amor';
         await startRecanto({
             uid,
-            avatarCharacter: window.coupleData?.users?.[uid]?.character || null,
+            avatarCharacter: users[uid]?.character || null,
+            partner: partnerUid ? { uid: partnerUid, name: partnerName } : null,
             onClose: exitRecantoImmersive
         });
     } catch (error) {

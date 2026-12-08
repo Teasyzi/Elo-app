@@ -1256,3 +1256,17 @@ body[data-elo-tab="chat"] .elo-chat-voucher p { font-size:12px!important; }
 .recanto-animal-row b{font-size:.75rem;color:#0f172a}
 .recanto-animal-row em{font-style:normal;font-size:.7rem;color:#ec4899;letter-spacing:.05em}
 .recanto-animal-row small{grid-column:2 / 4;font-size:.6rem;color:#64748b}
+/* Recanto: transição do portal (travel.js) */
+.recanto-travel{position:fixed;inset:0;z-index:2147483000;pointer-events:all;opacity:0;transition:opacity .35s ease}
+.recanto-travel.is-on{opacity:1}
+.recanto-travel canvas{position:absolute;inset:0;width:100%;height:100%}
+.recanto-travel-text{position:absolute;left:0;right:0;bottom:12%;text-align:center;color:#fff;font:800 .95rem system-ui,sans-serif;letter-spacing:.02em;text-shadow:0 2px 10px rgba(136,19,55,.6);opacity:0;transition:opacity .4s}
+.recanto-travel.is-on .recanto-travel-text{opacity:1}
+@media (prefers-reduced-motion: reduce){.recanto-travel{transition:none}}
+
+/* Recanto · visita à fazenda do parceiro (bloco D1): só olhar, sem moedas, pedidos, barra de itens nem decoração. */
+.recanto-root.is-visiting [data-recanto="coins"],.recanto-root.is-visiting .recanto-orders-btn,.recanto-root.is-visiting [data-recanto="energy"],.recanto-root.is-visiting .recanto-hotbar,.recanto-root.is-visiting .recanto-decor-btn{display:none!important}
+.recanto-visit-banner{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + .55rem);transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:.05rem;padding:.38rem 1rem;border-radius:999px;background:linear-gradient(135deg,rgba(255,241,246,.96),rgba(252,231,243,.96));border:1.5px solid #f9a8d4;box-shadow:0 6px 18px rgba(219,39,119,.25);color:#9d174d;pointer-events:none;white-space:nowrap;animation:recanto-visit-in .6s cubic-bezier(.2,1.4,.4,1) both}
+.recanto-visit-banner b{font-size:.78rem;font-weight:900}
+.recanto-visit-banner small{font-size:.62rem;font-weight:700;color:#be185d;opacity:.8}
+@keyframes recanto-visit-in{from{opacity:0;transform:translate(-50%,-.8rem) scale(.9)}to{opacity:1;transform:translate(-50%,0) scale(1)}}

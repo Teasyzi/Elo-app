@@ -634,6 +634,8 @@ export function createHouses(ctx) {
         get panelOpen() { return panel.open; },
         preload, sync, collide, update, floorPoint, tap, nearWardrobe, nearDoorOutside, nearDoorInside, walkIn, walkOut, hasWardrobe,
         enterPlot: (pid, player) => { const H = houses.get(pid); if (H) walkIn(H, player); },
+        // Ponto em frente à porta (lado de fora) e para onde a porta olha: o dono fica ali na visita (bloco D1).
+        doorOf: pid => { const H = houses.get(pid); return H ? { ...doorSpot(H, false), front: H.plot.front } : null; },
         contains: (x, z) => [...houses.values()].some(H => H.near(x, z, 0.3)),
         rebuildAll: () => { sync(); houses.forEach(H => H.rebuild()); },
         decor: on => setDecor(on),

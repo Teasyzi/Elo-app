@@ -372,7 +372,7 @@ test('Recanto: só o dono lê e grava a própria fazenda, com formato válido', 
   await assertSucceeds(setDoc(mine, { ...farm, ...estate, machines: { queijeira: { n: 2, g: 1, s: 1700000000000 }, moinho: { n: 0, g: 0, s: 0 } } }));
   await assertFails(setDoc(mine, { ...farm, ...estate, machines: ['queijeira'] }));
   await assertFails(setDoc(mine, { ...farm, ...estate, plots: Object.fromEntries(Array.from({ length: 7 }, (_, i) => ['p' + i, { k: '' }])) }));
-  // Parceiro e estranhos não leem nem gravam.
+  // Sem perfil ligado ao Elo ninguém lê; e ninguém além do dono grava (a visita do parceiro está no teste abaixo).
   await assertFails(getDoc(doc(as(BETO), 'userProfiles', ANA, 'recanto', 'state')));
   await assertFails(setDoc(doc(as(BETO), 'userProfiles', ANA, 'recanto', 'state'), farm));
   // Formato: campos desconhecidos, moeda negativa, energia acima do máximo e outro documento são recusados.
@@ -385,6 +385,32 @@ test('Recanto: só o dono lê e grava a própria fazenda, com formato válido', 
   await assertSucceeds(getDoc(ledger));
   await assertFails(setDoc(ledger, { day: 1, today: 0, totalEloCoins: 0, totalFarmCoins: 0 }));
   await assertSucceeds(deleteDoc(mine));
+});
+
+test('Recanto (bloco D1): o parceiro do mesmo Elo lê a fazenda para visitar, mas não grava', async () => {
+  const farm = { v: 2, coins: 150, energy: 80, energyAt: 1, water: 20, inv: {}, tiles: {}, sel: '', look: { body: 'f' }, fast: false, shift: 0, stats: { harvested: 0, earned: 0 }, updatedAt: 2 };
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'userProfiles', BETO), { uid: BETO, coupleId: ELO, name: 'Beto' });
+    await setDoc(doc(db, 'userProfiles', ESTRANHO), { uid: ESTRANHO, coupleId: OUTRO, name: 'E' });
+    await setDoc(doc(db, 'userProfiles', ANA, 'recanto', 'state'), farm);
+    await setDoc(doc(db, 'userProfiles', ANA, 'recanto', 'exchange'), { day: 1, today: 0 });
+  });
+  const anaFarm = uid => doc(as(uid), 'userProfiles', ANA, 'recanto', 'state');
+  await assertSucceeds(getDoc(anaFarm(BETO)));
+  await assertFails(setDoc(anaFarm(BETO), { ...farm, coins: 9999 }));
+  await assertFails(deleteDoc(anaFarm(BETO)));
+  // Só a fazenda: o controle do câmbio continua privado.
+  await assertFails(getDoc(doc(as(BETO), 'userProfiles', ANA, 'recanto', 'exchange')));
+  // Quem é de outro Elo não visita.
+  await assertFails(getDoc(anaFarm(ESTRANHO)));
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await deleteDoc(doc(db, 'userProfiles', BETO));
+    await deleteDoc(doc(db, 'userProfiles', ESTRANHO));
+    await deleteDoc(doc(db, 'userProfiles', ANA, 'recanto', 'state'));
+    await deleteDoc(doc(db, 'userProfiles', ANA, 'recanto', 'exchange'));
+  });
 });
 
 test('Amizades: cartão e mural do Elo só para o próprio Elo e Elos amigos; ninguém grava pelo app', async () => {

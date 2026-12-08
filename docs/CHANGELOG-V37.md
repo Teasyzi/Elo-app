@@ -349,6 +349,12 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - o moinho agora mói colheita em ração;
   - produto dourado continua dourado; o silo mudou de lugar para não tapar a oficina;
   - save com `machines` e Rules atualizadas (Rules 26/26).
+- **Recanto, bloco D1: portal novo e visita só de olhar** (§25 do RECANTO-DO-ELO.md):
+  - portal redesenhado: aro enrolado no fio vermelho, redemoinho rosa, corações subindo; apagado quando não dá para visitar;
+  - transição com o fio vermelho puxando o personagem e dois corações com os nomes que se aproximam;
+  - visita à fazenda do parceiro sem gravar nada, com o dono acenando na porta e a faixa "Visitando a fazenda de…";
+  - botão de ADM "Visitar fazenda de teste";
+  - Rules: o parceiro do mesmo Elo pode ler `recanto/state` (Rules 27/27).
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).

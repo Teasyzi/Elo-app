@@ -16,9 +16,9 @@ import { buildCharacter } from './character.js';
 import { loadCharacter } from './character-gltf.js';
 import { createHudFx } from './hud-fx.js';
 import { closeRecantoShowcase, openRecantoShowcase } from './showcase.js';
-import { lookFromAvatar } from './appearance.js';
+import { defaultRecantoLook, lookFromAvatar } from './appearance.js';
 import { isRecantoFullscreen, toggleRecantoFullscreen } from './immersive.js';
-import { cleanWear, createFarmSaver, emptyDaily, invAdd, invCount, loadExchangeLedger, loadFarm, newFarmState } from './farm-state.js';
+import { cleanWear, createFarmSaver, emptyDaily, invAdd, invCount, loadExchangeLedger, loadFarm, migrateFarmState, newFarmState } from './farm-state.js';
 import { callRecanto } from '../core/worker-client.js';
 import { loadWorldAssets, makeInstanced, makeProp } from './world-assets.js';
 import { HOUSE_CAMERA, createHouses } from './house.js';
@@ -26,6 +26,9 @@ import { ESTATE_RESERVED, createEstate, inAnyPlot } from './estate.js';
 import { createAnimals } from './animals.js';
 import { createToolBench } from './tools.js';
 import { WORKSHOP_RESERVED, createMachines } from './machines.js';
+import { createPortal } from './portal.js';
+import { startTravel } from './travel.js';
+import { loadPartnerFarm, testFarmState } from './visit.js';
 import { toolCells, toolNow, waterMax } from '../../shared/recanto-tools.js';
 import { RECANTO_FEED, productInfo } from '../../shared/recanto-animals.js';
 import { RECANTO_ADUBO, cellInRects, unlockedFieldRects } from '../../shared/recanto-farm.js';
@@ -64,13 +67,17 @@ const smooth = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3
 const escapeText = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hours = ms => { const h = ms / 3600000; return h < 1 ? `${Math.round(h * 60)} min` : `${h % 1 ? h.toFixed(1) : h} h`; };
 
-async function createGame({ uid, avatarCharacter, onClose }) {
-    const { state: save, cloud: initialCloud } = await loadFarm(uid);
+// visit (bloco D1): { ownerName, state, visitorLook, test } → abre a fazenda de outra pessoa só para olhar, sem salvar nada.
+async function createGame({ uid, avatarCharacter, onClose, partner = null, visit = null, viaPortal = false }) {
+    const visiting = !!visit;
+    const { state: save, cloud: initialCloud } = visiting ? { state: migrateFarmState(visit.state), cloud: 'visit' } : await loadFarm(uid);
     let cloudStatus = initialCloud;
-    const saver = createFarmSaver(uid, () => save, status => { cloudStatus = status; if (settingsOpen) renderSettings(); });
+    const saver = visiting
+        ? { touch() {}, flush() {} }
+        : createFarmSaver(uid, () => save, status => { cloudStatus = status; if (settingsOpen) renderSettings(); });
 
     const root = document.createElement('div');
-    root.className = 'recanto-root';
+    root.className = `recanto-root${visiting ? ' is-visiting' : ''}`;
     root.innerHTML = `
         <div class="recanto-canvas-host"></div>
         <div class="recanto-hud-top">
@@ -86,6 +93,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             <button class="recanto-btn" data-click="recantoToggleSettings()" aria-label="Configurações"><i class="ph-bold ph-gear-six"></i></button>
         </div>
         <div class="recanto-chip recanto-fps" data-recanto="fps">-- fps</div>
+        ${visiting ? `<div class="recanto-visit-banner"><b>Visitando a fazenda de ${escapeText(visit.ownerName || 'seu amor')} 💗</b><small>Só para olhar · volte pelo portal</small></div>` : ''}
         <div class="recanto-settings is-hidden" data-recanto="settings"></div>
         <div class="recanto-joystick" data-recanto="joystick"><div class="recanto-joystick-knob"></div></div>
         <div class="recanto-hotbar" data-recanto="hotbar"></div>
@@ -175,12 +183,17 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     addStatic(new THREE.Mesh(new THREE.BoxGeometry(1, 0.08, 0.78), lambert('#8f5a2c')), SPOTS.crate.x, 0.66, SPOTS.crate.z);
     colliders.push({ type: 'box', minX: SPOTS.crate.x - 0.5, maxX: SPOTS.crate.x + 0.5, minZ: SPOTS.crate.z - 0.4, maxZ: SPOTS.crate.z + 0.4 });
 
-    // Portal (Fase 2: liga a fazenda à do parceiro).
-    const portalMat = new THREE.MeshLambertMaterial({ color: '#f472b6', emissive: '#be185d', emissiveIntensity: 0.6 });
-    const portal = addStatic(new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.13, 10, 28), portalMat), SPOTS.portal.x, 1.1, SPOTS.portal.z);
-    const portalCore = new THREE.Mesh(new THREE.CircleGeometry(0.85, 28), new THREE.MeshBasicMaterial({ color: '#fbcfe8', transparent: true, opacity: 0.35 }));
-    portalCore.position.copy(portal.position);
-    scene.add(portalCore);
+    // Portal do fio vermelho (bloco D1): liga a fazenda à do parceiro. Acende quando a outra fazenda existe.
+    const portalFx = createPortal({ scene, lambert, x: SPOTS.portal.x, z: SPOTS.portal.z, staticMeshes });
+    let partnerFarm = null; // estado da fazenda do parceiro (null = ainda não abriu o Recanto)
+    portalFx.setActive(visiting);
+    if (!visiting && partner?.uid) {
+        loadPartnerFarm(partner.uid).then(state => {
+            if (!root.isConnected) return;
+            partnerFarm = state;
+            portalFx.setActive(!!state);
+        });
+    }
     colliders.push({ type: 'circle', x: SPOTS.portal.x, z: SPOTS.portal.z, r: 1.0 });
 
     // Balcão de câmbio (Fase 2): moeda da fazenda → Elo Coins, com toldo rosa e uma moeda girando em cima.
@@ -416,7 +429,9 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     }).catch(error => console.warn('Recanto: cenário indisponível', error));
 
     // ---------- Jogador ----------
-    const player = { y: 0, vy: 0, x: -6.2, z: -1.6, dir: new THREE.Vector3(0, 0, 1), char: null };
+    const player = visiting || viaPortal
+        ? { y: 0, vy: 0, x: SPOTS.portal.x, z: SPOTS.portal.z + 1.7, dir: new THREE.Vector3(0, 0, 1), char: null } // chega pelo portal
+        : { y: 0, vy: 0, x: -6.2, z: -1.6, dir: new THREE.Vector3(0, 0, 1), char: null };
     const placeCharacter = next => {
         const rotation = player.char?.group.rotation.y || 0;
         if (player.char) { scene.remove(player.char.group); player.char.dispose(); }
@@ -687,6 +702,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 <button class="recanto-pill" data-click="recantoNextOrders()">Outros pedidos</button>
                 <button class="recanto-pill" data-click="recantoOpenShowcase()">Vitrine</button>
                 <button class="recanto-pill" data-click="recantoTestEnterHouse()">Entrar na casa</button>
+                ${visiting ? '' : '<button class="recanto-pill" data-click="recantoTestVisit()">Visitar fazenda de teste</button>'}
                 <button class="recanto-pill" data-click="recantoRemakeCharacter()">Refazer personagem</button>
                 <button class="recanto-pill" data-click="recantoResetFarm()">Recomeçar fazenda</button>
             </div>`;
@@ -1079,15 +1095,15 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     };
 
     // ---------- Ações ----------
-    const currentAction = () => {
+    const rawAction = () => {
         if (!player.char) return { label: '', disabled: true };
         if (house.inside) {
             if (house.decorating) return { label: '', disabled: true };
             if (house.nearWardrobe(player)) return { kind: 'house', label: 'Guarda-roupa', icon: 'ph-t-shirt', run: () => { if (save.look) openWardrobe(); } };
-            if (house.nearDoorInside(player)) return { kind: 'house', label: 'Sair de casa', icon: 'ph-door-open', run: () => house.walkOut(player) };
+            if (house.nearDoorInside(player)) return { kind: 'house', label: 'Sair de casa', icon: 'ph-door-open', visitOk: true, run: () => house.walkOut(player) };
         } else {
             const door = house.nearDoorOutside(player);
-            if (door) return { kind: 'house', label: 'Entrar em casa', icon: 'ph-door-open', run: () => house.walkIn(door, player) };
+            if (door) return { kind: 'house', label: visiting ? 'Entrar na casa' : 'Entrar em casa', icon: 'ph-door-open', visitOk: true, run: () => house.walkIn(door, player) };
             const animal = animals.actionAt(player);
             if (animal) return animal;
             const tb = toolBench.actionAt(player);
@@ -1127,7 +1143,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 : { kind: 'idle', label: 'Caixa de venda', icon: 'ph-package', disabled: true };
         }
         if (near(SPOTS.bank)) return { kind: 'bank', label: 'Câmbio 🪙 → 💗', icon: 'ph-swap', run: () => { sfx('open'); openExchange(); } };
-        if (near(SPOTS.portal)) return { kind: 'portal', label: 'Portal (em breve)', icon: 'ph-sparkle', run: () => { sfx('portal'); toast('O portal liga sua fazenda à do seu amor (Fase 2).'); } };
+        if (near(SPOTS.portal)) return portalAction();
 
         const tile = targetTile();
         if (tile) {
@@ -1297,7 +1313,6 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         sun.target.position.set(player.x, 0, player.z);
         scene.background.copy(skyColor);
         scene.fog.color.copy(skyColor);
-        portalMat.emissiveIntensity = night ? 1.1 : 0.6;
         audio.setNight(night);
         fireflies.visible = night && preset.effects >= 1;
         const season = recantoSeasonIndex(clockNow());
@@ -1344,7 +1359,8 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
         let mx = ix * cy + iz * sy, mz = -ix * sy + iz * cy;
         const len = Math.hypot(mx, mz);
-        const moving = len > 0.15 && !!player.char && !menuOpen();
+        if (traveling && !leaving && !traveling.step(dt) && !leaving) traveling = null;
+        const moving = len > 0.15 && !!player.char && !menuOpen() && !traveling;
         if (moving) {
             const k = Math.min(1, len);
             mx /= len; mz /= len;
@@ -1427,9 +1443,10 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         updateClock(night);
         scenery.update(time, night);
         animals.update(dt, time);
+        updateOwner(dt);
         workshop.update(dt, time);
         if (fireflies.visible) fireflies.rotation.y += dt * 0.03;
-        portal.rotation.z += dt * 0.4;
+        portalFx.update(dt, time, night);
         bankCoin.rotation.y += dt * 1.6;
         bankCoin.position.y = 2.75 + Math.sin(time * 2.2) * 0.07;
         sparks.forEach(s => {
@@ -1439,6 +1456,93 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             s.position.addScaledVector(s.userData.v, dt);
             if (s.position.y < 0.05) { s.position.y = 0.05; s.userData.v.set(0, 0, 0); }
             s.rotation.y += s.userData.spin * dt;
+        });
+    };
+
+    // ---------- Portal e visitas (bloco D1) ----------
+    const partnerName = partner?.name || 'seu amor';
+    const portalAction = () => {
+        if (visiting) return { kind: 'portal', label: 'Voltar para casa 💗', icon: 'ph-house-line', visitOk: true, run: () => travel({ home: true }) };
+        if (partnerFarm) return { kind: 'portal', label: `Visitar ${partnerName} 💗`, icon: 'ph-heart', run: () => travel({ ownerName: partnerName, state: partnerFarm, refresh: partner.uid }) };
+        return { kind: 'idle', icon: 'ph-heart-break', disabled: true, label: partner?.uid ? `${partnerName} ainda não abriu o Recanto` : 'Entre num Elo para visitar' };
+    };
+    // Na visita: dá para andar, olhar, entrar na casa e voltar pelo portal; o resto é do dono.
+    const currentAction = () => {
+        const a = rawAction();
+        if (!visiting || !a || a.visitOk || !a.label) return a;
+        if (a.disabled || a.kind === 'idle' || a.kind === 'wait') return { kind: 'idle', label: '', disabled: true };
+        return { kind: 'blocked', label: 'Só o dono pode 💗', icon: 'ph-lock', disabled: true, tile: a.tile };
+    };
+
+    // Dono da fazenda (só na visita): fica na porta de casa e acena quando a visita chega perto.
+    let ownerNpc = null, ownerSpot = null, ownerWave = 0;
+    if (visiting && save.look) {
+        const door = Object.keys(save.plots || {}).map(pid => house.doorOf(pid)).find(Boolean);
+        if (door) {
+            const side = door.front === 'north' ? -1 : 1;
+            ownerSpot = { x: door.x + 1.1 * side, z: door.z + 0.3 * side, rot: door.front === 'north' ? Math.PI : 0 };
+            colliders.push({ type: 'circle', x: ownerSpot.x, z: ownerSpot.z, r: 0.35 });
+            const placeOwner = next => {
+                if (!root.isConnected) { next.dispose(); return; }
+                if (ownerNpc) { scene.remove(ownerNpc.group); ownerNpc.dispose(); }
+                ownerNpc = next;
+                next.group.position.set(ownerSpot.x, 0, ownerSpot.z);
+                next.group.rotation.y = ownerSpot.rot;
+                scene.add(next.group);
+                if (renderer) applyShadowFlags();
+            };
+            const placeholder = buildCharacter(save.look);
+            placeholder.group.scale.setScalar(1.3);
+            placeOwner(placeholder);
+            loadCharacter(save.look).then(placeOwner).catch(error => console.warn('Recanto: modelo do dono indisponível', error));
+        }
+    }
+    const updateOwner = dt => {
+        if (!ownerNpc) return;
+        ownerNpc.update(dt, false, 0);
+        ownerWave = Math.max(0, ownerWave - dt);
+        const d = Math.hypot(player.x - ownerSpot.x, player.z - ownerSpot.z);
+        // Vira para a visita quando ela está perto; senão olha para a frente da casa.
+        const want = d < 5 ? Math.atan2(player.x - ownerSpot.x, player.z - ownerSpot.z) : ownerSpot.rot;
+        let diff = want - ownerNpc.group.rotation.y;
+        diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+        ownerNpc.group.rotation.y += diff * Math.min(1, dt * 5);
+        if (d < 3.2 && !ownerWave && !house.inside) {
+            ownerWave = 6;
+            ownerNpc.setMood('wave');
+            fx.float({ x: ownerSpot.x, z: ownerSpot.z }, `${visit.ownerName || 'Seu amor'} 👋`, 'info', { y: 2.3 });
+        }
+    };
+
+    // Viagem pelo portal: o fio vermelho sai da mão, puxa o personagem para o portal e a tela de transição assume.
+    let traveling = null, leaving = false;
+    const travel = target => {
+        if (traveling || !player.char) return;
+        settingsOpen = false; renderSettings();
+        sfx('portal');
+        const hand = new THREE.Vector3();
+        const start = { x: player.x, z: player.z };
+        const baseScale = player.char.group.userData.baseScale || player.char.group.scale.x;
+        traveling = portalFx.pullThread({
+            from: () => hand.set(player.x, 1.0 + player.y, player.z),
+            duration: 1.1,
+            onPull: (k, to) => {
+                const e = smooth((k - 0.25) / 0.75);
+                player.x = start.x + (to.x - start.x) * e;
+                player.z = start.z + (to.z - start.z) * e;
+                const dx = to.x - start.x, dz = to.z - start.z, len = Math.hypot(dx, dz) || 1;
+                player.dir.set(dx / len, 0, dz / len);
+                player.char.group.userData.baseScale = baseScale * (1 - e * 0.85);
+            },
+            onDone: () => {
+                const overlay = startTravel({
+                    fromName: target.home ? partnerName : 'Você',
+                    toName: target.home ? 'Sua casa' : (target.ownerName || 'Seu amor'),
+                    text: target.home ? 'Voltando para casa…' : `Indo até ${target.ownerName || 'seu amor'}…`
+                });
+                leaving = true;
+                setTimeout(() => switchWorld(target, overlay), 380); // a tela do fio cobre tudo antes da troca
+            }
         });
     };
 
@@ -1490,7 +1594,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         toast,
         doAction() {
             // Recalcula na hora do toque (o último quadro pode estar velho, ex.: com a loja aberta).
-            if (menuOpen()) return;
+            if (menuOpen() || traveling) return;
             const a = currentAction();
             if (a?.disabled && a.label) { sfx('error'); nudge($('actionLabel')); return; }
             if (!a || a.disabled || !a.run) return;
@@ -1629,7 +1733,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             toast('Pedidos trocados (teste)');
         },
         jump() {
-            if (!player.char || player.y > 0 || menuOpen()) return;
+            if (!player.char || player.y > 0 || menuOpen() || traveling) return;
             player.vy = JUMP_SPEED;
             player.y = 0.0001;
             burst({ x: player.x, z: player.z }, 'dust', 0.05);
@@ -1653,7 +1757,8 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             renderer.render(scene, camera);
             toast(`Relógio do jogo: ${recantoClockLabel(clockNow())}`);
         },
-        testCoins() { save.coins += 1000; updateCoins(); persist(); toast('+1.000 moedas (teste)'); },
+        testVisit() { if (!visiting) travel({ ownerName: 'Lia (teste)', state: testFarmState(), test: true }); },
+        testCoins() { if (visiting) return; save.coins += 1000; updateCoins(); persist(); toast('+1.000 moedas (teste)'); },
         nextWeek() {
             testWeekShift += WEEK_MS;
             updateClock(updateDayNight());
@@ -1661,8 +1766,9 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             renderSettings();
             toast(`Semana de teste: ${recantoSeasonName(clockNow())} · recarregue para voltar`);
         },
-        remakeCharacter() { save.look = null; persist(); settingsOpen = false; renderSettings(); showChooser(); },
+        remakeCharacter() { if (visiting) return; save.look = null; persist(); settingsOpen = false; renderSettings(); showChooser(); },
         resetFarm() {
+            if (visiting) return;
             const fresh = newFarmState(Date.now(), save.look ? { ...save.look, wear: {} } : null);
             Object.keys(save).forEach(k => delete save[k]);
             Object.assign(save, fresh);
@@ -1682,8 +1788,9 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             $('chooser').classList.add('is-hidden');
             lastActionKey = '';
         },
-        close() {
+        close({ travel = false } = {}) {
             cancelAnimationFrame(raf);
+            ownerNpc?.dispose();
             closeRecantoShowcase();
             audio.dispose();
             fx.dispose();
@@ -1707,7 +1814,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             root.remove();
             document.body.classList.remove('recanto-open');
             G = null;
-            onClose?.();
+            if (!travel) onClose?.();
         }
     };
 
@@ -1723,7 +1830,9 @@ async function createGame({ uid, avatarCharacter, onClose }) {
 
     updateCoins();
     ensureDaily();
-    if (save.look) setCharacter(save.look); else showChooser();
+    const myLook = visiting ? (visit.visitorLook || defaultRecantoLook()) : save.look;
+    if (myLook) setCharacter(myLook); else showChooser();
+    G.lookNow = () => (visiting ? myLook : save.look);
     camera.position.set(player.x, 0, player.z).add(CAMERA_OFFSET);
     if (benchmarking) toast('Medindo o desempenho…');
     worldReady.finally(() => $('loading')?.remove());
@@ -1764,7 +1873,8 @@ window.recantoWardrobeTab = id => G?.wardrobeTab(id);
 window.recantoBuySkin = id => G?.buySkin(id);
 window.recantoWearAll = id => G?.wearAll(id);
 window.recantoWearPart = (part, id) => G?.wearPart(part, id);
-window.recantoTestEnterHouse = () => G?.testEnterHouse();
+    window.recantoTestEnterHouse = () => G?.testEnterHouse();
+window.recantoTestVisit = () => G?.testVisit();
 window.recantoEstateBuy = () => G?.estateBuy();
 window.recantoToolBuy = id => G?.toolBuy(id);
 window.recantoMachineBuy = id => G?.machineBuy(id);
@@ -1790,8 +1900,34 @@ window.recantoHouseCancel = () => G?.house.cancel();
 window.recantoHouseMove = () => G?.house.moveSel();
 window.recantoHouseStore = () => G?.house.storeSel();
 
+// Troca de mundo pelo portal (bloco D1): fecha esta fazenda sem sair do modo imersivo e abre a outra.
+// A tela do fio vermelho cobre a troca; se algo falhar, volta para a própria fazenda.
+let baseOptions = null;
+async function switchWorld(target, overlay) {
+    const base = baseOptions;
+    if (!G || !base) { overlay.cancel(); return; } // fechou o jogo no meio da viagem
+    const myLook = G?.lookNow?.() || null;
+    G?.close({ travel: true });
+    let next;
+    try {
+        if (target.home) next = await createGame({ ...base, viaPortal: true });
+        else {
+            // Lê de novo na hora (a fazenda pode ter mudado desde que o portal acendeu).
+            const fresh = target.refresh ? await loadPartnerFarm(target.refresh) : null;
+            next = await createGame({ ...base, visit: { ownerName: target.ownerName, state: fresh || target.state, visitorLook: myLook, test: !!target.test } });
+        }
+    } catch (error) {
+        console.error('Recanto: não deu para atravessar o portal', error);
+        next = await createGame(base).catch(() => null);
+        next?.toast('O portal falhou, você voltou para casa');
+    }
+    await overlay.finish();
+    if (!next) base.onClose?.();
+}
+
 let starting = null;
 export function startRecanto(options) {
+    baseOptions = options;
     if (G) return Promise.resolve(G);
     if (!starting) starting = createGame(options).finally(() => { starting = null; });
     return starting;
