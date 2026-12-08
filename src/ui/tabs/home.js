@@ -13,6 +13,7 @@ import { recantoEntryHTML } from '../../recanto/index.js';
 import { flameGrowingNow, flameHTML, flameTier, nextFlameTier } from '../../streak/flame.js';
 import { feedText, loadSocialFeed } from '../../social/social-cards.js';
 import { updateUI } from '../render.js';
+import { momentsOnThisDay } from '../../moments/moments.js';
 
 const homeTogetherStat = days => days === null
     ? `<button data-click="openRelationshipDateModal()" class="elo-home-stat"><i class="ph-fill ph-calendar-heart"></i><span><small>Juntos</small><b class="is-cta">Definir</b></span></button>`
@@ -159,6 +160,7 @@ ${friendNewsHTML()}
 
 ${recantoEntryHTML()}
 
+${(() => { const otd = momentsOnThisDay()[0]; return otd ? `<button data-click="openMomentsModal();openMomentViewer('${otd.m.id}')" class="elo-home-otd"><span>🗓️</span><span class="min-w-0 flex-1"><small>Neste dia, ${otd.label}</small><b>${escapeHTML(otd.m.caption || 'Um momento de vocês')}</b></span><i class="ph-bold ph-caret-right"></i></button>` : ''; })()}
                     <!-- LEMBRANÇAS -->
                     <section class="elo-home-shortcuts">
                         <button data-click="openMomentsModal()"><span>📸</span><b>Momentos</b></button>
