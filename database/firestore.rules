@@ -402,16 +402,42 @@ service cloud.firestore {
       }
 
       // ----- Cápsulas do tempo -----
+      // Envelope (título, data, quem criou) visível ao casal. O texto novo fica em
+      // capsules/{id}/sealed/content e só pode ser lido a partir de openAt (ou por quem escreveu).
+      // Cápsulas antigas guardavam "message" no envelope: continuam aceitas, mas o app novo não usa.
       match /capsules/{capsuleId} {
         allow read: if isMemberOf(relationshipId) || isAdmin();
         allow create: if isAdmin() || (
           isMemberOf(relationshipId)
           && request.resource.data.createdBy == me()
           && request.resource.data.openAt is number
-          && request.resource.data.message is string && request.resource.data.message.size() <= 5000
+          && request.resource.data.openAt > request.time.toMillis()
+          && request.resource.data.get('title', '') is string && request.resource.data.get('title', '').size() <= 60
+          && (
+            (request.resource.data.get('sealed', false) == true && !('message' in request.resource.data))
+            || (request.resource.data.get('sealed', false) == false && request.resource.data.get('message', null) is string && request.resource.data.message.size() <= 5000)
+          )
         );
         allow update: if isAdmin();
         allow delete: if isAdmin() || (isMemberOf(relationshipId) && resource.data.createdBy == me());
+
+        match /sealed/{part} {
+          function capsule() { return get(/databases/$(database)/documents/relationships/$(relationshipId)/capsules/$(capsuleId)).data; }
+          allow read: if isAdmin() || (
+            isMemberOf(relationshipId)
+            && (request.time.toMillis() >= capsule().openAt || capsule().createdBy == me())
+          );
+          allow create: if isAdmin() || (
+            isMemberOf(relationshipId)
+            && part == 'content'
+            && getAfter(/databases/$(database)/documents/relationships/$(relationshipId)/capsules/$(capsuleId)).data.createdBy == me()
+            && request.resource.data.keys().hasOnly(['message'])
+            && request.resource.data.message is string
+            && request.resource.data.message.size() > 0 && request.resource.data.message.size() <= 5000
+          );
+          allow update: if isAdmin();
+          allow delete: if isAdmin() || (isMemberOf(relationshipId) && capsule().createdBy == me());
+        }
       }
     }
 

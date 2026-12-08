@@ -287,6 +287,12 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - **visualizador em tela cheia:** foto grande, quem postou, data, legenda, "2 de 7", reações (tocar de novo tira a reação), baixar e deslizar para a anterior/próxima;
   - **"Neste dia":** fotos de 1 mês ou 1+ ano atrás no mesmo dia aparecem no topo do álbum e num card na Home (a mais antiga primeiro);
   - sem mudança no Worker nem nas Rules. Testado no Sandbox (375 px) com fotos simuladas só na tela.
+- **Cápsula do Tempo renovada** (`src/home/capsules.js`, saiu de `src/home/extras.js`):
+  - **envelopes** com lacre de cera: fechadas mostram "abre em 23 dias" / "abre em 3 meses" / "abre em 1 ano" e quem escreveu; tocar numa fechada faz o envelope tremer. Separadas em Fechadas e Abertas;
+  - **criação em 3 etapas:** carta (título + texto) → quando abre (atalhos 1 mês, 6 meses, 1 ano e Próximo aniversário de namoro, ou outra data) → prévia do envelope e "Selar";
+  - **abertura animada** na primeira leitura (lacre quebra, aba abre, carta sobe) e card **"Uma cápsula abriu hoje 💌"** na Home até a pessoa ler (vale por 14 dias; quem já leu fica no aparelho, `elo_caps_opened_*`);
+  - **privacidade (Rules):** o texto das cápsulas novas fica em `capsules/{id}/sealed/content`, que só pode ser lido a partir de `openAt` (ou por quem escreveu). O envelope exige data futura, título até 60 e não pode trazer o texto junto (`sealed: true`). Cápsulas antigas (texto no envelope) continuam funcionando, mas o texto delas segue legível antes da data. Novo teste nas Rules (**25/25**);
+  - **precisa publicar as Rules** antes do app novo: com as Rules antigas, selar uma cápsula nova falha (a subcoleção `sealed` não existe nelas).
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).

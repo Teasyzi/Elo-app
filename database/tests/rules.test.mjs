@@ -4,7 +4,7 @@
 import test, { before, after, beforeEach } from 'node:test';
 import fs from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, increment, deleteField, arrayUnion, query, orderBy, limit } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, increment, deleteField, arrayUnion, query, orderBy, limit, writeBatch } from 'firebase/firestore';
 
 const RULES = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080').split(':');
@@ -113,6 +113,42 @@ test('Contagem regressiva: título e data válidos, quem definiu; pode apagar', 
   await assertFails(updateDoc(relAna(), { countdown: { ...ok, title: 'x'.repeat(41) } }));
   await assertFails(updateDoc(relAna(), { countdown: { ...ok, extra: 1 } }));
   await assertSucceeds(updateDoc(relAna(), { countdown: deleteField() }));
+});
+
+test('Cápsula do Tempo: o texto só abre na data (ou para quem escreveu)', async () => {
+  const caps = uid => collection(as(uid), 'relationships', ELO, 'capsules');
+  const future = Date.now() + 30 * 86400e3;
+  const seal = async (uid, id, openAt, message) => {
+    const db = as(uid); const b = writeBatch(db);
+    b.set(doc(db, 'relationships', ELO, 'capsules', id), { title: 'Para nós', openAt, createdAt: Date.now(), createdBy: uid, sealed: true });
+    b.set(doc(db, 'relationships', ELO, 'capsules', id, 'sealed', 'content'), { message });
+    return b.commit();
+  };
+  await assertSucceeds(seal(ANA, 'c1', future, 'segredo'));
+  const content = (uid, id) => doc(as(uid), 'relationships', ELO, 'capsules', id, 'sealed', 'content');
+  // Envelope visível para o casal; texto fechado para o par até a data, aberto para quem escreveu.
+  await assertSucceeds(getDoc(doc(as(BETO), 'relationships', ELO, 'capsules', 'c1')));
+  await assertFails(getDoc(content(BETO, 'c1')));
+  await assertSucceeds(getDoc(content(ANA, 'c1')));
+  await assertFails(getDoc(content(ESTRANHO, 'c1')));
+  // Data no passado, texto em cápsula de outra pessoa, texto alterado ou campos extras: recusados.
+  await assertFails(seal(ANA, 'c2', Date.now() - 1000, 'x'));
+  await assertFails(setDoc(content(BETO, 'c1'), { message: 'troca' }));
+  await assertFails(setDoc(content(ANA, 'c1'), { message: 'troca' }));
+  await assertFails(addDoc(caps(ANA), { title: 'x', openAt: future, createdBy: ANA, sealed: true, message: 'x' }));
+  await assertFails(updateDoc(doc(as(ANA), 'relationships', ELO, 'capsules', 'c1'), { openAt: Date.now() }));
+  // Formato antigo (texto no envelope) continua aceito.
+  await assertSucceeds(addDoc(caps(BETO), { title: 'velha', message: 'oi', openAt: future, createdAt: 1, createdBy: BETO }));
+  // Depois da data o par lê.
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'relationships', ELO, 'capsules', 'aberta'), { title: 't', openAt: Date.now() - 1000, createdAt: 1, createdBy: ANA, sealed: true });
+    await setDoc(doc(db, 'relationships', ELO, 'capsules', 'aberta', 'sealed', 'content'), { message: 'abriu' });
+  });
+  await assertSucceeds(getDoc(content(BETO, 'aberta')));
+  // Só quem criou apaga.
+  await assertFails(deleteDoc(content(BETO, 'c1')));
+  await assertSucceeds(deleteDoc(content(ANA, 'c1')));
 });
 
 test('Duelos: o app não cria nem mexe no tabuleiro (só o Worker)', async () => {
