@@ -44,7 +44,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `955c9ef` | **Lista de conversas**: seu amor + Elos amigos, chat com amigos no visual novo |
 | `024f56c` | **Recanto bloco C**: guarda-roupa e loja semanal de skins (moedas da fazenda) |
 | `8a1bcb7` | **Painel ADM com ferramentas de teste**; estações e loja do Recanto viram na segunda 00:00 de Brasília |
-| (próximo) | **Recanto bloco C2**: casa por dentro, casas compráveis, móveis e guarda-roupa como móvel |
+| `8647cba` | **Recanto bloco C2**: casa por dentro, casas compráveis, móveis e guarda-roupa como móvel |
 
 Testes no emulador: **Worker 38/38, Rules 26/26**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
