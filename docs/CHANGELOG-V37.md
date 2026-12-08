@@ -281,6 +281,12 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - **áudio segurando o microfone:** segurar grava, soltar envia, arrastar para a esquerda cancela e para cima trava (continua gravando com Lixeira/Enviar). Um toque rápido funciona como antes;
   - cards de presente e de vale mais compactos (de ~270 px para ~170 px de altura);
   - sem mudança no Worker nem nas Rules (reação com qualquer emoji já era permitida pelas Rules). Testado no Sandbox (375 px e 1280 px) com conversa simulada só na tela. O gesto de segurar/arrastar foi testado com toques simulados; **falta testar no celular de verdade** (gravação real e teclado).
+- **Momentos renovados** (`src/moments/moments.js`):
+  - **álbum** em 3 colunas, separado por mês, com "N momentos juntos" no topo e o botão **+** flutuante;
+  - **várias fotos de uma vez** (até 10), com prévia e uma legenda para todas;
+  - **visualizador em tela cheia:** foto grande, quem postou, data, legenda, "2 de 7", reações (tocar de novo tira a reação), baixar e deslizar para a anterior/próxima;
+  - **"Neste dia":** fotos de 1 mês ou 1+ ano atrás no mesmo dia aparecem no topo do álbum e num card na Home (a mais antiga primeiro);
+  - sem mudança no Worker nem nas Rules. Testado no Sandbox (375 px) com fotos simuladas só na tela.
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).

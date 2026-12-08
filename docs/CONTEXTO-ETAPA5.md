@@ -38,6 +38,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `86bcfff` | **Revisão da Loja**: 64 repetidos saem, 24 itens novos |
 | `6a44eb7` → `db53671` | **Telas renovadas**: Perfil, Missões, Bolsa e vitrine da Loja |
 | `45cc94b` → `d6d99a3` | **Chat no padrão WhatsApp**: tela cheia, balões, emojis, anexos, segurar mensagem e áudio segurando |
+| `78f2baf` | **Momentos**: álbum por mês, tela cheia e "Neste dia" |
 
 Testes no emulador: **Worker 38/38, Rules 24/24**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
@@ -51,7 +52,7 @@ Testes no emulador: **Worker 38/38, Rules 24/24**. O teste do Recanto (`userProf
   - consertos feitos (parte 20 no changelog): selo MODO ADM, avatar, moedas repetidas, ícones da loja, busca cortada, textos de 10px;
   - nova Início com a chama viva feita (partes 21–22) e Loja revisada (parte 23);
   - telas renovadas: Perfil (cartão do personagem), Missões (anel do dia, emoji, "Dia completo!"), Bolsa (Para usar / Combinados) e vitrine da Loja (Novos / Cabem no saldo / Juntos);
-  - pendente: um lugar novo para o fio vermelho (akai ito). Chat no padrão WhatsApp feito (falta testar no celular: gravação segurando e teclado). Ainda sem renovar: Amigos (já tem a primeira leva), Momentos, Cápsula e Conquistas. Ideia para depois: lista de conversas (seu amor + Elos amigos).
+  - pendente: um lugar novo para o fio vermelho (akai ito). Chat no padrão WhatsApp feito (falta testar no celular: gravação segurando e teclado). Momentos renovados. Ainda sem renovar: Amigos (já tem a primeira leva), Cápsula e Conquistas. Ideia para depois: lista de conversas (seu amor + Elos amigos).
 - 🟢 **Recanto do Elo**: documento completo em **`docs/RECANTO-DO-ELO.md`**.
   - **§14: Fase 1 feita e testada no Sandbox.**
     - campo 12×8 e 8 culturas por estação;
