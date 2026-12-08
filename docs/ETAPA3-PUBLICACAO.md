@@ -69,7 +69,7 @@ Copy-Item database\rules-history\firestore.rules.baseline-permissiva-2026-10-06 
 ..\.tools\node_modules\.bin\firebase deploy --only firestore:rules --project elo-app-82e6e
 ```
 
-Depois, investigue com o emulador e restaure `database/rules-history/firestore.rules.v37-etapa3`.
+Depois, investigue com o emulador e volte o arquivo para as Rules da V37 com `git checkout -- database/firestore.rules` (a foto `rules-history/firestore.rules.v37-etapa3` está desatualizada).
 
 ## O que as Rules garantem
 
