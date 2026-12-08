@@ -39,7 +39,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `6a44eb7` → `db53671` | **Telas renovadas**: Perfil, Missões, Bolsa e vitrine da Loja |
 | `45cc94b` → `d6d99a3` | **Chat no padrão WhatsApp**: tela cheia, balões, emojis, anexos, segurar mensagem e áudio segurando |
 | `78f2baf` | **Momentos**: álbum por mês, tela cheia e "Neste dia" |
-| (próximo) | **Cápsula do Tempo**: envelopes, criação em etapas, abertura animada e texto lacrado nas Rules |
+| `88de18c` | **Cápsula do Tempo**: envelopes, criação em etapas, abertura animada e texto lacrado nas Rules |
 
 Testes no emulador: **Worker 38/38, Rules 25/25**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
