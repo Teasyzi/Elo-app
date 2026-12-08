@@ -22,12 +22,13 @@ import { cleanWear, createFarmSaver, emptyDaily, invAdd, invCount, loadExchangeL
 import { callRecanto } from '../core/worker-client.js';
 import { loadWorldAssets, makeInstanced, makeProp } from './world-assets.js';
 import { HOUSE_CAMERA, createHouse } from './house.js';
+import { MAIN_ROAD, SCENERY_PATHS, SCENERY_RESERVED, WORLD_HALF, buildScenery } from './scenery.js';
 import {
     QUALITY_PRESETS, lowerQuality, pixelRatioFor, qualityFromFrameTime, readQualitySetting, saveQualitySetting
 } from './quality.js';
 
 const FIELD = RECANTO_FIELD;
-const HALF_WORLD = 17;
+const HALF_WORLD = WORLD_HALF; // 23 (era 17): lago, pomar, cercado e celeiro aberto em volta (scenery.js)
 const PLAYER_RADIUS = 0.25;
 const SPEED = 3.2;
 const CAMERA_OFFSET = new THREE.Vector3(0, 9.4, 9.6);
@@ -142,11 +143,12 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     // Caminhos de terra batida.
     const pathMat = lambert('#dcc391');
     const PATHS = [
-        [1.5, -1.6, 25, 1.2],    // estrada principal (x, z, largura, profundidade)
+        MAIN_ROAD,               // estrada principal, de ponta a ponta (x, z, largura, profundidade)
         [-7, -2.4, 1.2, 1.8],    // porta da casa
         [3, 8.2, 1.4, 1.6],      // entrada do campo
         [-7.6, 2.4, 1.2, 7.2],   // até a loja
-        [10.8, 0.2, 1.2, 3.6]    // até a caixa de venda
+        [10.8, 0.2, 1.2, 3.6],   // até a caixa de venda
+        ...SCENERY_PATHS
     ];
     PATHS.forEach(([x, z, w, d]) => {
         const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), pathMat);
@@ -157,6 +159,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     const onPath = (x, z, pad = 0.4) => PATHS.some(([px, pz, w, d]) => Math.abs(x - px) < w / 2 + pad && Math.abs(z - pz) < d / 2 + pad);
 
     const addStatic = (obj, x, y, z) => { obj.position.set(x, y, z); staticMeshes.push(obj); scene.add(obj); return obj; };
+    const scenery = buildScenery({ scene, lambert, colliders, staticMeshes });
 
     // Casa: a fachada muda com o modelo comprado; por dentro fica em src/recanto/house.js (criada mais abaixo).
 
@@ -220,7 +223,8 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     const reserved = [
         { x: -7, z: -5, r: 3.4 }, { x: -9.4, z: 6.4, r: 3 }, { x: SPOTS.well.x, z: SPOTS.well.z, r: 1.6 },
         { x: SPOTS.crate.x, z: SPOTS.crate.z, r: 1.4 }, { x: SPOTS.portal.x, z: SPOTS.portal.z, r: 2.2 }, { x: SPOTS.bank.x, z: SPOTS.bank.z, r: 1.6 },
-        { x: 13, z: -9.5, r: 3 }, { x: 13.5, z: 8.5, r: 2.4 }, { x: -13, z: -10, r: 2.6 }, { x: 4, z: -9.5, r: 3.4 }
+        { x: 13, z: -9.5, r: 3 }, { x: 13.5, z: 8.5, r: 2.4 }, { x: -13, z: -10, r: 2.6 }, { x: 4, z: -9.5, r: 3.4 },
+        ...SCENERY_RESERVED
     ];
     const isFree = (x, z, pad = 0) => !inFieldArea(x, z, 0.8 + pad) && !onPath(x, z, 0.4 + pad) && !reserved.some(r => Math.hypot(x - r.x, z - r.z) < r.r + pad);
 
@@ -228,7 +232,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
     // Tufos de grama (a quantidade depende da qualidade).
-    const GRASS_MAX = 420;
+    const GRASS_MAX = 720;
     const grass = new THREE.InstancedMesh(new THREE.ConeGeometry(0.06, 0.26, 3), lambert('#5aa64a'), GRASS_MAX);
     for (let i = 0, tries = 0; i < GRASS_MAX && tries < 5000; tries++) {
         const x = (rand() - 0.5) * 2 * HALF_WORLD, z = (rand() - 0.5) * 2 * HALF_WORLD;
@@ -386,12 +390,25 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             });
         };
         const edge = (x, z) => (Math.abs(x) > HALF_WORLD - 3.5 || Math.abs(z) > HALF_WORLD - 3.5) && isFree(x, z, 0.6);
-        scatter(['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_4', 'CommonTree_5', 'Pine_1', 'Pine_2', 'Pine_3'], 46, edge, [3.6, 5.6], 0.55);
-        scatter(['CommonTree_2', 'CommonTree_4', 'Pine_2'], 6, (x, z) => Math.abs(x) < HALF_WORLD - 4 && Math.abs(z) < HALF_WORLD - 4 && isFree(x, z, 1.5), [3.4, 4.6], 0.55);
-        scatter(['Bush_Common', 'Bush_Common_Flowers', 'Fern_1', 'Plant_1_Big'], 34, (x, z) => isFree(x, z, 0.3), [0.6, 1.1]);
-        scatter(['Flower_3_Group', 'Flower_4_Group', 'Clover_1', 'Mushroom_Common'], 44, (x, z) => isFree(x, z, 0.1), [0.25, 0.45]);
-        scatter(['Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3'], 10, (x, z) => isFree(x, z, 0.6), [0.5, 0.9], 0.45);
-        scatter(['Pebble_Round_1', 'Pebble_Round_2'], 20, (x, z) => isFree(x, z, 0), [0.1, 0.2]);
+        scatter(['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_4', 'CommonTree_5', 'Pine_1', 'Pine_2', 'Pine_3'], 74, edge, [3.6, 5.8], 0.55);
+        scatter(['CommonTree_2', 'CommonTree_4', 'Pine_2'], 10, (x, z) => Math.abs(x) < HALF_WORLD - 4 && Math.abs(z) < HALF_WORLD - 4 && isFree(x, z, 1.5), [3.4, 4.6], 0.55);
+        scatter(['Bush_Common', 'Bush_Common_Flowers', 'Fern_1', 'Plant_1_Big'], 56, (x, z) => isFree(x, z, 0.3), [0.6, 1.1]);
+        scatter(['Flower_3_Group', 'Flower_4_Group', 'Clover_1', 'Mushroom_Common'], 96, (x, z) => isFree(x, z, 0.1), [0.25, 0.45]);
+        scatter(['Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3'], 16, (x, z) => isFree(x, z, 0.6), [0.5, 0.9], 0.45);
+        scatter(['Pebble_Round_1', 'Pebble_Round_2'], 32, (x, z) => isFree(x, z, 0), [0.1, 0.2]);
+
+        // Lago, cercado, pomar e celeiro aberto (scenery.js).
+        scenery.addModels({
+            prop,
+            instanced: (name, items) => {
+                const model = world.get('nature', name);
+                if (!model || !items.length) return;
+                const inst = makeInstanced(model, items.length);
+                inst.setItems(items);
+                staticMeshes.push(...inst.meshes);
+                scene.add(inst.group);
+            }
+        });
 
         // Culturas: um lote instanciado por modelo de estágio, preenchido conforme o campo.
         Object.values(RECANTO_CROPS).forEach(crop => {
@@ -1330,6 +1347,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         fx.update(dt);
         const night = updateDayNight();
         updateClock(night);
+        scenery.update(time, night);
         if (fireflies.visible) fireflies.rotation.y += dt * 0.03;
         portal.rotation.z += dt * 0.4;
         bankCoin.rotation.y += dt * 1.6;

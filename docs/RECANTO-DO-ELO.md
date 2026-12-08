@@ -568,3 +568,15 @@ Decisões do usuário: a casa é para **entrar**; vista **de cima, sem teto** (c
 - **Sandbox:** Configurações → Testes → **Entrar na casa** (de qualquer lugar) e "+1.000 moedas".
 - **Testado no Sandbox (812×375):** entrar, comprar e colocar guarda-roupa/poltrona/cama com toque no piso, abrir o guarda-roupa perto dele, sair andando pela porta, comprar a Casa de campo (fachada e cômodos novos), voltar para a Casinha. **Falta ver no celular** (toque de verdade, desempenho).
 - **Próximos (ideias, não aprovadas):** cama recuperar energia, geladeira guardar colheita, cores de parede e piso, mais móveis, visitas do parceiro à casa (bloco D).
+
+## 19. Mapa maior e mais bonito
+Pedido do usuário: "deixe o mapa um pouco maior e mais bonito". Sem modelos novos (só os pacotes que já estavam no jogo).
+- **Área andável** de ±17 para **±23** (`WORLD_HALF` em `src/recanto/scenery.js`); a estrada principal vai de ponta a ponta.
+- **Lugares novos** (`scenery.js`), cada um com caminho até a estrada:
+  - **lago** (oeste-sul): água com brilho leve, areia, vitórias-régias, píer, banco, taboas e flores na beira;
+  - **cercado com galinheiro** (oeste) e fardos de feno, porteira virada para o caminho do lago;
+  - **pomar** com 9 árvores em fileiras (leste-sul);
+  - **celeiro aberto** (leste-norte);
+  - **6 postes** na estrada que acendem à noite.
+- **Mais natureza:** árvores da borda 46 → 74, árvores soltas 6 → 10, arbustos 34 → 56, flores 44 → 96, pedras 10 → 16, pedrinhas 20 → 32, tufos de grama 420 → 720 (todos instanciados).
+- **Testado no Sandbox (812×375):** lago e cercado de dia e de noite, sem erros. **Falta medir o fps no celular** (o Infinix dava 50–60 fps no Alto antes do mapa crescer).
