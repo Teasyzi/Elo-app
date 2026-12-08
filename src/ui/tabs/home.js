@@ -100,7 +100,15 @@ export function renderHomeTab({ stats, myData, streak, today, myCheckedToday, pa
                         </div>
 
                         <div class="elo-home-couple-scene">
-                            <svg class="elo-home-akai-thread" viewBox="0 0 340 150" preserveAspectRatio="none" role="button" tabindex="0" aria-label="Tocar o fio Akai Ito" data-click="pulseEloThread(event)" data-enter="pulseEloThread(event)" data-enter-space><path class="elo-home-akai-thread-shadow" d="M4 112 C54 102 79 82 115 94 C140 103 146 79 160 69 C166 64 169 60 170 55 C171 60 174 64 180 69 C194 79 200 103 225 94 C261 82 286 102 336 112"/><path class="elo-home-akai-thread-main" d="M4 112 C54 102 79 82 115 94 C140 103 146 79 160 69 C166 64 169 60 170 55 C171 60 174 64 180 69 C194 79 200 103 225 94 C261 82 286 102 336 112"/><path class="elo-home-akai-thread-heart" d="M170 55 C153 35 132 51 138 70 C144 89 170 101 170 101 C170 101 196 89 202 70 C208 51 187 35 170 55"/></svg>
+                            <svg class="elo-akai" viewBox="0 0 330 190" preserveAspectRatio="none" role="button" tabindex="0" aria-label="O fio vermelho do destino (akai ito)" data-click="pulseEloThread(event)" data-enter="pulseEloThread(event)" data-enter-space>
+                                <g class="elo-akai-sway">
+                                    <path class="elo-akai-glow" d="M124 141 C138 176 191 176 205 141"/>
+                                    <path class="elo-akai-line" d="M124 141 C138 176 191 176 205 141"/>
+                                    <path class="elo-akai-spark" d="M124 141 C138 176 191 176 205 141"/>
+                                </g>
+                                <g class="elo-akai-knot"><circle cx="121" cy="137" r="4.5"/><path d="M118 133 C111 128 108 135 113 136 M118 133 C114 125 121 124 120 131"/></g>
+                                <g class="elo-akai-knot"><circle cx="208" cy="137" r="4.5"/><path d="M211 133 C218 128 221 135 216 136 M211 133 C215 125 208 124 209 131"/></g>
+                            </svg>
                             <div class="elo-home-person is-me">
                                 <div class="elo-home-avatar">${renderAvatar(myData.character, currentUser?.uid)}</div>
                                 <span>${escapeHTML(myData.name || 'Você')}</span>
@@ -117,6 +125,7 @@ export function renderHomeTab({ stats, myData, streak, today, myCheckedToday, pa
                         </div>
 
                         ${partnerData ? `
+                        <p class="elo-akai-caption"><span lang="ja">赤い糸</span> unidos pelo fio vermelho do destino</p>
                         <div id="elo-streak-card" class="elo-home-flame-bar${streakUrgent && !streak.bothChecked ? ' is-urgent' : ''}">
                             <span class="elo-home-check ${myCheckedToday ? 'is-done' : ''}"><i class="ph-bold ${myCheckedToday ? 'ph-check' : 'ph-circle-dashed'}"></i> Você</span>
                             <span class="elo-home-flame-timer"><small>${streak.bothChecked ? 'Hoje' : 'Vira em'}</small><strong id="home-streak-countdown">${streak.bothChecked ? 'GARANTIDA' : formatDailyQuestCountdown(streakRemainingMs)}</strong></span>

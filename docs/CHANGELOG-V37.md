@@ -208,6 +208,10 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
     - chama apagada (0 dias) fica cinza e parada;
     - tocar na chama abre os detalhes: recorde, tempo até a virada, quanto falta para a próxima cor e o próximo prêmio, e as cores já conquistadas;
     - **o que é guardado:** "o que esta pessoa já viu" fica no aparelho (`elo_flame_seen_<elo>_<uid>`). Sem mudança no Worker nem nas Rules.
+  - **Ajuste depois de ver no celular:**
+    - a chama ficou sozinha e maior, sem o coração atrás;
+    - o fio vermelho virou o **fio do destino (akai ito, 赤い糸)**: ele sai de um laço junto a cada um, passa por baixo da chama (sem cobrir) e tem um brilho que corre de um para o outro. Ele balança de leve e dá um puxão quando alguém toca nele ou quando chega um "pensando em você";
+    - embaixo do casal, a legenda "赤い糸 unidos pelo fio vermelho do destino".
   - O card grande da Chama saiu. Abaixo do casal ficou uma faixa com Você ✓ / tempo até a virada / parceiro ✓, o botão "Manter a chama hoje" (na cor da chama) e "Faltam N dias para a próxima cor".
   - **"Hoje" em quadradinhos coloridos:** Missões (x/4), Pergunta do dia (Responder / Esperando / Ver respostas), Jogo rápido e Como estou. Cada um ganha ✓ verde quando está feito. O card do Chat saiu, porque a barra de baixo já tem o Chat com o aviso de novas mensagens.
   - **Novidade dos amigos:** o post mais recente de um Elo amigo no mural. Tocar leva para a aba Amigos.
