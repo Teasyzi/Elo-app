@@ -45,7 +45,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `024f56c` | **Recanto bloco C**: guarda-roupa e loja semanal de skins (moedas da fazenda) |
 | `8a1bcb7` | **Painel ADM com ferramentas de teste**; estações e loja do Recanto viram na segunda 00:00 de Brasília |
 | `8647cba` | **Recanto bloco C2**: casa por dentro, casas compráveis, móveis e guarda-roupa como móvel |
-| (próximo) | **Recanto: mapa maior** (±23) com lago, cercado, pomar, celeiro aberto e postes |
+| `94755e4` | **Recanto: mapa maior** (±23) com lago, cercado, pomar, celeiro aberto e postes |
 
 Testes no emulador: **Worker 38/38, Rules 26/26**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
