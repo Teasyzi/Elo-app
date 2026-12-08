@@ -6,8 +6,8 @@
 import * as THREE from 'three';
 import {
     RECANTO_CROPS, RECANTO_DAYLIGHT_FRACTION, RECANTO_ENERGY_COST, RECANTO_ENERGY_MAX, RECANTO_FIELD, RECANTO_WATER_MAX,
-    recantoClockLabel, recantoCropProgress, recantoCropStage, recantoDayFraction, recantoEnergyNow,
-    recantoSeasonIndex, recantoSeasonName, recantoSeedsForSeason
+    recantoClockLabel, recantoCropProgress, recantoCropStage, recantoDailyOrders, recantoDayFraction, recantoEnergyNow,
+    recantoOrderDay, recantoOrderMatches, recantoSeasonIndex, recantoSeasonName, recantoSeedsForSeason
 } from '../../shared/recanto.js';
 import { createRecantoAudio } from './audio.js';
 import { buildCharacter } from './character.js';
@@ -16,7 +16,7 @@ import { createHudFx } from './hud-fx.js';
 import { closeRecantoShowcase, openRecantoShowcase } from './showcase.js';
 import { lookFromAvatar } from './appearance.js';
 import { isRecantoFullscreen, toggleRecantoFullscreen } from './immersive.js';
-import { createFarmSaver, invAdd, invCount, loadFarm, newFarmState } from './farm-state.js';
+import { createFarmSaver, emptyDaily, invAdd, invCount, loadFarm, newFarmState } from './farm-state.js';
 import { loadWorldAssets, makeInstanced, makeProp } from './world-assets.js';
 import {
     QUALITY_PRESETS, lowerQuality, pixelRatioFor, qualityFromFrameTime, readQualitySetting, saveQualitySetting
@@ -65,6 +65,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 <div class="recanto-chip" data-recanto="clock">☀️ --:--</div>
                 <div class="recanto-energy" data-recanto="energy" title="Energia"><i class="ph-fill ph-lightning"></i><span><b></b></span></div>
             </div>
+            <button class="recanto-btn recanto-orders-btn" data-click="recantoToggleOrders()" data-recanto="ordersBtn" aria-label="Pedidos do dia"><i class="ph-bold ph-clipboard-text"></i><span class="recanto-badge" data-recanto="ordersBadge"></span></button>
             <div class="recanto-chip" data-recanto="coins">🪙 0</div>
             <button class="recanto-btn" data-click="recantoToggleMute()" data-recanto="mute" aria-label="Som"><i class="ph-bold ph-speaker-high"></i></button>
             <button class="recanto-btn" data-click="recantoToggleFullscreen()" data-recanto="fullscreen" aria-label="Tela cheia"><i class="ph-bold ph-corners-out"></i></button>
@@ -82,6 +83,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         <div class="recanto-toast" data-recanto="toast"></div>
         <div class="recanto-modal is-hidden" data-recanto="chooser"></div>
         <div class="recanto-modal is-hidden" data-recanto="shop"></div>
+        <div class="recanto-modal is-hidden" data-recanto="orders"></div>
         <div class="recanto-loading" data-recanto="loading"><i class="ph-bold ph-spinner"></i> Preparando a fazenda…</div>
         <div class="recanto-rotate is-hidden" data-recanto="rotate">
             <i class="ph-bold ph-device-rotate"></i>
@@ -590,6 +592,8 @@ async function createGame({ uid, avatarCharacter, onClose }) {
 
     let settingsOpen = false;
     let shopOpen = false;
+    let ordersOpen = false;
+    const menuOpen = () => settingsOpen || shopOpen || ordersOpen;
     let fps = 0;
     const cloudLabel = () => (cloudStatus === 'on' ? '☁️ Salvo na sua conta' : cloudStatus === 'denied' ? '📱 Salvo só neste aparelho (Rules da V37 ainda não publicadas)' : '📱 Salvo neste aparelho (sem conexão com a nuvem)');
     const renderSettings = () => {
@@ -611,6 +615,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 <button class="recanto-pill ${save.fast ? 'is-active' : ''}" data-click="recantoToggleFast()">Tempo ×${PROTO_SPEED}</button>
                 <button class="recanto-pill" data-click="recantoShiftClock()">Avançar 5 min</button>
                 <button class="recanto-pill" data-click="recantoTestCoins()">+200 moedas</button>
+                <button class="recanto-pill" data-click="recantoNextOrders()">Outros pedidos</button>
                 <button class="recanto-pill" data-click="recantoOpenShowcase()">Vitrine</button>
                 <button class="recanto-pill" data-click="recantoRemakeCharacter()">Refazer personagem</button>
                 <button class="recanto-pill" data-click="recantoResetFarm()">Recomeçar fazenda</button>
@@ -639,6 +644,63 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 <button class="recanto-btn is-small" data-click="recantoCloseShop()"><i class="ph-bold ph-x"></i></button></div>
                 <div class="recanto-shop-list">${rows}</div>
                 <p class="recanto-settings-note">Cada estação dura uma semana e tem sementes próprias. O que já está plantado continua crescendo.</p>
+            </div>`;
+        el.classList.remove('is-hidden');
+    };
+
+    // ---------- Pedidos do dia ----------
+    // Os mesmos 3 pedidos para todo mundo no dia (shared/recanto.js); progresso e entrega ficam em save.daily.
+    let orders = [], ordersDay = -1;
+    const ensureDaily = () => {
+        const today = recantoOrderDay(Date.now());
+        if (!save.daily || save.daily.d < today) { save.daily = emptyDaily(today); persist(); }
+        if (ordersDay !== save.daily.d) { ordersDay = save.daily.d; orders = recantoDailyOrders(ordersDay); renderOrdersBadge(); }
+    };
+    const orderReady = i => !save.daily.c[i] && save.daily.p[i] >= orders[i].goal;
+    const renderOrdersBadge = () => {
+        const ready = orders.filter((_, i) => orderReady(i)).length;
+        const badge = $('ordersBadge');
+        badge.textContent = ready ? String(ready) : '';
+        $('ordersBtn').classList.toggle('has-ready', ready > 0);
+        $('ordersBtn').classList.toggle('is-done', orders.length > 0 && save.daily.c.every(Boolean));
+    };
+    const progressOrder = (type, cropId = '', n = 1) => {
+        ensureDaily();
+        orders.forEach((order, i) => {
+            if (save.daily.c[i] || save.daily.p[i] >= order.goal || !recantoOrderMatches(order, type, cropId)) return;
+            save.daily.p[i] = Math.min(order.goal, save.daily.p[i] + n);
+            if (save.daily.p[i] >= order.goal) {
+                setTimeout(() => { sfx('orderDone'); fx.bump($('ordersBtn')); }, 380);
+                toast(`📋 Pedido pronto: ${order.label}`);
+            }
+        });
+        renderOrdersBadge();
+    };
+    const renderOrders = () => {
+        const el = $('orders');
+        if (!ordersOpen) { el.classList.add('is-hidden'); return; }
+        ensureDaily();
+        const rows = orders.map((order, i) => {
+            const p = save.daily.p[i], done = !!save.daily.c[i], ready = orderReady(i);
+            const pct = Math.round(Math.min(1, p / order.goal) * 100);
+            const button = done
+                ? '<span class="recanto-order-done"><i class="ph-bold ph-check"></i> Entregue</span>'
+                : `<button class="recanto-pill ${ready ? 'is-active' : ''}" ${ready ? '' : 'disabled'} data-click="recantoClaimOrder(${i})">🪙 ${order.reward}</button>`;
+            return `<div class="recanto-order ${done ? 'is-done' : ready ? 'is-ready' : ''}">
+                <span class="recanto-order-emoji">${order.emoji}</span>
+                <div><b>${escapeText(order.label)}</b>
+                    <div class="recanto-order-bar"><i style="width:${pct}%"></i></div>
+                    <small>${Math.min(p, order.goal)}/${order.goal}</small></div>
+                ${button}
+            </div>`;
+        }).join('');
+        const allDone = save.daily.c.every(Boolean);
+        el.innerHTML = `
+            <div class="recanto-modal-card recanto-shop">
+                <div class="recanto-settings-head"><div><p class="recanto-eyebrow">Pedidos do dia</p><b>${allDone ? 'Tudo entregue hoje 💗' : 'Entregue e ganhe moedas'}</b></div>
+                <button class="recanto-btn is-small" data-click="recantoToggleOrders()"><i class="ph-bold ph-x"></i></button></div>
+                <div class="recanto-shop-list">${rows}</div>
+                <p class="recanto-settings-note">Pedidos novos todo dia à meia-noite (horário de Brasília). Seu amor recebe os mesmos pedidos.</p>
             </div>`;
         el.classList.remove('is-hidden');
     };
@@ -690,6 +752,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             e.preventDefault();
             if (isRecantoFullscreen()) toggleRecantoFullscreen();
             else if (shopOpen) window.recantoCloseShop();
+            else if (ordersOpen) window.recantoToggleOrders();
             else if (settingsOpen) window.recantoToggleSettings();
             else window.recantoClose();
             return;
@@ -799,6 +862,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 ? { kind: 'sell', label: `Vender ${n} (🪙 ${total})`, icon: 'ph-coins', run: () => {
                     crops.forEach(k => { delete save.inv[k]; });
                     save.coins += total; save.stats.earned += total; coinHold = 0.55;
+                    progressOrder('sell', '', n);
                     burst(SPOTS.crate, 'sell'); sfx('sell'); player.char.setMood('wave');
                     fx.float(SPOTS.crate, `+${total} 🪙`, 'coin', { y: 1.3 });
                     for (let c = 0; c < Math.min(6, 2 + Math.floor(n / 3)); c++) {
@@ -817,7 +881,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             if (!t) {
                 const cost = RECANTO_ENERGY_COST.till;
                 if (energyNow() < cost) return { kind: 'blocked', label: 'Sem energia', icon: 'ph-battery-empty', tile, disabled: true };
-                return { kind: 'till', label: 'Arar', icon: 'ph-shovel', tile, run: () => { save.tiles[key] = { c: '', w: 0 }; spendEnergy(cost); burst(at, 'till'); sfx('till'); shake = 0.09; fx.float(at, `−${cost} ⚡`, 'cost', { y: 0.9 }); } };
+                return { kind: 'till', label: 'Arar', icon: 'ph-shovel', tile, run: () => { save.tiles[key] = { c: '', w: 0 }; spendEnergy(cost); burst(at, 'till'); sfx('till'); shake = 0.09; fx.float(at, `−${cost} ⚡`, 'cost', { y: 0.9 }); progressOrder('till'); } };
             }
             if (!t.c) {
                 const id = seedToPlant();
@@ -832,7 +896,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 const cost = RECANTO_ENERGY_COST.water;
                 if (energyNow() < cost) return { kind: 'blocked', label: 'Sem energia', icon: 'ph-battery-empty', tile, disabled: true };
                 return { kind: 'water', label: `Regar (${save.water})`, icon: 'ph-drop', tile, run: () => {
-                    t.w = Date.now(); save.water -= 1; spendEnergy(cost); burst(at, 'water'); sfx('water'); fx.float(at, `💧 ${save.water}`, 'water', { y: 1 }); cropsDirty = true;
+                    t.w = Date.now(); save.water -= 1; spendEnergy(cost); burst(at, 'water'); sfx('water'); fx.float(at, `💧 ${save.water}`, 'water', { y: 1 }); progressOrder('water'); cropsDirty = true;
                 } };
             }
             const p = tileProgress(t);
@@ -848,6 +912,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 burst(at, 'harvest'); sfx('harvest'); player.char.setMood('happy');
                 fx.float(at, `+1 ${crop.emoji}`, 'crop', { y: 1.2 });
                 fx.fly(at, crop.emoji, () => slotFor(`crop:${crop.id}`));
+                progressOrder('harvest', crop.id);
             } };
         }
 
@@ -860,6 +925,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 burst({ x: player.x, z: player.z }, 'eat', 1.2); sfx('eat');
                 fx.float({ x: player.x, z: player.z }, `+${crop.energy} ⚡`, 'energy', { y: 2.3 });
                 fx.fly({ x: player.x, z: player.z }, '⚡', () => $('energy'), { y: 1.6, delay: 0.15 });
+                progressOrder('eat');
             } };
         }
         return { label: '', disabled: true };
@@ -981,7 +1047,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
         let mx = ix * cy + iz * sy, mz = -ix * sy + iz * cy;
         const len = Math.hypot(mx, mz);
-        const moving = len > 0.15 && !!player.char && !settingsOpen && !shopOpen;
+        const moving = len > 0.15 && !!player.char && !menuOpen();
         if (moving) {
             const k = Math.min(1, len);
             mx /= len; mz /= len;
@@ -1048,6 +1114,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         if (readyStars.count) readyStars.position.y = Math.sin(time * 3) * 0.06;
         updateEnergy();
         renderHotbar();
+        ensureDaily();
         tickCoins(dt);
         updateBeacons(time);
         fx.update(dt);
@@ -1080,7 +1147,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         const dt = Math.min(0.1, (now - last) / 1000);
         if (benchmarking && now - bench.start > 800 && now - last < 200) bench.samples.push(now - last);
         last = now;
-        if ((settingsOpen || shopOpen) && !benchmarking) return; // menus abertos: o jogo para de desenhar
+        if (menuOpen() && !benchmarking) return; // menus abertos: o jogo para de desenhar
         update(dt, now / 1000);
         renderer.render(scene, camera);
 
@@ -1113,7 +1180,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         toast,
         doAction() {
             // Recalcula na hora do toque (o último quadro pode estar velho, ex.: com a loja aberta).
-            if (settingsOpen || shopOpen) return;
+            if (menuOpen()) return;
             const a = currentAction();
             if (a?.disabled && a.label) { sfx('error'); nudge($('actionLabel')); return; }
             if (!a || a.disabled || !a.run) return;
@@ -1153,8 +1220,37 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             toast(`+${n} ${crop.emoji} sementes`);
         },
         closeShop() { shopOpen = false; renderShop(); sfx('close'); },
+        toggleOrders() {
+            if (!ordersOpen && (settingsOpen || shopOpen)) return;
+            ordersOpen = !ordersOpen;
+            renderOrders();
+            sfx(ordersOpen ? 'open' : 'close');
+        },
+        claimOrder(i) {
+            ensureDaily();
+            const order = orders[i];
+            if (!order || !orderReady(i)) return;
+            save.daily.c[i] = 1;
+            save.coins += order.reward;
+            save.stats.earned += order.reward;
+            updateCoins();
+            fx.bump($('coins'));
+            sfx('claim');
+            persist();
+            renderOrders();
+            renderOrdersBadge();
+            toast(save.daily.c.every(Boolean) ? 'Todos os pedidos de hoje entregues! 💗' : `+${order.reward} moedas da fazenda`);
+        },
+        nextOrders() {
+            ensureDaily();
+            save.daily = emptyDaily(save.daily.d + 1);
+            ensureDaily();
+            persist();
+            settingsOpen = false; renderSettings();
+            toast('Pedidos trocados (teste)');
+        },
         jump() {
-            if (!player.char || player.y > 0 || settingsOpen || shopOpen) return;
+            if (!player.char || player.y > 0 || menuOpen()) return;
             player.vy = JUMP_SPEED;
             player.y = 0.0001;
             burst({ x: player.x, z: player.z }, 'dust', 0.05);
@@ -1184,7 +1280,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             const fresh = newFarmState(Date.now(), save.look);
             Object.keys(save).forEach(k => delete save[k]);
             Object.assign(save, fresh);
-            cropsDirty = true; lastHotbar = ''; lastEnergyPct = -1;
+            cropsDirty = true; lastHotbar = ''; lastEnergyPct = -1; ordersDay = -1;
             updateCoins(); persist();
             settingsOpen = false; renderSettings();
             toast('Fazenda recomeçada');
@@ -1236,6 +1332,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     }
 
     updateCoins();
+    ensureDaily();
     if (save.look) setCharacter(save.look); else showChooser();
     camera.position.set(player.x, 0, player.z).add(CAMERA_OFFSET);
     if (benchmarking) toast('Medindo o desempenho…');
@@ -1259,6 +1356,9 @@ window.recantoTestCoins = () => G?.testCoins();
 window.recantoOpenShowcase = () => { if (!G) return; G.toggleSettings(); openRecantoShowcase(); };
 window.recantoToggleFullscreen = () => toggleRecantoFullscreen();
 window.recantoToggleMute = () => G?.toggleMute();
+window.recantoToggleOrders = () => G?.toggleOrders();
+window.recantoClaimOrder = i => G?.claimOrder(i);
+window.recantoNextOrders = () => G?.nextOrders();
 window.recantoSetVolume = (kind, value) => G?.setVolume(kind, value);
 window.recantoRemakeCharacter = () => G?.remakeCharacter();
 window.recantoResetFarm = () => G?.resetFarm();

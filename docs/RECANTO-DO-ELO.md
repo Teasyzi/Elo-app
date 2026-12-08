@@ -465,3 +465,31 @@ Ordem combinada: primeiro o polimento (A), depois o câmbio (B), o guarda-roupa 
   - dourado na caixa de venda quando há colheita;
   - azul no poço quando o regador está vazio;
   - somem quando a pessoa chega perto.
+
+### A3. Pedidos do dia
+- **3 pedidos por dia real**, gerados em `shared/recanto.js` (`recantoDailyOrders(dia)`):
+  - o sorteio usa o dia como semente, então são os mesmos para todo mundo e o casal recebe os mesmos;
+  - viram à meia-noite de Brasília (`recantoOrderDay`).
+- **Tipos:**
+
+  | Pedido | Meta | Pagamento |
+  |---|---|---|
+  | Colher uma cultura da estação que cresce em até 5 h (sempre o 1º) | 6 (1 h), 5 (2 h), 4 (3 h) ou 3 (4–5 h) | metade do valor de venda + 30 |
+  | Arar | 5 a 9 quadrados | 25 + 3 por quadrado |
+  | Regar | 8 a 14 plantas | 30 + 2 por planta |
+  | Vender na caixa | 6 a 10 colheitas | 40 + 4 por colheita |
+  | Comer | 2 ou 3 colheitas | 25 + 10 por colheita |
+
+  Os valores são arredondados de 5 em 5, e os outros dois pedidos não se repetem no mesmo dia.
+- **No HUD:**
+  - botão 📋 com selo de quantos pedidos estão prontos;
+  - brilho dourado enquanto há algo para entregar;
+  - fica verde quando os três foram entregues.
+- **Quando um pedido fica pronto:** aviso, som e pulinho no botão.
+- **Na janela de pedidos:** barra de progresso e botão "🪙 N" para entregar.
+- **Save:** `daily: { d, p: [3], c: [3] }` (dia, progresso, entregue 0/1). As Rules aceitam só esse formato.
+- **Sandbox:** engrenagem → "Outros pedidos" (pula para os pedidos do dia seguinte).
+- **Testado no Sandbox:**
+  - arar 9 e comer 2 completaram os pedidos certos (selo "2");
+  - entregar deu +45 e marcou o pedido;
+  - Rules 23/23 com o formato novo.

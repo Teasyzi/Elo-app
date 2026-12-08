@@ -53,6 +53,53 @@ export const recantoStartingInventory = (now = Date.now()) => {
 };
 export const RECANTO_STARTING_COINS = 150;
 
+// ---------- Pedidos do dia (Fase 2, A3) ----------
+// 3 pedidos por dia real, iguais para todo mundo (o casal recebe os mesmos), virando à meia-noite de Brasília.
+// O primeiro é sempre colher uma cultura rápida da estação; os outros dois saem de arar, regar, vender e comer.
+// Pagam moeda da fazenda ao serem entregues.
+const DAY = 24 * HOUR;
+export const RECANTO_ORDER_TZ_MS = -3 * HOUR;
+export const RECANTO_ORDER_COUNT = 3;
+export const recantoOrderDay = (now = Date.now()) => Math.floor((now + RECANTO_ORDER_TZ_MS) / DAY);
+
+const ORDER_TYPES = {
+    till: { emoji: '⛏️', label: n => `Are ${n} quadrados`, goal: r => 5 + Math.floor(r * 5), reward: n => 25 + n * 3 },
+    water: { emoji: '💧', label: n => `Regue ${n} plantas`, goal: r => 8 + Math.floor(r * 7), reward: n => 30 + n * 2 },
+    sell: { emoji: '📦', label: n => `Venda ${n} colheitas na caixa`, goal: r => 6 + Math.floor(r * 5), reward: n => 40 + n * 4 },
+    eat: { emoji: '🍽️', label: n => `Coma ${n} colheitas`, goal: r => 2 + Math.floor(r * 2), reward: n => 25 + n * 10 }
+};
+// Gerador pseudoaleatório com semente (mulberry32): mesmo dia → mesmos pedidos em qualquer aparelho.
+const seeded = seed => () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+export const recantoDailyOrders = day => {
+    const rand = seeded(day * 7919 + 17);
+    const season = recantoSeasonIndex(day * DAY - RECANTO_ORDER_TZ_MS + 12 * HOUR);
+    const quick = recantoSeedsForSeason(season).filter(id => RECANTO_CROPS[id].growMs <= 5 * HOUR);
+    const cropId = quick[Math.floor(rand() * quick.length)] || 'lettuce';
+    const crop = RECANTO_CROPS[cropId];
+    const goal = crop.growMs <= 1 * HOUR ? 6 : crop.growMs <= 2 * HOUR ? 5 : crop.growMs <= 3 * HOUR ? 4 : 3;
+    const orders = [{
+        type: 'harvest', crop: cropId, goal, emoji: crop.emoji,
+        label: `Colha ${goal} ${crop.name.toLowerCase()}${goal > 1 ? 's' : ''}`,
+        reward: Math.round(goal * crop.sellPrice * 0.5 / 5) * 5 + 30
+    }];
+    const pool = Object.keys(ORDER_TYPES);
+    while (orders.length < RECANTO_ORDER_COUNT) {
+        const type = pool.splice(Math.floor(rand() * pool.length), 1)[0];
+        const t = ORDER_TYPES[type];
+        const n = t.goal(rand());
+        orders.push({ type, goal: n, emoji: t.emoji, label: t.label(n), reward: Math.round(t.reward(n) / 5) * 5 });
+    }
+    return orders;
+};
+// Quanto um evento do jogo avança cada pedido (ex.: colher 1 cenoura avança "Colha 5 cenouras").
+export const recantoOrderMatches = (order, type, cropId = '') => order.type === type && (!order.crop || order.crop === cropId);
+
 // ---------- Funções ----------
 // Fração do dia (0 = amanhecer, 0.75 = anoitecer).
 export const recantoDayFraction = (now = Date.now()) => (((now % RECANTO_DAY_MS) + RECANTO_DAY_MS) % RECANTO_DAY_MS) / RECANTO_DAY_MS;

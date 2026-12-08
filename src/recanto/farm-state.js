@@ -5,7 +5,7 @@
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../core/firebase.js';
 import {
-    RECANTO_CROPS, RECANTO_ENERGY_MAX, RECANTO_STARTING_COINS, RECANTO_WATER_MAX, recantoStartingInventory
+    RECANTO_CROPS, RECANTO_ENERGY_MAX, RECANTO_ORDER_COUNT, RECANTO_STARTING_COINS, RECANTO_WATER_MAX, recantoStartingInventory
 } from '../../shared/recanto.js';
 
 export const FARM_VERSION = 2;
@@ -23,8 +23,16 @@ export const newFarmState = (now = Date.now(), look = null) => ({
     fast: true,          // só no Sandbox de ADM: crescimento e energia ×60
     shift: 0,            // só no Sandbox de ADM: relógio do jogo adiantado
     stats: { harvested: 0, earned: 0 },
+    daily: emptyDaily(0),  // pedidos do dia: d = dia (recantoOrderDay), p = progresso, c = entregue (0/1)
     updatedAt: now
 });
+
+export const emptyDaily = day => ({ d: day, p: Array(RECANTO_ORDER_COUNT).fill(0), c: Array(RECANTO_ORDER_COUNT).fill(0) });
+const migrateDaily = raw => {
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.p) || !Array.isArray(raw.c)) return emptyDaily(0);
+    const list = (arr, max) => Array.from({ length: RECANTO_ORDER_COUNT }, (_, i) => Math.max(0, Math.min(max, Math.floor(Number(arr[i]) || 0))));
+    return { d: Math.floor(Number(raw.d) || 0), p: list(raw.p, 999), c: list(raw.c, 1) };
+};
 
 // Aceita qualquer coisa salva antes e devolve um estado válido.
 export const migrateFarmState = (raw, now = Date.now()) => {
@@ -49,6 +57,7 @@ export const migrateFarmState = (raw, now = Date.now()) => {
         fast: raw.fast !== false,
         shift: Number(raw.shift) || 0,
         stats: { harvested: Number(raw.stats?.harvested) || 0, earned: Number(raw.stats?.earned) || 0 },
+        daily: migrateDaily(raw.daily),
         updatedAt: Number(raw.updatedAt) || now
     };
 };

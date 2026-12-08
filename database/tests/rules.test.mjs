@@ -284,6 +284,10 @@ test('Recanto: só o dono lê e grava a própria fazenda, com formato válido', 
   await assertSucceeds(setDoc(mine, farm));
   await assertSucceeds(getDoc(mine));
   await assertSucceeds(setDoc(mine, { ...farm, coins: 300 }));
+  // Pedidos do dia (Fase 2): formato aceito; chave estranha ou lista maior recusadas.
+  await assertSucceeds(setDoc(mine, { ...farm, daily: { d: 20795, p: [2, 0, 9], c: [0, 0, 1] } }));
+  await assertFails(setDoc(mine, { ...farm, daily: { d: 20795, p: [0, 0, 0], c: [0, 0, 0], bonus: 999 } }));
+  await assertFails(setDoc(mine, { ...farm, daily: { d: 20795, p: [0, 0, 0, 0], c: [0, 0, 0] } }));
   // Parceiro e estranhos não leem nem gravam.
   await assertFails(getDoc(doc(as(BETO), 'userProfiles', ANA, 'recanto', 'state')));
   await assertFails(setDoc(doc(as(BETO), 'userProfiles', ANA, 'recanto', 'state'), farm));

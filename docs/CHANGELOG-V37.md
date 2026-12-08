@@ -112,6 +112,16 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
       - câmera treme de leve ao arar;
       - ação bloqueada (sem energia, sem água…) treme o rótulo e toca um som de erro;
       - avisos no chão: anel e setinha na caixa de venda quando há colheita, e no poço quando o regador está vazio.
+    - **Pedidos do dia** (`recantoDailyOrders` em `shared/recanto.js`):
+      - 3 pedidos por dia, os mesmos para todo mundo (o casal recebe os mesmos), virando à meia-noite de Brasília;
+      - o primeiro é sempre colher uma cultura rápida da estação; os outros dois são arar, regar, vender ou comer;
+      - pagam moeda da fazenda: hoje de 40 a 140 por pedido;
+      - botão 📋 no HUD, com selo de quantos estão prontos, brilho dourado e som quando um fica pronto;
+      - na janela de pedidos: barra de progresso e botão de entregar;
+      - save: campo novo `daily` (`d` dia, `p` progresso, `c` entregue);
+      - teste no Sandbox: "Outros pedidos".
+      - **Rules:** `recantoStateIsHonest()` aceita `daily` com formato fechado (só `d`, `p`, `c`; listas de até 3). O teste do Recanto ganhou 3 casos (Rules 23/23; Worker 28/28 sem mudanças).
+    - Menus e avisos ficam por cima dos números que sobem.
   - `CLAUDE.md` e `docs/CONTEXTO-ETAPA5.md` no repositório, para continuar em outro PC.
     - Progresso salvo só no aparelho.
   - Dependências novas: `three` 0.187 (pedaço separado do build, carregado só ao abrir o jogo) e `@gltf-transform/cli` 4.5.1 (dev).

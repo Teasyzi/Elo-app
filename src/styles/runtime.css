@@ -396,6 +396,8 @@ body.recanto-open #elo-admin-fab,body.recanto-open.elo-admin-sandbox::after{disp
 @keyframes recanto-nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
 /* Recanto Fase 2 (A2): retorno das ações */
 .recanto-fx-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.recanto-modal,.recanto-settings{z-index:3}
+.recanto-toast{z-index:4}
 .recanto-float{position:absolute;left:0;top:0;padding:.18rem .5rem;border-radius:999px;font-size:.8rem;font-weight:900;white-space:nowrap;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);will-change:transform,opacity}
 .recanto-float.is-coin{font-size:1rem;background:linear-gradient(145deg,#fde047,#ca8a04);color:#422006;text-shadow:none;box-shadow:0 4px 12px rgba(202,138,4,.45)}
 .recanto-float.is-energy{background:linear-gradient(145deg,#4ade80,#16a34a);box-shadow:0 4px 12px rgba(22,163,74,.4)}
@@ -409,3 +411,21 @@ body.recanto-open #elo-admin-fab,body.recanto-open.elo-admin-sandbox::after{disp
 @keyframes recanto-bump{0%{transform:scale(1)}35%{transform:scale(1.22)}100%{transform:scale(1)}}
 .recanto-slot.is-selected.is-bump{animation:recanto-bump-up .38s cubic-bezier(.3,1.6,.5,1)}
 @keyframes recanto-bump-up{0%{transform:translateY(-3px) scale(1)}35%{transform:translateY(-3px) scale(1.22)}100%{transform:translateY(-3px) scale(1)}}
+/* Recanto Fase 2 (A3): pedidos do dia */
+.recanto-orders-btn{position:relative}
+.recanto-orders-btn.has-ready{background:linear-gradient(145deg,#fde047,#f59e0b);color:#422006;animation:recanto-orders-glow 1.6s ease-in-out infinite}
+.recanto-orders-btn.is-done{color:#16a34a}
+.recanto-badge{position:absolute;top:-.2rem;right:-.2rem;min-width:1.05rem;height:1.05rem;padding:0 .25rem;border-radius:999px;background:#db2777;color:#fff;font-size:.6rem;font-weight:900;line-height:1.05rem;text-align:center;box-shadow:0 2px 6px rgba(219,39,119,.45)}
+.recanto-badge:empty{display:none}
+@keyframes recanto-orders-glow{0%,100%{box-shadow:0 4px 14px rgba(245,158,11,.35)}50%{box-shadow:0 0 0 5px rgba(253,224,71,.45),0 4px 14px rgba(245,158,11,.5)}}
+.recanto-order{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.6rem;padding:.55rem .7rem;border-radius:.9rem;background:#f8fafc;border:1px solid #e2e8f0}
+.recanto-order b{display:block;font-size:.78rem}
+.recanto-order small{display:block;margin-top:.15rem;font-size:.58rem;font-weight:700;color:#64748b}
+.recanto-order-emoji{font-size:1.5rem}
+.recanto-order-bar{height:.4rem;margin-top:.3rem;border-radius:999px;background:#e2e8f0;overflow:hidden}
+.recanto-order-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#f472b6,#db2777);transition:width .3s}
+.recanto-order.is-ready{background:#fefce8;border-color:#fde047}
+.recanto-order.is-ready .recanto-order-bar i{background:linear-gradient(90deg,#facc15,#22c55e)}
+.recanto-order.is-done{opacity:.6}
+.recanto-order.is-done .recanto-order-bar i{background:#22c55e}
+.recanto-order-done{display:flex;align-items:center;gap:.25rem;font-size:.66rem;font-weight:800;color:#16a34a}
