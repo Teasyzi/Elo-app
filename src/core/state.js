@@ -81,6 +81,7 @@ export const S = {
     chatReadSyncedAt: 0,
     chatInputFocused: false,
     storeSortMode: 'recommended',
+    storeHighlight: 'novos',
 };
 
 // Estados Globais

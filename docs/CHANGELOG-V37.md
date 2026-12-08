@@ -251,13 +251,20 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - "Para você aprovar" (missões do parceiro) com o emoji e botões Recusar / Aprovar 💚 maiores;
   - **o que é guardado:** "o que esta pessoa já viu hoje" fica no aparelho (`elo_quests_seen_<elo>_<uid>`). O primeiro acesso do dia não comemora o que já estava feito. Sem mudança no Worker nem nas Rules;
   - testado no Sandbox (375 px) com estados simulados só na tela: concluída, esperando, recusada e as 4 concluídas.
-
 - **Bolsa renovada** (`src/ui/tabs/inventory.js`):
   - no topo, o saldo e três números: vales **para usar**, **combinados** e **já usados**;
   - **Para usar:** cada vale com o emoji do item, a descrição da Loja e um botão "Usar" maior. A descrição vem do catálogo pelo `itemId` (vale de duelo não tem);
   - **Combinados** (antes "Pendências"): "Você faz para <nome>" (laranja) e "<nome> faz para você" (roxo). Tocar abre o Chat, como antes;
   - **Bolsa vazia:** sugere até 4 itens da Loja que cabem no saldo, um por categoria e os mais caros primeiro. Sem saldo, os 3 mais baratos. Tocar abre o item; há também "Ver a Loja toda";
   - testado no Sandbox (375 px) vazia e com vales simulados só na tela.
+- **Vitrine da Loja** (`src/ui/tabs/store.js`):
+  - **faixa de destaques** no topo da lista (em "Tudo", e some durante a busca), com três abas e cards que rolam para o lado:
+    - **✨ Novos:** os 24 itens que entraram na revisão (`STORE_NEW_IDS`, exportado de `shared/elo-economy-v37.js`);
+    - **🪙 Cabem no saldo:** os 12 mais caros que você já pode comprar;
+    - **💑 Juntos:** rolês e itens para fazer a dois, do mais barato ao mais caro;
+  - tocar num card abre os detalhes do item, como na lista;
+  - **botão da Bolsa** com o nome, o número de vales para usar e um ponto laranja quando há combinados (antes, só um ícone com o número de pendências);
+  - Worker 38/38 e Rules 24/24 (o catálogo compartilhado só ganhou o export). Testado no Sandbox (375 px).
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).

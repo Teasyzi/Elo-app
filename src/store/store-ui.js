@@ -29,6 +29,12 @@ window.setStoreFilter = (cat) => {
     updateUI();
     centerActiveStoreCategory(true);
 };
+window.setStoreHighlight = id => {
+    S.storeHighlight = ['novos','saldo','juntos'].includes(id) ? id : 'novos';
+    updateUI();
+    const rail = document.getElementById('store-highlight-rail');
+    if (rail) rail.scrollLeft = 0;
+};
 window.setStoreSort = mode => {
     S.storeSortMode = ['recommended','price_asc','price_desc','alpha'].includes(mode) ? mode : 'recommended';
     updateUI();
@@ -50,6 +56,8 @@ const applyStoreSearch = () => {
     if (clear) clear.classList.toggle('hidden', !storeSearchQuery);
     const empty = document.getElementById('store-empty-search');
     if (empty) empty.classList.toggle('hidden', visible > 0);
+    const highlights = document.getElementById('store-highlights');
+    if (highlights) highlights.classList.toggle('hidden', !!storeSearchQuery);
 };
 window.setStoreSearch = (value = '') => {
     storeSearchQuery = String(value || '').trim().toLowerCase();

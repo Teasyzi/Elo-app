@@ -1,12 +1,39 @@
 // Aba Loja: monta o HTML da aba. Extraído de src/ui/render.js na Etapa 5 (um arquivo por aba).
 // Devolve a string de HTML.
 
-import { STORE_ITEMS, STORE_LIVE_CATEGORIES, isStoreItemLive } from '../../../shared/elo-economy-v37.js';
+import { STORE_ITEMS, STORE_LIVE_CATEGORIES, STORE_NEW_IDS, isStoreItemLive } from '../../../shared/elo-economy-v37.js';
 import { S } from '../../core/state.js';
 import { getUserCoins } from '../../core/progress.js';
 import { STORE_CATEGORY_INFO, STORE_RECOMMENDED_ORDER } from '../../store/catalog.js';
 import { escapeHTML } from '../html.js';
 import { storeItemEmoji } from '../../store/item-emoji.js';
+
+// Destaques do topo da vitrine (só em "Tudo" e sem busca): Novos, Cabem no seu saldo e Para fazer juntos.
+const TOGETHER_WORDS = ['juntos', 'a dois', 'nós dois', 'casal', 'em dupla'];
+const highlightItems = (id, coins) => {
+    const live = STORE_ITEMS.filter(isStoreItemLive);
+    if (id === 'saldo') return live.filter(i => i.price <= coins).sort((a, b) => b.price - a.price).slice(0, 12);
+    if (id === 'juntos') return live.filter(i => i.category === 'experiencias' || TOGETHER_WORDS.some(w => `${i.title} ${i.desc}`.toLowerCase().includes(w))).sort((a, b) => a.price - b.price).slice(0, 12);
+    return live.filter(i => STORE_NEW_IDS.has(String(i.id))).sort((a, b) => a.price - b.price);
+};
+const storeHighlightsHTML = (coins, hidden) => {
+    const tabs = [{ id: 'novos', label: '✨ Novos' }, { id: 'saldo', label: '🪙 Cabem no saldo' }, { id: 'juntos', label: '💑 Juntos' }];
+    const active = tabs.some(t => t.id === S.storeHighlight) ? S.storeHighlight : 'novos';
+    const items = highlightItems(active, coins);
+    return `
+                        <section id="store-highlights" class="${hidden ? 'hidden ' : ''}elo-store-hl">
+                            <div class="elo-store-hl-tabs">${tabs.map(t => `<button data-click="setStoreHighlight('${t.id}')" class="${t.id === active ? 'is-active' : ''}">${t.label}</button>`).join('')}</div>
+                            <div id="store-highlight-rail" class="elo-store-hl-rail hide-scrollbar">
+                                ${items.length ? items.map(i => `
+                                <button data-click="openStoreItemDetails('${i.id}')" class="elo-store-hl-card">
+                                    ${STORE_NEW_IDS.has(String(i.id)) && active !== 'novos' ? '<span class="elo-store-hl-new">novo</span>' : ''}
+                                    <span class="elo-store-ico is-${escapeHTML(i.category)}" aria-hidden="true">${storeItemEmoji(i)}</span>
+                                    <b>${escapeHTML(i.title)}</b>
+                                    <small class="${i.price <= coins ? 'is-fit' : ''}"><i class="ph-fill ph-coin"></i> ${i.price.toLocaleString('pt-BR')}</small>
+                                </button>`).join('') : `<p class="elo-store-hl-empty">${active === 'saldo' ? 'Ainda não dá para nenhum item. Faça as Missões do dia para juntar Coins.' : 'Nada aqui por enquanto.'}</p>`}
+                            </div>
+                        </section>`;
+};
 
 export function renderStoreTab() {
     let html = '';
@@ -30,6 +57,8 @@ export function renderStoreTab() {
             return a.price-b.price || Number(a.id)-Number(b.id);
         });
     const storePendingCount=(coupleData.inventory||[]).filter(i=>i.status==='pending'&&(i.beneficiaryUid===currentUser.uid||i.debtorUid===currentUser.uid)).length;
+    const storeVoucherCount=(coupleData.inventory||[]).filter(i=>i.owner===currentUser.uid&&i.status==='available').length;
+    const coins=getUserCoins(coupleData,currentUser.uid);
     const initialVisibleCount = categoryStoreItems.filter(item => {
         const categoryName = STORE_CATEGORY_INFO[item.category]?.name || item.category;
         return !q || `${item.title} ${item.desc} ${categoryName}`.toLowerCase().includes(q);
@@ -40,7 +69,7 @@ export function renderStoreTab() {
                     <div class="shrink-0 space-y-3">
                         <div class="flex items-center justify-between gap-3 px-1">
                             <div><p class="text-[10px] uppercase tracking-widest font-black text-purple-400">Loja do Elo</p><h2 class="text-xl font-black text-white">Escolha seu próximo mimo</h2></div>
-                            <div class="flex items-center gap-2"><div class="text-right"><p class="text-[9px] uppercase font-black text-slate-500">Seu saldo</p><p class="text-sm font-black text-yellow-400"><i class="ph-fill ph-coin"></i> ${getUserCoins(coupleData,currentUser.uid).toLocaleString('pt-BR')}</p></div><button data-click="switchTab('inventory')" class="relative w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 text-pink-400 grid place-items-center" aria-label="Abrir minha Bolsa"><i class="ph-fill ph-backpack text-lg"></i>${storePendingCount?`<span class="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-amber-500 text-slate-950 text-[8px] font-black grid place-items-center">${storePendingCount>9?'9+':storePendingCount}</span>`:''}</button></div>
+                            <div class="flex items-center gap-2"><div class="text-right"><p class="text-[9px] uppercase font-black text-slate-500">Seu saldo</p><p class="text-sm font-black text-yellow-400"><i class="ph-fill ph-coin"></i> ${coins.toLocaleString('pt-BR')}</p></div><button data-click="switchTab('inventory')" class="elo-store-bag" aria-label="Abrir minha Bolsa: ${storeVoucherCount} vale${storeVoucherCount===1?'':'s'} para usar${storePendingCount?`, ${storePendingCount} combinado${storePendingCount===1?'':'s'}`:''}"><i class="ph-fill ph-backpack"></i><span>Bolsa</span>${storeVoucherCount?`<b>${storeVoucherCount>9?'9+':storeVoucherCount}</b>`:''}${storePendingCount?'<i class="elo-store-bag-dot" aria-hidden="true"></i>':''}</button></div>
                         </div>
                         <div class="elo-store-toolbar">
                             <div class="relative flex-1 min-w-0">
@@ -68,6 +97,7 @@ export function renderStoreTab() {
                         </div>
                     </div>
                     <div class="elo-store-results flex-1 overflow-y-auto space-y-2.5 hide-scrollbar pb-5 pr-0.5">
+                        ${storeCategoryFilter === 'todos' ? storeHighlightsHTML(coins, !!q) : ''}
                         ${categoryStoreItems.map(item => {
                             const categoryName = STORE_CATEGORY_INFO[item.category]?.name || item.category;
                             const searchText = `${item.title} ${item.desc} ${categoryName}`.toLowerCase();

@@ -414,6 +414,8 @@ const revisedStoreItems = [...baseStoreItems.map(item => {
 }), ...STORE_NEW_ITEMS];
 
 export const STORE_ITEMS = [...VIRTUAL_GIFTS, ...revisedStoreItems];
+// Ids dos itens que entraram na revisão (a vitrine mostra em "Novos").
+export const STORE_NEW_IDS = new Set(STORE_NEW_ITEMS.map(item => item.id));
 
 export const STORE_LIVE_CATEGORIES = new Set(['presentes','tarefas','mimos','experiencias','controle','lembrancas','epicos']);
 export const isStoreItemLive = item => !!item && !item.retired && STORE_LIVE_CATEGORIES.has(item.category);
