@@ -266,6 +266,22 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - **botão da Bolsa** com o nome, o número de vales para usar e um ponto laranja quando há combinados (antes, só um ícone com o número de pendências);
   - Worker 38/38 e Rules 24/24 (o catálogo compartilhado só ganhou o export). Testado no Sandbox (375 px).
 
+- **Chat no padrão WhatsApp** (4 commits: `src/chat/chat-header.js`, `emoji-panel.js`, `hold-record.js` e ajustes em `render.js`, `interactions.js`, `composer.js`, `attachments.js`):
+  - **tela cheia no celular:** dentro do Chat somem o cabeçalho do app e a barra de baixo. No computador fica como antes, com a barra lateral;
+  - **topo:** ← voltar (para a aba de onde veio; o voltar do Android também sai do Chat), o personagem do parceiro, o nome e o status: "online", "digitando…" ou "visto por último hoje às 14:32". Um só menu ⋮: Perfil, Pesquisar, Mídia/arquivos/favoritas, Aparência da conversa e Selecionar mensagens;
+  - **balões:** rabinho na primeira mensagem de cada sequência, hora e ✓✓ dentro do balão (✓✓ azul quando lida), reação como pílula pequena encostada no balão;
+  - **fundo com desenhos** (corações, chamas, estrelas, notas) bem discretos sobre a cor do tema. Na Aparência há o novo "Desenhos" (padrão) e "Tema" sem desenhos. Os papéis de parede Corações, Noite, Liso e imagem própria voltaram a aparecer (antes ficavam escondidos atrás do fundo do tema);
+  - **datas:** "Hoje", "Ontem", o dia da semana na última semana e depois "1 de dezembro". A data fica presa no topo enquanto rola;
+  - **"N mensagens não lidas":** faixa antes da primeira mensagem não lida ao abrir o Chat;
+  - **botão ↓ redondo** no canto quando a conversa está longe do fim, com o número de novas;
+  - **campo:** 😊 | Mensagem | 📎 📷 e o botão redondo 🎤/➤. A câmera some enquanto há texto;
+  - **painel de emojis** no lugar do teclado: Recentes, Carinhas, Amor, Gestos, Comida, Atividades, Natureza e Símbolos. O ícone vira ⌨️ para voltar ao teclado. Recentes ficam no aparelho (`elo_emoji_recent`);
+  - **📎 anexos** em ícones redondos coloridos: Documento, Câmera, Galeria, Presente (abre a Loja em Presentes), Vale (abre a Bolsa) e Desafio;
+  - **segurar uma mensagem:** ela fica marcada, aparece a fileira de reações e o topo vira a barra de ações: Responder, Favoritar, Copiar, Encaminhar, Excluir (só as suas) e ⋮ (Fixar, Info, Editar, Selecionar…). O **+** da fileira abre qualquer emoji como reação;
+  - **áudio segurando o microfone:** segurar grava, soltar envia, arrastar para a esquerda cancela e para cima trava (continua gravando com Lixeira/Enviar). Um toque rápido funciona como antes;
+  - cards de presente e de vale mais compactos (de ~270 px para ~170 px de altura);
+  - sem mudança no Worker nem nas Rules (reação com qualquer emoji já era permitida pelas Rules). Testado no Sandbox (375 px e 1280 px) com conversa simulada só na tela. O gesto de segurar/arrastar foi testado com toques simulados; **falta testar no celular de verdade** (gravação real e teclado).
+
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).
 2. **Índices e TTL** (`firebase deploy --only firestore:indexes`): índice `messages (type, timestamp)` e TTL de `notifications.expiresAt`. Pode ir antes do app.
