@@ -86,7 +86,7 @@ Testes no emulador: **Worker 38/38, Rules 26/26**. O teste do Recanto (`userProf
   - **Fase 2, bloco C5 (feito, §21):** galinhas, vacas e alpacas; ração, carinho, produtos (dourados com mais ♥).
   - **Fase 2, bloco C4 (feito, §22):** bancada no Celeiro aberto; enxada, regador, semeadeira e foice com área maior.
   - **Fase 2, bloco C6 (feito, §23):** oficina com batedeira, queijeira e tear; moinho faz ração.
-  - **Próximo:** **D portal e visitas** (desenhar e pedir ok). Ideias soltas: mochila, energia máxima, geleia/conserva, cozinhar na casa, pesca no lago.
+  - **Próximo:** **D portal e visitas**, desenho em §24 (esperando ok; partes D1 olhar, D2 ajudar, D3 presentes e recados). Ideias soltas: mochila, energia máxima, geleia/conserva, cozinhar na casa, pesca no lago.
     - câmbio por Elo Coins pelo Worker (10:1, até 50 por dia);
     - portal e visitas à fazenda do parceiro;
     - guarda-roupa na casa (itens do avatar grátis);

@@ -638,3 +638,47 @@ Escolhido pelo usuário depois do C4 ("Sim, C6 máquinas").
 - **Mapa:** o **Silo** foi para o leste do caminho (20,5; 7) para não tapar a oficina.
 - **Save:** `machines: { id: { n, g, s, k } }` (lotes, quantos dourados, hora de início, colheita do moinho). **Rules:** `machines` mapa até 8 (teste nas Rules, 26/26).
 - **Testado no Sandbox (812×375):** comprar as 3 máquinas, colocar 4 leites (1 dourado) e retirar 3 queijos + 1 queijo dourado, colocar ovos na batedeira, construir o moinho e moer 9 alfaces em 36 rações. **Falta ver no celular.**
+
+## 24. Fase 2, bloco D: portal e visitas (desenho, esperando ok)
+Base: §4 (o que o visitante pode e não pode) e §5 (o Worker faz o que mexe na fazenda de outra pessoa). Visitas **assíncronas**: o dono não precisa estar online. Os dois juntos ao mesmo tempo continua na Fase 5.
+
+### Como é a visita
+- **Portal** (11, −5): acende quando a pessoa está num Elo e o parceiro já abriu o Recanto. Placa ao lado: "Fazenda de Fulano · visitou você há 2 h". Sem Elo, ou se o parceiro nunca jogou: fica apagado, com "Seu amor ainda não abriu o Recanto".
+- **Entrar:** tocar no portal → tela de transição (brilho rosa) → o jogo carrega a fazenda do parceiro **como ela está** (plantação, casas e móveis, animais, construções, oficina, estação e hora). Você entra com o seu personagem.
+- **O dono aparece** como um personagem parado na porta da casa dele (o visual dele, acenando quando você chega perto).
+- **Faixa no topo:** "Visitando a fazenda de Fulano 💗 · Voltar pelo portal". O portal dele leva de volta para a sua fazenda.
+- **Só olhar e ajudar:** dá para andar, entrar nas casas e ver os móveis. Não dá para arar, plantar, colher, vender, comprar, decorar, usar máquinas nem o guarda-roupa (o botão mostra "Só o dono pode").
+
+### O que o visitante pode fazer (limites por dia, por visitante)
+| Ação | Efeito na fazenda do dono | Limite |
+|---|---|---|
+| **Regar com carinho** 💧💗 (plantas plantadas sem água) | regada, e cresce **25% mais rápido** até a colheita (marca 💗 no quadrado) | 30 quadrados |
+| **Carinho nos animais** | conta como o carinho do dia (+1 ♥) se o dono ainda não fez | 1 por animal |
+| **Deixar presente** 🎁 (colheita, produto ou ração do seu inventário) | vai para a **caixa de correio** do dono | 5 presentes, até 10 unidades cada |
+| **Deixar bilhete** ✉️ (até 120 letras) | aparece na **placa de recados** perto da casa do dono | 3 por dia |
+O regador do visitante não gasta a água dele (o "carinho" é o regador do dono, que fica na fazenda).
+
+### O que o dono vê
+- **Caixa de correio** (nova, ao lado da casa): bandeirinha levantada quando tem presente; "Abrir correio" leva tudo para o inventário, com o nome de quem mandou.
+- **Placa de recados:** mostra o último bilhete; tocar abre a lista dos últimos 10.
+- **Quadrados regados com carinho** com um coraçãozinho; os animais com o ♥ a mais.
+- **Notificação** quando a visita acaba: "Fulano visitou sua fazenda 💗 regou 12 plantas, fez carinho em 3 animais e deixou 2 presentes". Tipo novo `recanto_visit` na tabela de preferências (app e Worker), dá para desligar.
+
+### Como funciona por baixo (para não perder nada)
+- **Ler a fazenda do parceiro:** Rules liberam **só leitura** de `userProfiles/{uid}/recanto/state` para quem é do mesmo Elo que `uid` (Elo atual da pessoa, pelo `coupleId` do perfil, como já é feito no cartão social).
+- **Gravar:** o visitante **nunca** grava no `state` do dono (o jogo do dono regrava o documento inteiro e apagaria a mudança). Tudo vai para outro documento, `userProfiles/{dono}/recanto/visits`, que **só o Worker grava**:
+  - `items: [{ seq, at, from, type: 'water'|'pet'|'gift'|'note', ... }]` (os últimos 100);
+  - os contadores do dia ficam em `recanto/visitlog` (também só o Worker).
+- **Worker** (`/recanto`): `recanto.visit` recebe um lote (regas, carinhos, presentes, bilhete). Confere: quem chama e o dono são do mesmo Elo; os quadrados estão plantados e sem água no `state` do dono; os animais existem; os limites do dia. `recanto.visit.end` manda a notificação com o resumo. O app manda o lote a cada ~10 s e ao sair, para não perder se fechar no meio.
+- **O jogo do dono aplica** as visitas ao abrir e enquanto joga (escuta o documento `visits`): rega os quadrados que ainda estão do mesmo jeito, soma os ♥, guarda os presentes no correio. Guarda o último `seq` aplicado no próprio save (`visitSeq`), então nada é aplicado duas vezes e ninguém precisa apagar a lista.
+- **Presentes:** o visitante perde os itens no próprio save na hora (é o jogo dele). O Worker não consegue conferir o inventário do visitante, por isso o limite do dia. São só moedas da fazenda (sem Elo Coins), então o risco é baixo.
+
+### Partes (cada uma testada e com commit)
+1. **D1 · Portal e visita só de olhar:** Rules de leitura (com teste), portal aceso, transição, carregar e mostrar a fazenda do parceiro, o dono parado na porta, faixa e voltar. Nada grava.
+2. **D2 · Ajudar:** Worker `recanto.visit` (com testes no emulador), regar com carinho e carinho nos animais, o jogo do dono aplicando as visitas.
+3. **D3 · Presentes e recados:** caixa de correio, placa de recados, presentes e bilhetes, notificação `recanto_visit`.
+
+### Para decidir
+- **Teste sem parceiro:** no Sandbox de ADM, um botão "Visitar uma fazenda de teste" que abre uma fazenda falsa (sem gravar nada), para testar sem precisar de outra conta. Proposto: sim.
+- **Visitar Elos amigos** (não só o parceiro): fica para a Fase 5, junto com jogar ao mesmo tempo. Proposto: depois.
+- **Funciona de verdade só depois do deploy** do Worker e das Rules (como o câmbio). Até lá, D2 e D3 são testados no emulador e no Sandbox com a fazenda de teste.
