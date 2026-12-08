@@ -595,7 +595,6 @@ body.recanto-open #elo-admin-fab,body.recanto-open.elo-admin-sandbox::after{disp
 @keyframes elo-flame-hue{to{filter:hue-rotate(360deg)}}
 
 /* coração com a chama, no meio do fio */
-.elo-home-v3 .elo-home-akai-thread-heart{display:none}
 .elo-home-heart-flame{position:absolute;left:50%;top:3.3rem;transform:translateX(-50%);z-index:3;width:5.6rem;display:flex;flex-direction:column;align-items:center;touch-action:manipulation}
 .elo-home-heart-flame::before{content:"";position:absolute;top:0;left:50%;width:5.6rem;height:5rem;transform:translateX(-50%);background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90'%3E%3Cpath d='M50 86C50 86 6 60 6 30C6 14 18 4 31 4C40 4 46 9 50 16C54 9 60 4 69 4C82 4 94 14 94 30C94 60 50 86 50 86Z' fill='rgba(15,10,25,.55)' stroke='white' stroke-opacity='.85' stroke-width='3'/%3E%3C/svg%3E");filter:drop-shadow(0 0 8px rgba(var(--fg),.75)) drop-shadow(0 0 2px rgba(var(--fg),1));animation:elo-heart-beat 2.4s ease-in-out infinite}
 .elo-home-heart-flame .elo-flame{margin-top:.45rem;width:2.85rem;height:3.55rem}
@@ -696,23 +695,8 @@ body.recanto-open #elo-admin-fab,body.recanto-open.elo-admin-sandbox::after{disp
 .elo-flame-sheet-tiers b{font-size:.8rem;color:#fff}
 .elo-flame-sheet-tiers small{font-size:.64rem;color:#94a3b8;text-transform:capitalize}
 @media (prefers-reduced-motion:reduce){.elo-flame::before,.elo-flame-svg path,.elo-flame-ember,.elo-home-heart-flame::before,.elo-home-tile{animation:none!important}}
-/* Chama sem o coração + fio vermelho do destino (akai ito): amarrado no mindinho de cada um,
-   passando por baixo da chama. */
+/* Chama sozinha no meio do casal, sem o coração (o fio vermelho saiu da Início por enquanto). */
 .elo-home-v3 .elo-home-couple-scene{height:11.9rem}
 .elo-home-heart-flame{top:2.6rem}
 .elo-home-heart-flame::before{content:none}
 .elo-home-heart-flame .elo-flame{margin-top:0;width:3.5rem;height:4.4rem}
-.elo-akai{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:4;pointer-events:none;outline:none}
-.elo-akai path,.elo-akai circle{fill:none;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:stroke;cursor:pointer}
-.elo-akai-line{stroke:#e11d48;stroke-width:3}
-.elo-akai-glow{stroke:rgba(244,63,94,.45);stroke-width:7;filter:blur(3px)}
-.elo-akai-spark{stroke:#fecdd3;stroke-width:2.6;stroke-dasharray:6 160;animation:elo-akai-run 3.6s linear infinite}
-.elo-akai-knot circle,.elo-akai-knot path{stroke:#e11d48;stroke-width:2.2}
-.elo-akai-sway{transform-box:fill-box;transform-origin:50% 0;animation:elo-akai-sway 4.5s ease-in-out infinite}
-@keyframes elo-akai-run{from{stroke-dashoffset:166}to{stroke-dashoffset:0}}
-@keyframes elo-akai-sway{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.82)}}
-.elo-thread-reacting .elo-akai-line{animation:elo-akai-tug .6s ease}
-@keyframes elo-akai-tug{30%{stroke:#fb7185;stroke-width:3.4}}
-.elo-akai-caption{position:relative;z-index:3;margin:.15rem 0 0;text-align:center;font-size:.68rem;color:var(--elo-muted)}
-.elo-akai-caption span{margin-right:.3rem;font-weight:900;color:#f43f5e;letter-spacing:.08em}
-@media (prefers-reduced-motion:reduce){.elo-akai-spark,.elo-akai-sway{animation:none}}
