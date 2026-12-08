@@ -49,7 +49,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `cfd8989` | **Recanto bloco C3**: casa no mapa, plantação 3×3 que cresce, adubo, terrenos e construções compradas |
 | `ff4e965` | **Recanto bloco C5**: galinhas, vacas e alpacas com ração, carinho e produtos dourados |
 | `e4106be` | **Recanto bloco C4**: bancada de ferramentas (enxada, regador, semeadeira, foice) com área 3 em linha / 3×3 |
-| (próximo) | **Recanto bloco C6**: oficina (batedeira, queijeira, tear) e moinho que faz ração |
+| `068d5ec` | **Recanto bloco C6**: oficina (batedeira, queijeira, tear) e moinho que faz ração |
 
 Testes no emulador: **Worker 38/38, Rules 26/26**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
