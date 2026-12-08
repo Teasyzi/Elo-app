@@ -93,6 +93,12 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
       - o personagem vira para o canteiro antes de agir.
     - **pulo** (botão ao lado da ação; Espaço no computador, E/Enter faz a ação), com poeira e sombra encolhendo;
     - **câmera**: arrastar na tela gira em volta do personagem, pinça ou roda do mouse aproxima/afasta, dois toques voltam ao padrão; o joystick anda para onde a câmera olha.
+  - **Fase 1 (fazenda)**, detalhes em RECANTO-DO-ELO.md §14:
+    - campo 12×8, 8 culturas por estação, energia, regador e poço, loja de sementes, caixa de venda, barra de itens, comer;
+    - cenário com modelos do Quaternius;
+    - save no aparelho e em `userProfiles/{uid}/recanto/state`;
+    - pulo que estica e achata.
+    - **Rules:** novo `userProfiles/{uid}/recanto/{docId}` (só o dono, só "state", formato e limites); teste novo nas Rules (23/23).
   - `CLAUDE.md` e `docs/CONTEXTO-ETAPA5.md` no repositório, para continuar em outro PC.
     - Progresso salvo só no aparelho.
   - Dependências novas: `three` 0.187 (pedaço separado do build, carregado só ao abrir o jogo) e `@gltf-transform/cli` 4.5.1 (dev).

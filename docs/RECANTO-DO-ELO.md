@@ -329,3 +329,86 @@ O login do Google só aceita `localhost`, então o celular abre o build local pe
 2. No celular, ative as **Opções do desenvolvedor → Depuração USB**, ligue o cabo e aceite "Permitir depuração USB".
 3. `adb reverse tcp:4173 tcp:4173` (o `adb` fica em `Desktop/android-sdk/platform-tools`).
 4. No Chrome do celular, abra **http://localhost:4173**, entre com a conta de ADM e abra o Recanto pela Home.
+
+## 14. Fase 1: a fazenda (feita)
+
+**Mapa** (unidades = quadrados):
+- campo de **12×8** (x −2 a 9, z 0 a 7) com cerca e porteira na frente;
+- casa (−7, −5);
+- **poço** (−4,6; 3,5), onde se enche o regador;
+- **loja de sementes** (celeiro pequeno em −9,6; 6,4);
+- **caixa de venda** (10,8; 2);
+- portal (11, −5);
+- de enfeite: moinho, silo, caixa-d'água e celeiro;
+- caminhos de terra;
+- árvores nas bordas e arbustos, flores e pedras espalhados.
+
+Os modelos repetidos são instanciados.
+
+**Culturas** (`shared/recanto.js`, tempo real; no Sandbox, ×60):
+
+| Cultura | Estações | Cresce em | Semente | Venda | Energia ao comer |
+|---|---|---|---|---|---|
+| Alface 🥬 | Primavera, Inverno | 1 h | 10 | 25 | 8 |
+| Cenoura 🥕 | Primavera, Outono | 2 h | 15 | 40 | 12 |
+| Tomate 🍅 | Verão | 4 h | 25 | 70 | 15 |
+| Milho 🌽 | Verão, Outono | 6 h | 30 | 95 | 18 |
+| Melancia 🍉 | Verão | 10 h | 50 | 180 | 30 |
+| Beterraba 🟣 | Outono, Inverno | 3 h | 20 | 55 | 12 |
+| Abóbora 🎃 | Outono | 12 h | 60 | 220 | 30 |
+| Cogumelo 🍄 | Inverno | 5 h | 35 | 110 | 20 |
+
+- A loja vende só as sementes da estação. O que já foi plantado continua crescendo quando a estação muda.
+- O modelo 3D passa pelos estágios 1 a 4 (0–25–60–100%). Planta pronta ganha uma estrelinha amarela.
+
+**Ciclo:**
+- **Arar** gasta 3 de energia.
+- **Plantar** usa a semente escolhida na barra ou a primeira que houver.
+- **Regar** gasta 1 de água e 1 de energia; o crescimento começa na rega.
+- **Colher** é sem custo.
+- **Vender** na caixa vende toda a colheita.
+- **Comer:** com a comida escolhida, fora do campo.
+
+**Energia:**
+- até 100;
+- recarrega em 2 h, ou ×60 no Sandbox;
+- comer devolve a energia da tabela.
+
+**Regador:** 20 regas, enche no poço.
+
+**Barra de itens:** regador, sementes e colheita. Tocar escolhe o item; teclas 1 a 9 no computador.
+
+**Início:** 150 moedas e 6 sementes da cultura mais barata da estação.
+
+**Save:**
+- `src/recanto/farm-state.js`: no aparelho (`elo_recanto_v2_<uid>`) e em **`userProfiles/{uid}/recanto/state`**;
+- carrega o mais recente dos dois;
+- grava na nuvem a cada ~4 s de mudança, ao sair e ao esconder o app;
+- as Rules (nas V37) deixam só o dono ler e gravar, com formato e limites (teste "Recanto" nas Rules, 23/23);
+- com as Rules de produção atuais, só a conta de ADM grava na nuvem; os outros ficam salvos no aparelho, e a engrenagem avisa.
+
+**Pulo:**
+- o boneco **estica ao subir e achata ao pousar**;
+- dobrar as pernas não funciona nesse esqueleto: os pés são controlados à parte e a malha esticava.
+
+**Testes no Sandbox** (engrenagem):
+- Tempo ×60;
+- Avançar 5 min;
+- +200 moedas;
+- Vitrine;
+- Refazer personagem;
+- Recomeçar fazenda.
+
+**Testado no Sandbox:**
+- arar, plantar, regar, colher;
+- vender (+25 por alface);
+- loja (só sementes do inverno; comprar 5 beterrabas);
+- comer (+8);
+- recarregar a página mantém tudo;
+- beterraba crescida no campo;
+- 60 fps no nível Alto com o painel em primeiro plano.
+
+**Arquivos novos:**
+- `src/recanto/farm-state.js`;
+- `src/recanto/world-assets.js`;
+- `scripts/recanto-world-assets.mjs` (`npm run recanto:world`).

@@ -199,21 +199,9 @@ export async function loadCharacter(look) {
         base?.reset().fadeIn(0.15).play();
     });
 
-    // Pulo: o pacote não tem animação de pulo, então as pernas dobram por cima da animação atual.
-    const bones = {};
-    model.traverse(o => { if (o.isBone) bones[o.name.toLowerCase().replace(/[^a-z]/g, '')] = o; });
-    const legs = [['upperlegl', 'lowerlegl'], ['upperlegr', 'lowerlegr']]
-        .map(([u, l]) => [bones[u], bones[l]]).filter(([u, l]) => u && l);
-    let tuck = 0;
-
-    const update = (dt, moving, intensity = 1, airborne = false) => {
+    const update = (dt, moving, intensity = 1) => {
         if (!oneShot) fadeTo(moving ? (intensity > 0.6 ? actions.Run : actions.Walk) || actions.Walk : actions.Idle);
         mixer.update(dt);
-        tuck += ((airborne ? 1 : 0) - tuck) * Math.min(1, dt * 14);
-        if (tuck > 0.01) legs.forEach(([upper, lower], k) => {
-            upper.rotateX(-0.9 * tuck * (k ? 0.8 : 1));
-            lower.rotateX(1.5 * tuck);
-        });
     };
 
     return {

@@ -723,7 +723,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 : { kind: 'idle', label: 'Regador cheio', icon: 'ph-drop', disabled: true };
         }
         if (near(SPOTS.crate)) {
-            const crops = Object.keys(save.inv).filter(k => k.startsWith('crop:'));
+            const crops = Object.keys(save.inv).filter(k => k.startsWith('crop:') && RECANTO_CROPS[k.slice(5)]);
             const total = crops.reduce((s, k) => s + invCount(save, k) * RECANTO_CROPS[k.slice(5)].sellPrice, 0);
             const n = crops.reduce((s, k) => s + invCount(save, k), 0);
             return n > 0
@@ -769,6 +769,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 return { kind: 'wait', label: `${crop.emoji} ${Math.floor(p * 100)}% · ${hours(left)}`, icon: 'ph-hourglass-medium', tile, disabled: true };
             }
             return { kind: 'harvest', label: `Colher ${crop.emoji}`, icon: 'ph-basket', tile, run: () => {
+                if (!t.c) return;
                 invAdd(save, `crop:${t.c}`, 1); save.stats.harvested += 1;
                 t.c = ''; t.w = 0; cropsDirty = true;
                 burst(at, 'harvest'); player.char.setMood('happy');
@@ -891,6 +892,8 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         });
     };
 
+    // Pulo "de desenho animado": estica ao subir e achata ao pousar (o pacote não tem animação de pulo).
+    let squash = 0, wasAirborne = false;
     const focus = new THREE.Vector3(player.x, 0, player.z);
     const camOffset = new THREE.Vector3();
     const lookTarget = new THREE.Vector3();
@@ -916,12 +919,19 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 player.y = Math.max(0, player.y + player.vy * dt);
                 if (player.y === 0) player.vy = 0;
             }
+            const airborne = player.y > 0;
+            if (wasAirborne && !airborne) squash = 1; // pousou
+            wasAirborne = airborne;
+            squash = Math.max(0, squash - dt * 7);
+            const stretch = airborne ? 1 + Math.max(0, player.vy) * 0.025 : 1 - Math.sin(squash * Math.PI) * 0.14;
+            const base = g.userData.baseScale || (g.userData.baseScale = g.scale.x);
+            g.scale.set(base / Math.sqrt(stretch), base * stretch, base / Math.sqrt(stretch));
             g.position.set(player.x, player.y, player.z);
             const targetRot = Math.atan2(player.dir.x, player.dir.z);
             let diff = targetRot - g.rotation.y;
             diff = Math.atan2(Math.sin(diff), Math.cos(diff));
             g.rotation.y += diff * Math.min(1, dt * 14);
-            player.char.update(dt, moving && player.y === 0, Math.min(1, len), player.y > 0);
+            player.char.update(dt, moving && player.y === 0, Math.min(1, len));
         }
         blob.position.set(player.x, 0.02, player.z);
         blob.scale.setScalar(1 - Math.min(0.5, player.y * 0.6));
@@ -1011,7 +1021,9 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         action: null,
         toast,
         doAction() {
-            const a = G.action;
+            // Recalcula na hora do toque (o último quadro pode estar velho, ex.: com a loja aberta).
+            if (settingsOpen || shopOpen) return;
+            const a = currentAction();
             if (!a || a.disabled || !a.run) return;
             if (a.tile) {
                 const tp = tilePos(a.tile);
@@ -1117,6 +1129,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         G.debugPlace = (x, z, dx = 0, dz = -1) => { player.x = x; player.z = z; player.dir.set(dx, 0, dz).normalize(); };
         G.debugState = () => ({ x: player.x, z: player.z, energy: Math.round(energyNow()), water: save.water, coins: save.coins, inv: { ...save.inv }, action: G.action && { kind: G.action.kind, label: G.action.label, tile: G.action.tile } });
         G.debugSave = () => save;
+        G.debugChar = () => player.char;
         window.__recanto = G;
     }
 
