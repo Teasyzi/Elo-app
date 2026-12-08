@@ -144,7 +144,7 @@ test('cartão: montado do próprio Elo (nível, chama viva, conquistas, data) e 
   assert.deepEqual(card.people.map(p => [p.name, p.level, p.levelTitle]), [['Ana', 1, 'Faísca'], ['Beto', 3, 'Conexão']]);
   assert.deepEqual(card.people[1].character, { hair: 'curto' });
   assert.deepEqual([card.streak.current, card.streak.longest], [9, 12]);
-  assert.deepEqual(card.achievements, ['first_message', 'streak_7'], 'só conquistas que existem');
+  assert.deepEqual(card.achievements, ['streak_7', 'first_message'], 'só conquistas que existem (na ordem da lista)');
   assert.equal(card.togetherSince, '2024-02-10');
   assert.equal(card.friendsCount, 1);
   assert.ok(!('coins' in card.people[0]), 'moedas nunca vão para o cartão');

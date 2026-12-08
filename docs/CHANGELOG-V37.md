@@ -293,6 +293,14 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - **abertura animada** na primeira leitura (lacre quebra, aba abre, carta sobe) e card **"Uma cápsula abriu hoje 💌"** na Home até a pessoa ler (vale por 14 dias; quem já leu fica no aparelho, `elo_caps_opened_*`);
   - **privacidade (Rules):** o texto das cápsulas novas fica em `capsules/{id}/sealed/content`, que só pode ser lido a partir de `openAt` (ou por quem escreveu). O envelope exige data futura, título até 60 e não pode trazer o texto junto (`sealed: true`). Cápsulas antigas (texto no envelope) continuam funcionando, mas o texto delas segue legível antes da data. Novo teste nas Rules (**25/25**);
   - **precisa publicar as Rules** antes do app novo: com as Rules antigas, selar uma cápsula nova falha (a subcoleção `sealed` não existe nelas).
+- **Conquistas renovadas** (`src/home/achievements.js`, lista em `shared/elo-social.js`):
+  - **28 conquistas** (eram 7; os ids antigos continuam) em 7 categorias: Chama e Sinergia, Missões, Conversa, Momentos e Cápsulas, Loja e Elo Coins, Elos amigos e Recanto. Cada uma é **bronze, prata ou ouro** e tem um emoji;
+  - **fechadas mostram o progresso** ("5/10 missões", barra) e **abertas, a data** ("8 de dez de 2026"). No topo, total desbloqueado e quantas de cada nível;
+  - contagens (mensagens, áudios, presentes, momentos, cápsulas, itens comprados) usam `count()` do Firestore, guardadas por 30 min e relidas ao abrir a tela. Colheitas vêm do Recanto da própria pessoa;
+  - **comemoração em tela cheia** (medalha na cor do nível, raios girando) uma vez para cada pessoa (`elo_ach_seen_*` no aparelho). Várias de uma vez viram uma só: a de maior nível + "N outras". Na primeira vez depois da atualização, as que já existiam não comemoram. Para rever no Sandbox: `eloTestAchievement('streak_100')`;
+  - **sem Elo Coins** por conquista, por enquanto; o aviso "🏆 Conquista desbloqueada!" saiu (a comemoração substitui);
+  - **"Notificações do aparelho"** saiu das Conquistas e foi para o Perfil, acima de "Sair da conta";
+  - o cartão e o mural dos Elos amigos mostram o emoji de cada conquista. O Worker usa a lista nova ao publicar (teste do cartão ajustado para a ordem da lista). Sem mudança nas Rules (só adicionar conquistas, como antes).
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).

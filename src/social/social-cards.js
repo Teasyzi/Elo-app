@@ -12,7 +12,7 @@ import { escapeHTML } from '../ui/html.js';
 import { updateUI } from '../ui/render.js';
 import {
     SOCIAL_FEED_MAX_PER_CALL, SOCIAL_REACTIONS, SOCIAL_SHARE_KEYS, SOCIAL_SHARE_LABELS, STREAK_MILESTONES,
-    achievementName, brDateKey, brDateKeyOffset, levelFromXp, liveStreak, monthsTogether, socialShare, ACHIEVEMENTS
+    achievementEmoji, achievementName, brDateKey, brDateKeyOffset, levelFromXp, liveStreak, monthsTogether, socialShare, ACHIEVEMENTS
 } from '../../shared/elo-social.js';
 
 const FEED_PER_ELO = 6;
@@ -218,7 +218,7 @@ export const feedText = post => {
     switch (post.kind) {
         case 'level': return { emoji: '🎉', text: `${post.person || 'Alguém'} chegou ao nível ${v}${post.title ? ` · ${post.title}` : ''}` };
         case 'streak': return { emoji: '🔥', text: `${v} dias seguidos de chama acesa` };
-        case 'achievement': return { emoji: '🏆', text: `Desbloquearam “${achievementName(v)}”` };
+        case 'achievement': return { emoji: achievementEmoji(v), text: `Desbloquearam “${achievementName(v)}”` };
         case 'anniversary': return { emoji: '💗', text: v % 12 === 0 ? `${v / 12} ${v === 12 ? 'ano' : 'anos'} juntos!` : `${v} meses juntos` };
         default: return { emoji: '✨', text: 'Novidade no Elo' };
     }
@@ -300,7 +300,7 @@ window.openFriendProfile = async friendId => {
                     ${card.togetherSince ? `<div><small>Juntos há</small><b>💗 ${escapeHTML(durationText(card.togetherSince) || '—')}</b><span>desde ${new Date(`${card.togetherSince}T12:00:00`).toLocaleDateString('pt-BR')}</span></div>` : ''}
                     <div><small>Elos amigos</small><b>🤝 ${Number(card.friendsCount || 0)}</b><span>no Elo</span></div>
                 </div>
-                ${ach.length ? `<p class="elo-friend-label">Conquistas</p><div class="elo-friend-badges">${ach.map(id => `<span>🏆 ${escapeHTML(achievementName(id))}</span>`).join('')}</div>` : ''}
+                ${ach.length ? `<p class="elo-friend-label">Conquistas</p><div class="elo-friend-badges">${ach.map(id => `<span>${achievementEmoji(id)} ${escapeHTML(achievementName(id))}</span>`).join('')}</div>` : ''}
                 ` : `<p class="elo-friend-empty">${card === null ? 'Este Elo ainda não atualizou o cartão. Assim que eles abrirem o app, ele aparece aqui.' : '<i class="ph-bold ph-spinner-gap animate-spin"></i> Carregando…'}</p>`}
                 <div class="elo-friend-actions">
                     <button data-click="closeGenericModal();openSocialChat('${escapeHTML(friendId)}')" class="is-primary"><i class="ph-fill ph-chat-circle-text"></i> Conversar</button>
