@@ -412,3 +412,56 @@ Os modelos repetidos são instanciados.
 - `src/recanto/farm-state.js`;
 - `src/recanto/world-assets.js`;
 - `scripts/recanto-world-assets.mjs` (`npm run recanto:world`).
+
+## 15. Fase 2, bloco A: polimento
+
+Ordem combinada: primeiro o polimento (A), depois o câmbio (B), o guarda-roupa com as skins (C) e o portal com as visitas (D).
+
+### A1. Som e música (`src/recanto/audio.js`)
+- Tudo é **gerado no navegador** (Web Audio): nenhum arquivo de som para baixar nem licença para conferir.
+- **Efeitos** por ação, com no máximo um som igual a cada 45 ms:
+
+  | Ação | Efeitos |
+  |---|---|
+  | Campo | arar, plantar, regar, colher |
+  | Água e venda | encher o regador, vender, moedas chegando ao contador |
+  | Loja e comida | comprar, comer |
+  | Movimento | pular, pousar, passos (a cada ~0,6 de distância) |
+  | Interface | escolher item, abrir e fechar menus, ação bloqueada, portal |
+- **Música ambiente generativa:**
+  - caixinha de música (pentatônica) sobre acordes suaves;
+  - de dia: Dó–Lá m–Fá–Sol, com passarinhos;
+  - à noite: mais lenta e grave, Lá m–Fá–Dó–Mi m, com grilos.
+- **Controles:**
+  - botão de som no HUD (mudo);
+  - na engrenagem, volume da música e dos efeitos;
+  - tudo salvo no aparelho (`elo_recanto_audio_v1`).
+- **Quando toca:**
+  - o áudio só liga no primeiro toque ou tecla, por regra dos navegadores;
+  - pausa com o app em segundo plano ou com o celular em pé;
+  - fecha ao sair do jogo.
+
+### A2. Retorno das ações (`src/recanto/hud-fx.js`)
+- **Números que sobem** do ponto da ação, em HTML por cima do canvas:
+
+  | Ação | Número | Cor |
+  |---|---|---|
+  | Arar | −3 ⚡ | discreto |
+  | Regar | 💧 restantes | azul |
+  | Plantar | 🌱 | branco |
+  | Colher | +1 🥕 | branco |
+  | Vender | +N 🪙 | dourado |
+  | Comer | +N ⚡ | verde |
+  | Encher o regador | 💧 20/20 | azul |
+- **Emojis que voam** até o HUD em arco:
+  - a colheita vai para o espaço dela na barra;
+  - as moedas vão para o contador, até 6, cada uma com som;
+  - a energia vai para a barra de energia;
+  - o destino dá um pulinho quando recebe.
+- **Contador de moedas** rola até o valor novo depois que as moedas chegam.
+- **Câmera** treme de leve ao arar.
+- **Ação bloqueada** (sem energia, sem água, sem sementes): o rótulo treme e toca um som de erro.
+- **Avisos no chão** (anel pulsando + setinha girando):
+  - dourado na caixa de venda quando há colheita;
+  - azul no poço quando o regador está vazio;
+  - somem quando a pessoa chega perto.

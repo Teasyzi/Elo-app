@@ -387,3 +387,25 @@ body.recanto-open #elo-admin-fab,body.recanto-open.elo-admin-sandbox::after{disp
 .recanto-loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:.6rem 1rem;border-radius:999px;background:rgba(30,27,46,.8);color:#fff;font-size:.75rem;font-weight:700;pointer-events:none}
 .recanto-loading i{display:inline-block;animation:spin 1s linear infinite}
 @media (max-height:480px){.recanto-hotbar{bottom:calc(env(safe-area-inset-bottom,0px) + .4rem);max-width:calc(100% - 19rem)}.recanto-slot{width:2.5rem;height:2.5rem}.recanto-slot span{font-size:1.15rem}}
+/* Recanto Fase 2 (A1): som */
+.recanto-btn.is-muted{color:#94a3b8}
+.recanto-volume{display:flex;align-items:center;gap:.5rem;margin-top:.3rem;font-size:.68rem;font-weight:700;color:#334155}
+.recanto-volume span{flex:0 0 5.2rem}
+.recanto-volume input{flex:1;accent-color:#db2777;height:1.4rem}
+.is-nudge{animation:recanto-nudge .32s ease}
+@keyframes recanto-nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+/* Recanto Fase 2 (A2): retorno das ações */
+.recanto-fx-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.recanto-float{position:absolute;left:0;top:0;padding:.18rem .5rem;border-radius:999px;font-size:.8rem;font-weight:900;white-space:nowrap;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);will-change:transform,opacity}
+.recanto-float.is-coin{font-size:1rem;background:linear-gradient(145deg,#fde047,#ca8a04);color:#422006;text-shadow:none;box-shadow:0 4px 12px rgba(202,138,4,.45)}
+.recanto-float.is-energy{background:linear-gradient(145deg,#4ade80,#16a34a);box-shadow:0 4px 12px rgba(22,163,74,.4)}
+.recanto-float.is-cost{font-size:.66rem;background:rgba(30,27,46,.55)}
+.recanto-float.is-water{font-size:.7rem;background:linear-gradient(145deg,#38bdf8,#0369a1)}
+.recanto-float.is-crop{background:rgba(255,255,255,.92);color:#1e1b2e;text-shadow:none;box-shadow:0 4px 12px rgba(15,23,42,.2)}
+.recanto-float.is-info{background:rgba(219,39,119,.9)}
+.recanto-fly{position:absolute;left:0;top:0;margin:-.75rem 0 0 -.75rem;font-size:1.5rem;line-height:1;transition:transform .18s ease-out;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25));will-change:transform}
+.recanto-fly.is-going{transition:transform .43s cubic-bezier(.5,0,.75,.4)}
+.is-bump{animation:recanto-bump .38s cubic-bezier(.3,1.6,.5,1)}
+@keyframes recanto-bump{0%{transform:scale(1)}35%{transform:scale(1.22)}100%{transform:scale(1)}}
+.recanto-slot.is-selected.is-bump{animation:recanto-bump-up .38s cubic-bezier(.3,1.6,.5,1)}
+@keyframes recanto-bump-up{0%{transform:translateY(-3px) scale(1)}35%{transform:translateY(-3px) scale(1.22)}100%{transform:translateY(-3px) scale(1)}}

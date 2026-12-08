@@ -99,6 +99,19 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
     - save no aparelho e em `userProfiles/{uid}/recanto/state`;
     - pulo que estica e achata.
     - **Rules:** novo `userProfiles/{uid}/recanto/{docId}` (só o dono, só "state", formato e limites); teste novo nas Rules (23/23).
+  - **Fase 2, bloco A (polimento)**, detalhes em RECANTO-DO-ELO.md §15:
+    - **Som e música** (`src/recanto/audio.js`): tudo gerado no navegador (Web Audio), sem arquivos para baixar.
+      - Há um efeito por ação: arar, plantar, regar, encher o regador, colher, vender, moedas chegando, comprar, comer, pular, pousar, passos, escolher item, abrir e fechar menus, ação bloqueada e portal.
+      - Música ambiente generativa (caixinha de música com acordes suaves): mais lenta e grave à noite, com passarinhos de dia e grilos à noite.
+      - Botão de som no HUD. Na engrenagem, volumes de música e de efeitos, salvos no aparelho.
+      - O áudio liga no primeiro toque e pausa com o app em segundo plano ou o celular em pé.
+    - **Retorno das ações** (`src/recanto/hud-fx.js`):
+      - números que sobem do lugar da ação (−3 ⚡ ao arar, 💧 ao regar, +1 🥕 ao colher, +N 🪙 ao vender, +N ⚡ ao comer);
+      - emojis que voam até o HUD (a colheita vai para a barra de itens, as moedas para o contador, a energia para a barra), com um pulinho no destino;
+      - contador de moedas que "rola" até o valor novo;
+      - câmera treme de leve ao arar;
+      - ação bloqueada (sem energia, sem água…) treme o rótulo e toca um som de erro;
+      - avisos no chão: anel e setinha na caixa de venda quando há colheita, e no poço quando o regador está vazio.
   - `CLAUDE.md` e `docs/CONTEXTO-ETAPA5.md` no repositório, para continuar em outro PC.
     - Progresso salvo só no aparelho.
   - Dependências novas: `three` 0.187 (pedaço separado do build, carregado só ao abrir o jogo) e `@gltf-transform/cli` 4.5.1 (dev).

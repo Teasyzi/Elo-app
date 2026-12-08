@@ -9,8 +9,10 @@ import {
     recantoClockLabel, recantoCropProgress, recantoCropStage, recantoDayFraction, recantoEnergyNow,
     recantoSeasonIndex, recantoSeasonName, recantoSeedsForSeason
 } from '../../shared/recanto.js';
+import { createRecantoAudio } from './audio.js';
 import { buildCharacter } from './character.js';
 import { loadCharacter } from './character-gltf.js';
+import { createHudFx } from './hud-fx.js';
 import { closeRecantoShowcase, openRecantoShowcase } from './showcase.js';
 import { lookFromAvatar } from './appearance.js';
 import { isRecantoFullscreen, toggleRecantoFullscreen } from './immersive.js';
@@ -64,6 +66,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 <div class="recanto-energy" data-recanto="energy" title="Energia"><i class="ph-fill ph-lightning"></i><span><b></b></span></div>
             </div>
             <div class="recanto-chip" data-recanto="coins">🪙 0</div>
+            <button class="recanto-btn" data-click="recantoToggleMute()" data-recanto="mute" aria-label="Som"><i class="ph-bold ph-speaker-high"></i></button>
             <button class="recanto-btn" data-click="recantoToggleFullscreen()" data-recanto="fullscreen" aria-label="Tela cheia"><i class="ph-bold ph-corners-out"></i></button>
             <button class="recanto-btn" data-click="recantoToggleSettings()" aria-label="Configurações"><i class="ph-bold ph-gear-six"></i></button>
         </div>
@@ -90,6 +93,18 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     document.body.classList.add('recanto-open');
     const $ = name => root.querySelector(`[data-recanto="${name}"]`);
     const host = root.querySelector('.recanto-canvas-host');
+
+    // ---------- Som ----------
+    const audio = createRecantoAudio();
+    const sfx = name => audio.play(name);
+    const unlockAudio = () => audio.unlock();
+    root.addEventListener('pointerdown', unlockAudio, true);
+    const renderMute = () => {
+        const btn = $('mute');
+        btn.innerHTML = `<i class="ph-bold ${audio.settings.muted ? 'ph-speaker-slash' : 'ph-speaker-high'}"></i>`;
+        btn.classList.toggle('is-muted', audio.settings.muted);
+    };
+    renderMute();
 
     // ---------- Cena ----------
     const scene = new THREE.Scene();
@@ -469,6 +484,39 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     resizeObserver.observe(host);
     resize();
 
+    // ---------- Retorno das ações (números que sobem, emojis que voam, câmera que treme, avisos no chão) ----------
+    const fx = createHudFx({ root, camera, host });
+    let shake = 0;
+    const slotFor = key => $('hotbar').querySelector(`[data-key="${key}"]`);
+    // Aviso no chão: anel pulsando + setinha, para "venda aqui" (caixa com colheita) e "encha aqui" (regador vazio).
+    const makeBeacon = (spot, color) => {
+        const group = new THREE.Group();
+        const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, depthWrite: false });
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.9, 32).rotateX(-Math.PI / 2), mat);
+        ring.position.y = 0.03;
+        const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.34, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color }));
+        arrow.position.y = 2.1;
+        group.add(ring, arrow);
+        group.position.set(spot.x, 0, spot.z);
+        group.visible = false;
+        scene.add(group);
+        return { group, ring, arrow, mat };
+    };
+    const beacons = { crate: makeBeacon(SPOTS.crate, '#facc15'), well: makeBeacon(SPOTS.well, '#38bdf8') };
+    const updateBeacons = time => {
+        const hasCrops = Object.keys(save.inv).some(k => k.startsWith('crop:'));
+        beacons.crate.group.visible = hasCrops && !near(SPOTS.crate);
+        beacons.well.group.visible = save.water === 0 && !near(SPOTS.well);
+        Object.values(beacons).forEach(b => {
+            if (!b.group.visible) return;
+            const s = 1 + (Math.sin(time * 4) + 1) * 0.08;
+            b.ring.scale.set(s, 1, s);
+            b.mat.opacity = 0.35 + (Math.sin(time * 4) + 1) * 0.2;
+            b.arrow.position.y = 2.1 + Math.sin(time * 5) * 0.12;
+            b.arrow.rotation.y += 0.03;
+        });
+    };
+
     // ---------- Regras da fazenda ----------
     const speed = () => (save.fast ? PROTO_SPEED : 1);
     const energyNow = () => recantoEnergyNow(save.energy, save.energyAt, Date.now(), speed());
@@ -489,7 +537,20 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         toastTimer = setTimeout(() => el.classList.remove('is-visible'), 1900);
     };
 
-    const updateCoins = () => { $('coins').textContent = `🪙 ${save.coins}`; };
+    // Tremidinha num elemento do HUD (ação bloqueada, falta de moedas…).
+    const nudge = el => { if (!el) return; el.classList.remove('is-nudge'); void el.offsetWidth; el.classList.add('is-nudge'); };
+
+    // O contador de moedas "rola" até o valor novo (devagar ao vender, na hora nos menus).
+    let shownCoins = save.coins, coinHold = 0;
+    const updateCoins = () => { shownCoins = save.coins; $('coins').textContent = `🪙 ${save.coins}`; };
+    const tickCoins = dt => {
+        if (coinHold > 0) { coinHold -= dt; return; }
+        if (shownCoins === save.coins) return;
+        const diff = save.coins - shownCoins;
+        shownCoins += Math.sign(diff) * Math.max(1, Math.ceil(Math.abs(diff) * Math.min(1, dt * 7)));
+        if ((diff > 0 && shownCoins > save.coins) || (diff < 0 && shownCoins < save.coins)) shownCoins = save.coins;
+        $('coins').textContent = `🪙 ${shownCoins}`;
+    };
     let lastEnergyPct = -1;
     const updateEnergy = () => {
         const pct = Math.round(energyNow() / RECANTO_ENERGY_MAX * 100);
@@ -522,7 +583,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         lastHotbar = sig;
         $('hotbar').innerHTML = items.map(key => {
             const info = itemInfo(key);
-            return `<button class="recanto-slot ${save.sel === key ? 'is-selected' : ''} ${info.seed ? 'is-seed' : ''}" data-click="recantoSelect('${key}')" title="${escapeText(info.label)}">
+            return `<button class="recanto-slot ${save.sel === key ? 'is-selected' : ''} ${info.seed ? 'is-seed' : ''}" data-key="${key}" data-click="recantoSelect('${key}')" title="${escapeText(info.label)}">
                 <span>${info.emoji}</span><small>${escapeText(String(info.count))}</small>${info.seed ? '<i class="ph-fill ph-plant"></i>' : ''}</button>`;
         }).join('');
     };
@@ -541,6 +602,9 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             <p class="recanto-settings-label">Qualidade gráfica (salva neste aparelho)</p>
             <div class="recanto-pills">${opt('auto', autoLabel)}${opt('low', 'Baixo')}${opt('medium', 'Médio')}${opt('high', 'Alto')}</div>
             <p class="recanto-settings-note">${Math.round(fps)} fps · limite ${preset.fps} · resolução ${Math.round(pixelRatioFor(preset) * 100)}% · sombras: ${preset.shadows === 'blob' ? 'simples' : preset.shadows === 'characters' ? 'personagem' : 'tudo'}</p>
+            <p class="recanto-settings-label">Som (salvo neste aparelho)</p>
+            <label class="recanto-volume"><span>🎵 Música</span><input type="range" min="0" max="100" step="5" value="${Math.round(audio.settings.music * 100)}" data-input="recantoSetVolume('music', this.value)"></label>
+            <label class="recanto-volume"><span>🔔 Efeitos</span><input type="range" min="0" max="100" step="5" value="${Math.round(audio.settings.sfx * 100)}" data-input="recantoSetVolume('sfx', this.value)"></label>
             <p class="recanto-settings-note">${escapeText(cloudLabel())}</p>
             <p class="recanto-settings-label">Testes (Sandbox ADM)</p>
             <div class="recanto-pills">
@@ -621,6 +685,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     const KEY_DIRS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
     const onKeyDown = e => {
         if (e.target?.closest?.('input, textarea')) return;
+        unlockAudio();
         if (e.code === 'Escape') {
             e.preventDefault();
             if (isRecantoFullscreen()) toggleRecantoFullscreen();
@@ -716,10 +781,14 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     // ---------- Ações ----------
     const currentAction = () => {
         if (!player.char) return { label: '', disabled: true };
-        if (near(SPOTS.shop)) return { kind: 'shop', label: 'Loja de sementes', icon: 'ph-storefront', run: () => { shopOpen = true; renderShop(); } };
+        if (near(SPOTS.shop)) return { kind: 'shop', label: 'Loja de sementes', icon: 'ph-storefront', run: () => { shopOpen = true; renderShop(); sfx('open'); } };
         if (near(SPOTS.well)) {
             return save.water < RECANTO_WATER_MAX
-                ? { kind: 'water', label: `Encher regador (${save.water}/${RECANTO_WATER_MAX})`, icon: 'ph-drop-half-bottom', run: () => { save.water = RECANTO_WATER_MAX; burst(SPOTS.well, 'water'); toast('Regador cheio 💧'); } }
+                ? { kind: 'water', label: `Encher regador (${save.water}/${RECANTO_WATER_MAX})`, icon: 'ph-drop-half-bottom', run: () => {
+                    save.water = RECANTO_WATER_MAX; burst(SPOTS.well, 'water'); sfx('refill');
+                    fx.float(SPOTS.well, `💧 ${RECANTO_WATER_MAX}/${RECANTO_WATER_MAX}`, 'water', { y: 2 });
+                    fx.fly(SPOTS.well, '💧', () => slotFor('water'), { y: 1.2 });
+                } }
                 : { kind: 'idle', label: 'Regador cheio', icon: 'ph-drop', disabled: true };
         }
         if (near(SPOTS.crate)) {
@@ -729,12 +798,16 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             return n > 0
                 ? { kind: 'sell', label: `Vender ${n} (🪙 ${total})`, icon: 'ph-coins', run: () => {
                     crops.forEach(k => { delete save.inv[k]; });
-                    save.coins += total; save.stats.earned += total; updateCoins();
-                    burst(SPOTS.crate, 'sell'); player.char.setMood('wave'); toast(`+${total} moedas da fazenda`);
+                    save.coins += total; save.stats.earned += total; coinHold = 0.55;
+                    burst(SPOTS.crate, 'sell'); sfx('sell'); player.char.setMood('wave');
+                    fx.float(SPOTS.crate, `+${total} 🪙`, 'coin', { y: 1.3 });
+                    for (let c = 0; c < Math.min(6, 2 + Math.floor(n / 3)); c++) {
+                        fx.fly(SPOTS.crate, '🪙', () => $('coins'), { y: 0.9, delay: c * 0.09, onArrive: () => sfx('coin') });
+                    }
                 } }
                 : { kind: 'idle', label: 'Caixa de venda', icon: 'ph-package', disabled: true };
         }
-        if (near(SPOTS.portal)) return { kind: 'portal', label: 'Portal (em breve)', icon: 'ph-sparkle', run: () => toast('O portal liga sua fazenda à do seu amor (Fase 2).') };
+        if (near(SPOTS.portal)) return { kind: 'portal', label: 'Portal (em breve)', icon: 'ph-sparkle', run: () => { sfx('portal'); toast('O portal liga sua fazenda à do seu amor (Fase 2).'); } };
 
         const tile = targetTile();
         if (tile) {
@@ -744,14 +817,14 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             if (!t) {
                 const cost = RECANTO_ENERGY_COST.till;
                 if (energyNow() < cost) return { kind: 'blocked', label: 'Sem energia', icon: 'ph-battery-empty', tile, disabled: true };
-                return { kind: 'till', label: 'Arar', icon: 'ph-shovel', tile, run: () => { save.tiles[key] = { c: '', w: 0 }; spendEnergy(cost); burst(at, 'till'); } };
+                return { kind: 'till', label: 'Arar', icon: 'ph-shovel', tile, run: () => { save.tiles[key] = { c: '', w: 0 }; spendEnergy(cost); burst(at, 'till'); sfx('till'); shake = 0.09; fx.float(at, `−${cost} ⚡`, 'cost', { y: 0.9 }); } };
             }
             if (!t.c) {
                 const id = seedToPlant();
                 if (!id) return { kind: 'blocked', label: 'Sem sementes (loja)', icon: 'ph-storefront', tile, disabled: true };
                 const crop = RECANTO_CROPS[id];
                 return { kind: 'plant', label: `Plantar ${crop.emoji}`, icon: 'ph-plant', tile, run: () => {
-                    t.c = id; t.w = 0; invAdd(save, `seed:${id}`, -1); burst(at, 'plant'); cropsDirty = true;
+                    t.c = id; t.w = 0; invAdd(save, `seed:${id}`, -1); burst(at, 'plant'); sfx('plant'); fx.float(at, '🌱', 'crop', { y: 0.8 }); cropsDirty = true;
                 } };
             }
             if (!t.w) {
@@ -759,7 +832,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 const cost = RECANTO_ENERGY_COST.water;
                 if (energyNow() < cost) return { kind: 'blocked', label: 'Sem energia', icon: 'ph-battery-empty', tile, disabled: true };
                 return { kind: 'water', label: `Regar (${save.water})`, icon: 'ph-drop', tile, run: () => {
-                    t.w = Date.now(); save.water -= 1; spendEnergy(cost); burst(at, 'water'); cropsDirty = true;
+                    t.w = Date.now(); save.water -= 1; spendEnergy(cost); burst(at, 'water'); sfx('water'); fx.float(at, `💧 ${save.water}`, 'water', { y: 1 }); cropsDirty = true;
                 } };
             }
             const p = tileProgress(t);
@@ -772,7 +845,9 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 if (!t.c) return;
                 invAdd(save, `crop:${t.c}`, 1); save.stats.harvested += 1;
                 t.c = ''; t.w = 0; cropsDirty = true;
-                burst(at, 'harvest'); player.char.setMood('happy');
+                burst(at, 'harvest'); sfx('harvest'); player.char.setMood('happy');
+                fx.float(at, `+1 ${crop.emoji}`, 'crop', { y: 1.2 });
+                fx.fly(at, crop.emoji, () => slotFor(`crop:${crop.id}`));
             } };
         }
 
@@ -782,7 +857,9 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             if (energyNow() >= RECANTO_ENERGY_MAX - 0.5) return { kind: 'idle', label: 'Energia cheia', icon: 'ph-lightning', disabled: true };
             return { kind: 'eat', label: `Comer ${crop.emoji} (+${crop.energy})`, icon: 'ph-fork-knife', run: () => {
                 invAdd(save, save.sel, -1); gainEnergy(crop.energy);
-                burst({ x: player.x, z: player.z }, 'eat', 1.2); toast(`+${crop.energy} de energia`);
+                burst({ x: player.x, z: player.z }, 'eat', 1.2); sfx('eat');
+                fx.float({ x: player.x, z: player.z }, `+${crop.energy} ⚡`, 'energy', { y: 2.3 });
+                fx.fly({ x: player.x, z: player.z }, '⚡', () => $('energy'), { y: 1.6, delay: 0.15 });
             } };
         }
         return { label: '', disabled: true };
@@ -861,6 +938,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         scene.background.copy(skyColor);
         scene.fog.color.copy(skyColor);
         portalMat.emissiveIntensity = night ? 1.1 : 0.6;
+        audio.setNight(night);
         fireflies.visible = night && preset.effects >= 1;
         const season = recantoSeasonIndex(clockNow());
         if (season !== lastSeason) { lastSeason = season; groundMat.color.set(SEASON_GROUND[season]); }
@@ -893,7 +971,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     };
 
     // Pulo "de desenho animado": estica ao subir e achata ao pousar (o pacote não tem animação de pulo).
-    let squash = 0, wasAirborne = false;
+    let squash = 0, wasAirborne = false, stepDist = 0;
     const focus = new THREE.Vector3(player.x, 0, player.z);
     const camOffset = new THREE.Vector3();
     const lookTarget = new THREE.Vector3();
@@ -911,6 +989,8 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             player.z += mz * SPEED * k * dt;
             player.dir.set(mx, 0, mz);
             collide();
+            // Passos: um som a cada ~0,6 de distância andada no chão.
+            if (player.y === 0) { stepDist += SPEED * k * dt; if (stepDist > 0.62) { stepDist = 0; sfx('step'); } }
         }
         if (player.char) {
             const g = player.char.group;
@@ -920,7 +1000,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
                 if (player.y === 0) player.vy = 0;
             }
             const airborne = player.y > 0;
-            if (wasAirborne && !airborne) squash = 1; // pousou
+            if (wasAirborne && !airborne) { squash = 1; sfx('land'); } // pousou
             wasAirborne = airborne;
             squash = Math.max(0, squash - dt * 7);
             const stretch = airborne ? 1 + Math.max(0, player.vy) * 0.025 : 1 - Math.sin(squash * Math.PI) * 0.14;
@@ -940,6 +1020,11 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         camOffset.set(Math.sin(cam.yaw) * CAMERA_OFFSET.z, CAMERA_OFFSET.y, Math.cos(cam.yaw) * CAMERA_OFFSET.z).multiplyScalar(cam.zoom);
         camera.position.copy(focus).add(camOffset);
         camera.lookAt(focus.x, 0.6, focus.z);
+        if (shake > 0) {
+            camera.position.x += (Math.random() - 0.5) * shake;
+            camera.position.y += (Math.random() - 0.5) * shake;
+            shake = Math.max(0, shake - dt * 0.55);
+        }
 
         const action = currentAction();
         refreshActionButton(action);
@@ -963,6 +1048,9 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         if (readyStars.count) readyStars.position.y = Math.sin(time * 3) * 0.06;
         updateEnergy();
         renderHotbar();
+        tickCoins(dt);
+        updateBeacons(time);
+        fx.update(dt);
         const night = updateDayNight();
         updateClock(night);
         if (fireflies.visible) fireflies.rotation.y += dt * 0.03;
@@ -982,9 +1070,12 @@ async function createGame({ uid, avatarCharacter, onClose }) {
     let last = performance.now();
     let frames = 0, fpsStart = last, slowSeconds = 0;
     const bench = { start: last, samples: [] };
+    let audioAsleep = false;
     const loop = now => {
         raf = requestAnimationFrame(loop);
-        if (document.hidden || rotateBlocked) { last = now; return; }
+        const asleep = document.hidden || rotateBlocked;
+        if (asleep !== audioAsleep) { audioAsleep = asleep; audio.setPaused(asleep); }
+        if (asleep) { last = now; return; }
         if (!benchmarking && now - last < 1000 / preset.fps - 2) return;
         const dt = Math.min(0.1, (now - last) / 1000);
         if (benchmarking && now - bench.start > 800 && now - last < 200) bench.samples.push(now - last);
@@ -1024,6 +1115,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             // Recalcula na hora do toque (o último quadro pode estar velho, ex.: com a loja aberta).
             if (settingsOpen || shopOpen) return;
             const a = currentAction();
+            if (a?.disabled && a.label) { sfx('error'); nudge($('actionLabel')); return; }
             if (!a || a.disabled || !a.run) return;
             if (a.tile) {
                 const tp = tilePos(a.tile);
@@ -1036,9 +1128,11 @@ async function createGame({ uid, avatarCharacter, onClose }) {
             lastActionKey = '';
             lastHotbar = '';
             lastEnergyPct = -1;
+            renderHotbar(); // já com o item novo, para o emoji que voa achar o lugar dele
         },
         select(key) {
             save.sel = save.sel === key ? '' : key;
+            sfx('select');
             lastHotbar = '';
             lastActionKey = '';
             renderHotbar();
@@ -1048,23 +1142,27 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         buy(id, n) {
             const crop = RECANTO_CROPS[id];
             const cost = crop ? crop.seedPrice * n : Infinity;
-            if (!crop || save.coins < cost) { toast('Moedas insuficientes'); return; }
+            if (!crop || save.coins < cost) { sfx('error'); toast('Moedas insuficientes'); return; }
             save.coins -= cost;
             invAdd(save, `seed:${id}`, n);
             save.sel = `seed:${id}`;
+            sfx('buy');
             updateCoins();
             persist();
             renderShop();
             toast(`+${n} ${crop.emoji} sementes`);
         },
-        closeShop() { shopOpen = false; renderShop(); },
+        closeShop() { shopOpen = false; renderShop(); sfx('close'); },
         jump() {
             if (!player.char || player.y > 0 || settingsOpen || shopOpen) return;
             player.vy = JUMP_SPEED;
             player.y = 0.0001;
             burst({ x: player.x, z: player.z }, 'dust', 0.05);
+            sfx('jump');
         },
-        toggleSettings() { settingsOpen = !settingsOpen; renderSettings(); },
+        toggleSettings() { settingsOpen = !settingsOpen; renderSettings(); sfx(settingsOpen ? 'open' : 'close'); },
+        toggleMute() { audio.unlock(); audio.toggleMute(); renderMute(); if (!audio.settings.muted) sfx('select'); },
+        setVolume(kind, value) { audio.unlock(); audio.setVolume(kind, Number(value) / 100); renderMute(); if (kind === 'sfx') sfx('select'); },
         setQuality(id) {
             if (id === 'auto') { quality = { pref: 'auto', resolved: null }; benchmarking = true; bench.start = performance.now(); bench.samples = []; setPreset('medium'); toast('Medindo o desempenho…'); return; }
             if (!QUALITY_PRESETS[id]) return;
@@ -1101,6 +1199,9 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         close() {
             cancelAnimationFrame(raf);
             closeRecantoShowcase();
+            audio.dispose();
+            fx.dispose();
+            root.removeEventListener('pointerdown', unlockAudio, true);
             clearTimeout(toastTimer);
             saver.flush();
             resizeObserver.disconnect();
@@ -1130,6 +1231,7 @@ async function createGame({ uid, avatarCharacter, onClose }) {
         G.debugState = () => ({ x: player.x, z: player.z, energy: Math.round(energyNow()), water: save.water, coins: save.coins, inv: { ...save.inv }, action: G.action && { kind: G.action.kind, label: G.action.label, tile: G.action.tile } });
         G.debugSave = () => save;
         G.debugChar = () => player.char;
+        G.debugAudio = () => ({ ready: audio.ready, ...audio.settings });
         window.__recanto = G;
     }
 
@@ -1156,6 +1258,8 @@ window.recantoShiftClock = () => G?.shiftClock();
 window.recantoTestCoins = () => G?.testCoins();
 window.recantoOpenShowcase = () => { if (!G) return; G.toggleSettings(); openRecantoShowcase(); };
 window.recantoToggleFullscreen = () => toggleRecantoFullscreen();
+window.recantoToggleMute = () => G?.toggleMute();
+window.recantoSetVolume = (kind, value) => G?.setVolume(kind, value);
 window.recantoRemakeCharacter = () => G?.remakeCharacter();
 window.recantoResetFarm = () => G?.resetFarm();
 window.recantoChooseBody = body => G?.chooseBody(body);
