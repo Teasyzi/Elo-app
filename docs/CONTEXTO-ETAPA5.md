@@ -33,7 +33,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `5b5c6f4` → `94f0777` | **Recanto do Elo**: Fase 1 (fazenda completa, testada no Sandbox) |
 | `69cbe1d` → `4531d82` | **Recanto do Elo**: Fase 2, bloco A (som e música, retorno das ações, pedidos do dia) |
 | `160fb0d` | **Recanto do Elo**: Fase 2, bloco B (câmbio por Elo Coins no Worker, `/recanto`) |
-| (parte 19) | **Amizades**, primeira leva: cartão do Elo, privacidade, mural com reações, convite por link e QR code |
+| `d7cef9b` | **Amizades**, primeira leva: cartão do Elo, privacidade, mural com reações, convite por link e QR code |
 
 Testes no emulador: **Worker 37/37, Rules 24/24**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
