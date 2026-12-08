@@ -30,4 +30,5 @@ const callEloWorker = async (route, action, payload = {}, { needsCouple = true }
 export const callEconomy = (action, payload) => callEloWorker('/economy', action, payload);
 export const callSocial = (action, payload) => callEloWorker('/social', action, payload);
 export const callEloLifecycle = (action, payload, options) => callEloWorker('/elo', action, payload, options);
+export const callRecanto = (action, payload) => callEloWorker('/recanto', action, payload);
 window.eloCallEconomy = callEconomy;

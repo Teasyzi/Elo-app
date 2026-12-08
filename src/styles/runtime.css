@@ -429,3 +429,24 @@ body.recanto-open #elo-admin-fab,body.recanto-open.elo-admin-sandbox::after{disp
 .recanto-order.is-done{opacity:.6}
 .recanto-order.is-done .recanto-order-bar i{background:#22c55e}
 .recanto-order-done{display:flex;align-items:center;gap:.25rem;font-size:.66rem;font-weight:800;color:#16a34a}
+/* Recanto Fase 2 (B): câmbio por Elo Coins */
+.recanto-action-wrap[data-kind="bank"] .recanto-action{background:linear-gradient(145deg,#fde047,#db2777);box-shadow:0 8px 22px rgba(219,39,119,.45)}
+.recanto-action-wrap[data-kind="bank"] .recanto-action-label{background:#fdf2f8;color:#9d174d}
+.recanto-exchange{width:min(24rem,100%);text-align:left}
+.recanto-exchange-rate{display:flex;align-items:center;justify-content:center;gap:.6rem;margin-top:.6rem;padding:.6rem;border-radius:.9rem;background:linear-gradient(135deg,#fef9c3,#fce7f3);font-size:.85rem;font-weight:900;color:#1e1b2e}
+.recanto-exchange-rate i{color:#db2777}
+.recanto-exchange-stats{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;margin-top:.5rem}
+.recanto-exchange-stats div{padding:.45rem .6rem;border-radius:.8rem;background:#f8fafc;border:1px solid #e2e8f0}
+.recanto-exchange-stats small{display:block;font-size:.55rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#64748b}
+.recanto-exchange-stats b{font-size:.85rem}
+.recanto-exchange-stepper{display:flex;align-items:center;justify-content:center;gap:1rem;margin-top:.7rem}
+.recanto-exchange-stepper div{min-width:4.5rem;text-align:center}
+.recanto-exchange-stepper b{display:block;font-size:1.6rem;font-weight:900;line-height:1;color:#db2777}
+.recanto-exchange-stepper small{font-size:.58rem;font-weight:700;color:#64748b}
+.recanto-exchange-stepper .recanto-btn[disabled]{opacity:.35}
+.recanto-pills.is-center{justify-content:center;margin-top:.5rem}
+.recanto-exchange-go{width:100%;margin-top:.7rem;padding:.7rem;border:0;border-radius:999px;background:linear-gradient(145deg,#f472b6,#db2777);color:#fff;font-size:.78rem;font-weight:900;box-shadow:0 6px 16px rgba(219,39,119,.35)}
+.recanto-exchange-go[disabled]{opacity:.5;box-shadow:none}
+.recanto-exchange-note{margin-top:.7rem;padding:.6rem .7rem;border-radius:.8rem;background:#fdf2f8;font-size:.7rem;font-weight:700;color:#9d174d}
+.recanto-exchange-error{margin-top:.5rem;font-size:.66rem;font-weight:700;color:#dc2626;text-align:center}
+.recanto-spin{display:inline-block;animation:spin 1s linear infinite}

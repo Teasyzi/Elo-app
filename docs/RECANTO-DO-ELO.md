@@ -493,3 +493,40 @@ Ordem combinada: primeiro o polimento (A), depois o câmbio (B), o guarda-roupa 
   - arar 9 e comer 2 completaram os pedidos certos (selo "2");
   - entregar deu +45 e marcou o pedido;
   - Rules 23/23 com o formato novo.
+
+## 16. Fase 2, bloco B: câmbio por Elo Coins
+
+- **Onde:** balcão com toldo rosa e uma moeda girando em (7,6; −3,6), ao norte da estrada, entre o celeiro e o portal.
+- **Regras** (`shared/recanto.js` e `cloudflare-worker/src/recanto.js`, ação `recanto.exchange` na rota `/recanto`):
+  - **10 moedas da fazenda = 1 Elo Coin**, de 1 a 50 por troca;
+  - **até 50 Elo Coins por dia por pessoa**, com o dia virando à meia-noite de Brasília (`recantoExchangeDay`);
+  - **só moeda ganha:** `min(coins, stats.earned − totalFarmCoins já trocadas)` (`recantoExchangeableCoins`). As 150 iniciais e o "+200 moedas" do Sandbox não viram Elo Coins. Essa é a checagem de plausibilidade da §5;
+  - só dentro de um Elo, e as Elo Coins vão para `relationships/{id}.users.{uid}.coins`.
+- **Transação no Worker:**
+  1. lê o Elo, a fazenda e o controle;
+  2. confere o limite, o saldo e a moeda ganha;
+  3. grava as Elo Coins, as moedas da fazenda (e `updatedAt`) e o controle `userProfiles/{uid}/recanto/exchange`, com:
+     - `day` e `today` (o dia e quanto foi trocado nele);
+     - `totalEloCoins` e `totalFarmCoins`;
+     - `lastCoupleId` e `updatedAt`.
+- **Erros:**
+
+  | Código | Quando |
+  |---|---|
+  | `daily_cap` | Passou do limite do dia (diz quanto ainda dá para trocar) |
+  | `insufficient_farm_coins` | Não há moedas da fazenda suficientes |
+  | `not_earned` | A moeda não foi ganha no jogo |
+  | `no_farm` | A fazenda ainda não foi salva na conta |
+  | `forbidden` / `not_found` / `invalid_couple` | Problema com o Elo |
+  | `invalid_amount` | Valor que não é um número inteiro de 1 a 50 |
+- **Rules:**
+  - o dono lê o `exchange`, mas não grava (só o "state", como antes);
+  - o Worker grava com a conta de serviço.
+- **No app** (`game.js`):
+  - ao abrir o balcão, lê o controle para mostrar "Hoje x/50" e as moedas trocáveis;
+  - antes de trocar, `saver.flush()` manda a fazenda mais nova para a conta;
+  - depois da troca, usa as moedas que o Worker devolve.
+- **Segurança:** a fazenda é gravada pelo aparelho, então dá para forjar `stats.earned`. O teto de 50 por dia continua sendo a proteção principal: quem trapacear ganha no máximo o mesmo que um jogador dedicado. Se aparecer abuso, dá para validar as colheitas no servidor (§5).
+- **Testes:**
+  - `cloudflare-worker/test/recanto.emulator.test.mjs` (5 testes): troca na mesma transação, limite e virada do dia, só moeda ganha, recusas;
+  - Rules: o dono não grava o `exchange`.

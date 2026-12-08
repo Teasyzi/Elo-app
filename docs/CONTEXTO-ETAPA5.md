@@ -31,9 +31,10 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `8380907` | Duelos no chat (jogo da velha) com aposta de vale |
 | `34554f1` → `7af21f9` | **Recanto do Elo**: desenho e Fase 0 (protótipo, personagens, pulo, câmera) |
 | `5b5c6f4` → `94f0777` | **Recanto do Elo**: Fase 1 (fazenda completa, testada no Sandbox) |
-| `69cbe1d` → (parte 17) | **Recanto do Elo**: Fase 2, bloco A (som e música, retorno das ações, pedidos do dia) |
+| `69cbe1d` → `4531d82` | **Recanto do Elo**: Fase 2, bloco A (som e música, retorno das ações, pedidos do dia) |
+| (parte 18) | **Recanto do Elo**: Fase 2, bloco B (câmbio por Elo Coins no Worker, `/recanto`) |
 
-Testes no emulador: **Worker 28/28, Rules 23/23**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
+Testes no emulador: **Worker 33/33, Rules 23/23**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
 ## 3. Backlog
 - 🟢 **Recanto do Elo**: documento completo em **`docs/RECANTO-DO-ELO.md`**.
@@ -51,7 +52,8 @@ Testes no emulador: **Worker 28/28, Rules 23/23**. O teste do Recanto (`userProf
     - números que sobem e emojis que voam até o HUD;
     - avisos no chão;
     - pedidos do dia (campo `daily` no save e nas Rules).
-  - **Fase 2, próximos blocos, nesta ordem: B câmbio, C guarda-roupa e skins, D portal e visitas.**
+  - **Fase 2, bloco B (feito, §16):** câmbio no Worker (`/recanto`, `recanto.exchange`) e balcão no jogo. Só funciona de verdade depois do deploy do Worker V37.
+  - **Fase 2, próximos blocos, nesta ordem: C guarda-roupa e skins, D portal e visitas.**
     - Falta decidir para as skins: pagar com moeda da fazenda ou com Elo Coins, e caixa surpresa ou loja semanal.
     - câmbio por Elo Coins pelo Worker (10:1, até 50 por dia);
     - portal e visitas à fazenda do parceiro;

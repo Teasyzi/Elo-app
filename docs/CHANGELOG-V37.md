@@ -122,6 +122,25 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
       - teste no Sandbox: "Outros pedidos".
       - **Rules:** `recantoStateIsHonest()` aceita `daily` com formato fechado (só `d`, `p`, `c`; listas de até 3). O teste do Recanto ganhou 3 casos (Rules 23/23; Worker 28/28 sem mudanças).
     - Menus e avisos ficam por cima dos números que sobem.
+  - **Fase 2, bloco B: câmbio por Elo Coins**, detalhes em RECANTO-DO-ELO.md §16:
+    - **Worker:**
+      - rota nova `/recanto`, ação `recanto.exchange` (`cloudflare-worker/src/recanto.js`);
+      - troca 10 moedas da fazenda por 1 Elo Coin, até 50 Elo Coins por dia, virando à meia-noite de Brasília;
+      - só troca moeda **ganha** no jogo (vendas e pedidos, `stats.earned`) que ainda não foi trocada, então as 150 iniciais e os testes não contam;
+      - numa única transação: soma as Elo Coins no Elo, desconta da fazenda salva e atualiza o controle em `userProfiles/{uid}/recanto/exchange`;
+      - recusa quem não é do Elo, fazenda não salva na conta e valores inválidos (só números inteiros de 1 a 50).
+    - **No jogo:**
+      - balcão de câmbio com toldo rosa e uma moeda girando, perto da estrada;
+      - a janela mostra a taxa, as moedas trocáveis, quanto já foi trocado hoje (x/50), o seletor (− +, 1, 10, Máx.) e o botão de trocar;
+      - antes de trocar, o app grava a fazenda na conta;
+      - sem Elo, avisa que o câmbio é só dentro de um Elo.
+    - **Rules:** sem mudança de regra (o dono só grava o "state"); o teste do Recanto agora confere que o dono lê, mas não grava, o `exchange`.
+    - **Testes:** Worker 33/33 (+5 do câmbio, `cloudflare-worker/test/recanto.emulator.test.mjs`, já no `npm run test:worker`) e Rules 23/23.
+    - Testado no Sandbox:
+      - a janela e o seletor;
+      - com o Worker de produção, aparece "servidor desatualizado" sem mexer nas moedas;
+      - com a resposta do Worker simulada, as moedas, o "Hoje" e o aviso atualizam.
+    - ⚠️ Depende do deploy do Worker V37.
   - `CLAUDE.md` e `docs/CONTEXTO-ETAPA5.md` no repositório, para continuar em outro PC.
     - Progresso salvo só no aparelho.
   - Dependências novas: `three` 0.187 (pedaço separado do build, carregado só ao abrir o jogo) e `@gltf-transform/cli` 4.5.1 (dev).
@@ -129,7 +148,7 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - Sem mudanças no Worker nem nas Rules.
 
 ### Para publicar (Etapa 5)
-1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite` e os Elos com ID aleatório.
+1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos e o câmbio do Recanto (`/recanto`).
 2. **Índices e TTL** (`firebase deploy --only firestore:indexes`): índice `messages (type, timestamp)` e TTL de `notifications.expiresAt`. Pode ir antes do app.
 3. **App** (web + APK), depois do Worker.
 4. **Rules** (staging → produção), como na Etapa 3.

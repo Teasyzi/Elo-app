@@ -296,6 +296,10 @@ test('Recanto: só o dono lê e grava a própria fazenda, com formato válido', 
   await assertFails(setDoc(mine, { ...farm, coins: -1 }));
   await assertFails(setDoc(mine, { ...farm, energy: 500 }));
   await assertFails(setDoc(doc(as(ANA), 'userProfiles', ANA, 'recanto', 'outro'), farm));
+  // Câmbio (Fase 2): o controle do limite diário é só do Worker; o dono lê, mas não grava.
+  const ledger = doc(as(ANA), 'userProfiles', ANA, 'recanto', 'exchange');
+  await assertSucceeds(getDoc(ledger));
+  await assertFails(setDoc(ledger, { day: 1, today: 0, totalEloCoins: 0, totalFarmCoins: 0 }));
   await assertSucceeds(deleteDoc(mine));
 });
 

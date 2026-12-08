@@ -68,6 +68,17 @@ export const invAdd = (state, key, n) => {
     if (next > 0) state.inv[key] = next; else delete state.inv[key];
 };
 
+// Controle do câmbio por Elo Coins (gravado só pelo Worker; o dono lê).
+export async function loadExchangeLedger(uid) {
+    if (!uid) return null;
+    try {
+        const snap = await withTimeout(getDoc(doc(db, 'userProfiles', uid, 'recanto', 'exchange')), 3500);
+        return snap.exists() ? snap.data() : {};
+    } catch (_) {
+        return null;
+    }
+}
+
 // ---------- Salvar ----------
 const localKey = uid => `elo_recanto_v2_${uid || 'anon'}`;
 const legacyKey = uid => `elo_recanto_proto_v1_${uid || 'anon'}`;
