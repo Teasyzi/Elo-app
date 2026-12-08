@@ -152,8 +152,9 @@ export const loadFriendCards = async ({ force = false } = {}) => {
 
 export const loadSocialFeed = async ({ force = false } = {}) => {
     const st = S.socialFeedState;
-    if (!hasSocial() || st.loading) return;
-    if (!force && Date.now() - st.loadedAt < FEED_RELOAD_MS) return;
+    if (!hasSocial() || st.loading) return false;
+    if (!force && Date.now() - st.loadedAt < FEED_RELOAD_MS) return false;
+    let ok = false;
     st.loading = true;
     st.error = '';
     rerenderFriends();
@@ -163,13 +164,15 @@ export const loadSocialFeed = async ({ force = false } = {}) => {
             .then(snap => snap.docs.map(d => ({ id: d.id, ownerId: id, ...d.data() })))
             .catch(() => [])));
         S.socialFeed = groups.flat().sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0)).slice(0, FEED_MAX);
-        st.loadedAt = Date.now();
+        ok = true;
     } catch (e) {
         st.error = 'Não foi possível carregar o mural agora.';
     } finally {
+        st.loadedAt = Date.now(); // mesmo com erro: tenta de novo só depois do intervalo
         st.loading = false;
         rerenderFriends();
     }
+    return ok;
 };
 
 // Ao desenhar a aba Amigos (tudo acima tem trava de tempo, então é barato repetir).

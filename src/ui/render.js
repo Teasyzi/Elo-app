@@ -16,6 +16,7 @@ import { renderStoreTab } from './tabs/store.js';
 import { renderQuestsTab } from './tabs/quests.js';
 import { renderFriendsTab } from './tabs/friends.js';
 import { renderInventoryTab } from './tabs/inventory.js';
+import { flameTier, maybeCelebrateFlame } from '../streak/flame.js';
 
 // O HTML de cada aba vem de src/ui/tabs/<aba>.js (Etapa 5). O chat tem render próprio.
 const TAB_RENDERERS = { home: renderHomeTab, store: renderStoreTab, quests: renderQuestsTab, friends: renderFriendsTab, inventory: renderInventoryTab };
@@ -55,6 +56,12 @@ export const updateUI = () => {
         const initial = String(myData.name || '?').charAt(0).toUpperCase();
         if (hInitial.textContent !== initial) hInitial.textContent = initial;
     }
+
+    // Chama viva: cor do foguinho do cabeçalho e a comemoração quando a chama muda de cor.
+    window.__eloStreak = streak;
+    const headerFire = document.querySelector('#main-header .ph-fire');
+    if (headerFire) headerFire.style.color = streak.current ? flameTier(streak.current).color : '';
+    maybeCelebrateFlame(streak);
 
     const headerName=document.getElementById('header-name');
     const headerCoins=document.getElementById('header-coins');

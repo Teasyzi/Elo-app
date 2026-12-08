@@ -199,6 +199,22 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
     - as descrições e o preço ficaram maiores.
   - **Textos pequenos:** os textos de 8, 9 e 10px (160 lugares) passam a 10, 10,5 e 11px.
   - Testado no Sandbox em tela de celular (375 px): Início, Missões, Loja, Bolsa e Amigos, sem estouro de largura.
+- **Nova Início, com a chama viva** (a tela caiu de ~1.840px para ~1.410px de altura no celular):
+  - **Chama no coração:**
+    - o coração do fio vermelho ganhou uma chama animada dentro: ela tremula, brilha e solta faíscas. Embaixo aparecem os dias seguidos (`src/streak/flame.js`);
+    - **a cor muda nas marcas:** laranja (1+), dourada (7+), rosa (30+), azul (50+), violeta (100+), esmeralda (200+) e eterna (365+, muda de cor sem parar). O foguinho do cabeçalho acompanha a cor;
+    - **comemoração:** ao chegar numa cor nova, a tela escurece, a chama troca de cor com um estouro de luz e aparece o nome da cor nova. Cada pessoa vê **uma vez**, quando abrir o app, então os dois veem;
+    - quando a chama cresce um dia, ela dá um pulo e o número cresce;
+    - chama apagada (0 dias) fica cinza e parada;
+    - tocar na chama abre os detalhes: recorde, tempo até a virada, quanto falta para a próxima cor e o próximo prêmio, e as cores já conquistadas;
+    - **o que é guardado:** "o que esta pessoa já viu" fica no aparelho (`elo_flame_seen_<elo>_<uid>`). Sem mudança no Worker nem nas Rules.
+  - O card grande da Chama saiu. Abaixo do casal ficou uma faixa com Você ✓ / tempo até a virada / parceiro ✓, o botão "Manter a chama hoje" (na cor da chama) e "Faltam N dias para a próxima cor".
+  - **"Hoje" em quadradinhos coloridos:** Missões (x/4), Pergunta do dia (Responder / Esperando / Ver respostas), Jogo rápido e Como estou. Cada um ganha ✓ verde quando está feito. O card do Chat saiu, porque a barra de baixo já tem o Chat com o aviso de novas mensagens.
+  - **Novidade dos amigos:** o post mais recente de um Elo amigo no mural. Tocar leva para a aba Amigos.
+  - **Atalhos:** Momentos, Cápsula, Resumo e Conquistas numa fileira.
+  - **Nossa história** virou uma faixa: os dias juntos e quanto falta para o próximo marco (100 dias, 1 ano, 500 dias…).
+  - Textos da Início maiores e quadradinhos entrando com animação leve. Quem prefere menos movimento no celular vê tudo parado.
+  - Testado no Sandbox (375 px) com a chama simulada em 52 dias: a comemoração rosa → azul, o pulo do dia novo, a folha de detalhes e o resto da tela. Para rever a comemoração, no console: `eloTestFlame(50)`.
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).
