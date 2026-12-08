@@ -238,6 +238,20 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - **Teste:** Worker 38/38 (+1: nenhum título repetido, item retirado recusado sem cobrar, vale retirado na Bolsa ainda usável, item novo à venda). Rules 24/24.
   - ⚠️ App e Worker V37 têm que ir juntos, porque o catálogo é compartilhado.
 
+- **Perfil renovado:**
+  - o card de nível virou um **card do personagem**: o boneco grande, o nome, o nível e a barra de XP;
+  - sem foto, a caixa da foto mostra o personagem (antes, uma letra);
+  - o botão **Salvar** só acende quando algo mudou ("Nada para salvar" / "Salvar alterações"). Fechar sem mudança não grava nada.
+- **Missões renovadas** (`src/ui/tabs/quests.js`, `src/quests/quest-visuals.js`):
+  - o bloco laranja virou um **anel do dia** (x/4), com o tempo até as novas missões e quanto ainda dá para ganhar hoje (+Coins e +XP das que faltam). Com as 4 feitas, o anel fica verde: "Tudo feito hoje!";
+  - cada missão tem um **emoji** (pelo assunto: 💌 bilhete, 🧺 piquenique, 🍝 refeição, 📸 foto…) e a **cor da dificuldade** na borda (fácil verde, média laranja, difícil vermelha);
+  - botão **"Fiz"** maior, na cor da missão. Esperando aprovação: "Esperando · desfazer". Recusada: "De novo", com o aviso. Concluída: ✓ verde, missão riscada e apagada;
+  - **ao ser aprovada**, "+Coins +XP" sobe na tela, uma vez por missão;
+  - **ao fechar todas**, a tela "Dia completo! 🏆" com confete e o total do dia, uma vez por dia. Para rever no Sandbox: `eloTestQuestParty()`;
+  - "Para você aprovar" (missões do parceiro) com o emoji e botões Recusar / Aprovar 💚 maiores;
+  - **o que é guardado:** "o que esta pessoa já viu hoje" fica no aparelho (`elo_quests_seen_<elo>_<uid>`). O primeiro acesso do dia não comemora o que já estava feito. Sem mudança no Worker nem nas Rules;
+  - testado no Sandbox (375 px) com estados simulados só na tela: concluída, esperando, recusada e as 4 concluídas.
+
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio do Recanto (`/recanto`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).
 2. **Índices e TTL** (`firebase deploy --only firestore:indexes`): índice `messages (type, timestamp)` e TTL de `notifications.expiresAt`. Pode ir antes do app.
