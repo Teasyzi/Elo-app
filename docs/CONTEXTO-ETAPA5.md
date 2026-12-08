@@ -40,7 +40,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `45cc94b` → `d6d99a3` | **Chat no padrão WhatsApp**: tela cheia, balões, emojis, anexos, segurar mensagem e áudio segurando |
 | `78f2baf` | **Momentos**: álbum por mês, tela cheia e "Neste dia" |
 | `88de18c` | **Cápsula do Tempo**: envelopes, criação em etapas, abertura animada e texto lacrado nas Rules |
-| (próximo) | **Conquistas**: 28 com níveis, progresso e comemoração; Notificações no Perfil |
+| `67fae33` | **Conquistas**: 28 com níveis, progresso e comemoração; Notificações no Perfil |
 
 Testes no emulador: **Worker 38/38, Rules 25/25**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
