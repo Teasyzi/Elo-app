@@ -29,16 +29,29 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 |---|---|
 | `a50d7c1` | "Pensando em você" + contagem regressiva |
 | `8380907` | Duelos no chat (jogo da velha) com aposta de vale |
-| `34554f1` → atual | **Recanto do Elo** (jogo de fazenda 3D): desenho e Fase 0 |
+| `34554f1` → `7af21f9` | **Recanto do Elo**: desenho e Fase 0 (protótipo, personagens, pulo, câmera) |
+| `5b5c6f4` → `94f0777` | **Recanto do Elo**: Fase 1 (fazenda completa, testada no Sandbox) |
 
-Testes no emulador: **Worker 28/28, Rules 22/22** (o Recanto ainda não mexe no Worker nem nas Rules).
+Testes no emulador: **Worker 28/28, Rules 23/23**. O teste novo é a fazenda do Recanto em `userProfiles/{uid}/recanto/state`.
 
 ## 3. Backlog
 - 🟢 **Recanto do Elo**: documento completo em **`docs/RECANTO-DO-ELO.md`**.
-  - Fase 0 (protótipo) pronta e testada num celular de verdade (Infinix X6831, 50–60 fps no nível Alto).
-  - Já tem: personagens Ultimate Modular com as cores do avatar, botões coloridos por ação, partículas, vitrine do ADM, tela deitada e tela cheia.
-  - Próximo: **Fase 1** (mapa da fazenda, ~8 culturas, energia, loja de sementes, inventário, save no Firestore).
-  - Fase 2: câmbio por Elo Coins pelo Worker (10:1, até 50 por dia), portal e visitas, guarda-roupa, skins temáticas compráveis.
+  - **§14: Fase 1 feita e testada no Sandbox.**
+    - campo 12×8 e 8 culturas por estação;
+    - energia, regador e poço;
+    - loja de sementes, caixa de venda, barra de itens, comer;
+    - cenário com modelos do Quaternius;
+    - save no aparelho e na conta;
+    - pulo que estica e achata.
+  - Fase 0 já tinha: personagens Ultimate Modular com as cores do avatar, botões e partículas por ação, câmera giratória, vitrine do ADM, tela deitada e tela cheia (testado no celular Infinix X6831: 50–60 fps no Alto).
+  - **Falta testar a Fase 1 no celular** (seção 6).
+  - **Fase 2 (próxima, conversar antes):**
+    - câmbio por Elo Coins pelo Worker (10:1, até 50 por dia);
+    - portal e visitas à fazenda do parceiro;
+    - guarda-roupa na casa (itens do avatar grátis);
+    - skins temáticas compráveis (King, Swat, Spacesuit, SciFi, Soldier), usando a skin inteira ou só partes.
+  - Fase 3: animais (pacote Ultimate Animated Animals já baixado), máquinas, cozinhar, casa decorável (pacotes House Interior e Furniture já baixados).
+  - Fase 4: pesca, mina, vila, festivais. Fase 5: jogar juntos ao mesmo tempo.
 - Liga de Casais e, depois, Batalha de Elos.
 - Widget, retrospectiva, mapa e lista de desejos.
 - Ideias soltas:
@@ -105,7 +118,7 @@ Na pasta que você abrir no Claude Code, crie `.claude/launch.json` ajustando os
   - dados simples do casal ficam em `relationships/{id}`, com `xxxChangeIsHonest()` nas Rules;
   - tudo que mexe em Elo Coins, vales, Bolsa ou no Elo de outra pessoa passa pelo **Worker** (`cloudflare-worker/src/*.js`, `runFirestoreTransaction`);
   - lógica dos dois lados fica em `shared/`.
-- **Recanto:** `src/recanto/` (index, game, character, character-gltf, appearance, quality, immersive, showcase) e `shared/recanto.js`. three.js é carregado só ao abrir o jogo. No `npm run dev` existe `window.__recanto` (`debugPlace`, `debugState`) para testes automáticos.
+- **Recanto:** `src/recanto/` (index, game, farm-state, world-assets, character, character-gltf, appearance, quality, immersive, showcase) e `shared/recanto.js` (catálogo e regras). Modelos em `public/recanto/models/` (roupas, `crops`, `farm`, `nature`), gerados por `npm run recanto:assets` e `npm run recanto:world` a partir de `../assets-work`. three.js é carregado só ao abrir o jogo. No `npm run dev` existe `window.__recanto` (`debugPlace`, `debugState`, `debugSave`, `debugChar`) para testes automáticos.
 - **Dicas de teste no navegador embutido:**
   - deixe a aba em primeiro plano, porque em segundo plano o jogo cai para 1 fps;
   - feche o aviso "Elo para Android" ("Agora não") antes de clicar;
