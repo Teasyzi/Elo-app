@@ -34,6 +34,9 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `69cbe1d` → `4531d82` | **Recanto do Elo**: Fase 2, bloco A (som e música, retorno das ações, pedidos do dia) |
 | `160fb0d` | **Recanto do Elo**: Fase 2, bloco B (câmbio por Elo Coins no Worker, `/recanto`) |
 | `d7cef9b` | **Amizades**, primeira leva: cartão do Elo, privacidade, mural com reações, convite por link e QR code |
+| `30d4aeb` → `42403ab` | **Design**: consertos visuais e nova Início com a chama viva (o fio vermelho saiu por enquanto) |
+| `86bcfff` | **Revisão da Loja**: 64 repetidos saem, 24 itens novos |
+| `6a44eb7` → `db53671` | **Telas renovadas**: Perfil, Missões, Bolsa e vitrine da Loja |
 
 Testes no emulador: **Worker 38/38, Rules 24/24**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
@@ -45,7 +48,9 @@ Testes no emulador: **Worker 38/38, Rules 24/24**. O teste do Recanto (`userProf
   - visitar a fazenda do Recanto de um Elo amigo.
 - 🟡 **Design do app, depois das amizades:**
   - consertos feitos (parte 20 no changelog): selo MODO ADM, avatar, moedas repetidas, ícones da loja, busca cortada, textos de 10px;
-  - nova Início com a chama viva feita (partes 21–22) e Loja revisada (parte 23). Pendente: um lugar novo para o fio vermelho (akai ito). Próximo: seguir renovando as outras telas.
+  - nova Início com a chama viva feita (partes 21–22) e Loja revisada (parte 23);
+  - telas renovadas: Perfil (cartão do personagem), Missões (anel do dia, emoji, "Dia completo!"), Bolsa (Para usar / Combinados) e vitrine da Loja (Novos / Cabem no saldo / Juntos);
+  - pendente: um lugar novo para o fio vermelho (akai ito). Ainda sem renovar: Chat, Amigos (já tem a primeira leva), Momentos, Cápsula e Conquistas.
 - 🟢 **Recanto do Elo**: documento completo em **`docs/RECANTO-DO-ELO.md`**.
   - **§14: Fase 1 feita e testada no Sandbox.**
     - campo 12×8 e 8 culturas por estação;
