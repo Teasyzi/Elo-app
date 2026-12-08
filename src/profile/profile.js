@@ -6,6 +6,7 @@ import { ensureProfileLayout, isLowEndDevice, markInteractionBusy } from '../ui/
 import { doc, updateDoc } from 'firebase/firestore';
 import { getUserLevelInfo } from '../core/progress.js';
 import { openThemeStudioV2 } from '../themes/themes.js';
+import { escapeHTML } from '../ui/html.js';
 
 window.useGoogleProfilePhoto = () => {
     const photoUrl = currentUser?.photoURL || '';
@@ -33,10 +34,19 @@ window.openProfileModal = () => {
         if (!levelCard) {
             levelCard = document.createElement('div');
             levelCard.id = 'profile-level-card';
-            levelCard.className = 'mx-5 mt-4 rounded-2xl border border-purple-500/20 bg-purple-500/10 p-4';
             profileContent.prepend(levelCard);
         }
-        levelCard.innerHTML = `<div class="flex items-center justify-between"><div><p class="text-[9px] uppercase tracking-widest font-black text-purple-300">Sua progressão</p><p class="font-black text-white mt-1">Nível ${levelInfo.level} · ${levelInfo.title}</p></div><div class="text-right"><p class="text-xs font-black text-cyan-300">${levelInfo.xp.toLocaleString('pt-BR')} XP</p><p class="text-[9px] text-slate-400">${levelInfo.next ? `${levelInfo.remaining} para o próximo` : 'Nível máximo'}</p></div></div><div class="h-2 bg-slate-950 rounded-full overflow-hidden mt-3"><div class="h-full bg-gradient-to-r from-cyan-400 to-purple-500 rounded-full" style="width:${levelInfo.progress}%"></div></div>`;
+        // V37 · Etapa 5 (design): cartão com o personagem, o nome e o nível no topo do perfil.
+        levelCard.className = 'elo-profile-hero';
+        levelCard.innerHTML = `
+            <div class="elo-profile-hero-avatar" id="profile-hero-avatar">${window.renderAvatar?.(myData.character, currentUser.uid) || ''}</div>
+            <div class="elo-profile-hero-info">
+                <p class="elo-profile-hero-kicker">Seu perfil</p>
+                <h4 id="profile-hero-name">${escapeHTML(myData.name || 'Você')}</h4>
+                <p class="elo-profile-hero-level">Nível ${levelInfo.level} · ${escapeHTML(levelInfo.title)}</p>
+                <div class="elo-profile-hero-xp"><div style="width:${levelInfo.progress}%"></div></div>
+                <small>${levelInfo.xp.toLocaleString('pt-BR')} XP · ${levelInfo.next ? `faltam ${levelInfo.remaining} para o próximo` : 'nível máximo ✨'}</small>
+            </div>`;
         if (!document.getElementById('profile-theme-button')) { const themeBtn=document.createElement('button'); themeBtn.id='profile-theme-button'; themeBtn.type='button'; themeBtn.className='elo-profile-theme-button'; themeBtn.innerHTML='<span>🎨</span><span><b>Temas do Elo</b><small>Personalize seu app com Elo Coins</small></span><i class="ph-bold ph-caret-right"></i>'; themeBtn.onclick=()=>openThemeStudioV2(); levelCard.after(themeBtn); }
     }
 
@@ -57,8 +67,14 @@ window.openProfileModal = () => {
         imgEl.dataset.source = '';
         imgEl.classList.add('hidden');
         placeholder.classList.remove('hidden');
-        placeholder.textContent = (myData.name || 'E').charAt(0).toUpperCase();
     }
+    // Sem foto (ou foto que não carrega): mostra o personagem, não a inicial.
+    imgEl.referrerPolicy = 'no-referrer';
+    imgEl.onerror = () => { imgEl.classList.add('hidden'); placeholder.classList.remove('hidden'); };
+    placeholder.innerHTML = window.renderAvatar?.(myData.character, currentUser.uid) || escapeHTML((myData.name || 'E').charAt(0).toUpperCase());
+    placeholder.classList.add('elo-profile-photo-avatar');
+    setProfileDirty(false);
+    watchProfileChanges();
 
     const char = myData.character;
     if (char && char.provider === 'dicebear') {
@@ -80,7 +96,42 @@ window.openProfileModal = () => {
 };
 
 window.closeProfileModal = () => { markInteractionBusy(120); document.getElementById('profile-modal').classList.add('hidden'); };
+// "Salvar" só acende quando algo mudou (nome, foto ou personagem).
+const profileSaveButton = () => document.querySelector('#profile-modal [data-click="saveProfile()"]');
+const setProfileDirty = dirty => {
+    const btn = profileSaveButton();
+    if (!btn) return;
+    btn.classList.add('elo-profile-save');
+    btn.classList.toggle('is-dirty', !!dirty);
+    btn.textContent = dirty ? 'Salvar alterações' : 'Nada para salvar';
+};
+let profileWatching = false;
+const watchProfileChanges = () => {
+    if (profileWatching) return;
+    const modal = document.getElementById('profile-modal');
+    if (!modal) return;
+    profileWatching = true;
+    const refreshHero = () => setTimeout(() => {
+        const hero = document.getElementById('profile-hero-avatar');
+        const preview = document.getElementById('character-preview');
+        if (hero && preview?.innerHTML) hero.innerHTML = preview.innerHTML;
+        const name = document.getElementById('edit-name')?.value.trim();
+        const heroName = document.getElementById('profile-hero-name');
+        if (heroName && name) heroName.textContent = name;
+    }, 60);
+    const mark = e => {
+        if (!e.target.closest?.('.character-glow, #edit-name, .elo-profile-photo-stack, #photo-upload')) return;
+        if (e.type === 'click' && !e.target.closest('button, label, input, select, [data-click]')) return;
+        setProfileDirty(true);
+        refreshHero();
+    };
+    modal.addEventListener('input', mark);
+    modal.addEventListener('change', mark);
+    modal.addEventListener('click', mark);
+};
+
 window.saveProfile = async () => {
+    if (!profileSaveButton()?.classList.contains('is-dirty')) return closeProfileModal();
     const name = document.getElementById('edit-name').value.trim() || 'Eu';
     const config = getCharacterConfigFromUI();
 
