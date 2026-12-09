@@ -30,6 +30,8 @@ export const effectivePartnerPresence = partner => {
 export const stopPresenceSync = () => {
     if (unsubscribePresence) { unsubscribePresence(); unsubscribePresence = null; }
     clearInterval(presenceHeartbeat); presenceHeartbeat = null;
+    clearInterval(chatOpenWatcher); chatOpenWatcher = null;
+    chatOpenNow = false;
     partnerPresence = null; partnerPresenceUid = '';
 };
 let chatReadRestoredFor = '';
@@ -62,11 +64,41 @@ export const ensurePresenceSync = () => {
         }, err => console.warn('Presença do parceiro:', err));
     }
     if (!presenceHeartbeat) {
-        // "Online" só aparece com o chat aberto: 1 escrita por minuto nesse caso, nenhuma fora dele.
-        presenceHeartbeat = setInterval(() => {
-            if (!document.hidden && window.activeTab === 'chat' && S.chatView === 'couple') writeMyPresence();
-        }, 60000);
+        // "Online" e "com o chat aberto" só com o chat do casal na tela: 1 escrita a cada 30 s nesse
+        // caso, nenhuma fora dele. O Worker lê chatOpenAt e não manda push de mensagem para quem
+        // está com a conversa aberta (V37); o sinal vale por 50 s, então some sozinho se o app morrer.
+        presenceHeartbeat = setInterval(() => syncChatOpen(true), 30000);
+        chatOpenWatcher = setInterval(() => syncChatOpen(false), 2000);
     }
+};
+
+// ---------- Chat aberto (V37) ----------
+let chatOpenNow = false, chatOpenWatcher = null, chatOpenRejected = false;
+const isCoupleChatOnScreen = () => !document.hidden && window.activeTab === 'chat' && S.chatView === 'couple';
+// Se as Rules do servidor ainda não aceitarem chatOpenAt, grava só o "online" como antes.
+const writeChatOpen = at => {
+    if (!coupleId || !currentUser) return;
+    if (chatOpenRejected) { if (at) writeMyPresence(); return; }
+    setDoc(presenceDocRef(currentUser.uid), { lastSeen: Date.now(), chatOpenAt: at }, { merge: true })
+        .catch(e => { if (e?.code === 'permission-denied') { chatOpenRejected = true; if (at) writeMyPresence(); } });
+};
+const syncChatOpen = heartbeat => {
+    if (!coupleId || !currentUser) return;
+    const open = isCoupleChatOnScreen();
+    if (open === chatOpenNow && !(open && heartbeat)) return;
+    const opened = open && !chatOpenNow;
+    chatOpenNow = open;
+    writeChatOpen(open ? Date.now() : 0);
+    if (opened) clearChatNotifications();
+};
+document.addEventListener('visibilitychange', () => syncChatOpen(false));
+window.addEventListener('pagehide', () => { if (chatOpenNow) { chatOpenNow = false; writeChatOpen(0); } });
+// Abriu a conversa: tira da central as notificações de mensagem já vistas (como o WhatsApp).
+export const clearChatNotifications = () => {
+    try {
+        navigator.serviceWorker?.getRegistration?.().then(reg => reg?.getNotifications?.({ tag: `elo-chat-${coupleId}` }))
+            .then(list => (list || []).forEach(n => n.close())).catch(() => {});
+    } catch (_) { /* sem service worker */ }
 };
 
 export const setTyping = (value) => {

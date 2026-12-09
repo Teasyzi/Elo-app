@@ -22,12 +22,31 @@ importScripts('https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js'
 importScripts('https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging-compat.js');
 firebase.initializeApp({apiKey:'AIzaSyAExc0XnqS2MjL3bTmvNNx2CnBbziiyJds',authDomain:'elo-app-82e6e.firebaseapp.com',projectId:'elo-app-82e6e',storageBucket:'elo-app-82e6e.firebasestorage.app',messagingSenderId:'107299510923',appId:'1:107299510923:web:eb9c8b550ba4ecb3bc528e'});
 const messaging=firebase.messaging();
+// V37 · Mensagens do chat viram UMA notificação por conversa (tag elo-chat-{casal}), com as últimas
+// linhas, como no WhatsApp. O app fecha essa notificação quando a conversa é aberta.
+const CHAT_TYPES=['chat','chat_image','chat_audio','chat_file','messages'];
+const CHAT_LINES=6;
 messaging.onBackgroundMessage(payload=>{
   const notification=payload.notification||{};
   const data=payload.data||{};
   const title=notification.title||data.title||'Elo';
-  const options={body:notification.body||data.body||'',icon:data.icon||'./icons/icon-192.png',badge:'./icons/icon-192.png',data:{url:data.url||'./'},tag:data.tag||undefined,renotify:true};
-  return self.registration.showNotification(title,options);
+  const body=notification.body||data.body||'';
+  const base={icon:data.icon||'./icons/icon-192.png',badge:'./icons/icon-192.png'};
+  if(!CHAT_TYPES.includes(String(data.type||'').toLowerCase())){
+    return self.registration.showNotification(title,{...base,body,data:{url:data.url||'./'},tag:data.tag||undefined,renotify:!!data.tag});
+  }
+  const tag=`elo-chat-${data.coupleId||'casal'}`;
+  const hidden=!data.senderName; // "esconder conteúdo" ligado: só conta, sem texto
+  const previous=self.registration.getNotifications?self.registration.getNotifications({tag}).catch(()=>[]):Promise.resolve([]);
+  return previous.then(list=>{
+    const last=list[list.length-1];
+    const count=(Number(last?.data?.count)||0)+1;
+    const lines=[...(Array.isArray(last?.data?.lines)?last.data.lines:[]),body].slice(-CHAT_LINES);
+    list.forEach(n=>n.close());
+    const groupTitle=count>1?`${title} · ${count} mensagens`:title;
+    const groupBody=hidden?(count>1?`Você recebeu ${count} mensagens no Elo.`:body):lines.join('\n');
+    return self.registration.showNotification(groupTitle,{...base,body:groupBody,tag,renotify:true,data:{url:data.url||'./',count,lines}});
+  });
 });
 self.addEventListener('notificationclick',event=>{
   event.notification.close();

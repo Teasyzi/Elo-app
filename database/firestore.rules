@@ -339,7 +339,7 @@ service cloud.firestore {
         allow read: if isMemberOf(relationshipId) || isAdmin();
         allow write: if isAdmin() || (
           isMemberOf(relationshipId) && me() == uid
-          && request.resource.data.keys().hasOnly(['lastSeen','typing','chatLastReadAt'])
+          && request.resource.data.keys().hasOnly(['lastSeen','typing','chatLastReadAt','chatOpenAt'])
         );
       }
 

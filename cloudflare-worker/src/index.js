@@ -434,6 +434,9 @@ async function handleMediaObject(request, env, url) {
   }
 }
 
+const CHAT_PUSH_TYPES = ['chat','chat_image','chat_audio','chat_file','messages'];
+const CHAT_OPEN_FRESH_MS = 50000;
+
 async function sendFcm(env, accessToken, tokenInfo, notification, coupleId, notificationId, hideContent=false, actionToken="", actionEndpoint="") {
   const platform = String(tokenInfo.platform || 'web').toLowerCase();
   const type = String(field(notification,'type') || 'system').toLowerCase();
@@ -637,6 +640,18 @@ export default {
       if (prefs[prefKey] === false) {
         await fsPatchStatus(env, accessToken, coupleId, notificationId, 'disabled');
         return json(env,{ok:true,disabledByPreference:true});
+      }
+
+      // V37 · Mensagem para quem está com a conversa aberta: não precisa de push (o app mostra na hora).
+      // O app grava chatOpenAt a cada 30 s enquanto o chat do casal está na tela e zera ao sair.
+      const rawType = String(field(notification,'type') || '').toLowerCase();
+      if (CHAT_PUSH_TYPES.includes(rawType)) {
+        const presence = await fsGet(env, accessToken, `relationships/${coupleId}/presence/${recipientUid}`).catch(() => null);
+        const openAt = Number(field(presence,'chatOpenAt') || 0);
+        if (openAt && Date.now() - openAt < CHAT_OPEN_FRESH_MS) {
+          await fsPatchStatus(env, accessToken, coupleId, notificationId, 'in_chat');
+          return json(env,{ok:true,recipientInChat:true});
+        }
       }
 
       const tokens = await recipientTokens(env, accessToken, recipientUid);
