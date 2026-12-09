@@ -21,7 +21,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 - **Repositório:** `github.com/Teasyzi/Elo-app`.
   - Branch de trabalho: **`feat/etapa5`**.
   - Branches anteriores, empilhadas e sem merge: `reorg/v37` → `fix/etapa1-correcoes` → `feat/etapa2-backend` → `feat/etapa3-rules` → `feat/etapa4-vite` → `feat/etapa5`.
-- **O `main` (produção) está na V37 desde 08/12** (web publicada pelo GitHub Actions). Também no ar: **Worker** e **índice do chat** (§8). Também o **APK 0.9.2-rc1** (chave nova, ver §8). Falta: atualização obrigatória e, por último, **Rules**. O TTL das notificações precisa do plano Blaze e ficou de fora.
+- **O `main` (produção) está na V37 desde 08/12** (web publicada pelo GitHub Actions). No ar: **Worker**, **índice do chat**, **APK 0.9.2-rc3 obrigatório** e **Rules da V37** (09/12) — publicação concluída (§8). O TTL das notificações precisa do plano Blaze e ficou de fora.
 - **Commits:** mensagens em português, terminando com a linha `Co-Authored-By`. Push na branch da etapa. **Sem merge no `main` sem pedir.** (O `main` foi avançado para a V37 em 08/12, a pedido do usuário; mantenha `main` = `feat/etapa5` enquanto durar a publicação.)
 
 ### Features da Etapa 5 (detalhes no changelog)
@@ -190,11 +190,13 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
    - ✅ **APK publicado em 08/12/2026, gerado no PC de casa:** Release `v0.9.2-rc1` (pré-release), `app-android-release-0.9.2-rc1.apk`, `versionCode 41`, SHA-256 `55EF1307…94DF`, 12.612.337 bytes; `android-version.json` aponta para ele (`minimumVersionCode` ainda 1). 🔑 **Chave nova:** a antiga (`349CA5A6…`, que assinou os RC1–RC4) não foi encontrada neste PC. Criamos `android/elo-release.jks` (PKCS12, alias `elo`, válida até 2054, certificado `13D2FB5E37FCE7D69604771E97281ED5A92B7C33E51012152E9D3BCC6ED06FC2`), fora do git, com backup na pasta do Google Drive "Elo - chave de assinatura (NÃO APAGAR)" (com LEIA-ME); a senha fica com o usuário, separada. Por isso **quem tem o APK antigo precisa desinstalar e instalar de novo uma vez** (o aviso do app antigo diz isso; os dados voltam com o login do Google). Se a chave antiga aparecer no notebook, não use mais: os próximos APKs saem todos com a nova. Para gerar neste PC: `npm run android:sync`, depois em `android/` `gradlew.bat assembleRelease` com `JAVA_HOME` no JDK 21 e `ANDROID_HOME` em `%LOCALAPPDATA%\Android\Sdk`.
    - ✅ **Recanto em BETA para todos (09/12/2026)** e **APK 0.9.2-rc2** (Release `v0.9.2-rc2`, `versionCode 42`, SHA-256 `8A12B75D…0678`), que já vem com a BETA; o `android-version.json` aponta para ele. Na BETA: cartão "Recanto do Elo · BETA" na Home para todos; ferramentas de teste (×60, +1.000 moedas, avançar tempo, recomeçar fazenda…) e o **câmbio por Elo Coins só no Sandbox de ADM** (`recantoTestTools` em `src/recanto/game.js`; o bloqueio do câmbio é só no app, o Worker ainda aceita `recanto.exchange`). Para sair da BETA: liberar o câmbio e tirar a etiqueta.
    - ⏳ **Atualização obrigatória:** depois de testar o APK novo, `minimumVersionCode: 42` no `android-version.json`; esperar os dois aparelhos de cada casal (`userProfiles/{uid}.androidAppVersionCode`) antes das Rules.
+   - ✅ **Atualização obrigatória ligada em 09/12/2026:** `minimumVersionCode: 43` (APK 0.9.2-rc3, Release `v0.9.2-rc3`), commit `f7e62c7`.
 4. Rules (staging → produção).
+   - ✅ **Rules da V37 publicadas em 09/12/2026** (`firebase deploy --only firestore:rules`, a partir de `f7e62c7`), depois que o usuário confirmou que todos já estavam na versão nova. Já aceitam `presence/{uid}.chatOpenAt` (notificações). Conferido no Sandbox de ADM: Home e chat abrem, `chatOpenAt` grava, sem erro de permissão. **Publicação da V37 concluída.** Para voltar: republicar uma regra anterior pelo console do Firebase (histórico de Rules) ou `database/rules-history/`.
 
 ## 9. Versões
 - `ELO_WEB_VERSION = '37.0-rc1'`; `ELO_WHATSNEW_VERSION = '37.0'`.
-- APK `versionCode 42`, `versionName 0.9.2-rc2` (chave nova `elo-release.jks`).
+- APK `versionCode 43`, `versionName 0.9.2-rc3` (chave nova `elo-release.jks`); mínimo obrigatório 43.
 
 ## 10. Preferências do usuário
 - Conversa em português (Brasil).
