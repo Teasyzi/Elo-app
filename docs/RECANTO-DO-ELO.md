@@ -639,7 +639,7 @@ Escolhido pelo usuário depois do C4 ("Sim, C6 máquinas").
 - **Save:** `machines: { id: { n, g, s, k } }` (lotes, quantos dourados, hora de início, colheita do moinho). **Rules:** `machines` mapa até 8 (teste nas Rules, 26/26).
 - **Testado no Sandbox (812×375):** comprar as 3 máquinas, colocar 4 leites (1 dourado) e retirar 3 queijos + 1 queijo dourado, colocar ovos na batedeira, construir o moinho e moer 9 alfaces em 36 rações. **Falta ver no celular.**
 
-## 24. Fase 2, bloco D: portal e visitas (desenho aprovado; D1 feito §25, D2 feito §26)
+## 24. Fase 2, bloco D: portal e visitas (feito: D1 §25, D2 §26, D3 §27)
 Base: §4 (o que o visitante pode e não pode) e §5 (o Worker faz o que mexe na fazenda de outra pessoa). Visitas **assíncronas**: o dono não precisa estar online. Os dois juntos ao mesmo tempo continua na Fase 5.
 
 ### Como é a visita
@@ -710,3 +710,20 @@ Escolhido pelo usuário depois do D1 ("Sim, D2"). Regras em `shared/recanto-visi
 - **Fazenda de teste (ADM):** algumas plantas vêm sem água para testar; a ajuda fica só na tela ("Fazenda de teste: a ajuda fica só nesta tela"), nada é enviado.
 - **Save:** `visitSeq` e `h: 1` nos quadrados regados com carinho. **Rules:** `visitSeq` inteiro; `visits` e `visitlog` só o Worker grava, o dono lê, o parceiro não lê. Testes: Worker 40/40 (2 novos do `recanto.visit`), Rules 27/27.
 - **Testado no Sandbox (812×375):** regar com carinho na fazenda de teste (coração no quadrado), carinho na Mimosa, volta para casa e a ajuda simulada chegando (`__recanto.debugVisits`, só no dev): planta regada com coração, +1 ♥ e o aviso. **Falta:** a visita de verdade entre duas contas (precisa publicar Worker e Rules) e ver no celular.
+
+## 27. Fase 2, bloco D3: presentes, bilhetes e aviso de visita
+Escolhido pelo usuário depois do D2 ("Sim, D3").
+- **Caixa de correio e placa de recados** (`src/recanto/mailbox.js`): à esquerda da porta da casa principal (o dono, na visita, fica à direita). A caixa é rosa, com uma **bandeirinha que sobe** quando tem presente; a placa de madeira mostra até 3 bilhetinhos presos.
+- **Quem visita:**
+  - na caixa, **"Deixar presente 🎁"**: escolhe do **próprio inventário** (colheita, produto, dourado também, ração ou adubo) e a quantidade, até 10. Sai do inventário na hora; se o Worker recusar (limite do dia) ou não der para enviar até o fim da visita, **volta**;
+  - na placa, **"Deixar bilhete ✉️"**: até 120 letras ("Prender na placa 📌"). Depois do limite, "Ler recados";
+  - limites por dia: **5 presentes** e **3 bilhetes**.
+- **Dono:**
+  - "**Abrir correio 📬 (n)**": tudo vai para o inventário, os emojis voam para a barra e aparece "Presentes de Fulano 💗". Com a caixa cheia (30), o presente vai direto para o inventário;
+  - "**Ler recados 📌 (n)**": os últimos 10 bilhetes, com nome e "há 2 min";
+  - o aviso ao chegar a ajuda agora inclui "deixou 2 presentes e escreveu 1 bilhete".
+- **Notificação da visita:** quando a visita termina (voltando pelo portal ou fechando o jogo), o dono recebe "🌱 Visita no Recanto · Fulano visitou sua fazenda 💗 regou 3 plantas com carinho, fez carinho em 2 animais e deixou 1 presente". Só conta o que o Worker aceitou, e só vai se fez alguma coisa. Tipo novo `recanto_visit` com a preferência **"🌱 Recanto do Elo"** (dá para desligar em Notificações; app e Worker).
+- **Por baixo:** o mesmo lote do `recanto.visit` leva `gift: [{k, n}]` e `note: ['…']`; o Worker limpa (só itens que dão para dar, 1 a 10; bilhete sem quebras, até 120) e conta o limite em `visitlog`. O dono guarda no save `mail` (até 30) e `notes` (até 10). Na visita, o jogo carrega o save de quem visita para os presentes e salva só ele (a fazenda do dono continua sem salvar). Antes de atravessar o portal, espera o último lote (até 5 s).
+- **Fazenda de teste:** dá para testar presente e bilhete; nada é enviado e o seu inventário de verdade não muda.
+- **Testes:** Worker 41/41 (1 novo: presentes e bilhetes com limite), Rules 27/27 (`mail` e `notes`). No dev, `__recanto.debugTick(n)` avança o jogo sem depender da tela (com o painel escondido o navegador quase não desenha).
+- **Testado no Sandbox (812×375):** na fazenda de teste, deixar 2 queijos e um bilhete (a bandeirinha sobe e o bilhete aparece na placa), voltar e conferir que o inventário real não mudou; em casa, a ajuda simulada chegando (`debugVisits`) com 2 presentes e 1 bilhete, abrir o correio (+4 🌽, +2 🥚) e ler o recado. **Falta:** a visita de verdade entre duas contas e a notificação (precisam do Worker e das Rules publicados) e ver no celular.

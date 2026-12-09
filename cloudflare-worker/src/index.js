@@ -192,7 +192,8 @@ const PREF_CATEGORY = {
   gift:'vouchers', gifts:'vouchers', voucher:'vouchers', vouchers:'vouchers',
   moment:'moments', moments:'moments',
   achievement:'achievements', achievements:'achievements',
-  daily:'daily', daily_question:'daily', game:'games', games:'games', quick_game:'games', thinking:'messages'
+  daily:'daily', daily_question:'daily', game:'games', games:'games', quick_game:'games', thinking:'messages',
+  recanto:'recanto', recanto_visit:'recanto'
 };
 const prefCategory = value => PREF_CATEGORY[String(value || '').toLowerCase()] || 'system';
 

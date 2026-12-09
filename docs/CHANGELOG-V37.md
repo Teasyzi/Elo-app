@@ -359,6 +359,11 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - regar com carinho (planta cresce 25% mais rápido, coraçãozinho no quadrado) e carinho nos animais, com limite por dia;
   - Worker `recanto.visit` confere e guarda a ajuda em `recanto/visits` (sem mexer no save do dono); o jogo do dono aplica ao abrir e enquanto joga, uma vez só (`visitSeq`);
   - Worker 40/40, Rules 27/27.
+- **Recanto, bloco D3: presentes, bilhetes e aviso de visita** (§27 do RECANTO-DO-ELO.md):
+  - caixa de correio (bandeirinha quando tem presente) e placa de recados ao lado da casa;
+  - quem visita deixa presentes do próprio inventário (5 por dia, até 10 cada) e bilhetes (3 por dia, 120 letras); o dono abre o correio e lê os recados;
+  - notificação "Visita no Recanto" ao fim da visita, com a preferência nova "🌱 Recanto do Elo" (`recanto_visit`, app e Worker);
+  - Worker 41/41, Rules 27/27.
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio e a ajuda nas visitas do Recanto (`/recanto`: `recanto.exchange`, `recanto.visit`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).

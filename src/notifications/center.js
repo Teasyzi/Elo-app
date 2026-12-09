@@ -47,6 +47,7 @@ const NOTIFICATION_PREF_CATEGORY = {
     moment:'moments', moments:'moments',
     achievement:'achievements', achievements:'achievements',
     daily:'daily', daily_question:'daily', game:'games', games:'games', quick_game:'games',
+    recanto:'recanto', recanto_visit:'recanto',
     thinking:'messages'
 };
 const NOTIFICATION_TTL_MS = 30 * 24 * 60 * 60 * 1000;

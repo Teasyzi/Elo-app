@@ -11,6 +11,7 @@
 //   existem e ainda não ganharam carinho hoje, com limite por dia. Não mexe no "state" do dono
 //   (o jogo do dono regrava o documento inteiro): guarda o lote em userProfiles/{dono}/recanto/visits,
 //   e o jogo do dono aplica. Os contadores do dia ficam em recanto/visitlog.
+//   Bloco D3: o mesmo lote leva presentes (até 5 por dia, 10 unidades cada) e bilhetes (até 3 por dia).
 
 import { EconomyError, patchWrite, runFirestoreTransaction, setWrite } from './economy.js';
 import {
@@ -106,21 +107,32 @@ export async function handleRecantoAction(env, accessToken, uid, body) {
           .filter(a => canCarePet(a, day) && !pettedToday.includes(a.n))
           .slice(0, Math.max(0, RECANTO_VISIT_LIMITS.pet - pettedToday.length));
 
-        const left = { water: RECANTO_VISIT_LIMITS.water - wateredToday.length - water.length, pet: RECANTO_VISIT_LIMITS.pet - pettedToday.length - pets.length };
-        Object.assign(result, { watered: water, petted: pets.map(a => a.n), left });
-        if (!water.length && !pets.length) return [];
+        // Bloco D3: presentes (o Worker não vê o inventário de quem dá, por isso o limite do dia) e bilhetes.
+        const giftsToday = Number.isInteger(mine.g) ? mine.g : 0;
+        const notesToday = Number.isInteger(mine.m) ? mine.m : 0;
+        const gifts = batch.gift.slice(0, Math.max(0, RECANTO_VISIT_LIMITS.gift - giftsToday));
+        const notes = batch.note.slice(0, Math.max(0, RECANTO_VISIT_LIMITS.note - notesToday));
+
+        const left = {
+          water: RECANTO_VISIT_LIMITS.water - wateredToday.length - water.length,
+          pet: RECANTO_VISIT_LIMITS.pet - pettedToday.length - pets.length,
+          gift: RECANTO_VISIT_LIMITS.gift - giftsToday - gifts.length,
+          note: RECANTO_VISIT_LIMITS.note - notesToday - notes.length
+        };
+        Object.assign(result, { watered: water, petted: pets.map(a => a.n), gifted: gifts, noted: notes.length, left });
+        if (!water.length && !pets.length && !gifts.length && !notes.length) return [];
 
         const visits = (await tx.get(visitsPath)) || {};
         const seq = (Number.isInteger(visits.seq) ? visits.seq : 0) + 1;
         const name = String(relationship.users[uid]?.name || '').trim().split(/\s+/)[0].slice(0, 20) || 'Seu amor';
-        const item = { seq, at: now, from: uid, name, w: water.map(k => ({ k, c: tiles[k].c })), p: pets.map(a => ({ n: a.n, s: a.s })) };
+        const item = { seq, at: now, from: uid, name, w: water.map(k => ({ k, c: tiles[k].c })), p: pets.map(a => ({ n: a.n, s: a.s })), g: gifts, m: notes };
         const items = [...(Array.isArray(visits.items) ? visits.items : []), item].slice(-RECANTO_VISIT_KEEP);
         result.seq = seq;
         return [
           setWrite(tx.name(visitsPath), { seq, items, updatedAt: now }),
           setWrite(tx.name(logPath), {
             day,
-            by: { ...(log.day === day ? log.by || {} : {}), [uid]: { w: [...wateredToday, ...water], p: [...pettedToday, ...pets.map(a => a.n)], at: now } },
+            by: { ...(log.day === day ? log.by || {} : {}), [uid]: { w: [...wateredToday, ...water], p: [...pettedToday, ...pets.map(a => a.n)], g: giftsToday + gifts.length, m: notesToday + notes.length, at: now } },
             updatedAt: now
           })
         ];

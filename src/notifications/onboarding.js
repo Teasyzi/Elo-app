@@ -203,6 +203,7 @@ window.openNotificationSettings = () => {
         ['achievements','🏆 Conquistas','Conquistas e recompensas'],
         ['daily','💭 Pergunta do Dia','Respostas e novidades da pergunta'],
         ['games','🎲 Jogos','Novas rodadas e desafios do seu amor'],
+        ['recanto','🌱 Recanto do Elo','Quando seu amor visita e ajuda na sua fazenda'],
         ['system','✨ Sistema','Avisos gerais do Elo'],
         ['hideContent','🔐 Ocultar conteúdo','Mostra apenas “Você recebeu uma nova notificação no Elo” na tela bloqueada']
     ];

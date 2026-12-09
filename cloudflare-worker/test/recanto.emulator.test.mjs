@@ -148,3 +148,21 @@ test('recanto.visit respeita o limite do dia e recusa quem não é do Elo', asyn
   await rejects(act(A, { action: 'recanto.visit', coupleId: id, ownerUid: A, water: keys }), 'invalid_owner');
   await rejects(act(B, { action: 'recanto.visit', coupleId: id, ownerUid: 'semFazenda123', water: keys }), 'forbidden');
 });
+
+test('recanto.visit (bloco D3) guarda presentes e bilhetes válidos, com limite do dia', async () => {
+  const { A, id } = await setupVisit();
+  const gift = [{ k: 'crop:carrot', n: 5 }, { k: 'prod:cheese_gold', n: 1 }, { k: 'seed:carrot', n: 3 }, { k: 'crop:carrot', n: 11 }, { k: 'item:racao', n: 0 }];
+  const r = await act(B, { action: 'recanto.visit', coupleId: id, ownerUid: A, gift, note: ['  Oi   amor!\n💗 ', '', 'x'.repeat(200)] });
+  assert.deepEqual(r.gifted, [{ k: 'crop:carrot', n: 5 }, { k: 'prod:cheese_gold', n: 1 }], 'semente, mais de 10 e zero são recusados');
+  assert.equal(r.noted, 2);
+  const visits = await get(`userProfiles/${A}/recanto/visits`);
+  assert.deepEqual(visits.items[0].m, ['Oi amor! 💗', 'x'.repeat(120)]);
+  assert.deepEqual(visits.items[0].g, r.gifted);
+  // Limite: 5 presentes e 3 bilhetes por dia.
+  const more = await act(B, { action: 'recanto.visit', coupleId: id, ownerUid: A, gift: Array.from({ length: 5 }, () => ({ k: 'item:racao', n: 2 })), note: ['um', 'dois'] });
+  assert.equal(more.gifted.length, 3);
+  assert.equal(more.noted, 1);
+  assert.deepEqual([more.left.gift, more.left.note], [0, 0]);
+  const none = await act(B, { action: 'recanto.visit', coupleId: id, ownerUid: A, gift: [{ k: 'item:racao', n: 1 }], note: ['três'] });
+  assert.deepEqual([none.gifted.length, none.noted, none.seq], [0, 0, undefined]);
+});

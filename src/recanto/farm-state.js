@@ -12,6 +12,7 @@ import { FIELD_MAX_LEVEL, RECANTO_BUILDINGS, RECANTO_PLOTS } from '../../shared/
 import { cleanAnimals } from '../../shared/recanto-animals.js';
 import { cleanTools, waterMax } from '../../shared/recanto-tools.js';
 import { cleanMachines } from '../../shared/recanto-machines.js';
+import { cleanMail, cleanNotes } from '../../shared/recanto-visits.js';
 
 export const FARM_VERSION = 2;
 
@@ -38,6 +39,8 @@ export const newFarmState = (now = Date.now(), look = null) => ({
     machines: {},        // máquinas (bloco C6): id → { n: lotes, g: dourados, s: hora de início (0 = parada), k: colheita no moinho }
     animals: [],         // animais (bloco C5): { s: espécie, n: nome, h: ♥ 0–5, f: hora da ração (0 = com fome), p: dia do último carinho }
     visitSeq: 0,         // último lote de ajuda de visita já aplicado (bloco D2, recanto/visits)
+    mail: [],            // presentes de visitas esperando na caixa de correio (bloco D3): { f: de quem, k, n, at }
+    notes: [],           // bilhetes da placa de recados, o mais novo primeiro (bloco D3): { f, t, at }
     updatedAt: now
 });
 
@@ -109,6 +112,8 @@ export const migrateFarmState = (raw, now = Date.now()) => {
         skins,
         ...cleanEstate(raw),
         visitSeq: Number.isInteger(raw.visitSeq) && raw.visitSeq > 0 ? raw.visitSeq : 0,
+        mail: cleanMail(raw.mail),
+        notes: cleanNotes(raw.notes),
         updatedAt: Number(raw.updatedAt) || now
     };
 };

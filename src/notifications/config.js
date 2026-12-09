@@ -46,6 +46,7 @@ export const DEFAULT_NOTIFICATION_PREFS = {
     achievements: true,
     daily: true,
     games: true,
+    recanto: true,
     system: true,
     hideContent: false
 };

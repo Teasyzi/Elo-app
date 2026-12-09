@@ -413,6 +413,13 @@ test('Recanto (bloco D1): o parceiro do mesmo Elo lê a fazenda para visitar, ma
   await assertFails(setDoc(doc(as(BETO), 'userProfiles', ANA, 'recanto', 'visitlog'), { day: 1 }));
   await assertSucceeds(setDoc(anaFarm(ANA), { ...farm, visitSeq: 3, tiles: { '0,0': { c: 'carrot', w: 5, h: 1 } } }));
   await assertFails(setDoc(anaFarm(ANA), { ...farm, visitSeq: 'muitos' }));
+  // Bloco D3: caixa de correio (até 30 presentes) e placa de recados (até 10 bilhetes).
+  const mail = [{ f: 'Beto', k: 'crop:carrot', n: 5, at: 1 }];
+  const notes = [{ f: 'Beto', t: 'Oi amor 💗', at: 1 }];
+  await assertSucceeds(setDoc(anaFarm(ANA), { ...farm, mail, notes }));
+  await assertFails(setDoc(anaFarm(ANA), { ...farm, mail: Array.from({ length: 31 }, () => mail[0]) }));
+  await assertFails(setDoc(anaFarm(ANA), { ...farm, notes: Array.from({ length: 11 }, () => notes[0]) }));
+  await assertFails(setDoc(anaFarm(ANA), { ...farm, mail: 'presentes' }));
   await env.withSecurityRulesDisabled(async ctx => {
     const db = ctx.firestore();
     await deleteDoc(doc(db, 'userProfiles', BETO));

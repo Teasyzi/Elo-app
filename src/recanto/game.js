@@ -29,7 +29,9 @@ import { WORKSHOP_RESERVED, createMachines } from './machines.js';
 import { createPortal, heartShape } from './portal.js';
 import { startTravel } from './travel.js';
 import { loadPartnerFarm, sendVisitHelp, testFarmState, watchVisits } from './visit.js';
-import { RECANTO_CARE_BOOST, RECANTO_VISIT_LIMITS, applyVisits, canCareWater, visitSummaryText } from '../../shared/recanto-visits.js';
+import { RECANTO_CARE_BOOST, RECANTO_VISIT_LIMITS, applyVisits, canCareWater, visitDoneText, visitSummaryText } from '../../shared/recanto-visits.js';
+import { createMailbox } from './mailbox.js';
+import { createPartnerNotification } from '../notifications/center.js';
 import { toolCells, toolNow, waterMax } from '../../shared/recanto-tools.js';
 import { RECANTO_FEED, productInfo } from '../../shared/recanto-animals.js';
 import { RECANTO_ADUBO, cellInRects, unlockedFieldRects } from '../../shared/recanto-farm.js';
@@ -76,6 +78,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const saver = visiting
         ? { touch() {}, flush() {} }
         : createFarmSaver(uid, () => save, status => { cloudStatus = status; if (settingsOpen) renderSettings(); });
+    // Na visita, o inventário de quem visita (para dar presentes, bloco D3). Na fazenda de teste nada é salvo.
+    const mine = visiting ? (await loadFarm(uid)).state : save;
+    const mySaver = visiting && !visit.test ? createFarmSaver(uid, () => mine) : null;
 
     const root = document.createElement('div');
     root.className = `recanto-root${visiting ? ' is-visiting' : ''}`;
@@ -637,6 +642,23 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     });
     staticMeshes.push(...estate.groups);
     estate.rebuild();
+    // Caixa de correio e placa de recados (bloco D3), ao lado da porta da casa principal.
+    const mailbox = createMailbox({
+        scene, lambert, root, sfx, toast, house, visiting, invAdd, fx, slotFor, persist,
+        getSave: () => save,
+        getMine: () => mine,
+        left: () => careLeft,
+        onGift: (k, n) => {
+            invAdd(mine, k, -n);
+            mySaver?.touch();
+            save.mail = [...(save.mail || []), { f: 'Você', k, n, at: Date.now() }]; // aparece na hora na caixa
+            queueHelp('gift', { k, n });
+        },
+        onNote: text => {
+            save.notes = [{ f: 'Você', t: text, at: Date.now() }, ...(save.notes || [])].slice(0, 10);
+            queueHelp('note', text);
+        }
+    });
     let lastEnergyPct = -1;
     const updateEnergy = () => {
         const pct = Math.round(energyNow() / RECANTO_ENERGY_MAX * 100);
@@ -682,7 +704,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     let exchangeOpen = false;
     let wardrobeOpen = false;
     let wardrobeTab = 'shop';
-    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobeOpen || !!house?.panelOpen || !!estate?.open || !!animals?.open || !!toolBench?.open || !!workshop?.open;
+    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobeOpen || !!house?.panelOpen || !!estate?.open || !!animals?.open || !!toolBench?.open || !!workshop?.open || !!mailbox?.open;
     let fps = 0;
     const cloudLabel = () => (cloudStatus === 'on' ? '☁️ Salvo na sua conta' : cloudStatus === 'denied' ? '📱 Salvo só neste aparelho (Rules da V37 ainda não publicadas)' : '📱 Salvo neste aparelho (sem conexão com a nuvem)');
     const renderSettings = () => {
@@ -998,6 +1020,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             e.preventDefault();
             if (isRecantoFullscreen()) toggleRecantoFullscreen();
             else if (wardrobeOpen) window.recantoCloseWardrobe();
+            else if (mailbox.open) mailbox.close();
             else if (shopOpen) window.recantoCloseShop();
             else if (ordersOpen) window.recantoToggleOrders();
             else if (exchangeOpen) window.recantoCloseExchange();
@@ -1110,6 +1133,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         } else {
             const door = house.nearDoorOutside(player);
             if (door) return { kind: 'house', label: visiting ? 'Entrar na casa' : 'Entrar em casa', icon: 'ph-door-open', visitOk: true, run: () => house.walkIn(door, player) };
+            const mb = mailbox.actionAt(player);
+            if (mb) return mb;
             const animal = animals.actionAt(player);
             if (animal) return animal;
             const tb = toolBench.actionAt(player);
@@ -1339,7 +1364,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const collide = () => {
         player.x = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.x));
         player.z = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.z));
-        colliders.concat(estate.colliders, animals.colliders, toolBench.colliders, workshop.colliders).forEach(c => {
+        colliders.concat(estate.colliders, animals.colliders, toolBench.colliders, workshop.colliders, mailbox.colliders).forEach(c => {
             if (c.type === 'circle') {
                 const dx = player.x - c.x, dz = player.z - c.z, d = Math.hypot(dx, dz), min = c.r + PLAYER_RADIUS;
                 if (d < min && d > 0.0001) { player.x = c.x + dx / d * min; player.z = c.z + dz / d * min; }
@@ -1453,6 +1478,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         updateClock(night);
         scenery.update(time, night);
         animals.update(dt, time);
+        mailbox.update(dt, time);
         updateOwner(dt);
         workshop.update(dt, time);
         if (fireflies.visible) fireflies.rotation.y += dt * 0.03;
@@ -1479,28 +1505,67 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     // Na visita: dá para andar, olhar, entrar na casa e voltar pelo portal; o resto é do dono.
     // Ajuda da visita (bloco D2): regar com carinho e carinho nos animais. Vale na hora na tela de quem
     // visita e vai em lotes para o Worker, que confere e guarda para o jogo do dono aplicar.
+    // Bloco D3: o mesmo lote leva presentes (saem do inventário de quem visita na hora; se o Worker
+    // recusar, voltam) e bilhetes. Ao sair, o último lote vai e o dono recebe a notificação da visita.
     const careLeft = { ...RECANTO_VISIT_LIMITS };
-    let helpQueue = { water: [], pet: [] }, helpTimer = 0, helpSending = false, helpWarned = false;
+    const emptyQueue = () => ({ water: [], pet: [], gift: [], note: [] });
+    const queueEmpty = q => !q.water.length && !q.pet.length && !q.gift.length && !q.note.length;
+    const done = { water: 0, pet: 0, gift: 0, note: 0 }; // o que o Worker aceitou nesta visita
+    let helpQueue = emptyQueue(), helpTimer = 0, helpSending = null, helpWarned = false, visitEnded = false;
+    const testNotice = () => { if (visit.test && !helpWarned) { helpWarned = true; toast('Fazenda de teste: a ajuda fica só nesta tela'); } };
     const queueHelp = (kind, value) => {
         careLeft[kind] = Math.max(0, careLeft[kind] - 1);
-        if (!helpQueue[kind].includes(value)) helpQueue[kind].push(value);
-        if (visit.test && !helpWarned) { helpWarned = true; toast('Fazenda de teste: a ajuda fica só nesta tela'); }
+        if (kind === 'gift' || kind === 'note' || !helpQueue[kind].includes(value)) helpQueue[kind].push(value);
+        if (visit.test) done[kind]++;
+        testNotice();
+    };
+    const refundGifts = gifts => {
+        if (!gifts.length) return;
+        gifts.forEach(g => invAdd(mine, g.k, g.n));
+        mySaver?.touch();
     };
     const flushHelp = () => {
-        if (!visiting || helpSending || (!helpQueue.water.length && !helpQueue.pet.length)) return;
+        if (!visiting) return Promise.resolve();
+        if (helpSending) return helpSending;
+        if (queueEmpty(helpQueue)) return Promise.resolve();
         const batch = helpQueue;
-        helpQueue = { water: [], pet: [] };
-        if (visit.test || !visit.ownerUid) return;
-        helpSending = true;
-        sendVisitHelp(visit.ownerUid, batch)
-            .then(res => { if (res?.left) Object.assign(careLeft, res.left); })
+        helpQueue = emptyQueue();
+        if (visit.test || !visit.ownerUid) return Promise.resolve();
+        helpSending = sendVisitHelp(visit.ownerUid, batch)
+            .then(res => {
+                if (res?.left) Object.assign(careLeft, res.left);
+                done.water += res?.watered?.length || 0;
+                done.pet += res?.petted?.length || 0;
+                done.gift += res?.gifted?.length || 0;
+                done.note += res?.noted || 0;
+                // Presentes recusados (limite do dia) voltam para quem deu.
+                const refused = batch.gift.slice(res?.gifted?.length || 0);
+                if (refused.length) { refundGifts(refused); if (root.isConnected) toast('Alguns presentes voltaram (limite de hoje)'); }
+            })
             .catch(error => {
                 // Volta para a fila e tenta de novo no próximo lote.
                 batch.water.forEach(k => { if (!helpQueue.water.includes(k)) helpQueue.water.push(k); });
                 batch.pet.forEach(n => { if (!helpQueue.pet.includes(n)) helpQueue.pet.push(n); });
+                helpQueue.gift.push(...batch.gift);
+                helpQueue.note.push(...batch.note);
                 if (!helpWarned && root.isConnected) { helpWarned = true; toast(error?.message || 'Não deu para enviar sua ajuda agora'); }
             })
-            .finally(() => { helpSending = false; });
+            .finally(() => { helpSending = null; });
+        return helpSending;
+    };
+    // Fim da visita: manda o que falta, devolve os presentes que não foram e avisa o dono.
+    const endVisit = async () => {
+        if (!visiting || visitEnded) return;
+        visitEnded = true;
+        await flushHelp();
+        await flushHelp(); // o que voltou para a fila numa falha tenta mais uma vez
+        if (helpQueue.gift.length) { refundGifts(helpQueue.gift); helpQueue.gift = []; }
+        await mySaver?.flush();
+        const text = visitDoneText(done);
+        if (text && !visit.test && partner?.uid) {
+            const myName = String(window.coupleData?.users?.[uid]?.name || '').trim().split(' ')[0] || 'Seu amor';
+            createPartnerNotification({ title: '🌱 Visita no Recanto', body: `${myName} visitou sua fazenda 💗 ${text}`, type: 'recanto_visit' });
+        }
     };
     const visitHelp = () => {
         if (house.inside) return null;
@@ -1607,8 +1672,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (!root.isConnected || visiting) return;
         const before = save.visitSeq || 0;
         const r = applyVisits(save, data);
-        if (r.water || r.pet) {
+        if (r.water || r.pet || r.gift || r.note) {
             cropsDirty = true;
+            mailbox.sync();
             const text = visitSummaryText(r);
             if (text) toast(text);
             sfx('claim');
@@ -1707,6 +1773,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         closeShop() { shopOpen = false; renderShop(); sfx('close'); },
         openWardrobe() { if (!house.inside || !house.nearWardrobe(player)) return; if (save.look) openWardrobe(); },
         house,
+        mailbox,
+        // Antes de atravessar o portal: o último lote da visita vai (com limite de tempo).
+        beforeLeave: () => (visiting ? Promise.race([endVisit(), new Promise(r => setTimeout(r, 5000))]) : Promise.resolve()),
         testEnterHouse() { settingsOpen = false; renderSettings(); if (!house.inside) house.enterPlot('p1', player); },
         estateBuy() { estate.buy(); },
         estateBuild(what) { estate.build(what); },
@@ -1862,7 +1931,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         close({ travel = false } = {}) {
             cancelAnimationFrame(raf);
             ownerNpc?.dispose();
-            flushHelp();
+            if (visiting && !visitEnded) endVisit(); // termina em segundo plano (o jogo já fechou)
             stopVisits?.();
             closeRecantoShowcase();
             audio.dispose();
@@ -1898,6 +1967,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         G.debugSave = () => save;
         G.debugChar = () => player.char;
         G.debugVisits = onVisits; // simula o documento recanto/visits chegando (bloco D2)
+        // Avança o jogo n quadros sem esperar a tela (o navegador quase não desenha com a aba escondida).
+        G.debugTick = (n = 1, dt = 1 / 30) => { const me = G; for (let i = 0; i < n && G === me; i++) update(dt, performance.now() / 1000 + i * dt); return G?.action && { kind: G.action.kind, label: G.action.label }; };
         G.debugAudio = () => ({ ready: audio.ready, ...audio.settings });
         window.__recanto = G;
     }
@@ -1949,6 +2020,11 @@ window.recantoWearAll = id => G?.wearAll(id);
 window.recantoWearPart = (part, id) => G?.wearPart(part, id);
     window.recantoTestEnterHouse = () => G?.testEnterHouse();
 window.recantoTestVisit = () => G?.testVisit();
+window.recantoMailClose = () => G?.mailbox.close();
+window.recantoMailPick = k => G?.mailbox.pick(k);
+window.recantoMailQty = d => G?.mailbox.qty(d);
+window.recantoMailGive = () => G?.mailbox.give();
+window.recantoMailSendNote = () => G?.mailbox.sendNote();
 window.recantoEstateBuy = () => G?.estateBuy();
 window.recantoToolBuy = id => G?.toolBuy(id);
 window.recantoMachineBuy = id => G?.machineBuy(id);
@@ -1980,6 +2056,8 @@ let baseOptions = null;
 async function switchWorld(target, overlay) {
     const base = baseOptions;
     if (!G || !base) { overlay.cancel(); return; } // fechou o jogo no meio da viagem
+    await G.beforeLeave?.().catch(() => {});
+    if (!G) { overlay.cancel(); return; }
     const myLook = G?.lookNow?.() || null;
     G?.close({ travel: true });
     let next;
