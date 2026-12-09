@@ -28,3 +28,7 @@ www/
 
 # Build do Vite (GitHub Pages publica via Actions)
 dist/
+# Chave do adb e configurações locais do Android (nunca subir)
+android/adbkey
+android/adbkey.pub
+android/analytics.settings

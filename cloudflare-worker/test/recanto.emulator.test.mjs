@@ -152,11 +152,12 @@ test('recanto.visit respeita o limite do dia e recusa quem não é do Elo', asyn
 test('recanto.visit (bloco D3) guarda presentes e bilhetes válidos, com limite do dia', async () => {
   const { A, id } = await setupVisit();
   const gift = [{ k: 'crop:carrot', n: 5 }, { k: 'prod:cheese_gold', n: 1 }, { k: 'seed:carrot', n: 3 }, { k: 'crop:carrot', n: 11 }, { k: 'item:racao', n: 0 }];
-  const r = await act(B, { action: 'recanto.visit', coupleId: id, ownerUid: A, gift, note: ['  Oi   amor!\n💗 ', '', 'x'.repeat(200)] });
+  const r = await act(B, { action: 'recanto.visit', coupleId: id, ownerUid: A, gift, note: ['  Oi   amor!\n💗 ', '', 'x'.repeat(119) + '💗' + 'x'.repeat(80)] });
   assert.deepEqual(r.gifted, [{ k: 'crop:carrot', n: 5 }, { k: 'prod:cheese_gold', n: 1 }], 'semente, mais de 10 e zero são recusados');
   assert.equal(r.noted, 2);
   const visits = await get(`userProfiles/${A}/recanto/visits`);
-  assert.deepEqual(visits.items[0].m, ['Oi amor! 💗', 'x'.repeat(120)]);
+  // 120 letras contando o emoji como uma (o emoji na 120ª posição não é cortado ao meio).
+  assert.deepEqual(visits.items[0].m, ['Oi amor! 💗', 'x'.repeat(119) + '💗']);
   assert.deepEqual(visits.items[0].g, r.gifted);
   // Limite: 5 presentes e 3 bilhetes por dia.
   const more = await act(B, { action: 'recanto.visit', coupleId: id, ownerUid: A, gift: Array.from({ length: 5 }, () => ({ k: 'item:racao', n: 2 })), note: ['um', 'dois'] });

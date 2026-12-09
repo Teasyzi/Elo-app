@@ -1285,3 +1285,5 @@ body[data-elo-tab="chat"] .elo-chat-voucher p { font-size:12px!important; }
 .recanto-note:nth-child(odd){transform:rotate(.5deg)}
 .recanto-note p{margin:0;font-size:.82rem;font-weight:700;color:#422006;word-break:break-word}
 .recanto-note small{display:block;margin-top:.2rem;font-size:.62rem;font-weight:800;color:#b45309}
+/* Painel do correio e da placa por cima da faixa "Visitando a fazenda de…" (z-index 4). */
+.recanto-modal[data-recanto="mailbox"]{z-index:6}

@@ -32,7 +32,8 @@ export const giftInfo = k => {
     return null;
 };
 // Bilhete: sem quebras de linha nem espaços repetidos, até 120 letras.
-export const cleanNote = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, RECANTO_NOTE_MAX) : '');
+// Conta por caractere (um emoji vale uma letra), para nunca cortar um emoji ao meio.
+export const cleanNote = v => (typeof v === 'string' ? [...v.replace(/\s+/g, ' ').trim()].slice(0, RECANTO_NOTE_MAX).join('').trim() : '');
 
 // Limpa o lote que o app manda, sem repetir.
 export const cleanVisitBatch = body => ({

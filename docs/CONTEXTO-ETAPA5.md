@@ -90,6 +90,7 @@ Testes no emulador: **Worker 41/41, Rules 27/27**. O teste do Recanto (`userProf
   - **Fase 2, bloco C4 (feito, §22):** bancada no Celeiro aberto; enxada, regador, semeadeira e foice com área maior.
   - **Fase 2, bloco C6 (feito, §23):** oficina com batedeira, queijeira e tear; moinho faz ração.
   - **Bloco D (portal e visitas) completo:** D1 olhar, D2 ajudar, D3 presentes e recados (§25–27). Funciona de verdade entre duas contas só depois de publicar Worker e Rules. **Próximo:** a escolher. Ideias soltas: mochila, energia máxima, geleia/conserva, cozinhar na casa, pesca no lago.
+    - **D3 em duas versões (08/12):** o D3 foi feito ao mesmo tempo no notebook da empresa e no PC de casa. O usuário escolheu o da empresa (`ab3ebe1`), e depois vieram duas correções (emoji cortado no fim do bilhete; painel do correio por cima da faixa da visita). A versão de casa ficou num branch só local (`d3-correio-local`, sem push), que pode ser apagado. Ideias dela que podem voltar se o usuário quiser: notificação montada pelo Worker (`recanto.visit.end`, resumo contado no servidor, como pedia a §24), um presentinho girando em cima da caixa quando tem correio e um anel rosa no chão quando há bilhete não lido.
     - câmbio por Elo Coins pelo Worker (10:1, até 50 por dia);
     - portal e visitas à fazenda do parceiro;
     - guarda-roupa na casa (itens do avatar grátis);
@@ -101,6 +102,13 @@ Testes no emulador: **Worker 41/41, Rules 27/27**. O teste do Recanto (`userProf
 - Ideias soltas:
   - mais jogos de turno nos duelos (forca, batalha naval, "quem conhece mais");
   - o parceiro técnico do Sandbox responder duelos.
+
+## Onde paramos (08/12, PC de casa)
+- `feat/etapa5` em dia com o GitHub, com o D3 da empresa e as correções. Testes: Worker 41/41, Rules 27/27, conferido no Sandbox de ADM (812×375).
+- **PC de casa preparado:** repositório em `C:\Users\luisi\Projetos\Elo-app` (fora do OneDrive), Node 26 (o projeto pede 24, mas check, build e testes passam), Firebase CLI 15.38 global (`firebase`) e JDK 21 (Temurin) no `JAVA_HOME`. `npm ci` feito na raiz e em `database/tests`.
+- **Falta neste PC:** Android SDK platform-tools (`adb`) e Android Studio, para testar no celular e gerar APK; a keystore de release do APK; nome e e-mail do git (`git config --global user.name` / `user.email`).
+- **Arquivos do adb** (`android/adbkey`, `adbkey.pub`, `analytics.settings`) apareceram na pasta `android/`; agora estão no `.gitignore` (a `adbkey` é uma chave privada e não pode subir).
+- **Próximo passo:** escolher com o usuário o que vem depois do bloco D (ideias em §3 → Recanto).
 
 ## 4. Preparar um PC novo (ex.: o de casa)
 1. **Git** + clonar: `git clone https://github.com/Teasyzi/Elo-app.git`, depois `git checkout feat/etapa5`.

@@ -364,6 +364,7 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - quem visita deixa presentes do próprio inventário (5 por dia, até 10 cada) e bilhetes (3 por dia, 120 letras); o dono abre o correio e lê os recados;
   - notificação "Visita no Recanto" ao fim da visita, com a preferência nova "🌱 Recanto do Elo" (`recanto_visit`, app e Worker);
   - Worker 41/41, Rules 27/27.
+  - correções depois do teste no PC de casa: o bilhete conta letras por caractere, então um emoji na 120ª posição não é mais cortado ao meio (teste do Worker atualizado); o painel do correio e da placa fica por cima da faixa "Visitando a fazenda de…".
 
 ### Para publicar (Etapa 5)
 1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio e a ajuda nas visitas do Recanto (`/recanto`: `recanto.exchange`, `recanto.visit`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).
