@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Abertura do APK no Android 11 ou anterior: fundo escuro com o ícone do Elo no centro. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/elo_splash_background" />
+    <item>
+        <bitmap android:gravity="center" android:src="@drawable/elo_splash_icon" />
+    </item>
+</layer-list>

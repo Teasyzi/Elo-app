@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fundo da abertura do APK: o mesmo slate-950 da tela "Preparando seu Elo" (index.html). -->
+    <color name="elo_splash_background">#020617</color>
+</resources>

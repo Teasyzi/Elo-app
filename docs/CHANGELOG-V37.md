@@ -507,3 +507,8 @@ O candidato de Rules precisa permitir:
 - Sintoma: no APK 0.9.2-rc3 (e nos rc1–rc2), escolher a conta do Google não entrava. Causa: a chave nova de assinatura (`elo-release.jks`) não estava cadastrada no Firebase, então o Google recusava o login do app.
 - Correção sem APK novo: SHA-1 `F6:FC:7B…E8:6A` e SHA-256 `13:D2:FB:5E…6F:C2` cadastradas no app Android `br.com.eloapp` do Firebase; `android/app/google-services.json` atualizado para os próximos APKs.
 
+
+## Abertura do APK escura (09/12/2026)
+- Sintoma: em celulares lentos, o APK abria numa tela branca (a abertura padrão do Capacitor, com um "X" azul) e ficava branco até o Elo carregar.
+- Correção: abertura com fundo `#020617` (o mesmo da tela "Preparando seu Elo") e o ícone do Elo no centro (`drawable-xxhdpi/elo_splash_icon.png`, gerado do `ic_launcher_foreground`). Android 12+ usa `windowSplashScreenBackground`/`windowSplashScreenAnimatedIcon`; Android 11 ou anterior, `drawable/splash.xml`. Depois da abertura, o tema e o WebView (`backgroundColor` no `capacitor.config.json`) também ficam escuros, e o `index.html` pinta o fundo escuro antes do CSS chegar. As `splash.png` brancas saíram.
+- Vale a partir do próximo APK (debug compilado aqui; falta conferir num celular lento).
