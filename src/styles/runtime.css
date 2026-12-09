@@ -1309,3 +1309,17 @@ body.elo-kb-open .recanto-modal-card{max-height:calc(var(--elo-kb-h,100%) - .8re
 #home-streak-countdown{display:inline-block;font-variant-numeric:tabular-nums;contain:layout paint;will-change:contents;transform:translateZ(0)}
 .elo-flame{isolation:isolate;will-change:transform}
 .elo-flame::before{filter:none!important;background:radial-gradient(closest-side,rgba(var(--fg),.5),rgba(var(--fg),.2) 60%,transparent)!important;will-change:transform,opacity}
+
+/* ===== V37 · Recanto: rótulo em cima do objeto ao se aproximar =====
+   Substitui o rótulo que ficava embaixo do botão de ação. Pequeno, translúcido e só perto do objeto. */
+.recanto-action-label{display:none!important}
+.recanto-hint{position:absolute;left:0;top:0;z-index:3;pointer-events:none;max-width:62vw;overflow:hidden;text-overflow:ellipsis;padding:.14rem .5rem;border-radius:999px;background:rgba(255,255,255,.82);color:#1e1b2e;font-size:.64rem;font-weight:800;line-height:1.35;white-space:nowrap;box-shadow:0 2px 8px rgba(15,23,42,.18);-webkit-backdrop-filter:none;backdrop-filter:none;transition:opacity .16s ease;will-change:transform}
+.recanto-hint.is-hidden{opacity:0;visibility:hidden}
+.recanto-hint[data-kind="idle"]{background:rgba(255,255,255,.66);color:#475569}
+.recanto-hint[data-kind="blocked"]{background:rgba(254,226,226,.92);color:#991b1b}
+.recanto-hint[data-kind="harvest"],.recanto-hint[data-kind="sell"]{background:rgba(255,237,213,.95);color:#9a3412}
+.recanto-hint[data-kind="plant"]{background:rgba(220,252,231,.95);color:#166534}
+.recanto-hint[data-kind="water"]{background:rgba(224,242,254,.95);color:#075985}
+.recanto-hint.is-nudge{animation:recanto-hint-nudge .32s ease}
+@keyframes recanto-hint-nudge{0%,100%{margin-left:0}25%{margin-left:-4px}75%{margin-left:4px}}
+@media (pointer:fine){.recanto-root canvas{cursor:pointer}}

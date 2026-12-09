@@ -42,7 +42,7 @@ export function createToolBench(ctx) {
     const actionAt = player => {
         if (!has()) return null;
         if (Math.hypot(player.x - TOOL_BENCH.x, player.z - (TOOL_BENCH.z + 0.9)) > 1.4) return null;
-        return { kind: 'house', label: 'Bancada de ferramentas', icon: 'ph-wrench', run: () => open() };
+        return { kind: 'house', label: 'Bancada de ferramentas', icon: 'ph-wrench', at: TOOL_BENCH, run: () => open() };
     };
 
     root.insertAdjacentHTML('beforeend', '<div class="recanto-modal is-hidden" data-recanto="tools"></div>');

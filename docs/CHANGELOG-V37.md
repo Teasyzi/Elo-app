@@ -490,3 +490,6 @@ O candidato de Rules precisa permitir:
 - Teclado: `src/ui/keyboard.js` + CSS no fim de `src/styles/runtime.css`. No iPhone, janelas com campo de texto (e as da fazenda) sobem para cima do teclado; o campo focado rola até aparecer. No Android nada muda (a tela já encolhe sozinha).
 - Piscadas: relógio da chama (`#home-streak-countdown`) e foguinho com camada própria; brilho do foguinho sem `filter: blur`.
 - Testado no navegador com teclado simulado (390×750): contagem regressiva e pedidos da fazenda ficam acima do teclado. Falta conferir num iPhone.
+
+## Recanto no computador e rótulos (09/12/2026)
+- Clique do mouse anda até o ponto e age no objeto clicado; botão direito prende o mouse para girar a câmera; rótulo pequeno em cima do objeto ao se aproximar (substitui o de baixo do botão). Detalhes em `docs/RECANTO-DO-ELO.md`.

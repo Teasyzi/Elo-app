@@ -272,12 +272,21 @@ export function createAnimals(ctx) {
             onPet(a);
         } };
     };
+    // Cada ação leva o ponto do objeto (at): rótulo flutuante e clique do mouse.
+    let actionSpot = null;
     const actionAt = player => {
+        actionSpot = null;
+        const r = actionAtRaw(player);
+        if (r && !r.at && actionSpot) r.at = actionSpot;
+        return r;
+    };
+    const actionAtRaw = player => {
         lastPlayer = player;
         const s = save();
         for (const home of ['galinheiro', 'celeiro']) {
             const at = RECANTO_ANIMAL_AREAS[home].sign;
             if (has(home) && Math.hypot(player.x - at.x, player.z - at.z) < 1.5) {
+                actionSpot = at;
                 return { kind: 'house', label: RECANTO_BUILDINGS[home].name, icon: home === 'celeiro' ? 'ph-cow' : 'ph-bird', run: () => open(home) };
             }
         }
@@ -286,6 +295,7 @@ export function createAnimals(ctx) {
         if (!best) return null;
         const a = best.a, def = RECANTO_ANIMALS[a.s], now = Date.now(), day = today();
         const at = { x: best.group.position.x, z: best.group.position.z };
+        actionSpot = at;
         const h = animalHearts(a, day);
         const p = animalProgress(a, now, speed());
         const face = () => { const dx = at.x - player.x, dz = at.z - player.z, l = Math.hypot(dx, dz); if (l > 0.05) player.dir.set(dx / l, 0, dz / l); };

@@ -196,17 +196,17 @@ export function createEstate(ctx) {
     const actionAt = player => {
         const s = save();
         if ((s.field | 0) < FIELD_MAX_LEVEL && near(player, fieldSignSpot(), 1.4)) {
-            return { kind: 'house', label: `Expandir plantação (${fieldLevelSize((s.field | 0) + 1)})`, icon: 'ph-arrows-out', run: () => open({ type: 'field' }) };
+            return { kind: 'house', label: `Expandir plantação (${fieldLevelSize((s.field | 0) + 1)})`, icon: 'ph-arrows-out', at: fieldSignSpot(), run: () => open({ type: 'field' }) };
         }
         for (const id of RECANTO_PLOT_IDS) {
             const owned = s.plots?.[id];
             if (owned?.k) continue;
-            if (near(player, plotSignSpot(id), 1.5)) return { kind: 'house', label: owned ? 'Construir no terreno' : `Terreno à venda`, icon: 'ph-signpost', run: () => open({ type: 'plot', id }) };
+            if (near(player, plotSignSpot(id), 1.5)) return { kind: 'house', label: owned ? 'Construir no terreno' : `Terreno à venda`, icon: 'ph-signpost', at: plotSignSpot(id), run: () => open({ type: 'plot', id }) };
         }
         for (const id of RECANTO_BUILDING_IDS) {
             if ((s.builds || []).includes(id)) continue;
             const b = RECANTO_BUILDINGS[id];
-            if (near(player, { x: b.x, z: b.z + b.r * 0.7 + 0.5 }, 1.5)) return { kind: 'house', label: `Construir ${b.name}`, icon: 'ph-hammer', run: () => open({ type: 'build', id }) };
+            if (near(player, { x: b.x, z: b.z + b.r * 0.7 + 0.5 }, 1.5)) return { kind: 'house', label: `Construir ${b.name}`, icon: 'ph-hammer', at: { x: b.x, z: b.z + b.r * 0.7 }, run: () => open({ type: 'build', id }) };
         }
         return null;
     };

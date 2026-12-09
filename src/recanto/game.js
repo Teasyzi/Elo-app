@@ -111,6 +111,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             <button class="recanto-action" data-click="recantoAction()" data-recanto="action"><i class="ph-fill ph-hand-pointing"></i></button>
             <span class="recanto-action-label" data-recanto="actionLabel"></span>
         </div>
+        <div class="recanto-hint is-hidden" data-recanto="hint"></div>
         <div class="recanto-toast" data-recanto="toast"></div>
         <div class="recanto-modal is-hidden" data-recanto="chooser"></div>
         <div class="recanto-modal is-hidden" data-recanto="shop"></div>
@@ -1046,6 +1047,10 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     // Câmera: arrastar gira, pinça/roda aproxima, dois toques voltam ao padrão.
     const cam = { yaw: 0, zoom: 1, pointers: new Map(), pinch: 0, lastTap: 0 };
     const onCamDown = e => {
+        if (e.pointerType === 'mouse' && e.button === 2) {
+            // Prende o mouse; se o navegador não deixar, arrastar com o botão direito gira do mesmo jeito.
+            try { const p = host.requestPointerLock?.(); p?.catch?.(() => {}); } catch (_) { /* sem suporte */ }
+        } else if (e.pointerType === 'mouse' && e.button !== 0) return;
         cam.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         try { host.setPointerCapture?.(e.pointerId); } catch (_) { /* ponteiro já solto */ }
         if (cam.pointers.size === 1) {
@@ -1070,6 +1075,14 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         }
     };
     const ndc = new THREE.Vector2();
+    // Computador (V37): botão direito segura → o mouse fica preso e mexer gira a câmera.
+    const onContextMenu = e => e.preventDefault();
+    const onLockedMove = e => { if (document.pointerLockElement === host) cam.yaw -= (e.movementX || 0) * 0.0045; };
+    const releaseLock = () => { if (document.pointerLockElement === host) document.exitPointerLock?.(); };
+    const onMouseUpAnywhere = e => { if (e.button === 2) releaseLock(); };
+    host.addEventListener('contextmenu', onContextMenu);
+    document.addEventListener('mousemove', onLockedMove);
+    document.addEventListener('mouseup', onMouseUpAnywhere);
     const onCamUp = e => {
         const wasSingle = cam.pointers.size === 1 && cam.pointers.has(e.pointerId);
         cam.pointers.delete(e.pointerId); if (cam.pointers.size < 2) cam.pinch = 0;
@@ -1078,6 +1091,11 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             const rect = host.getBoundingClientRect();
             ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
             house.tap(house.floorPoint(ndc, camera));
+        } else if (wasSingle && !house.decorating && e.pointerType === 'mouse' && e.button === 0 && e.type === 'pointerup' && cam.down
+            && Math.hypot(e.clientX - cam.down.x, e.clientY - cam.down.y) < 8 && performance.now() - cam.down.t < 450) {
+            const rect = host.getBoundingClientRect();
+            ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+            clickWorld(ndc);
         }
     };
     const onWheel = e => { e.preventDefault(); cam.zoom = Math.max(0.6, Math.min(1.45, cam.zoom * (e.deltaY > 0 ? 1.08 : 0.92))); };
@@ -1098,6 +1116,53 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     onFullscreenChange();
     const onVisibility = () => { if (document.hidden) saver.flush(); };
     document.addEventListener('visibilitychange', onVisibility);
+
+    // ---------- Clique do mouse (computador): anda até o ponto e age no que foi clicado ----------
+    const clickRay = new THREE.Raycaster();
+    const clickPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const clickHit = new THREE.Vector3();
+    let autoWalk = null;
+    const clickWorld = point => {
+        if (!player.char || menuOpen() || traveling) return;
+        clickRay.setFromCamera(point, camera);
+        const skip = o => { for (let p = o; p; p = p.parent) if (p === player.char.group || p === blob || p === cursor) return true; return false; };
+        const hit = clickRay.intersectObjects(scene.children, true).find(h => !skip(h.object) && h.point.y < 6 && h.distance < 60);
+        let x, z;
+        if (hit) { x = hit.point.x; z = hit.point.z; }
+        else if (clickRay.ray.intersectPlane(clickPlane, clickHit)) { x = clickHit.x; z = clickHit.z; }
+        else return;
+        autoWalk = { x, z, still: 0, lastD: Infinity, act: true };
+        clickMarker(x, z);
+    };
+    // Onde a ação acontece: o objeto (at) ou o quadrado da plantação.
+    const actionSpot = a => a?.at || (a?.tile ? tilePos(a.tile) : null);
+    const tryClickAction = () => {
+        const a = currentAction();
+        const at = actionSpot(a);
+        if (!a || a.disabled || !a.run || !at) return false;
+        // Plantação: só age no quadrado clicado (não no vizinho); objetos têm uma margem maior.
+        if (Math.hypot(at.x - autoWalk.x, at.z - autoWalk.z) > (a.tile ? 0.55 : 1.3)) return false;
+        autoWalk = null;
+        G.doAction();
+        return true;
+    };
+    // Passo do "andar sozinho": devolve a direção (ou null para parar).
+    const autoWalkStep = dt => {
+        if (!autoWalk) return null;
+        const dx = autoWalk.x - player.x, dz = autoWalk.z - player.z, d = Math.hypot(dx, dz);
+        if (d < 1.15 && autoWalk.act) {
+            if (d > 0.05) player.dir.set(dx / d, 0, dz / d);
+            sticky = null;
+            if (tryClickAction()) return null;
+        }
+        if (d < 0.3) { autoWalk = null; return null; }
+        // Preso num obstáculo: desiste depois de meio segundo sem chegar mais perto.
+        autoWalk.still = autoWalk.lastD - d < 0.01 ? autoWalk.still + dt : 0;
+        autoWalk.lastD = d;
+        if (autoWalk.still > 0.5) { autoWalk = null; return null; }
+        return { x: dx / d, z: dz / d };
+    };
+    const clickMarker = (x, z) => fx.float({ x, z }, '•', 'info', { y: 0.15 });
 
     // ---------- Escolha do quadrado ----------
     const nearestTile = (x, z, maxDist) => {
@@ -1275,6 +1340,27 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         return { label: '', disabled: true };
     };
 
+    // Rótulo pequeno em cima do objeto (V37): só aparece perto dele e some ao se afastar.
+    // Nos quadrados da plantação só aparece com o personagem parado, para não piscar ao andar pelo campo.
+    const hintVec = new THREE.Vector3();
+    let hintKey = '', hintSince = 0;
+    const updateHint = (action, walking) => {
+        const el = $('hint');
+        const at = actionSpot(action) || (action?.label ? { x: player.x + player.dir.x * 0.9, z: player.z + player.dir.z * 0.9 } : null);
+        const show = !!(action?.label && at && !menuOpen() && !house.decorating && !traveling && !(action.tile && walking));
+        const key = show ? `${action.label}|${action.kind}|${action.disabled ? 1 : 0}` : '';
+        if (key !== hintKey) {
+            hintKey = key; hintSince = performance.now();
+            if (show) { el.textContent = action.label; el.dataset.kind = action.disabled ? 'idle' : (action.kind || 'idle'); }
+        }
+        const visible = show && performance.now() - hintSince > 140;
+        el.classList.toggle('is-hidden', !visible);
+        if (!visible) return;
+        hintVec.set(at.x, action.tile ? 0.9 : 1.9, at.z).project(camera);
+        const w = host.clientWidth || 1, h = host.clientHeight || 1;
+        el.style.transform = `translate(${((hintVec.x + 1) / 2 * w).toFixed(1)}px, ${((1 - hintVec.y) / 2 * h).toFixed(1)}px) translate(-50%, -100%)`;
+    };
+
     let lastActionKey = '';
     const refreshActionButton = action => {
         const key = `${action.kind}|${action.label}|${action.icon}|${action.disabled ? 1 : 0}`;
@@ -1397,7 +1483,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         input.keys.forEach(code => { ix += KEY_DIRS[code][0]; iz += KEY_DIRS[code][1]; });
         const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
         let mx = ix * cy + iz * sy, mz = -ix * sy + iz * cy;
-        const len = Math.hypot(mx, mz);
+        let len = Math.hypot(mx, mz);
+        if (len > 0.15 || menuOpen() || traveling) autoWalk = null;
+        else if (autoWalk) { const step = autoWalkStep(dt); if (step) { mx = step.x; mz = step.z; len = 1; } }
         if (traveling && !leaving && !traveling.step(dt) && !leaving) traveling = null;
         if (visiting && (helpTimer += dt) > 10) { helpTimer = 0; flushHelp(); }
         const moving = len > 0.15 && !!player.char && !menuOpen() && !traveling;
@@ -1450,6 +1538,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
 
         const action = currentAction();
         refreshActionButton(action);
+        updateHint(action, len > 0.15);
         cursor.visible = !!action.tile;
         if (cursor.visible) {
             const at = tilePos(action.tile);
@@ -1589,8 +1678,14 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             queueHelp('water', key);
         } };
     };
+    // Ponto do objeto (at) das ações dos lugares fixos; os módulos já mandam o deles.
+    const withSpot = a => {
+        if (!a || a.at || a.tile || !a.label) return a;
+        const spot = Object.values(SPOTS).find(sp => near(sp));
+        return spot ? { ...a, at: spot } : a;
+    };
     const currentAction = () => {
-        const a = rawAction();
+        const a = withSpot(rawAction());
         if (!visiting || !a || a.visitOk) return a;
         const help = visitHelp();
         if (help) return help;
@@ -1738,7 +1833,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             // Recalcula na hora do toque (o último quadro pode estar velho, ex.: com a loja aberta).
             if (menuOpen() || traveling) return;
             const a = currentAction();
-            if (a?.disabled && a.label) { sfx('error'); nudge($('actionLabel')); return; }
+            if (a?.disabled && a.label) { sfx('error'); nudge($('hint')); return; }
             if (!a || a.disabled || !a.run) return;
             if (a.tile) {
                 const tp = tilePos(a.tile);
@@ -1952,6 +2047,10 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             host.removeEventListener('pointerup', onCamUp);
             host.removeEventListener('pointercancel', onCamUp);
             host.removeEventListener('wheel', onWheel);
+            host.removeEventListener('contextmenu', onContextMenu);
+            document.removeEventListener('mousemove', onLockedMove);
+            document.removeEventListener('mouseup', onMouseUpAnywhere);
+            releaseLock();
             document.removeEventListener('fullscreenchange', onFullscreenChange);
             document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
             document.removeEventListener('visibilitychange', onVisibility);

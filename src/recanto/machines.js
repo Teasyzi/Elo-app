@@ -159,12 +159,12 @@ export function createMachines(ctx) {
     const actionAt = player => {
         const near = (at, d) => Math.hypot(player.x - at.x, player.z - at.z) < d;
         const sg = RECANTO_WORKSHOP.sign;
-        if (near({ x: sg.x, z: sg.z + 0.7 }, 1.2)) return { kind: 'house', label: 'Oficina', icon: 'ph-gear', run: () => open() };
+        if (near({ x: sg.x, z: sg.z + 0.7 }, 1.2)) return { kind: 'house', label: 'Oficina', icon: 'ph-gear', at: sg, run: () => open() };
         for (const id of RECANTO_WORKSHOP_IDS) {
             const at = RECANTO_WORKSHOP.slots[id];
-            if (machines()[id] && near(at, 1.3)) return machineAction(id, at);
+            if (machines()[id] && near(at, 1.3)) return { ...machineAction(id, at), at };
         }
-        if (hasMoinho() && near(RECANTO_WORKSHOP.moinho, 1.6)) return machineAction('moinho', RECANTO_WORKSHOP.moinho);
+        if (hasMoinho() && near(RECANTO_WORKSHOP.moinho, 1.6)) return { ...machineAction('moinho', RECANTO_WORKSHOP.moinho), at: RECANTO_WORKSHOP.moinho };
         return null;
     };
 

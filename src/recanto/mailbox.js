@@ -179,7 +179,13 @@ export function createMailbox(ctx) {
     };
 
     const near = (p, spot, d = 1.4) => Math.hypot(p.x - spot.x, p.z - spot.z) < d;
+    // Cada ação leva o ponto do objeto (at): rótulo flutuante e clique do mouse.
     const actionAt = player => {
+        const a = actionAtRaw(player);
+        if (a && !a.at) a.at = near(player, MAIL) ? MAIL : BOARD;
+        return a;
+    };
+    const actionAtRaw = player => {
         if (house.inside) return null;
         const s = save();
         if (near(player, MAIL)) {
