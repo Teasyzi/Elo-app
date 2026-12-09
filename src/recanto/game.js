@@ -463,12 +463,25 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     let characterToken = 0;
     const setCharacter = look => {
         const token = ++characterToken;
+        // O boneco de blocos antigo fica invisível enquanto o modelo 3D carrega (o jogo precisa de um
+        // personagem desde o início); só aparece se o modelo não carregar.
+        // Troca de roupa: o personagem que já está na tela fica até o novo modelo chegar.
         const placeholder = buildCharacter(look);
         placeholder.group.scale.setScalar(1.3);
-        placeCharacter(placeholder);
+        const keepCurrent = !!player.char?.group.visible;
+        if (!keepCurrent) { placeholder.group.visible = false; placeCharacter(placeholder); }
         loadCharacter(look)
-            .then(model => { if (token !== characterToken || !root.isConnected) { model.dispose(); return; } placeCharacter(model); })
-            .catch(error => console.warn('Recanto: modelo 3D indisponível, seguindo com o provisório', error));
+            .then(model => {
+                if (keepCurrent) placeholder.dispose();
+                if (token !== characterToken || !root.isConnected) { model.dispose(); return; }
+                placeCharacter(model);
+            })
+            .catch(error => {
+                console.warn('Recanto: modelo 3D indisponível, seguindo com o provisório', error);
+                if (token !== characterToken || !root.isConnected) { if (keepCurrent) placeholder.dispose(); return; }
+                if (keepCurrent) placeCharacter(placeholder);
+                placeholder.group.visible = true;
+            });
     };
 
     // ---------- Renderizador e qualidade ----------
@@ -1829,8 +1842,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             };
             const placeholder = buildCharacter(save.look);
             placeholder.group.scale.setScalar(1.3);
+            placeholder.group.visible = false; // só aparece se o modelo 3D não carregar
             placeOwner(placeholder);
-            loadCharacter(save.look).then(placeOwner).catch(error => console.warn('Recanto: modelo do dono indisponível', error));
+            loadCharacter(save.look).then(placeOwner).catch(error => { placeholder.group.visible = true; console.warn('Recanto: modelo do dono indisponível', error); });
         }
     }
     const updateOwner = dt => {
