@@ -52,7 +52,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `068d5ec` | **Recanto bloco C6**: oficina (batedeira, queijeira, tear) e moinho que faz ração |
 | `4431a4d` | **Recanto bloco D1**: portal novo com o fio vermelho, transição e visita só de olhar (Rules: parceiro lê a fazenda) |
 | `d01ab35` | **Recanto bloco D2**: ajudar na visita (regar com carinho, carinho nos animais; Worker `recanto.visit`) |
-| (próximo) | **Recanto bloco D3**: caixa de correio, placa de recados, presentes, bilhetes e notificação da visita |
+| `ab3ebe1` | **Recanto bloco D3**: caixa de correio, placa de recados, presentes, bilhetes e notificação da visita |
 
 Testes no emulador: **Worker 41/41, Rules 27/27**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
