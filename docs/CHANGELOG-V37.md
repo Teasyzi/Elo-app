@@ -485,3 +485,8 @@ Referências entre parênteses = itens de `docs/AUDITORIA-GERAL-2026-11.md`.
 O candidato de Rules precisa permitir:
 - `userProfiles/{uid}.appearance.{ownedThemes, customParticles, customThemeUnlocked, customTheme, syncedAt}`;
 - `relationships/{id}.quickGameSequence` e `quickGameModeSeq`.
+
+## iPhone: teclado e piscadas (09/12/2026)
+- Teclado: `src/ui/keyboard.js` + CSS no fim de `src/styles/runtime.css`. No iPhone, janelas com campo de texto (e as da fazenda) sobem para cima do teclado; o campo focado rola até aparecer. No Android nada muda (a tela já encolhe sozinha).
+- Piscadas: relógio da chama (`#home-streak-countdown`) e foguinho com camada própria; brilho do foguinho sem `filter: blur`.
+- Testado no navegador com teclado simulado (390×750): contagem regressiva e pedidos da fazenda ficam acima do teclado. Falta conferir num iPhone.

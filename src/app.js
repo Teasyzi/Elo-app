@@ -63,6 +63,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { S } from './core/state.js';
 import { closeChatProfileFromHistory } from './chat/partner-profile.js';
 import { syncChatVisualViewport } from './chat/render.js';
+import './ui/keyboard.js';
 import { updateGoogleAccountUI } from './core/auth.js';
 import { isNativeApp } from './core/platform.js';
 import { setupSync } from './core/sync.js';

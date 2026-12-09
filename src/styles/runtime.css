@@ -1288,3 +1288,24 @@ body[data-elo-tab="chat"] .elo-chat-voucher p { font-size:12px!important; }
 .recanto-note small{display:block;margin-top:.2rem;font-size:.62rem;font-weight:800;color:#b45309}
 /* Painel do correio e da placa por cima da faixa "Visitando a fazenda de…" (z-index 4). */
 .recanto-modal[data-recanto="mailbox"]{z-index:6}
+
+/* ===== V37 · Teclado no iPhone (src/ui/keyboard.js) =====
+   O teclado do iPhone abre por cima da página. Enquanto ele está aberto, as janelas com campo
+   de texto passam a ocupar só a parte visível (acima do teclado) e rolam por dentro. */
+body.elo-kb-open #generic-modal,
+body.elo-kb-open #profile-modal,
+body.elo-kb-open #couple-modal{top:var(--elo-kb-top,0px)!important;bottom:auto!important;height:var(--elo-kb-h,100dvh)!important;padding-top:.35rem!important;padding-bottom:0!important}
+body.elo-kb-open #generic-modal>.elo-bottom-sheet{max-height:calc(var(--elo-kb-h,100dvh) - .35rem)!important;padding-bottom:.9rem!important}
+body.elo-kb-open #profile-modal>*,
+body.elo-kb-open #couple-modal>*{max-height:calc(var(--elo-kb-h,100dvh) - .35rem)!important;overflow-y:auto!important;overscroll-behavior:contain}
+/* Fazenda: a janela (bilhete, presentes…) sobe para cima do teclado. */
+body.elo-kb-open .recanto-modal{top:var(--elo-kb-top,0px);bottom:auto;height:var(--elo-kb-h,100%);place-items:start center;padding:.4rem .8rem}
+body.elo-kb-open .recanto-modal-card{max-height:calc(var(--elo-kb-h,100%) - .8rem);overflow-y:auto;padding:.8rem}
+
+/* ===== V37 · Menos "piscadas" no iPhone =====
+   O relógio da chama muda a cada segundo e o foguinho anima sem parar. No Safari isso fazia
+   o iPhone redesenhar os fundos de vidro fosco ao redor. Cada um ganha a própria camada e o
+   brilho do foguinho deixa de usar desfoque (filter: blur), que era o mais caro. */
+#home-streak-countdown{display:inline-block;font-variant-numeric:tabular-nums;contain:layout paint;will-change:contents;transform:translateZ(0)}
+.elo-flame{isolation:isolate;will-change:transform}
+.elo-flame::before{filter:none!important;background:radial-gradient(closest-side,rgba(var(--fg),.5),rgba(var(--fg),.2) 60%,transparent)!important;will-change:transform,opacity}
