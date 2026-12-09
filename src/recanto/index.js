@@ -1,17 +1,16 @@
 // Recanto do Elo: entrada leve do jogo. O motor 3D (three.js) e o jogo ficam em ./game.js,
-// carregado só quando a pessoa abre o Recanto. Por enquanto aparece apenas no Sandbox de ADM.
+// carregado só quando a pessoa abre o Recanto. Liberado para todos como BETA (V37); as ferramentas
+// de teste continuam só no Sandbox de ADM (ver recantoTestTools em game.js).
 
-import { isAdminSandboxActive } from '../admin/admin.js';
 import { enterRecantoImmersive, exitRecantoImmersive } from './immersive.js';
 
 let opening = false;
 
 export const recantoEntryHTML = () => {
-    if (!isAdminSandboxActive()) return '';
     return `
                         <button data-click="openRecanto()" class="elo-home-panel recanto-entry">
                             <span class="recanto-entry-icon">🌱</span>
-                            <div><p class="elo-home-eyebrow">Recanto do Elo · em construção</p><b>Sua fazenda em 3D</b><small>Plante, colha e venda. Só no Sandbox de ADM.</small></div>
+                            <div><p class="elo-home-eyebrow">Recanto do Elo · <span class="recanto-beta-tag">BETA</span></p><b>Sua fazenda em 3D</b><small>Está em teste: pode ter falhas, mas seu progresso fica salvo.</small></div>
                             <i class="ph-bold ph-arrow-up-right"></i>
                         </button>`;
 };

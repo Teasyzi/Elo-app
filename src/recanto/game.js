@@ -20,6 +20,7 @@ import { defaultRecantoLook, lookFromAvatar } from './appearance.js';
 import { isRecantoFullscreen, toggleRecantoFullscreen } from './immersive.js';
 import { cleanWear, createFarmSaver, emptyDaily, invAdd, invCount, loadExchangeLedger, loadFarm, migrateFarmState, newFarmState } from './farm-state.js';
 import { callRecanto } from '../core/worker-client.js';
+import { isAdminSandboxActive } from '../admin/admin.js';
 import { loadWorldAssets, makeInstanced, makeProp } from './world-assets.js';
 import { HOUSE_CAMERA, createHouses } from './house.js';
 import { ESTATE_RESERVED, createEstate, inAnyPlot } from './estate.js';
@@ -51,6 +52,8 @@ const SKY = { day: new THREE.Color('#a7dcff'), dusk: new THREE.Color('#f5ad86'),
 const SOIL_DRY = new THREE.Color('#8b5a3c');
 const SOIL_WET = new THREE.Color('#5b3a26');
 const PROTO_SPEED = 60; // Sandbox de ADM: crescimento e energia 60× mais rápidos (1 h → 1 min)
+// BETA (V37): ferramentas de teste (×60, moedas, avançar tempo…) e câmbio liberado só no Sandbox de ADM.
+const recantoTestTools = () => isAdminSandboxActive();
 const JUMP_SPEED = 4.6;
 const JUMP_GRAVITY = 15;
 const CURSOR_COLORS = { till: '#b45309', plant: '#22c55e', water: '#0ea5e9', harvest: '#f59e0b', wait: '#e2e8f0', blocked: '#ef4444' };
@@ -565,7 +568,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
 
     // ---------- Regras da fazenda ----------
-    const speed = () => (save.fast ? PROTO_SPEED : 1);
+    const speed = () => (save.fast && recantoTestTools() ? PROTO_SPEED : 1);
     const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
     let testWeekShift = 0;
     const energyNow = () => recantoEnergyNow(save.energy, save.energyAt, Date.now(), speed());
@@ -721,7 +724,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             <label class="recanto-volume"><span>🎵 Música</span><input type="range" min="0" max="100" step="5" value="${Math.round(audio.settings.music * 100)}" data-input="recantoSetVolume('music', this.value)"></label>
             <label class="recanto-volume"><span>🔔 Efeitos</span><input type="range" min="0" max="100" step="5" value="${Math.round(audio.settings.sfx * 100)}" data-input="recantoSetVolume('sfx', this.value)"></label>
             <p class="recanto-settings-note">${escapeText(cloudLabel())}</p>
-            <p class="recanto-settings-label">Testes (Sandbox ADM)</p>
+            ${recantoTestTools() ? `<p class="recanto-settings-label">Testes (Sandbox ADM)</p>
             <div class="recanto-pills">
                 <button class="recanto-pill ${save.fast ? 'is-active' : ''}" data-click="recantoToggleFast()">Tempo ×${PROTO_SPEED}</button>
                 <button class="recanto-pill" data-click="recantoShiftClock()">Avançar 5 min</button>
@@ -733,7 +736,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 ${visiting ? '' : '<button class="recanto-pill" data-click="recantoTestVisit()">Visitar fazenda de teste</button>'}
                 <button class="recanto-pill" data-click="recantoRemakeCharacter()">Refazer personagem</button>
                 <button class="recanto-pill" data-click="recantoResetFarm()">Recomeçar fazenda</button>
-            </div>`;
+            </div>` : '<p class="recanto-settings-note">🌱 Recanto em BETA: obrigado por testar!</p>'}`;
         el.classList.remove('is-hidden');
     };
 
@@ -923,7 +926,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         const earnedFree = recantoExchangeableCoins(save, ex.ledger?.totalFarmCoins);
         const rate = RECANTO_FARM_COINS_PER_ELO_COIN;
         let body;
-        if (!inElo) {
+        if (!recantoTestTools()) {
+            body = '<p class="recanto-exchange-note">🌱 O câmbio por Elo Coins chega quando o Recanto sair da BETA. Por enquanto, suas moedas continuam valendo aqui na fazenda.</p>';
+        } else if (!inElo) {
             body = '<p class="recanto-exchange-note">💗 O câmbio funciona dentro de um Elo. Sem Elo, suas moedas continuam valendo aqui na fazenda.</p>';
         } else if (ex.loading) {
             body = '<p class="recanto-exchange-note"><i class="ph-bold ph-spinner recanto-spin"></i> Conferindo seu limite de hoje…</p>';
@@ -963,7 +968,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
     const openExchange = async () => {
         exchangeOpen = true; ex.error = ''; ex.amount = 1;
-        ex.loading = !!window.coupleId;
+        ex.loading = !!window.coupleId && recantoTestTools();
         renderExchange();
         if (!ex.loading) return;
         const ledger = await loadExchangeLedger(uid);
@@ -1818,7 +1823,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         exchangeStep(d) { ex.amount += d; ex.error = ''; renderExchange(); sfx('select'); },
         exchangeSet(n) { ex.amount = Number(n) || 1; ex.error = ''; renderExchange(); sfx('select'); },
         async exchangeConfirm() {
-            if (ex.busy || !exchangeOpen) return;
+            if (ex.busy || !exchangeOpen || !recantoTestTools()) return;
             const eloCoins = Math.min(ex.amount, exMax());
             if (eloCoins < 1) return;
             ex.busy = true; ex.error = '';
@@ -1994,10 +1999,10 @@ window.recantoBuy = (id, n) => G?.buy(id, n);
 window.recantoCloseShop = () => G?.closeShop();
 window.recantoToggleSettings = () => G?.toggleSettings();
 window.recantoSetQuality = id => G?.setQuality(id);
-window.recantoToggleFast = () => G?.toggleFast();
-window.recantoShiftClock = () => G?.shiftClock();
-window.recantoTestCoins = () => G?.testCoins();
-window.recantoNextWeek = () => G?.nextWeek();
+window.recantoToggleFast = () => recantoTestTools() && G?.toggleFast();
+window.recantoShiftClock = () => recantoTestTools() && G?.shiftClock();
+window.recantoTestCoins = () => recantoTestTools() && G?.testCoins();
+window.recantoNextWeek = () => recantoTestTools() && G?.nextWeek();
 window.recantoOpenShowcase = () => { if (!G) return; G.toggleSettings(); openRecantoShowcase(); };
 window.recantoToggleFullscreen = () => toggleRecantoFullscreen();
 window.recantoToggleMute = () => G?.toggleMute();
@@ -2007,10 +2012,10 @@ window.recantoExchangeStep = d => G?.exchangeStep(d);
 window.recantoExchangeSet = n => G?.exchangeSet(n);
 window.recantoExchangeConfirm = () => G?.exchangeConfirm();
 window.recantoClaimOrder = i => G?.claimOrder(i);
-window.recantoNextOrders = () => G?.nextOrders();
+window.recantoNextOrders = () => recantoTestTools() && G?.nextOrders();
 window.recantoSetVolume = (kind, value) => G?.setVolume(kind, value);
-window.recantoRemakeCharacter = () => G?.remakeCharacter();
-window.recantoResetFarm = () => G?.resetFarm();
+window.recantoRemakeCharacter = () => recantoTestTools() && G?.remakeCharacter();
+window.recantoResetFarm = () => recantoTestTools() && G?.resetFarm();
 window.recantoChooseBody = body => G?.chooseBody(body);
 window.recantoOpenWardrobe = () => G?.openWardrobe();
 window.recantoCloseWardrobe = () => G?.closeWardrobe();
@@ -2019,7 +2024,7 @@ window.recantoBuySkin = id => G?.buySkin(id);
 window.recantoWearAll = id => G?.wearAll(id);
 window.recantoWearPart = (part, id) => G?.wearPart(part, id);
     window.recantoTestEnterHouse = () => G?.testEnterHouse();
-window.recantoTestVisit = () => G?.testVisit();
+window.recantoTestVisit = () => recantoTestTools() && G?.testVisit();
 window.recantoMailClose = () => G?.mailbox.close();
 window.recantoMailPick = k => G?.mailbox.pick(k);
 window.recantoMailQty = d => G?.mailbox.qty(d);
