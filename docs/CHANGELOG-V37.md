@@ -496,3 +496,4 @@ O candidato de Rules precisa permitir:
 - Câmera livre no computador (botão 🖱️ ou tecla C; Esc sai) e tutorial guiado do Recanto na primeira vez (Configurações → "Ver tutorial de novo").
 - Entrada do Recanto: o boneco de blocos antigo não aparece mais antes do modelo 3D (fica invisível enquanto carrega e só aparece se o 3D falhar); na troca de roupa o personagem atual fica até o novo chegar.
 - Chat no iPhone: a barra de digitação sobe junto com o teclado (o chat ocupa só a parte visível da tela, como no WhatsApp). Causa: regra antiga `height:100%` no chat `position:fixed` = tela inteira atrás do teclado.
+- APK 0.9.2-rc3 (versionCode 43, mesma chave nova `13D2FB5E…`): Release `v0.9.2-rc3`, SHA-256 `9F1865C2…ADF4E`, 12.617.569 bytes; `android-version.json` aponta para ela.
