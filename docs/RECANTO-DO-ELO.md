@@ -1,7 +1,7 @@
 # Recanto do Elo — documento de desenho
 
 Jogo de fazenda em 3D dentro do Elo. Substitui o item "Jardim do Elo" do backlog da Etapa 5.
-Estado: **Fase 0 (protótipo técnico) pronta para teste no Sandbox de ADM** (seção 11), já com os personagens **Ultimate Modular** (seção 12).
+Estado (09/12/2026): **liberado para todos como BETA** na V37 (cartão na Home; ferramentas de teste e câmbio por Elo Coins só no Sandbox de ADM). Antes: **Fase 0 (protótipo técnico) pronta para teste no Sandbox de ADM** (seção 11), já com os personagens **Ultimate Modular** (seção 12).
 
 É um jogo **original** do gênero "fazendinha aconchegante" (plantar, colher, vender, decorar, criar animais, pescar). Nada de mapas, personagens, arte, itens ou música de jogos existentes.
 
