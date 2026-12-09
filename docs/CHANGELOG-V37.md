@@ -367,7 +367,7 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
   - correções depois do teste no PC de casa: o bilhete conta letras por caractere, então um emoji na 120ª posição não é mais cortado ao meio (teste do Worker atualizado); o painel do correio e da placa fica por cima da faixa "Visitando a fazenda de…".
 
 ### Para publicar (Etapa 5)
-1. **Worker** (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio e a ajuda nas visitas do Recanto (`/recanto`: `recanto.exchange`, `recanto.visit`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).
+1. ✅ **Worker** (publicado em 08/12/2026, versão `fbab2d13`; anterior `96353b19`) (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio e a ajuda nas visitas do Recanto (`/recanto`: `recanto.exchange`, `recanto.visit`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).
 2. **Índices e TTL** (`firebase deploy --only firestore:indexes`): índice `messages (type, timestamp)` e TTL de `notifications.expiresAt`. Pode ir antes do app.
 3. **App** (web + APK), depois do Worker.
 4. **Rules** (staging → produção), como na Etapa 3.
