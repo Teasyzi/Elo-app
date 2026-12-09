@@ -495,3 +495,4 @@ O candidato de Rules precisa permitir:
 - Clique do mouse anda até o ponto e age no objeto clicado; botão direito prende o mouse para girar a câmera; rótulo pequeno em cima do objeto ao se aproximar (substitui o de baixo do botão). Detalhes em `docs/RECANTO-DO-ELO.md`.
 - Câmera livre no computador (botão 🖱️ ou tecla C; Esc sai) e tutorial guiado do Recanto na primeira vez (Configurações → "Ver tutorial de novo").
 - Entrada do Recanto: o boneco de blocos antigo não aparece mais antes do modelo 3D (fica invisível enquanto carrega e só aparece se o 3D falhar); na troca de roupa o personagem atual fica até o novo chegar.
+- Chat no iPhone: a barra de digitação sobe junto com o teclado (o chat ocupa só a parte visível da tela, como no WhatsApp). Causa: regra antiga `height:100%` no chat `position:fixed` = tela inteira atrás do teclado.

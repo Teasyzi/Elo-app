@@ -1339,3 +1339,17 @@ body.elo-kb-open .recanto-modal-card{max-height:calc(var(--elo-kb-h,100%) - .8re
 @keyframes recanto-pin-bob{0%,100%{margin-top:0}50%{margin-top:-8px}}
 .recanto-root.is-touring .recanto-joystick,.recanto-root.is-touring .recanto-jump,.recanto-root.is-touring .recanto-action-wrap,.recanto-root.is-touring .recanto-hotbar{display:none}
 @media (max-height:480px){.recanto-tour{left:auto;right:max(.6rem,env(safe-area-inset-right,0px));transform:none;width:min(20rem,46%);bottom:calc(env(safe-area-inset-bottom,0px) + .5rem);padding:.6rem .8rem}.recanto-tour p{font-size:.66rem}}
+
+/* ===== V37 · Chat no iPhone: barra de digitação acima do teclado =====
+   No iPhone a tela de layout não encolhe com o teclado; uma regra antiga (styles.css, V36.8.5)
+   punha o chat em height:100%, que no position:fixed é a tela inteira, e a barra ficava atrás
+   do teclado. Aqui o chat ocupa só a parte visível (--elo-visible-vh, medida em chat/render.js),
+   começando onde ela começa (--elo-vv-top), como no WhatsApp. No Android não muda nada:
+   lá a parte visível já é a tela toda. */
+@media (max-width:1023px){
+  html body[data-elo-tab="chat"].elo-keyboard-open .elo-chat-shell{
+    top:var(--elo-vv-top,0px)!important;
+    height:var(--elo-visible-vh,100dvh)!important;
+    max-height:var(--elo-visible-vh,100dvh)!important;
+  }
+}
