@@ -369,7 +369,7 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
 ### Para publicar (Etapa 5)
 1. ✅ **Worker** (publicado em 08/12/2026, versão `fbab2d13`; anterior `96353b19`) (`npx wrangler deploy`): necessário para Bolsa em subcoleção, `inventory.migrate`, `moments.migrate`, `elo.renewInvite`, os Elos com ID aleatório, os duelos, o câmbio e a ajuda nas visitas do Recanto (`/recanto`: `recanto.exchange`, `recanto.visit`) e o cartão/mural das amizades (`social.refreshCard`, `setShare`, `post`, `react`).
 2. ✅ **Índices** publicados em 08/12/2026; ⚠️ **TTL** não (precisa do plano Blaze, ver CONTEXTO §8) (`firebase deploy --only firestore:indexes`): índice `messages (type, timestamp)` e TTL de `notifications.expiresAt`. Pode ir antes do app.
-3. **App** (web + APK), depois do Worker. ✅ Web publicada em 08/12/2026 (Pages por GitHub Actions, `main` = `1ff5135`). ⏳ APK pendente.
+3. **App** (web + APK), depois do Worker. ✅ Web publicada em 08/12/2026 (Pages por GitHub Actions, `main` = `1ff5135`). ✅ APK 0.9.2-rc1 publicado em 08/12/2026 (Release `v0.9.2-rc1`), assinado com chave nova: quem tem o APK antigo reinstala uma vez.
 4. **Rules** (staging → produção), como na Etapa 3.
 
 ## 37.0-rc1 · Etapa 3 (Worker obrigatório + Rules fechadas)

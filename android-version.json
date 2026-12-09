@@ -2,18 +2,18 @@
   "available": true,
   "channel": "rc",
   "packageName": "br.com.eloapp",
-  "versionName": "0.9.1-rc4",
-  "versionCode": 38,
+  "versionName": "0.9.2-rc1",
+  "versionCode": 41,
   "minimumVersionCode": 1,
-  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.1-rc4/app-android-release-rc4.apk",
-  "sha256": "2D6C79CD356BAB42924AB765397B248774F1D408E1D725269EA334646BD6DA59",
-  "sizeBytes": 6470139,
-  "signingCertificateSha256": "349CA5A6443331DA2AB89EC09508CC9764119D9F923EB353D537C5C10759D5DC",
+  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc1/app-android-release-0.9.2-rc1.apk",
+  "sha256": "55EF13074144B00154CEC0D30CE2CD7CB00BF9CB0D9EA2CED17F88B7BC5694DF",
+  "sizeBytes": 12612337,
+  "signingCertificateSha256": "13D2FB5E37FCE7D69604771E97281ED5A92B7C33E51012152E9D3BCC6ED06FC2",
   "changes": [
-    "Corrigido o seletor de temas no APK.",
-    "Removida a abertura duplicada da tela de temas.",
-    "Novos temas agora aparecem corretamente no Android.",
-    "Corrigido o empacotamento dos hotfixes V36.12 no APK.",
-    "Validação adicionada ao build para impedir APKs com módulos ausentes."
+    "Esta versão precisa ser instalada do zero: desinstale o Elo antigo e instale esta. Suas conversas, a Bolsa e o Recanto voltam ao entrar com o Google.",
+    "Recanto do Elo: a fazenda 3D do casal, com visitas, presentes e recados.",
+    "Bolsa, vales e Elo Coins passam pelo servidor, mais seguros.",
+    "Fotos dos Momentos e do chat carregam mais rápido.",
+    "Fonte e ícones agora funcionam offline."
   ]
 }

@@ -21,7 +21,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 - **Repositório:** `github.com/Teasyzi/Elo-app`.
   - Branch de trabalho: **`feat/etapa5`**.
   - Branches anteriores, empilhadas e sem merge: `reorg/v37` → `fix/etapa1-correcoes` → `feat/etapa2-backend` → `feat/etapa3-rules` → `feat/etapa4-vite` → `feat/etapa5`.
-- **O `main` (produção) está na V37 desde 08/12** (web publicada pelo GitHub Actions). Também no ar: **Worker** e **índice do chat** (§8). Falta: **APK** (notebook da empresa) e, por último, **Rules**. O TTL das notificações precisa do plano Blaze e ficou de fora.
+- **O `main` (produção) está na V37 desde 08/12** (web publicada pelo GitHub Actions). Também no ar: **Worker** e **índice do chat** (§8). Também o **APK 0.9.2-rc1** (chave nova, ver §8). Falta: atualização obrigatória e, por último, **Rules**. O TTL das notificações precisa do plano Blaze e ficou de fora.
 - **Commits:** mensagens em português, terminando com a linha `Co-Authored-By`. Push na branch da etapa. **Sem merge no `main` sem pedir.** (O `main` foi avançado para a V37 em 08/12, a pedido do usuário; mantenha `main` = `feat/etapa5` enquanto durar a publicação.)
 
 ### Features da Etapa 5 (detalhes no changelog)
@@ -108,7 +108,7 @@ Testes no emulador: **Worker 41/41, Rules 27/27**. O teste do Recanto (`userProf
 - **PC de casa preparado:** repositório em `C:\Users\luisi\Projetos\Elo-app` (fora do OneDrive), Node 26 (o projeto pede 24, mas check, build e testes passam), Firebase CLI 15.38 global (`firebase`) e JDK 21 (Temurin) no `JAVA_HOME`. `npm ci` feito na raiz e em `database/tests`.
 - **Falta neste PC:** Android SDK platform-tools (`adb`) e Android Studio, para testar no celular e gerar APK; a keystore de release do APK; nome e e-mail do git (`git config --global user.name` / `user.email`).
 - **Arquivos do adb** (`android/adbkey`, `adbkey.pub`, `analytics.settings`) apareceram na pasta `android/`; agora estão no `.gitignore` (a `adbkey` é uma chave privada e não pode subir).
-- **Publicação da V37 começou (08/12):** Worker publicado (§8, passo 1). Sem backup do Firestore: as instruções não pedem, e o usuário preferiu não gastar a cota de leituras do Spark. Índice do chat publicado; TTL fora (precisa do Blaze). Web publicada (`main` = V37). **Próximo passo da publicação:** o APK no notebook da empresa (onde está a keystore), a atualização obrigatória e, por último, as Rules (só depois que os dois aparelhos de cada casal estiverem no APK novo).
+- **Publicação da V37 começou (08/12):** Worker publicado (§8, passo 1). Sem backup do Firestore: as instruções não pedem, e o usuário preferiu não gastar a cota de leituras do Spark. Índice do chat publicado; TTL fora (precisa do Blaze). Web publicada (`main` = V37). APK 0.9.2-rc1 publicado com chave nova (§8). **Próximo passo da publicação:** testar o APK, a atualização obrigatória e, por último, as Rules (só depois que os dois aparelhos de cada casal estiverem no APK novo).
 - **Próximo passo de desenvolvimento:** escolher com o usuário o que vem depois do bloco D (ideias em §3 → Recanto).
 
 ## 4. Preparar um PC novo (ex.: o de casa)
@@ -185,12 +185,13 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
    - ✅ **Índice publicado em 08/12/2026** (`messages`: `type` ↑, `timestamp` ↓, conferido com `firebase firestore:indexes`). ⚠️ **O TTL não entrou:** o Firestore só aceita TTL com cobrança ativada (plano Blaze) e o projeto está no Spark (erro 403 "billing disabled"). Sem TTL nada quebra: o app e o Worker continuam gravando `expiresAt`, só não há limpeza automática (como na V36). Se um dia ativar o Blaze, rode o mesmo comando de novo. Enquanto estiver no Spark, `firebase deploy --only firestore:indexes` vai falhar no TTL depois de criar os índices; para as Rules use `--only firestore:rules`, que não é afetado.
 3. App (web + APK, atualização obrigatória do APK; antes do merge no `main`, trocar *Settings → Pages → Source* para GitHub Actions).
    - ✅ **Web publicada em 08/12/2026:** a fonte do GitHub Pages passou para **GitHub Actions** (pela API, `build_type=workflow`) e o `main` avançou de `45d0a90` (V36.12-rc6) para `1ff5135` (fast-forward da `feat/etapa5`). O workflow "Deploy GitHub Pages" (run 48210634930) fez build e deploy; https://teasyzi.github.io/Elo-app/ serve `37.0-rc1` (cache do SW `elo-v37-0-rc1-…`) e abre sem erros no console. Para voltar a web para a V36: `git push --force origin 45d0a90:main` **e** trocar o Pages de volta para "Deploy from a branch" (`main`, `/`), porque a V36 não tem build. ⚠️ A partir daqui, quem usa o site já está na V37 (a Bolsa migra para subcoleção na primeira ação); o APK antigo não enxerga os vales migrados até o APK novo sair.
-   - ⏳ **APK:** falta. Gerar no notebook da empresa (keystore), `versionCode 41`, publicar no GitHub Releases, atualizar `android-version.json` (docs/RELEASE.md) e depois `minimumVersionCode: 41` (atualização obrigatória).
+   - ✅ **APK publicado em 08/12/2026, gerado no PC de casa:** Release `v0.9.2-rc1` (pré-release), `app-android-release-0.9.2-rc1.apk`, `versionCode 41`, SHA-256 `55EF1307…94DF`, 12.612.337 bytes; `android-version.json` aponta para ele (`minimumVersionCode` ainda 1). 🔑 **Chave nova:** a antiga (`349CA5A6…`, que assinou os RC1–RC4) não foi encontrada neste PC. Criamos `android/elo-release.jks` (PKCS12, alias `elo`, válida até 2054, certificado `13D2FB5E37FCE7D69604771E97281ED5A92B7C33E51012152E9D3BCC6ED06FC2`), fora do git, com backup na pasta do Google Drive "Elo - chave de assinatura (NÃO APAGAR)" (com LEIA-ME); a senha fica com o usuário, separada. Por isso **quem tem o APK antigo precisa desinstalar e instalar de novo uma vez** (o aviso do app antigo diz isso; os dados voltam com o login do Google). Se a chave antiga aparecer no notebook, não use mais: os próximos APKs saem todos com a nova. Para gerar neste PC: `npm run android:sync`, depois em `android/` `gradlew.bat assembleRelease` com `JAVA_HOME` no JDK 21 e `ANDROID_HOME` em `%LOCALAPPDATA%\Android\Sdk`.
+   - ⏳ **Atualização obrigatória:** depois de testar o APK novo, `minimumVersionCode: 41` no `android-version.json`; esperar os dois aparelhos de cada casal (`userProfiles/{uid}.androidAppVersionCode`) antes das Rules.
 4. Rules (staging → produção).
 
 ## 9. Versões
 - `ELO_WEB_VERSION = '37.0-rc1'`; `ELO_WHATSNEW_VERSION = '37.0'`.
-- APK `versionCode 40`, `versionName 0.9.1-rc6`.
+- APK `versionCode 41`, `versionName 0.9.2-rc1` (chave nova `elo-release.jks`).
 
 ## 10. Preferências do usuário
 - Conversa em português (Brasil).
