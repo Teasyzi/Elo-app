@@ -493,3 +493,4 @@ O candidato de Rules precisa permitir:
 
 ## Recanto no computador e rótulos (09/12/2026)
 - Clique do mouse anda até o ponto e age no objeto clicado; botão direito prende o mouse para girar a câmera; rótulo pequeno em cima do objeto ao se aproximar (substitui o de baixo do botão). Detalhes em `docs/RECANTO-DO-ELO.md`.
+- Câmera livre no computador (botão 🖱️ ou tecla C; Esc sai) e tutorial guiado do Recanto na primeira vez (Configurações → "Ver tutorial de novo").

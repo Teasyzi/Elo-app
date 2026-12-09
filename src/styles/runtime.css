@@ -1323,3 +1323,19 @@ body.elo-kb-open .recanto-modal-card{max-height:calc(var(--elo-kb-h,100%) - .8re
 .recanto-hint.is-nudge{animation:recanto-hint-nudge .32s ease}
 @keyframes recanto-hint-nudge{0%,100%{margin-left:0}25%{margin-left:-4px}75%{margin-left:4px}}
 @media (pointer:fine){.recanto-root canvas{cursor:pointer}}
+
+/* ===== V37 · Recanto: câmera livre (computador) e tutorial ===== */
+.recanto-desktop-only{display:none}
+@media (pointer:fine){.recanto-desktop-only{display:grid}}
+.recanto-btn.is-active{background:#db2777;color:#fff}
+.recanto-tour{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 1rem);transform:translateX(-50%);z-index:5;width:min(24rem,calc(100% - 1.6rem));padding:.8rem .95rem;border-radius:1.1rem;background:rgba(255,255,255,.95);color:#1e1b2e;box-shadow:0 12px 32px rgba(15,23,42,.28);text-align:left}
+.recanto-tour b{display:block;font-size:.95rem;margin:.1rem 0 .25rem}
+.recanto-tour p{margin:0;font-size:.74rem;line-height:1.4;color:#334155}
+.recanto-tour .recanto-eyebrow{font-size:.6rem;color:#db2777}
+.recanto-tour-actions{display:flex;justify-content:flex-end;gap:.4rem;margin-top:.6rem}
+.recanto-tour-actions .recanto-pill.is-active{background:#db2777;color:#fff;border-color:#db2777}
+.recanto-tour.is-hidden,.recanto-tour-pin.is-hidden{display:none}
+.recanto-tour-pin{position:absolute;left:0;top:0;z-index:4;pointer-events:none;font-size:1.6rem;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));animation:recanto-pin-bob 1s ease-in-out infinite}
+@keyframes recanto-pin-bob{0%,100%{margin-top:0}50%{margin-top:-8px}}
+.recanto-root.is-touring .recanto-joystick,.recanto-root.is-touring .recanto-jump,.recanto-root.is-touring .recanto-action-wrap,.recanto-root.is-touring .recanto-hotbar{display:none}
+@media (max-height:480px){.recanto-tour{left:auto;right:max(.6rem,env(safe-area-inset-right,0px));transform:none;width:min(20rem,46%);bottom:calc(env(safe-area-inset-bottom,0px) + .5rem);padding:.6rem .8rem}.recanto-tour p{font-size:.66rem}}

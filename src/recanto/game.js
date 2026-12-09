@@ -20,6 +20,7 @@ import { defaultRecantoLook, lookFromAvatar } from './appearance.js';
 import { isRecantoFullscreen, toggleRecantoFullscreen } from './immersive.js';
 import { cleanWear, createFarmSaver, emptyDaily, invAdd, invCount, loadExchangeLedger, loadFarm, migrateFarmState, newFarmState } from './farm-state.js';
 import { callRecanto } from '../core/worker-client.js';
+import { RECANTO_WORKSHOP } from '../../shared/recanto-machines.js';
 import { isAdminSandboxActive } from '../admin/admin.js';
 import { loadWorldAssets, makeInstanced, makeProp } from './world-assets.js';
 import { HOUSE_CAMERA, createHouses } from './house.js';
@@ -97,6 +98,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             </div>
             <button class="recanto-btn recanto-orders-btn" data-click="recantoToggleOrders()" data-recanto="ordersBtn" aria-label="Pedidos do dia"><i class="ph-bold ph-clipboard-text"></i><span class="recanto-badge" data-recanto="ordersBadge"></span></button>
             <div class="recanto-chip" data-recanto="coins">🪙 0</div>
+            <button class="recanto-btn recanto-desktop-only" data-click="recantoToggleFreeLook()" data-recanto="freeLook" aria-label="Câmera livre (C)" title="Câmera livre (C): é só mexer o mouse · Esc sai"><i class="ph-bold ph-mouse-simple"></i></button>
             <button class="recanto-btn" data-click="recantoToggleMute()" data-recanto="mute" aria-label="Som"><i class="ph-bold ph-speaker-high"></i></button>
             <button class="recanto-btn" data-click="recantoToggleFullscreen()" data-recanto="fullscreen" aria-label="Tela cheia"><i class="ph-bold ph-corners-out"></i></button>
             <button class="recanto-btn" data-click="recantoToggleSettings()" aria-label="Configurações"><i class="ph-bold ph-gear-six"></i></button>
@@ -112,6 +114,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             <span class="recanto-action-label" data-recanto="actionLabel"></span>
         </div>
         <div class="recanto-hint is-hidden" data-recanto="hint"></div>
+        <div class="recanto-tour-pin is-hidden" data-recanto="tourPin">⬇</div>
+        <div class="recanto-tour is-hidden" data-recanto="tour"></div>
         <div class="recanto-toast" data-recanto="toast"></div>
         <div class="recanto-modal is-hidden" data-recanto="chooser"></div>
         <div class="recanto-modal is-hidden" data-recanto="shop"></div>
@@ -725,6 +729,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             <label class="recanto-volume"><span>🎵 Música</span><input type="range" min="0" max="100" step="5" value="${Math.round(audio.settings.music * 100)}" data-input="recantoSetVolume('music', this.value)"></label>
             <label class="recanto-volume"><span>🔔 Efeitos</span><input type="range" min="0" max="100" step="5" value="${Math.round(audio.settings.sfx * 100)}" data-input="recantoSetVolume('sfx', this.value)"></label>
             <p class="recanto-settings-note">${escapeText(cloudLabel())}</p>
+            ${visiting ? '' : '<div class="recanto-pills"><button class="recanto-pill" data-click="recantoStartTour()">📖 Ver tutorial de novo</button></div>'}
             ${recantoTestTools() ? `<p class="recanto-settings-label">Testes (Sandbox ADM)</p>
             <div class="recanto-pills">
                 <button class="recanto-pill ${save.fast ? 'is-active' : ''}" data-click="recantoToggleFast()">Tempo ×${PROTO_SPEED}</button>
@@ -1022,8 +1027,11 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const onKeyDown = e => {
         if (e.target?.closest?.('input, textarea')) return;
         unlockAudio();
+        if (e.code === 'KeyC' && !e.repeat) { setFreeLook(!freeLook); return; }
         if (e.code === 'Escape') {
             e.preventDefault();
+            if (freeLook || performance.now() - lockReleasedAt < 400) { setFreeLook(false); return; } // o Esc só soltou o mouse
+            if (tour) { endTour(); return; }
             if (isRecantoFullscreen()) toggleRecantoFullscreen();
             else if (wardrobeOpen) window.recantoCloseWardrobe();
             else if (mailbox.open) mailbox.close();
@@ -1047,6 +1055,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     // Câmera: arrastar gira, pinça/roda aproxima, dois toques voltam ao padrão.
     const cam = { yaw: 0, zoom: 1, pointers: new Map(), pinch: 0, lastTap: 0 };
     const onCamDown = e => {
+        if (freeLook && e.pointerType === 'mouse') { if (e.button === 0) G?.doAction(); return; }
         if (e.pointerType === 'mouse' && e.button === 2) {
             // Prende o mouse; se o navegador não deixar, arrastar com o botão direito gira do mesmo jeito.
             try { const p = host.requestPointerLock?.(); p?.catch?.(() => {}); } catch (_) { /* sem suporte */ }
@@ -1079,7 +1088,31 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const onContextMenu = e => e.preventDefault();
     const onLockedMove = e => { if (document.pointerLockElement === host) cam.yaw -= (e.movementX || 0) * 0.0045; };
     const releaseLock = () => { if (document.pointerLockElement === host) document.exitPointerLock?.(); };
-    const onMouseUpAnywhere = e => { if (e.button === 2) releaseLock(); };
+    const onMouseUpAnywhere = e => { if (e.button === 2 && !freeLook) releaseLock(); };
+    // Câmera livre (V37): liga com o botão 🖱️ ou a tecla C; o mouse fica preso e só de mexer a câmera gira.
+    // Clique esquerdo faz a ação de onde você está (como o Enter). Esc solta o mouse.
+    let freeLook = false, lockReleasedAt = 0;
+    const setFreeLook = on => {
+        if (on === freeLook) return;
+        if (on) {
+            if (menuOpen() || tour) return;
+            freeLook = true;
+            try { const p = host.requestPointerLock?.(); p?.catch?.(() => { freeLook = false; syncFreeLookBtn(); toast('Este navegador não deixou prender o mouse.'); }); }
+            catch (_) { freeLook = false; }
+        } else {
+            freeLook = false;
+            releaseLock();
+        }
+        syncFreeLookBtn();
+    };
+    const syncFreeLookBtn = () => $('freeLook')?.classList.toggle('is-active', freeLook);
+    const onLockChange = () => {
+        const locked = document.pointerLockElement === host;
+        if (!locked) lockReleasedAt = performance.now();
+        if (freeLook && locked) toast('🖱️ Câmera livre · clique faz a ação · Esc sai');
+        if (freeLook && !locked) { freeLook = false; syncFreeLookBtn(); }
+    };
+    document.addEventListener('pointerlockchange', onLockChange);
     host.addEventListener('contextmenu', onContextMenu);
     document.addEventListener('mousemove', onLockedMove);
     document.addEventListener('mouseup', onMouseUpAnywhere);
@@ -1123,7 +1156,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const clickHit = new THREE.Vector3();
     let autoWalk = null;
     const clickWorld = point => {
-        if (!player.char || menuOpen() || traveling) return;
+        if (!player.char || menuOpen() || traveling || tour) return;
         clickRay.setFromCamera(point, camera);
         const skip = o => { for (let p = o; p; p = p.parent) if (p === player.char.group || p === blob || p === cursor) return true; return false; };
         const hit = clickRay.intersectObjects(scene.children, true).find(h => !skip(h.object) && h.point.y < 6 && h.distance < 60);
@@ -1163,6 +1196,85 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         return { x: dx / d, z: dz / d };
     };
     const clickMarker = (x, z) => fx.float({ x, z }, '•', 'info', { y: 0.15 });
+
+    // ---------- Tutorial (V37): passeio guiado na primeira vez ----------
+    // A câmera desliza até cada lugar, um ⬇ marca o ponto e um cartão explica. Nada é gravado no jogo;
+    // "já vi" fica só neste aparelho (localStorage), então não mexe na nuvem nem nas Rules.
+    const TOUR_KEY = `elo-recanto-tour-v1:${uid || 'anon'}`;
+    let tour = null;
+    const tourSteps = () => {
+        const fine = window.matchMedia?.('(pointer: fine)').matches;
+        const door = house.doorOf('p1');
+        const side = door?.front === 'north' ? -1 : 1;
+        const mail = door ? { x: door.x - 1.35 * side, z: door.z + 0.55 * side } : null;
+        return [
+            { title: 'Bem-vindo ao Recanto! 🌱', text: 'Esta é a fazenda de vocês dois: plante, colha, cuide dos animais e visite a fazenda do seu amor. Está em BETA: pode ter falhas, mas seu progresso fica salvo.' },
+            { title: 'Como andar', text: fine
+                ? 'Ande com WASD (ou as setas) ou clicando no chão. Clique num objeto para ir até ele e usar. Arraste ou segure o botão direito para girar a câmera; a rodinha aproxima. O botão 🖱️ lá em cima (ou a tecla C) liga a câmera livre: é só mexer o mouse, e o Esc sai.'
+                : 'Ande com o joystick no canto. Arraste a tela para girar a câmera e use dois dedos para aproximar. Chegando perto de algo, um rótulo aparece em cima dele: toque no botão grande para usar.' },
+            { title: 'Plantação', at: { x: FIELD.x0 + 1.5, z: FIELD.z0 + 1.5 }, text: 'Are a terra, plante sementes, regue e colha quando estiver pronto. Cada ação gasta energia ⚡ (a barra lá em cima), que volta com o tempo ou comendo o que você colheu.' },
+            { title: 'Loja de sementes', at: SPOTS.shop, text: 'Compre sementes com moedas 🪙. Cada estação tem as suas: o que não cresce no inverno não aparece na loja.' },
+            { title: 'Poço', at: SPOTS.well, text: 'Encha o regador 💧 aqui. Planta regada cresce.' },
+            { title: 'Caixa de venda e pedidos', at: SPOTS.crate, text: 'Venda colheitas e produtos aqui para ganhar moedas 🪙. O quadro 📋 lá em cima tem os pedidos do dia: entregá-los dá moedas extras.' },
+            { title: 'Moedas e câmbio', at: SPOTS.bank, text: '🪙 são as moedas da fazenda. No câmbio, moedas ganhas jogando viram Elo Coins 💗, que valem no app (com limite por dia). Durante a BETA o câmbio fica fechado.' },
+            mail && { title: 'Casa, correio e recados', at: mail, text: 'Entre em casa para decorar e trocar de roupa no guarda-roupa. Na caixa de correio 📬 chegam presentes, e na placa 📌 ficam os bilhetes que o seu amor deixa quando visita.' },
+            { title: 'Portal do coração', at: SPOTS.portal, text: 'Pelo portal 💗 você visita a fazenda do seu amor: dá para regar, fazer carinho nos animais e deixar presentes e bilhetes.' },
+            { title: 'Fazenda crescendo', at: RECANTO_WORKSHOP.sign, text: 'Com mais moedas: aumente a plantação, compre terrenos, construa galinheiro e celeiro, melhore as ferramentas na bancada e monte máquinas na oficina. As placas mostram o que dá para comprar.' },
+            { title: 'Pronto! 💗', text: 'Para rever este passeio: Configurações ⚙️ → "Ver tutorial de novo". Bom plantio!' }
+        ].filter(Boolean);
+    };
+    const renderTour = () => {
+        const el = $('tour'), pin = $('tourPin');
+        root.classList.toggle('is-touring', !!tour);
+        if (!tour) { el.classList.add('is-hidden'); pin.classList.add('is-hidden'); return; }
+        const st = tour.steps[tour.i], last = tour.i === tour.steps.length - 1;
+        tour.focus = st.at || null;
+        el.innerHTML = `
+            <p class="recanto-eyebrow">Tutorial · ${tour.i + 1}/${tour.steps.length}</p>
+            <b>${escapeText(st.title)}</b>
+            <p>${escapeText(st.text)}</p>
+            <div class="recanto-tour-actions">
+                ${last ? '' : '<button class="recanto-pill" data-click="recantoTourSkip()">Pular</button>'}
+                ${tour.i > 0 ? '<button class="recanto-pill" data-click="recantoTourBack()">Voltar</button>' : ''}
+                <button class="recanto-pill is-active" data-click="recantoTourNext()">${last ? 'Começar!' : 'Próximo'}</button>
+            </div>`;
+        el.classList.remove('is-hidden');
+        pin.classList.toggle('is-hidden', !st.at);
+    };
+    const tourVec = new THREE.Vector3();
+    const placeTourPin = () => {
+        const at = tour?.focus; if (!at) return;
+        tourVec.set(at.x, 2.4, at.z).project(camera);
+        const w = host.clientWidth || 1, h = host.clientHeight || 1;
+        $('tourPin').style.transform = `translate(${((tourVec.x + 1) / 2 * w).toFixed(1)}px, ${((1 - tourVec.y) / 2 * h).toFixed(1)}px) translate(-50%, -100%)`;
+    };
+    const startTour = () => {
+        if (visiting || !player.char || tour) return;
+        setFreeLook(false);
+        settingsOpen = false; renderSettings();
+        tour = { i: 0, steps: tourSteps(), focus: null };
+        renderTour();
+        sfx('open');
+    };
+    const endTour = () => {
+        if (!tour) return;
+        tour = null;
+        try { localStorage.setItem(TOUR_KEY, '1'); } catch (_) { /* sem espaço */ }
+        renderTour();
+    };
+    const tourStep = d => {
+        if (!tour) return;
+        const next = tour.i + d;
+        if (next >= tour.steps.length) { endTour(); sfx('claim'); return; }
+        tour.i = Math.max(0, next);
+        renderTour();
+        sfx('select');
+    };
+    const maybeStartTour = () => {
+        let seen = false;
+        try { seen = localStorage.getItem(TOUR_KEY) === '1'; } catch (_) { /* sem acesso */ }
+        if (!seen) startTour();
+    };
 
     // ---------- Escolha do quadrado ----------
     const nearestTile = (x, z, maxDist) => {
@@ -1347,7 +1459,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const updateHint = (action, walking) => {
         const el = $('hint');
         const at = actionSpot(action) || (action?.label ? { x: player.x + player.dir.x * 0.9, z: player.z + player.dir.z * 0.9 } : null);
-        const show = !!(action?.label && at && !menuOpen() && !house.decorating && !traveling && !(action.tile && walking));
+        const show = !!(action?.label && at && !menuOpen() && !house.decorating && !traveling && !tour && !(action.tile && walking));
         const key = show ? `${action.label}|${action.kind}|${action.disabled ? 1 : 0}` : '';
         if (key !== hintKey) {
             hintKey = key; hintSince = performance.now();
@@ -1484,7 +1596,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
         let mx = ix * cy + iz * sy, mz = -ix * sy + iz * cy;
         let len = Math.hypot(mx, mz);
-        if (len > 0.15 || menuOpen() || traveling) autoWalk = null;
+        if (tour) { mx = mz = 0; len = 0; }
+        if (len > 0.15 || menuOpen() || traveling || tour) autoWalk = null;
         else if (autoWalk) { const step = autoWalkStep(dt); if (step) { mx = step.x; mz = step.z; len = 1; } }
         if (traveling && !leaving && !traveling.step(dt) && !leaving) traveling = null;
         if (visiting && (helpTimer += dt) > 10) { helpTimer = 0; flushHelp(); }
@@ -1523,7 +1636,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         blob.position.set(player.x, 0.02, player.z);
         blob.scale.setScalar(1 - Math.min(0.5, player.y * 0.6));
 
-        focus.lerp(lookTarget.set(player.x, 0, player.z), 1 - Math.exp(-dt * 6));
+        const ft = tour?.focus || player;
+        focus.lerp(lookTarget.set(ft.x, 0, ft.z), 1 - Math.exp(-dt * (tour ? 2.6 : 6)));
+        if (tour) placeTourPin();
         // Dentro de casa a câmera sobe (vista de cima); a troca é suave.
         camBase.lerp(house.inside ? HOUSE_CAMERA : CAMERA_OFFSET, 1 - Math.exp(-dt * 5));
         camOffset.set(Math.sin(cam.yaw) * camBase.z, camBase.y, Math.cos(cam.yaw) * camBase.z).multiplyScalar(cam.zoom);
@@ -1831,7 +1946,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         toast,
         doAction() {
             // Recalcula na hora do toque (o último quadro pode estar velho, ex.: com a loja aberta).
-            if (menuOpen() || traveling) return;
+            if (menuOpen() || traveling || tour) return;
             const a = currentAction();
             if (a?.disabled && a.label) { sfx('error'); nudge($('hint')); return; }
             if (!a || a.disabled || !a.run) return;
@@ -1841,6 +1956,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 if (len > 0.05) player.dir.set(dx / len, 0, dz / len);
             }
             a.run();
+            if (freeLook && menuOpen()) setFreeLook(false); // janela aberta: o mouse volta para clicar nela
             if (a.kind !== 'shop' && a.kind !== 'bank' && a.kind !== 'house') player.char?.swing();
             persist();
             lastActionKey = '';
@@ -2027,7 +2143,12 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             setCharacter(save.look);
             $('chooser').classList.add('is-hidden');
             lastActionKey = '';
+            setTimeout(maybeStartTour, 900); // primeira vez: logo depois de escolher o personagem
         },
+        startTour,
+        tourStep,
+        endTour,
+        toggleFreeLook() { setFreeLook(!freeLook); },
         close({ travel = false } = {}) {
             cancelAnimationFrame(raf);
             ownerNpc?.dispose();
@@ -2050,6 +2171,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             host.removeEventListener('contextmenu', onContextMenu);
             document.removeEventListener('mousemove', onLockedMove);
             document.removeEventListener('mouseup', onMouseUpAnywhere);
+            document.removeEventListener('pointerlockchange', onLockChange);
             releaseLock();
             document.removeEventListener('fullscreenchange', onFullscreenChange);
             document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
@@ -2081,6 +2203,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     ensureDaily();
     const myLook = visiting ? (visit.visitorLook || defaultRecantoLook()) : save.look;
     if (myLook) setCharacter(myLook); else showChooser();
+    if (myLook && !visiting) worldReady.finally(() => setTimeout(() => { if (G && root.isConnected) maybeStartTour(); }, 700));
     G.lookNow = () => (visiting ? myLook : save.look);
     camera.position.set(player.x, 0, player.z).add(CAMERA_OFFSET);
     if (benchmarking) toast('Medindo o desempenho…');
@@ -2116,6 +2239,11 @@ window.recantoSetVolume = (kind, value) => G?.setVolume(kind, value);
 window.recantoRemakeCharacter = () => recantoTestTools() && G?.remakeCharacter();
 window.recantoResetFarm = () => recantoTestTools() && G?.resetFarm();
 window.recantoChooseBody = body => G?.chooseBody(body);
+window.recantoStartTour = () => G?.startTour();
+window.recantoTourNext = () => G?.tourStep(1);
+window.recantoTourBack = () => G?.tourStep(-1);
+window.recantoTourSkip = () => G?.endTour();
+window.recantoToggleFreeLook = () => G?.toggleFreeLook();
 window.recantoOpenWardrobe = () => G?.openWardrobe();
 window.recantoCloseWardrobe = () => G?.closeWardrobe();
 window.recantoWardrobeTab = id => G?.wardrobeTab(id);
