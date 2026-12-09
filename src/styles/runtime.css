@@ -1353,3 +1353,7 @@ body.elo-kb-open .recanto-modal-card{max-height:calc(var(--elo-kb-h,100%) - .8re
     max-height:var(--elo-visible-vh,100dvh)!important;
   }
 }
+
+/* ===== V37 · Conversa entre casais: nome de quem mandou ===== */
+.elo-social-sender span{font-weight:600;color:var(--elo-muted,#94a3b8)}
+.elo-message-row.me .elo-social-sender.is-partner{color:rgba(255,255,255,.82);text-align:left}

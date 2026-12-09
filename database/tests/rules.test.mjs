@@ -306,6 +306,10 @@ test('chat entre Elos amigos', async () => {
   await assertSucceeds(setDoc(doc(as('amigoA'), 'eloSocialChats', chatId), { members: [AMIGO, ELO], updatedAt: 2 }, { merge: true }));
   await assertSucceeds(addDoc(collection(as(ANA), 'eloSocialChats', chatId, 'messages'), { senderCoupleId: ELO, text: 'oi casal', timestamp: 3 }));
   await assertFails(addDoc(collection(as(ANA), 'eloSocialChats', chatId, 'messages'), { senderCoupleId: AMIGO, text: 'fingindo ser o outro', timestamp: 3 }));
+  // V37 · nome de quem mandou: só o próprio uid, nome curto.
+  await assertSucceeds(addDoc(collection(as(ANA), 'eloSocialChats', chatId, 'messages'), { senderCoupleId: ELO, senderUid: ANA, senderPersonName: 'Ana', text: 'oi', timestamp: 4 }));
+  await assertFails(addDoc(collection(as(ANA), 'eloSocialChats', chatId, 'messages'), { senderCoupleId: ELO, senderUid: BETO, senderPersonName: 'Beto', text: 'sou o Beto', timestamp: 4 }));
+  await assertFails(addDoc(collection(as(ANA), 'eloSocialChats', chatId, 'messages'), { senderCoupleId: ELO, senderUid: ANA, senderPersonName: 'A'.repeat(41), text: 'oi', timestamp: 4 }));
   await assertSucceeds(getDocs(collection(as('amigoB'), 'eloSocialChats', chatId, 'messages')));
   await assertFails(getDocs(collection(as(ESTRANHO), 'eloSocialChats', chatId, 'messages')));
   // Sem amizade, não abre conversa.

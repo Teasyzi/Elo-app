@@ -527,6 +527,10 @@ service cloud.firestore {
           && isMemberOf(request.resource.data.senderCoupleId)
           && request.resource.data.text is string && request.resource.data.text.size() <= 1500
           && request.resource.data.timestamp is number
+          // V37 · Quem mandou (a pessoa): só o próprio uid e um nome curto.
+          && (!('senderUid' in request.resource.data) || request.resource.data.senderUid == me())
+          && (!('senderPersonName' in request.resource.data)
+              || (request.resource.data.senderPersonName is string && request.resource.data.senderPersonName.size() <= 40))
         );
         allow update, delete: if isAdmin();
       }

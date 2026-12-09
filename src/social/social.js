@@ -20,6 +20,12 @@ import { applyChatAppearance } from '../themes/chat-appearance.js';
 
 const SOCIAL_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+// V37 · Nome de quem mandou (a pessoa, não o casal): primeiro nome do perfil no Elo.
+export const getMySocialPersonName = () => {
+    const full = String(coupleData?.users?.[currentUser?.uid]?.name || currentUser?.displayName || '').trim();
+    return (full.split(/\s+/)[0] || 'Alguém').slice(0, 40);
+};
+
 export const getEloSocialName = (data = coupleData) => {
     const users = Object.values(data?.users || {});
     const names = users
@@ -341,6 +347,8 @@ window.sendSocialMessage = async () => {
         id:messageRef.id,
         senderCoupleId:coupleId,
         senderName:getEloSocialName(coupleData),
+        senderUid:currentUser.uid,
+        senderPersonName:getMySocialPersonName(),
         text,
         timestamp:Date.now(),
         _optimistic:true
@@ -366,7 +374,7 @@ window.sendSocialMessage = async () => {
             lastMessage:text.slice(0,100),
             lastAt:message.timestamp,
             lastSenderCoupleId:coupleId,
-            lastSenderName:message.senderName,
+            lastSenderName:message.senderPersonName || message.senderName,
             readBy:{[currentUser.uid]:now}
         };
         noteSocialMessageSent(friendId, summary);
@@ -414,11 +422,18 @@ export const renderSocialChatOnly = () => {
             const divider = day !== lastDay ? `<div class="elo-chat-day"><span>${chatDateLabel(m.timestamp)}</span></div>` : '';
             lastDay = day;
             const prev = list[i-1], next = list[i+1];
-            const same = (a, b) => a && b && a.senderCoupleId === b.senderCoupleId && chatDateKey(a.timestamp) === chatDateKey(b.timestamp) && Math.abs(Number(a.timestamp)-Number(b.timestamp)) < 5*60*1000;
+            // Agrupa por pessoa (mensagens antigas, sem senderUid, continuam agrupando pelo casal).
+            const same = (a, b) => a && b && a.senderCoupleId === b.senderCoupleId && (a.senderUid || '') === (b.senderUid || '') && chatDateKey(a.timestamp) === chatDateKey(b.timestamp) && Math.abs(Number(a.timestamp)-Number(b.timestamp)) < 5*60*1000;
             const groupedPrev = !divider && same(prev, m);
             const groupedNext = same(m, next) && chatDateKey(next?.timestamp) === day;
             const cls = [mine?'me':'them', groupedPrev?'grouped grouped-prev':'', groupedNext?'grouped-next':''].filter(Boolean).join(' ');
-            const who = !mine && !groupedPrev ? `<p class="elo-social-sender">${escapeHTML(m.senderName||name)}</p>` : '';
+            // Outro casal: nome da pessoa + o casal em cinza. Do nosso lado: só quando foi o seu amor.
+            const partnerOnMySide = mine && m.senderUid && m.senderUid !== currentUser?.uid;
+            const who = groupedPrev ? ''
+                : !mine ? (m.senderPersonName
+                    ? `<p class="elo-social-sender">${escapeHTML(m.senderPersonName)}<span> · ${escapeHTML(m.senderName||name)}</span></p>`
+                    : `<p class="elo-social-sender">${escapeHTML(m.senderName||name)}</p>`)
+                : partnerOnMySide ? `<p class="elo-social-sender is-partner">${escapeHTML(m.senderPersonName||'Seu amor')}</p>` : '';
             const meta = `<div class="elo-message-meta"><span>${hm(m.timestamp)}</span>${mine ? (m._optimistic ? '<i class="ph-bold ph-clock"></i>' : '<i class="ph-bold ph-check text-[11px] text-white/55"></i>') : ''}</div>`;
             return `${divider}<div class="elo-message-row ${cls}"><div class="elo-message-stack"><div class="elo-message-bubble">${who}<div class="elo-message-text">${renderChatText(m.text||'')}</div>${meta}</div></div></div>`;
         }).join('')
