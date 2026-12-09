@@ -22,11 +22,27 @@
           }
         },
         {
+          "client_id": "107299510923-b29to5djhld0jrqkq9fkh2a5qddjsfh9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "br.com.eloapp",
+            "certificate_hash": "f6fc7b124e8220b88304ae950a5b12017bebe86a"
+          }
+        },
+        {
           "client_id": "107299510923-e6sfq4oj36f6hep84tn3klrvaevee644.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "br.com.eloapp",
             "certificate_hash": "72c7c410aaa2ce60a149ffa375666be00f050ac9"
+          }
+        },
+        {
+          "client_id": "107299510923-qrv8mtn0qloreqam9qjsa5o4e00p3s85.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "br.com.eloapp",
+            "certificate_hash": "6389f217a9cdf7bb9cd0855bc2d4879448fd9351"
           }
         },
         {

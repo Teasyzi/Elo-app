@@ -502,3 +502,8 @@ O candidato de Rules precisa permitir:
 - **Publicação concluída (09/12/2026):** Worker `e740968b` (sem push com o chat aberto), APK obrigatório (mínimo 43) e **Rules da V37 em produção**.
 - Conversa entre casais: cada mensagem nova guarda **quem mandou** (`senderUid`, `senderPersonName` = primeiro nome). Mensagens do outro casal mostram "**Júlia** · Júlia & Pedro" no início de cada sequência (agrupadas por pessoa); do nosso lado, as do seu amor mostram o nome dele. Mensagens antigas continuam com o nome do casal. A lista de conversas mostra "Júlia: …". Rules: `senderUid` só o próprio, `senderPersonName` até 40 caracteres (teste novo no Rules).
 - Responder pela notificação: já existe no APK (Android). No iPhone (PWA) não é possível: a Apple não permite botões nem campo de resposta em notificações de PWA.
+
+## Login do Google no APK com a chave nova (09/12/2026)
+- Sintoma: no APK 0.9.2-rc3 (e nos rc1–rc2), escolher a conta do Google não entrava. Causa: a chave nova de assinatura (`elo-release.jks`) não estava cadastrada no Firebase, então o Google recusava o login do app.
+- Correção sem APK novo: SHA-1 `F6:FC:7B…E8:6A` e SHA-256 `13:D2:FB:5E…6F:C2` cadastradas no app Android `br.com.eloapp` do Firebase; `android/app/google-services.json` atualizado para os próximos APKs.
+
