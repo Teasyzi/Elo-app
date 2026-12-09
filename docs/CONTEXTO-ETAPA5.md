@@ -195,7 +195,7 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 
 ## 9. Versões
 - `ELO_WEB_VERSION = '37.0-rc1'`; `ELO_WHATSNEW_VERSION = '37.0'`.
-- APK `versionCode 43`, `versionName 0.9.2-rc3` (chave nova `elo-release.jks`); mínimo obrigatório 43.
+- APK `versionCode 44`, `versionName 0.9.2-rc4` (chave nova `elo-release.jks`); mínimo obrigatório 43.
 
 ## 10. Preferências do usuário
 - Conversa em português (Brasil).
