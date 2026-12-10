@@ -2,7 +2,7 @@
   "expo": {
     "name": "ELO",
     "slug": "elo-android",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "platforms": [
       "android"
     ],
@@ -10,12 +10,15 @@
     "userInterfaceStyle": "dark",
     "android": {
       "package": "br.com.eloapp",
+      "versionCode": 46,
       "googleServicesFile": "../android/app/google-services.json"
     },
     "plugins": [
+      ["./plugins/withFirebaseBom", { "bom": "34.19.0" }],
       "@react-native-firebase/app",
       "@react-native-google-signin/google-signin",
-      "@react-native-firebase/auth"
+      "@react-native-firebase/auth",
+      "./plugins/withLocalReleaseSigning"
     ]
   }
 }

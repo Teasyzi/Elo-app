@@ -548,3 +548,5 @@ Primeiro fluxo em `mobile/`, com telas de entrada, início e conta. O app usa Go
 A tela Nosso Elo do Android lê o vínculo, nomes, data e sinergia pelo Firestore nativo. As assinaturas são encerradas em segundo plano; dados em cache são identificados na tela.
 
 Android — Hoje no Elo mostra o humor diário de cada pessoa e permite registrar ou alterar o próprio humor com o mesmo formato do PWA. A tela reaproveita a assinatura do casal.
+
+Android — A tela Nosso Elo ganha a contagem regressiva do casal: criar, editar, remover e escolher um dos mesmos oito ícones do PWA. A gravação usa o documento compartilhado do relacionamento, com data validada antes de enviar e atualização pelo snapshot já assinado. O piloto também fixa o Firebase BoM 34.19.0 pelo plugin do Expo, compatível com o Kotlin 2.2 do SDK 58 enquanto estiver no Firebase React Native v27. O BoM 35 exige Kotlin 2.4 e falha na compilação do Expo 58; rever essa fixação ao atualizar o SDK e o compilador Kotlin.

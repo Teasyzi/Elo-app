@@ -37,5 +37,6 @@ yarn-error.*
 *.tsbuildinfo
 
 # generated native folders
+/.elo-apk-cxx/
 /ios
 /android
