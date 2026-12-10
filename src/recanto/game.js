@@ -547,6 +547,14 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     // Pós-processamento (só Ultra): módulo carregado sob demanda; até chegar, desenha direto.
     let post = null, charEnv = null;
     const draw = () => { if (post) post.render(); else renderer.render(scene, camera); };
+    const viewportPixelRatio = (w, h, targetRenderer = renderer) => {
+        const gl = targetRenderer?.getContext?.();
+        const maxBuffer = gl?.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 8192;
+        const pixelBudget = preset.post ? 14_000_000 : 30_000_000;
+        return Math.max(0.5, Math.min(
+            pixelRatioFor(preset), maxBuffer / w, maxBuffer / h, Math.sqrt(pixelBudget / (w * h))
+        ));
+    };
     const makeRenderer = () => {
         post?.dispose();
         post = null;
@@ -563,8 +571,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         room.dispose();
         pmrem.dispose();
         setCharacterLight({ envMap: charEnv });
-        renderer.setPixelRatio(pixelRatioFor(preset));
-        renderer.setSize(host.clientWidth || 1, host.clientHeight || 1);
+        const width = Math.max(1, host.clientWidth || 1), height = Math.max(1, host.clientHeight || 1);
+        renderer.setPixelRatio(viewportPixelRatio(width, height, renderer));
+        renderer.setSize(width, height, false);
         renderer.shadowMap.enabled = preset.shadows !== 'blob';
         renderer.shadowMap.type = preset.shadows === 'all' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
         host.appendChild(renderer.domElement);
@@ -610,19 +619,37 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
 
     const touchDevice = !!window.matchMedia?.('(pointer: coarse)').matches;
     let rotateBlocked = false;
-    const resize = () => {
-        const w = host.clientWidth || 1, h = host.clientHeight || 1;
+    let resizeTimer = 0, lastResizeWidth = 0, lastResizeHeight = 0, lastResizeRatio = 0;
+    const applyResize = () => {
+        resizeTimer = 0;
+        if (!renderer || !root.isConnected) return;
+        const bounds = host.getBoundingClientRect();
+        const w = Math.round(bounds.width), h = Math.round(bounds.height);
+        // During a browser resize the host can briefly collapse; ignore that transient instead of
+        // replacing the drawing buffer with a 1×1 blue frame.
+        if (w < 2 || h < 2) return;
         rotateBlocked = touchDevice && h > w;
         $('rotate').classList.toggle('is-hidden', !rotateBlocked);
-        renderer.setSize(w, h);
+        const ratio = viewportPixelRatio(w, h);
+        if (w === lastResizeWidth && h === lastResizeHeight && Math.abs(ratio - lastResizeRatio) < 0.01) return;
+        lastResizeWidth = w; lastResizeHeight = h; lastResizeRatio = ratio;
+        renderer.setPixelRatio(ratio);
+        renderer.setSize(w, h, false);
         post?.setSize(w, h);
         camera.aspect = w / h;
         camera.fov = w < h ? 46 : 38;
         camera.updateProjectionMatrix();
     };
+    const resize = () => {
+        if (resizeTimer) clearTimeout(resizeTimer);
+        // Defer GPU target reallocations until the user finishes dragging the window.
+        resizeTimer = setTimeout(applyResize, 100);
+    };
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
-    resize();
+    window.addEventListener('resize', resize, { passive: true });
+    window.visualViewport?.addEventListener('resize', resize, { passive: true });
+    applyResize();
 
     // ---------- Retorno das ações (números que sobem, emojis que voam, câmera que treme, avisos no chão) ----------
     const fx = createHudFx({ root, camera, host });
@@ -2659,7 +2686,10 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             root.removeEventListener('pointerdown', unlockAudio, true);
             clearTimeout(toastTimer);
             saver.flush();
+            if (resizeTimer) clearTimeout(resizeTimer);
             resizeObserver.disconnect();
+            window.removeEventListener('resize', resize);
+            window.visualViewport?.removeEventListener('resize', resize);
             window.removeEventListener('keydown', onKeyDown);
             window.removeEventListener('keyup', onKeyUp);
             window.removeEventListener('blur', onBlurKeys);
