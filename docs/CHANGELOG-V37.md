@@ -575,7 +575,7 @@ Android — A tela Nosso Elo ganha a contagem regressiva do casal: criar, editar
 - Catálogo inicial com 11 itens de flores, plantas, pedras e caminhos, reaproveitando modelos do pacote `nature.glb` já instalado.
 - No modo Meu quintal, os objetos podem ser comprados com moedas da fazenda, posicionados por todo o mapa jogável, girados, movidos ou guardados.
 - O save ganha `garden` (itens colocados e estoque), com migração de saves existentes; `database/firestore.rules` aceita o campo com limites de tamanho.
-- **Controles corrigidos:** prévia fantasma e seleção com contorno/alças; clique/toque ou arraste e solte coloca, itens existentes podem ser arrastados para mover, e **R** ou **Girar** rotaciona. A grade cobre o mapa jogável. O ponteiro não gira a câmera durante a colocação.
+- **Controles corrigidos:** prévia fantasma e seleção com contorno/alças; clique/toque ou arraste e solte coloca, itens existentes podem ser arrastados para mover, e **R** ou **Girar** rotaciona. A grade de células de 0,5 m cobre o mapa jogável. O ponteiro não gira a câmera durante a colocação.
 - A faixa informa a causa do bloqueio (limite do mapa, casa, plantação, obstáculo, outro objeto ou personagem perto), em vez de repetir apenas “não cabe”.
 - Build do app conferido. Falta validar a interação no ADM Sandbox e no aparelho, além do emulador de Rules; a branch `feat/etapa5` contém a correção.
 

@@ -66,6 +66,15 @@ export function createFarmDecor(ctx) {
         const x = item.x * GARDEN_CELL, z = item.z * GARDEN_CELL;
         return { minX: x - hw, maxX: x + hw, minZ: z - hd, maxZ: z + hd, x, z, hw, hd };
     };
+    // A seleção usa células visíveis mesmo para flores e peças pequenas; a colisão continua
+    // usando a dimensão real do modelo para não tornar o posicionamento mais restritivo.
+    const selectionBoxOf = item => {
+        const size = measure(item.i), swap = (item.r || 0) % 2 === 1;
+        const w = Math.max(GARDEN_CELL, Math.ceil((swap ? size.d : size.w) / GARDEN_CELL) * GARDEN_CELL);
+        const d = Math.max(GARDEN_CELL, Math.ceil((swap ? size.w : size.d) / GARDEN_CELL) * GARDEN_CELL);
+        const x = item.x * GARDEN_CELL, z = item.z * GARDEN_CELL;
+        return { minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, x, z, w, d };
+    };
     const placeProp = (obj, id, x, z, r) => {
         const def = RECANTO_GARDEN_DECOR[id], model = itemModel(id);
         if (!obj || !def || !model) return;
@@ -162,19 +171,19 @@ export function createFarmDecor(ctx) {
     const refreshMarks = () => {
         disposeMarks();
         const addMark = (item, color) => {
-            const b = boxOf(item, 0.02), w = b.maxX - b.minX, d = b.maxZ - b.minZ;
-            const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.42, depthWrite: false, depthTest: false }));
-            plane.position.set(b.x, 0.045, b.z);
+            const b = selectionBoxOf(item), w = b.w, d = b.d;
+            const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.58, depthWrite: false, depthTest: false }));
+            plane.position.set(b.x, 0.055, b.z);
             plane.renderOrder = 60;
             const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, 0.025, d)), new THREE.LineBasicMaterial({ color, depthTest: false }));
-            edge.position.set(b.x, 0.07, b.z);
+            edge.position.set(b.x, 0.08, b.z);
             edge.renderOrder = 61;
             const corners = new THREE.Group();
             const cornerGeo = new THREE.RingGeometry(0.045, 0.105, 4).rotateX(-Math.PI / 2).rotateY(Math.PI / 4);
             const cornerMat = new THREE.MeshBasicMaterial({ color, depthTest: false, side: THREE.DoubleSide });
             [[b.minX, b.minZ], [b.maxX, b.minZ], [b.maxX, b.maxZ], [b.minX, b.maxZ]].forEach(([x, z]) => {
                 const handle = new THREE.Mesh(cornerGeo, cornerMat);
-                handle.position.set(x, 0.075, z);
+                handle.position.set(x, 0.085, z);
                 handle.renderOrder = 62;
                 corners.add(handle);
             });
@@ -188,7 +197,7 @@ export function createFarmDecor(ctx) {
     };
     const updatePlacementMark = () => {
         if (decor.mode !== 'place' || !decor.ghost) { refreshMarks(); return; }
-        const item = decor.ghost, b = boxOf(item, 0.02), w = b.maxX - b.minX, d = b.maxZ - b.minZ;
+        const item = decor.ghost, b = selectionBoxOf(item), w = b.w, d = b.d;
         const valid = !placementIssue(item, decor.moving);
         const color = valid ? '#22c55e' : '#ef4444';
         const [plane, edge, corners] = marks.children;
@@ -197,13 +206,13 @@ export function createFarmDecor(ctx) {
             refreshMarks();
             return;
         }
-        plane.position.set(b.x, 0.045, b.z);
+        plane.position.set(b.x, 0.055, b.z);
         plane.material.color.set(color);
-        edge.position.set(b.x, 0.07, b.z);
+        edge.position.set(b.x, 0.08, b.z);
         edge.material.color.set(color);
         const points = [[b.minX, b.minZ], [b.maxX, b.minZ], [b.maxX, b.maxZ], [b.minX, b.maxZ]];
         corners.children.forEach((handle, i) => {
-            handle.position.set(points[i][0], 0.075, points[i][1]);
+            handle.position.set(points[i][0], 0.085, points[i][1]);
             handle.material.color.set(color);
         });
         tintGhost(valid);
@@ -212,9 +221,10 @@ export function createFarmDecor(ctx) {
         disposeGroup(buildGrid);
         if (!visible) return;
         const vertices = [];
-        const addLine = (x0, z0, x1, z1) => vertices.push(x0, 0.028, z0, x1, 0.028, z1);
-        for (let x = -BUILD_LIMIT; x <= BUILD_LIMIT; x += 1) addLine(x, -BUILD_LIMIT, x, BUILD_LIMIT);
-        for (let z = -BUILD_LIMIT; z <= BUILD_LIMIT; z += 1) addLine(-BUILD_LIMIT, z, BUILD_LIMIT, z);
+        const addLine = (x0, z0, x1, z1) => vertices.push(x0, 0.04, z0, x1, 0.04, z1);
+        // Células de 0,5 m centradas nos pontos de encaixe usados pelo save.
+        for (let x = -BUILD_LIMIT + GARDEN_CELL / 2; x < BUILD_LIMIT; x += GARDEN_CELL) addLine(x, -BUILD_LIMIT, x, BUILD_LIMIT);
+        for (let z = -BUILD_LIMIT + GARDEN_CELL / 2; z < BUILD_LIMIT; z += GARDEN_CELL) addLine(-BUILD_LIMIT, z, BUILD_LIMIT, z);
         addLine(-BUILD_LIMIT, -BUILD_LIMIT, BUILD_LIMIT, -BUILD_LIMIT);
         addLine(BUILD_LIMIT, -BUILD_LIMIT, BUILD_LIMIT, BUILD_LIMIT);
         addLine(BUILD_LIMIT, BUILD_LIMIT, -BUILD_LIMIT, BUILD_LIMIT);
@@ -222,8 +232,8 @@ export function createFarmDecor(ctx) {
         if (vertices.length) {
             const geometry = new THREE.BufferGeometry();
             geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-            const grid = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: '#ecfdf5', transparent: true, opacity: 0.2, depthWrite: false, depthTest: true }));
-            grid.renderOrder = 5;
+            const grid = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: '#f0fdf4', transparent: true, opacity: 0.44, depthWrite: false, depthTest: false }));
+            grid.renderOrder = 70;
             buildGrid.add(grid);
         }
     };
@@ -386,7 +396,7 @@ export function createFarmDecor(ctx) {
         if (decor.mode === 'place' && decor.ghost) {
             moveTo(point); return;
         }
-        const hits = state().items.map((item, i) => ({ item, i, b: boxOf(item, 0.04) })).filter(({ b }) => point.x >= b.minX && point.x <= b.maxX && point.z >= b.minZ && point.z <= b.maxZ);
+        const hits = state().items.map((item, i) => ({ item, i, b: selectionBoxOf(item) })).filter(({ b }) => point.x >= b.minX && point.x <= b.maxX && point.z >= b.minZ && point.z <= b.maxZ);
         hits.sort((a, b) => (a.b.maxX - a.b.minX) * (a.b.maxZ - a.b.minZ) - (b.b.maxX - b.b.minX) * (b.b.maxZ - b.b.minZ));
         decor.selected = hits[0]?.i ?? -1;
         if (decor.selected >= 0) sfx('select');
@@ -435,7 +445,7 @@ export function createFarmDecor(ctx) {
     const beginDrag = point => {
         if (!decor.active || panel.open || decor.mode !== 'idle' || !point) return false;
         const index = state().items.findIndex(item => {
-            const b = boxOf(item, 0.12);
+            const b = selectionBoxOf(item);
             return point.x >= b.minX && point.x <= b.maxX && point.z >= b.minZ && point.z <= b.maxZ;
         });
         return index >= 0 ? beginMove(index) : false;
