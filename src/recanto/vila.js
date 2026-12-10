@@ -5,7 +5,7 @@
 // vila.glb (Medieval Village Pack, Quaternius, CC0), carregado só na primeira ida.
 //
 // Na vila: praça com fogueira, feira (preço do dia), mural (encomendas da semana), moradores (E4),
-// Trio da Colheita na estalagem (E5), interiores ainda fechados, píer (pesca no E6) e cantinho de fotos (E9).
+// Trio da Colheita na estalagem (E5), pesca no píer e memória no gazebo (E6), interiores fechados e cantinho de fotos (E9).
 // À noite as janelas acendem e a fogueira ilumina a praça; o sino toca às 6h, 12h e 18h.
 
 import * as THREE from 'three';
@@ -34,6 +34,7 @@ const SPOTS = {
     mural: { x: 2.4, z: 10.6, r: 1.8 },
     inn: { x: 0, z: -5, r: 1.8 },
     fishing: { x: -7.9, z: 13.3, r: 2.2 },
+    memory: { x: -9, z: -3.2, r: 2.2 },
     photo: { x: 13.6, z: 5.2, r: 2.1 }
 };
 export const VILA_SPAWN = { x: VILA_ORIGIN.x, z: VILA_ORIGIN.z + 15.6 };
@@ -371,6 +372,13 @@ export function createVila(ctx) {
     let open = '';
     let trioRun = null, trioMessage = '';
     let fishing = null, fishingTimer = null, fishingMessage = '';
+    let memoryRun = null, memoryTimer = null, memoryMessage = '';
+    const memoryTiles = ['🍓', '🐣', '🧀', '🐝', '🌻', '🥕', '🐄', '🍇'];
+    const shuffleMemory = items => {
+        const result = [...items];
+        for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; }
+        return result;
+    };
     const modal = () => ctx.root.querySelector('[data-recanto="vila"]');
     ctx.root.insertAdjacentHTML('beforeend', '<div class="recanto-photo-overlay is-hidden" data-recanto="photoMode"></div>');
     const photo = { open: false, clean: false, pose: 'smile', frame: 'full' };
@@ -479,6 +487,25 @@ export function createVila(ctx) {
                 <button class="recanto-btn is-small" data-click="recantoVilaClose()" aria-label="Fechar"><i class="ph-bold ph-x"></i></button></div>
                 ${play}<small class="recanto-trio-rules">Três tentativas. As moedas da pesca e do Trio compartilham o mesmo limite diário.</small>
             </div>`;
+        } else if (open === 'memory') {
+            const v = vilaState();
+            if (v.td !== day) { v.td = day; v.tc = 0; }
+            const left = Math.max(0, RECANTO_TRIO_DAILY_CAP - v.tc);
+            const board = memoryRun ? memoryRun.board.map((emoji, i) => {
+                const found = memoryRun.found.has(i), faceUp = found || memoryRun.revealed.includes(i);
+                return `<button class="recanto-memory-tile ${faceUp ? 'is-open' : ''} ${found ? 'is-found' : ''}" data-click="recantoMemoryTap(${i})" aria-label="${faceUp ? emoji : 'carta virada'}">${faceUp ? emoji : '🌱'}</button>`;
+            }).join('') : '';
+            const play = memoryRun ? `<div class="recanto-memory-scores"><b class="${memoryRun.turn === 0 ? 'is-turn' : ''}">Jogador 1 · ${memoryRun.scores[0]} pares</b><b class="${memoryRun.turn === 1 ? 'is-turn' : ''}">Jogador 2 · ${memoryRun.scores[1]} pares</b></div>
+                <p class="recanto-memory-turn">Vez do Jogador ${memoryRun.turn + 1}${memoryRun.locked ? ' · passe o aparelho' : ''}</p>
+                <div class="recanto-memory-grid" role="group" aria-label="Jogo da memória com 8 pares">${board}</div>
+                <button class="recanto-pill" data-click="recantoMemoryAbort()">Encerrar partida</button>`
+                : `<p class="recanto-trio-result">${esc(memoryMessage || `Revezem no mesmo aparelho. O vencedor recebe 40 moedas; empate vale 20 para a fazenda. Restam ${left} de ${RECANTO_TRIO_DAILY_CAP} hoje.`)}</p>
+                <button class="recanto-pill is-active" data-click="recantoMemoryStart()">Começar partida</button>`;
+            el.innerHTML = `<div class="recanto-modal-card recanto-shop recanto-memory-card">
+                <div class="recanto-settings-head recanto-vila-head"><div><p class="recanto-eyebrow">Gazebo de ${esc(VILA_NAME)}</p><b>🧠 Memória a dois</b><small class="recanto-muted">Encontrem os oito pares e alternem as jogadas</small></div>
+                <button class="recanto-btn is-small" data-click="recantoVilaClose()" aria-label="Fechar"><i class="ph-bold ph-x"></i></button></div>
+                ${play}<small class="recanto-trio-rules">As moedas recebidas compartilham o limite diário dos outros minigames.</small>
+            </div>`;
         } else {
             const id = open.slice(4);
             const person = RECANTO_VILLAGERS.find(npc => npc.id === id);
@@ -520,8 +547,10 @@ export function createVila(ctx) {
     const show = which => { open = which; ctx.sfx('open'); render(); };
     const stopFishing = () => { if (fishingTimer) clearTimeout(fishingTimer); fishingTimer = null; };
     const close = () => {
+        const closingMemory = open === 'memory';
         if (open) { open = ''; ctx.sfx('close'); render(); }
         if (fishing) { stopFishing(); fishing = null; fishingMessage = 'Pescaria interrompida. Nenhum peixe desta rodada foi contabilizado.'; }
+        if (closingMemory && memoryRun) { clearTimeout(memoryTimer); memoryTimer = null; memoryRun = null; memoryMessage = 'Partida encerrada sem prêmio.'; }
         closePhoto();
     };
 
@@ -587,6 +616,49 @@ export function createVila(ctx) {
         if (!fishing || fishing.phase !== 'bite') return;
         stopFishing(); fishing.catches++; fishing.casts--; fishingMessage = 'Boa! Você fisgou um peixe.'; ctx.sfx('claim');
         if (fishing.casts <= 0) fishFinish(); else fishWait();
+    };
+    const memoryStart = () => {
+        const pairList = [...memoryTiles, ...memoryTiles];
+        memoryRun = { board: shuffleMemory(pairList), found: new Set(), revealed: [], scores: [0, 0], turn: 0, locked: false };
+        memoryMessage = ''; ctx.sfx('select'); render();
+    };
+    const memoryFinish = () => {
+        if (!memoryRun) return;
+        clearTimeout(memoryTimer); memoryTimer = null;
+        const [one, two] = memoryRun.scores, winner = one === two ? -1 : one > two ? 0 : 1;
+        const baseReward = winner < 0 ? 20 : 40, v = vilaState(), day = recantoFeiraDay(ctx.clockNow());
+        if (v.td !== day) { v.td = day; v.tc = 0; }
+        const reward = Math.min(baseReward, Math.max(0, RECANTO_TRIO_DAILY_CAP - v.tc));
+        v.tc += reward;
+        if (reward) { ctx.save.coins += reward; ctx.save.stats.earned += reward; ctx.updateCoins(); }
+        const result = winner < 0 ? 'Empate' : `Jogador ${winner + 1} venceu`;
+        memoryMessage = reward ? `${result} · +${reward} 🪙 (${one} a ${two}).` : `${result} (${one} a ${two}), mas o limite diário de moedas já foi alcançado.`;
+        memoryRun = null; ctx.sfx(reward ? 'claim' : 'select'); ctx.persist(); ctx.toast(memoryMessage); render();
+    };
+    const memoryAbort = () => {
+        if (!memoryRun) return;
+        clearTimeout(memoryTimer); memoryTimer = null; memoryRun = null;
+        memoryMessage = 'Partida encerrada sem prêmio.'; ctx.sfx('close'); render();
+    };
+    const memoryTap = index => {
+        if (!memoryRun || memoryRun.locked || !Number.isInteger(Number(index))) return;
+        index = Number(index);
+        if (index < 0 || index >= memoryRun.board.length || memoryRun.found.has(index) || memoryRun.revealed.includes(index)) return;
+        memoryRun.revealed.push(index);
+        if (memoryRun.revealed.length < 2) { ctx.sfx('select'); render(); return; }
+        const [a, b] = memoryRun.revealed;
+        if (memoryRun.board[a] === memoryRun.board[b]) {
+            memoryRun.found.add(a); memoryRun.found.add(b); memoryRun.scores[memoryRun.turn]++;
+            memoryRun.revealed = []; ctx.sfx('claim');
+            if (memoryRun.found.size === memoryRun.board.length) memoryFinish(); else render();
+            return;
+        }
+        memoryRun.locked = true; render();
+        memoryTimer = setTimeout(() => {
+            memoryTimer = null;
+            if (!memoryRun) return;
+            memoryRun.revealed = []; memoryRun.turn = 1 - memoryRun.turn; memoryRun.locked = false; render();
+        }, 900);
     };
 
     const feiraSell = key => {
@@ -678,6 +750,7 @@ export function createVila(ctx) {
         }
         if (near(player, SPOTS.photo)) return { kind: 'vila', label: 'Cantinho de fotos 📸', icon: 'ph-camera', at: at(SPOTS.photo), run: () => ctx.startPhoto?.(player) };
         if (near(player, SPOTS.fishing)) return { kind: 'vila', label: 'Pescar no píer 🎣', icon: 'ph-fish', at: at(SPOTS.fishing), run: () => show('fishing') };
+        if (near(player, SPOTS.memory)) return { kind: 'vila', label: 'Memória a dois 🧠', icon: 'ph-brain', at: at(SPOTS.memory), run: () => show('memory') };
         if (near(player, SPOTS.inn)) return { kind: 'vila', label: 'Trio da Colheita 🌾', icon: 'ph-game-controller', at: at(SPOTS.inn), run: () => show('trio') };
         return null;
     };
@@ -737,6 +810,7 @@ export function createVila(ctx) {
         action, collide, update, render, close, feiraSell, muralGive, muralClaim, villagerTalk, villagerGift, villagerRequest,
         trioStart, trioTap, trioFinish,
         fishStart, fishReel, fishFinish,
+        memoryStart, memoryTap, memoryAbort,
         openPhoto, closePhoto, photoPose, photoFrame, togglePhotoClean,
         get photoState() { return photo; },
         get open() { return open; },

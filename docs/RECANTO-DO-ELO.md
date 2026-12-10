@@ -752,7 +752,7 @@ Plano combinado com o usuário (ordem de entrega):
 | **E3.0** | Rosto desenhado, enxada de verdade, culturas rápidas e fazenda já plantada | feito (§28.6, §28.7) |
 | **E4** | **NPCs**: moradores originais com rotina, conversa, amizade, presentes e pedidos | implementado local; validar |
 | **E5** | **Trio da Colheita**: minigame de combinar 3 (peças e regras nossas, não é cópia de nenhum jogo) | implementado local; validar |
-| **E6** | Mais minigames: pesca, pegar galinhas, memória a dois | pesca e pega-pega implementados local; memória no desenho |
+| **E6** | Mais minigames: pesca, pegar galinhas, memória a dois | implementado local; validar |
 | **E7** | **Personalização externa da fazenda**: caminhos, canteiros e objetos decorativos | implementado local; validar |
 | **E8** | **Animais com personalidade**: temperamentos, passeios e reações próprias | primeira leva |
 | **E9** | **Cantinho de fotos** em Akai Ville, com pose e enquadramento do personagem | implementado local; validar |
@@ -827,7 +827,7 @@ O desenho foi aprovado com as recomendações (mapa + feira + mural, portão no 
 1. **Feira:** vende colheitas e produtos com **preço do dia** (meia-noite de Brasília, igual para todo mundo). 2 itens pagam mais (+20% a +40%) e 1 paga menos (−20%); o resto paga o preço da caixa da fazenda. Entram as culturas (menos as rápidas do começo) e os produtos dos animais; o dourado segue o fator do item normal. As ofertas aparecem primeiro e a venda conta para os pedidos do dia ("vender").
 2. **Mural:** 3 **encomendas da semana** (viram na segunda 00:00 de Brasília, com a estação e a loja de skins): 2 culturas da estação e 1 produto dos animais (ovo, leite, maionese ou queijo). Quantidade pelo tempo de crescimento (até 2 h: 12–16; até 6 h: 8–12; mais: 4–6; produtos: 2–6). Prêmio = quantidade × preço × 1,6, de 10 em 10 moedas. Dá para entregar aos poucos; "Receber" aparece quando completa. O botão de ação mostra "Mural (1 pronta)".
 3. **Noite:** as janelas acendem (materiais `Windows` ganham brilho) e a fogueira tem chamas e luz que tremem. O sino toca às 6h, 12h e 18h do relógio do jogo (som sintetizado `bell` em `audio.js`).
-4. **Estalagem:** abre o Trio da Colheita (E5); os interiores das casas e da estalagem continuam fechados. Casas, ferreiro, estábulo e moinho seguem como cenário; o píer abre a pesca (E6).
+4. **Estalagem e praça:** a estalagem abre o Trio da Colheita (E5), o píer abre pesca e o gazebo abre memória a dois (E6); os interiores das casas e da estalagem continuam fechados. O pega-pega começa no painel do galinheiro.
 
 **Salvar:** campo novo `vila` no documento da fazenda: `{ w: semana do mural, p: entregues [3], c: recebido [3] }` (`emptyVila`/`cleanVila`; ao virar a semana, zera). As Rules aceitam `vila` na lista `hasOnly` de `recantoStateIsHonest`, com `w` inteiro e `p`/`c` listas de até 3. **As Rules vão antes do app**, senão o salvamento na nuvem da fazenda inteira é recusado: ✅ publicadas em 10/12/2026, com teste novo em `database/tests/rules.test.mjs` (Rules 27/27). O Worker também foi republicado (`1cc9546d`) para aceitar presentes com as culturas rápidas.
 
@@ -897,3 +897,8 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 - A rodada permite pegar até três galinhas (ou todas, se houver menos). Cada pega rende 20 moedas, sujeitas ao teto compartilhado de 200 moedas por dia do Trio e da pesca. As aves capturadas reaparecem no cercado ao terminar.
 - A amizade, os produtos, a alimentação e os estados dos animais não são alterados pela brincadeira.
 - **Estado local:** falta validar a distância, o comportamento de fuga e o retorno das galinhas no Sandbox e em aparelho. Nenhum teste nem build foi executado nesta etapa.
+
+### 28.15 E6: memória a dois no gazebo (10/12/2026)
+- Um tabuleiro de 4×4 tem oito pares. Duas pessoas revezam os turnos no mesmo aparelho; um par certo soma ponto e mantém a vez, enquanto uma tentativa errada vira a vez depois de as cartas ficarem visíveis por um instante.
+- Quem vence ganha 40 moedas; empate ganha 20. O pagamento usa o teto diário compartilhado de 200 moedas em `vila.td/tc`; fechar a partida antes do fim cancela sem prêmio.
+- **Estado local:** falta validar toque, alternância, empate e prêmio no Sandbox e em aparelho. Nenhum teste nem build foi executado nesta etapa.

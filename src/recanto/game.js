@@ -2630,6 +2630,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         fishStart: () => vila.fishStart(),
         fishReel: () => vila.fishReel(),
         fishFinish: () => vila.fishFinish(),
+        memoryStart: () => vila.memoryStart(),
+        memoryTap: index => vila.memoryTap(index),
+        memoryAbort: () => vila.memoryAbort(),
         vilaClose: () => vila.close(),
         photoClose() { closePhotoMode(); },
         photoPose(id) { choosePhotoPose(id); },
@@ -2757,6 +2760,9 @@ window.recantoTrioFinish = () => G?.trioFinish();
 window.recantoFishStart = () => G?.fishStart();
 window.recantoFishReel = () => G?.fishReel();
 window.recantoFishFinish = () => G?.fishFinish();
+window.recantoMemoryStart = () => G?.memoryStart();
+window.recantoMemoryTap = index => G?.memoryTap(index);
+window.recantoMemoryAbort = () => G?.memoryAbort();
 window.recantoVilaClose = () => G?.vilaClose();
 window.recantoPhotoClose = () => G?.photoClose();
 window.recantoPhotoPose = id => G?.photoPose(id);

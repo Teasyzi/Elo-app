@@ -407,6 +407,14 @@ body.recanto-open #elo-admin-fab,body.recanto-open.elo-admin-sandbox::after{disp
 .recanto-chicken-chase-card>div{display:flex;justify-content:space-between;gap:.6rem;font-size:.78rem}
 .recanto-chicken-chase-card small{font-size:.65rem}
 .recanto-chicken-chase-card button{justify-self:end;pointer-events:auto}
+.recanto-memory-card{width:min(25rem,100%)}
+.recanto-memory-scores{display:flex;justify-content:space-between;gap:.4rem;margin:.65rem 0;color:#64748b;font-size:.68rem}
+.recanto-memory-scores .is-turn{color:#7c3aed}
+.recanto-memory-turn{margin:.25rem 0;color:#6d28d9;font-size:.78rem;font-weight:900}
+.recanto-memory-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.38rem;width:min(18rem,100%);margin:.5rem auto .75rem}
+.recanto-memory-tile{display:grid;place-items:center;aspect-ratio:1;border:1.5px solid #c4b5fd;border-radius:.7rem;background:linear-gradient(145deg,#ede9fe,#ddd6fe);font:clamp(1.2rem,6vw,1.8rem)/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.recanto-memory-tile.is-open{background:#fff;border-color:#a78bfa}
+.recanto-memory-tile.is-found{border-color:#86efac;background:#dcfce7}
 .recanto-deal{display:inline-block;margin-left:.25rem;padding:.05rem .35rem;border-radius:999px;font-size:.58rem;font-weight:900;vertical-align:middle}
 .recanto-deal.is-up{background:#dcfce7;color:#166534}
 .recanto-deal.is-down{background:#fee2e2;color:#991b1b}

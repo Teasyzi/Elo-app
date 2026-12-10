@@ -616,3 +616,8 @@ Android — A tela Nosso Elo ganha a contagem regressiva do casal: criar, editar
 - No painel do galinheiro, a pessoa pode iniciar 25 segundos de pega-pega. As galinhas fogem quando alguém se aproxima; correr ajuda a alcançá-las e a ação de perto as pega.
 - Cada galinha vale 20 moedas; o prêmio usa o limite diário compartilhado dos minigames. As galinhas voltam ao cercado ao terminar a rodada.
 - **Pendente:** validar alcance, fuga e retorno dos animais no Sandbox e em aparelho; código permanece local, sem build ou testes nesta etapa.
+
+## Recanto — memória a dois no gazebo, E6 (10/12/2026)
+- O gazebo abre um jogo da memória para duas pessoas revezarem no mesmo aparelho, com oito pares e pontuação individual.
+- Quem vence recebe 40 moedas; empate paga 20. A recompensa usa o limite diário compartilhado entre Trio, pesca e pega-pega.
+- **Pendente:** validar turnos, cartas, empate e recompensa no Sandbox e em aparelho; código permanece local, sem build ou testes nesta etapa.
