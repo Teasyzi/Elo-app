@@ -611,3 +611,8 @@ Android — A tela Nosso Elo ganha a contagem regressiva do casal: criar, editar
 - O píer da Akai Ville abre uma rodada de três arremessos. A boia indica a mordida por um intervalo curto; cada peixe fisgado rende 30 moedas.
 - A pesca compartilha com o Trio da Colheita o mesmo limite diário de 200 moedas salvo em `vila`.
 - **Pendente:** conferir posição do píer, tempo de reação, encerramento e limite diário no Sandbox e em aparelho; código permanece local, sem build ou testes nesta etapa.
+
+## Recanto — pega-pega no galinheiro, E6 (10/12/2026)
+- No painel do galinheiro, a pessoa pode iniciar 25 segundos de pega-pega. As galinhas fogem quando alguém se aproxima; correr ajuda a alcançá-las e a ação de perto as pega.
+- Cada galinha vale 20 moedas; o prêmio usa o limite diário compartilhado dos minigames. As galinhas voltam ao cercado ao terminar a rodada.
+- **Pendente:** validar alcance, fuga e retorno dos animais no Sandbox e em aparelho; código permanece local, sem build ou testes nesta etapa.

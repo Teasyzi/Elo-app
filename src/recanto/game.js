@@ -2429,6 +2429,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         animalBuy(id) { animals.buy(id); },
         buyFeed(n) { animals.buyFeed(n); renderShop(); },
         animalsClose() { animals.close(); },
+        chickenChaseStart() { animals.startChickenChase(); },
+        chickenChaseFinish() { animals.finishChickenChase(); },
         buyAdubo(n) {
             const cost = RECANTO_ADUBO.price * n;
             if (save.coins < cost) { sfx('error'); toast('Moedas insuficientes'); return; }
@@ -2792,6 +2794,8 @@ window.recantoToolsClose = () => G?.toolsClose();
 window.recantoAnimalBuy = id => G?.animalBuy(id);
 window.recantoBuyFeed = n => G?.buyFeed(n);
 window.recantoAnimalsClose = () => G?.animalsClose();
+window.recantoChickenChaseStart = () => G?.chickenChaseStart();
+window.recantoChickenChaseFinish = () => G?.chickenChaseFinish();
 window.recantoEstateBuild = what => G?.estateBuild(what);
 window.recantoEstateClose = () => G?.estateClose();
 window.recantoBuyAdubo = n => G?.buyAdubo(n);

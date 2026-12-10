@@ -752,7 +752,7 @@ Plano combinado com o usuário (ordem de entrega):
 | **E3.0** | Rosto desenhado, enxada de verdade, culturas rápidas e fazenda já plantada | feito (§28.6, §28.7) |
 | **E4** | **NPCs**: moradores originais com rotina, conversa, amizade, presentes e pedidos | implementado local; validar |
 | **E5** | **Trio da Colheita**: minigame de combinar 3 (peças e regras nossas, não é cópia de nenhum jogo) | implementado local; validar |
-| **E6** | Mais minigames: pesca, pegar galinhas, memória a dois | pesca implementada local; restantes no desenho |
+| **E6** | Mais minigames: pesca, pegar galinhas, memória a dois | pesca e pega-pega implementados local; memória no desenho |
 | **E7** | **Personalização externa da fazenda**: caminhos, canteiros e objetos decorativos | implementado local; validar |
 | **E8** | **Animais com personalidade**: temperamentos, passeios e reações próprias | primeira leva |
 | **E9** | **Cantinho de fotos** em Akai Ville, com pose e enquadramento do personagem | implementado local; validar |
@@ -891,3 +891,9 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 - Cada peixe rende 30 moedas. O prêmio usa `vila.td/tc`, compartilhado com o Trio da Colheita, com o mesmo teto diário de 200 e reset diário.
 - Ao fechar o painel ou sair da vila, a rodada em andamento é interrompida sem prêmio. O código não altera inventário de peixes nem chama Worker.
 - **Estado local:** falta validar distância alcançável do píer, temporização, controles e limite compartilhado no Sandbox e em aparelho. Nenhum teste nem build foi executado nesta etapa.
+
+### 28.14 E6: pega-pega com galinhas (10/12/2026)
+- No painel do galinheiro, quem tem galinhas pode iniciar uma rodada de 25 segundos. Durante a brincadeira, elas correm para longe quando o personagem se aproxima; ao chegar perto, aparece a ação **Pegar**.
+- A rodada permite pegar até três galinhas (ou todas, se houver menos). Cada pega rende 20 moedas, sujeitas ao teto compartilhado de 200 moedas por dia do Trio e da pesca. As aves capturadas reaparecem no cercado ao terminar.
+- A amizade, os produtos, a alimentação e os estados dos animais não são alterados pela brincadeira.
+- **Estado local:** falta validar a distância, o comportamento de fuga e o retorno das galinhas no Sandbox e em aparelho. Nenhum teste nem build foi executado nesta etapa.

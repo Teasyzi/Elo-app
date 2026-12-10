@@ -13,6 +13,8 @@ import {
     animalHearts, animalName, animalProgress, productInfo
 } from '../../shared/recanto-animals.js';
 import { RECANTO_BUILDINGS } from '../../shared/recanto-farm.js';
+import { cleanVila } from '../../shared/recanto-vila.js';
+import { RECANTO_TRIO_DAILY_CAP } from '../../shared/recanto-trio.js';
 
 const MODELS_URL = `${import.meta.env.BASE_URL || '/'}recanto/models/`;
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -73,6 +75,7 @@ export function createAnimals(ctx) {
     const colliders = [];
     let ents = [];
     let sig = '';
+    let chickenChase = null;
 
     // ---------- Galinha (formas simples, animada no código) ----------
     const mesh = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; return m; };
@@ -205,15 +208,33 @@ export function createAnimals(ctx) {
     const update = (dt, time) => {
         const now = Date.now(), sp = speed();
         colliders.length = 0;
+        if (chickenChase) {
+            chickenChase.remaining = Math.max(0, chickenChase.remaining - dt);
+            const second = Math.ceil(chickenChase.remaining), timer = chaseEl?.querySelector('[data-chase-time]');
+            if (timer && timer.textContent !== String(second)) timer.textContent = second;
+            if (!chickenChase.remaining) finishChickenChase();
+        }
         ents.forEach(e => {
+            if (chickenChase?.caught.has(e.key)) { e.group.visible = false; return; }
+            e.group.visible = true;
             const def = RECANTO_ANIMALS[e.a.s];
             const area = areaOf(e.a);
             const g = e.group;
             const pd = lastPlayer ? Math.hypot(lastPlayer.x - g.position.x, lastPlayer.z - g.position.z) : 99;
             e.t -= dt;
             if (e.react > 0) e.react -= dt;
+            const fleeing = !!chickenChase && e.a.s === 'chicken' && pd < 3.5;
+            if (fleeing && !e.chasing) {
+                let dx = g.position.x - lastPlayer.x, dz = g.position.z - lastPlayer.z, length = Math.hypot(dx, dz);
+                if (length < 0.05) { const angle = Math.random() * Math.PI * 2; dx = Math.cos(angle); dz = Math.sin(angle); length = 1; }
+                let tx = Math.max(area.x0 + 0.35, Math.min(area.x1 - 0.35, g.position.x + dx / length * 2.8));
+                let tz = Math.max(area.z0 + 0.35, Math.min(area.z1 - 0.35, g.position.z + dz / length * 2.8));
+                if (inAvoid(area, tx, tz)) ({ x: tx, z: tz } = randomSpot(area));
+                e.tx = tx; e.tz = tz; e.t = 1; e.fast = true; e.state = 'walk'; e.chasing = true;
+            }
+            if (!fleeing) e.chasing = false;
             const greetingDistance = e.trait === 'curious' || e.trait === 'affectionate' ? 2.1 : 1.5;
-            if (pd < greetingDistance && e.react <= 0) {
+            if (pd < greetingDistance && e.react <= 0 && !fleeing) {
                 // Perto da pessoa: para e olha para ela.
                 if (e.state === 'walk') { e.state = 'idle'; e.t = idleDuration(e); }
                 const want = Math.atan2(lastPlayer.x - g.position.x, lastPlayer.z - g.position.z);
@@ -222,9 +243,9 @@ export function createAnimals(ctx) {
                 play(e, e.trait === 'curious' ? 'Idle_2' : 'Idle');
             } else if (e.state === 'walk') {
                 const dx = e.tx - g.position.x, dz = e.tz - g.position.z, d = Math.hypot(dx, dz);
-                const v = (e.a.s === 'chicken' ? 0.75 : e.fast ? 1.9 : 0.55) * dt;
+                const v = (e.a.s === 'chicken' ? (fleeing ? 2.15 : 0.75) : e.fast ? 1.9 : 0.55) * dt;
                 if (d < 0.08) {
-                    e.state = 'idle'; e.t = idleDuration(e); e.fast = false;
+                    e.state = 'idle'; e.t = fleeing ? 0 : idleDuration(e); e.fast = false; e.chasing = false;
                     const mood = e.actions ? pickIdle(e) : (Math.random() < 0.5 ? 'Eating' : 'Idle');
                     e.eating = mood === 'Eating';
                     play(e, mood);
@@ -294,7 +315,8 @@ export function createAnimals(ctx) {
     };
     const nearest = player => {
         let best = null, bestD = 1.5;
-        ents.forEach(e => { const d = Math.hypot(player.x - e.group.position.x, player.z - e.group.position.z); if (d < bestD) { bestD = d; best = e; } });
+        const candidates = chickenChase ? ents.filter(e => e.a.s === 'chicken' && !chickenChase.caught.has(e.key)) : ents;
+        candidates.forEach(e => { const d = Math.hypot(player.x - e.group.position.x, player.z - e.group.position.z); if (d < bestD) { bestD = d; best = e; } });
         return best;
     };
     // Visita (bloco D2): só o carinho, que vai para o dono pelo Worker (onPet manda para a fila).
@@ -331,7 +353,8 @@ export function createAnimals(ctx) {
             }
         }
         let best = null, bestD = 1.5;
-        ents.forEach(e => { const d = Math.hypot(player.x - e.group.position.x, player.z - e.group.position.z); if (d < bestD) { bestD = d; best = e; } });
+        const candidates = chickenChase ? ents.filter(e => e.a.s === 'chicken' && !chickenChase.caught.has(e.key)) : ents;
+        candidates.forEach(e => { const d = Math.hypot(player.x - e.group.position.x, player.z - e.group.position.z); if (d < bestD) { bestD = d; best = e; } });
         if (!best) return null;
         const a = best.a, def = RECANTO_ANIMALS[a.s], now = Date.now(), day = today();
         const at = { x: best.group.position.x, z: best.group.position.z };
@@ -339,6 +362,7 @@ export function createAnimals(ctx) {
         const h = animalHearts(a, day);
         const p = animalProgress(a, now, speed());
         const face = () => { const dx = at.x - player.x, dz = at.z - player.z, l = Math.hypot(dx, dz); if (l > 0.05) player.dir.set(dx / l, 0, dz / l); };
+        if (chickenChase && a.s === 'chicken') return { kind: 'house', label: `Pegar ${a.n} 🐔`, icon: 'ph-hand-grabbing', anim: { name: 'PickUp', speed: 1.15 }, run: () => { face(); catchChicken(best); } };
         if (p >= 1) {
             const prod = productInfo(def.product);
             return { kind: 'harvest', label: `Coletar ${prod.emoji}`, icon: 'ph-hand-grabbing', anim: { name: 'Harvest', speed: 1.7 }, run: () => {
@@ -373,9 +397,45 @@ export function createAnimals(ctx) {
     // ---------- Janela: comprar animais e ração ----------
     root.insertAdjacentHTML('beforeend', '<div class="recanto-modal is-hidden" data-recanto="animals"></div>');
     const el = root.querySelector('[data-recanto="animals"]');
+    root.insertAdjacentHTML('beforeend', '<div class="recanto-chicken-chase is-hidden" data-recanto="chickenChase"></div>');
+    const chaseEl = root.querySelector('[data-recanto="chickenChase"]');
     let openHome = '';
     const open = home => { openHome = home; render(); sfx('open'); };
-    const close = () => { openHome = ''; render(); };
+    const renderChickenChase = () => {
+        if (!chickenChase) { chaseEl.classList.add('is-hidden'); chaseEl.innerHTML = ''; return; }
+        chaseEl.innerHTML = `<div class="recanto-chicken-chase-card"><div><b>🐔 Galinhas pegas: ${chickenChase.caught.size}/${chickenChase.target}</b><span>⏱ <i data-chase-time>${Math.ceil(chickenChase.remaining)}</i>s</span></div>
+            <small>Corra atrás delas e use o botão de ação quando chegar perto.</small>
+            <button class="recanto-pill" data-click="recantoChickenChaseFinish()">Encerrar</button></div>`;
+        chaseEl.classList.remove('is-hidden');
+    };
+    const cancelChickenChase = () => { chickenChase = null; renderChickenChase(); };
+    const close = () => { openHome = ''; render(); cancelChickenChase(); };
+    const startChickenChase = () => {
+        const chickens = ents.filter(e => e.a.s === 'chicken');
+        if (!chickens.length) { sfx('error'); toast('Compre uma galinha para começar a brincadeira.'); return; }
+        chickenChase = { remaining: 25, target: Math.min(3, chickens.length), caught: new Set() };
+        openHome = ''; render(); renderChickenChase(); sfx('select');
+    };
+    const finishChickenChase = () => {
+        if (!chickenChase) return;
+        const caught = chickenChase.caught.size, s = save(), day = today();
+        s.vila = cleanVila(s.vila);
+        if (s.vila.td !== day) { s.vila.td = day; s.vila.tc = 0; }
+        const reward = Math.min(caught * 20, Math.max(0, RECANTO_TRIO_DAILY_CAP - s.vila.tc));
+        s.vila.tc += reward;
+        if (reward) { s.coins += reward; s.stats.earned += reward; onCoins(); }
+        chickenChase = null; renderChickenChase();
+        persist(); sfx(reward ? 'claim' : 'select');
+        toast(reward ? `Brincadeira encerrada · ${caught} galinha${caught === 1 ? '' : 's'} pega${caught === 1 ? '' : 's'} · +${reward} 🪙` : caught ? 'Você pegou galinhas, mas o limite diário de moedas já foi alcançado.' : 'As galinhas escaparam desta vez!');
+    };
+    const catchChicken = ent => {
+        if (!chickenChase || ent.a.s !== 'chicken' || chickenChase.caught.has(ent.key)) return;
+        if (!lastPlayer || Math.hypot(lastPlayer.x - ent.group.position.x, lastPlayer.z - ent.group.position.z) > 1.65) return;
+        const at = { x: ent.group.position.x, z: ent.group.position.z };
+        chickenChase.caught.add(ent.key); ent.group.visible = false; ent.chasing = false;
+        burst(at, 'eat', 0.7); sfx('claim'); renderChickenChase();
+        if (chickenChase.caught.size >= chickenChase.target) finishChickenChase();
+    };
     const render = () => {
         if (!openHome) { el.classList.add('is-hidden'); return; }
         const s = save(), b = RECANTO_BUILDINGS[openHome], now = Date.now(), day = today();
@@ -393,11 +453,14 @@ export function createAnimals(ctx) {
             return `<div class="recanto-animal-row"><span>${d.emoji}</span><b>${esc(a.n)}</b><em>${hearts(h)}</em><small>${trait.emoji} ${trait.label} · ${esc(statusText(a, now))}${a.p === day ? ' · 💗 hoje' : ''}</small></div>`;
         }).join('') || '<p class="recanto-estate-text">Nenhum ainda. Compre o primeiro aqui em cima.</p>';
         const feed = invCount(s, RECANTO_FEED.key);
+        const chickenCount = list().filter(a => a.s === 'chicken').length;
+        const chickenGame = openHome === 'galinheiro' ? `<section class="recanto-chicken-game"><b>🐔 Pega-pega no galinheiro</b><small>Você tem ${chickenCount} galinha${chickenCount === 1 ? '' : 's'} · 25 segundos para alcançar até 3. Cada uma vale 20 moedas, dentro do limite diário dos minigames.</small>
+            <button class="recanto-pill is-active" ${chickenCount ? '' : 'disabled'} data-click="recantoChickenChaseStart()">Começar a brincadeira</button></section>` : '';
         el.innerHTML = `
             <div class="recanto-modal-card recanto-estate recanto-animals">
                 <div class="recanto-settings-head"><div><p class="recanto-eyebrow">Você tem 🪙 ${price(s.coins)}</p><b>${b.emoji} ${esc(b.name)}</b></div>
                 <button class="recanto-btn is-small" data-click="recantoAnimalsClose()"><i class="ph-bold ph-x"></i></button></div>
-                <p class="recanto-settings-label">Comprar</p>${buyRows}
+                <p class="recanto-settings-label">Comprar</p>${buyRows}${chickenGame}
                 <p class="recanto-settings-label">Seus animais</p>${mine}
                 <p class="recanto-settings-label">Ração · você tem ${feed} ${RECANTO_FEED.emoji}</p>
                 <div class="recanto-pills is-center">
@@ -427,7 +490,7 @@ export function createAnimals(ctx) {
 
     sync();
     return {
-        colliders, sync, update, actionAt, visitActionAt, buy, buyFeed, close, render,
+        colliders, sync, update, actionAt, visitActionAt, buy, buyFeed, close, render, startChickenChase, finishChickenChase,
         get open() { return !!openHome; },
         get count() { return ents.length; },
         preload: () => Promise.all(['cow', 'alpaca'].map(loadModel)).catch(() => {})
