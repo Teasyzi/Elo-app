@@ -1845,7 +1845,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         const target = faceAngle();
         cam.tYaw = cam.yaw + Math.atan2(Math.sin(target - cam.yaw), Math.cos(target - cam.yaw));
         cam.tPitch = 0.16 - Math.atan2(camBase.y, camBase.z);
-        cam.tZoom = 0.3;
+        // Plano frontal deve aproximar o rosto, não apenas o tronco.
+        cam.tZoom = 0.22;
         syncFaceBtn();
         if (!seat) setTimeout(() => { if (cam.face) player.char?.setMood('wave'); }, 450);
     };
@@ -1931,7 +1932,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         const pitch = Math.max(minPitch, Math.min(maxPitch, basePitch + cam.pitch)), dist = baseDist * cam.zoom;
         camOffset.set(Math.sin(cam.yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, Math.cos(cam.yaw) * Math.cos(pitch) * dist);
         // De perto, a câmera olha para o peito/rosto em vez do pé.
-        const lookY = 0.6 + 0.55 * (1 - smooth((cam.zoom - 0.25) / 0.55)) + (seat ? -0.25 : 0);
+        const lookY = cam.face ? 1.42 : 0.6 + 0.55 * (1 - smooth((cam.zoom - 0.25) / 0.55)) + (seat ? -0.25 : 0);
         house.update(cam.yaw, player, lastNight);
         camera.position.copy(focus).add(camOffset);
         camera.position.y += lookY - 0.6;

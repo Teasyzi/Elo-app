@@ -558,3 +558,6 @@ Android — A tela Nosso Elo ganha a contagem regressiva do casal: criar, editar
 ## Perfil — estabilidade do criador de personagem (10/12/2026)
 - Se a API do DiceBear falhar, o criador reaproveita o esquema salvo mesmo depois que o cache expira; a tentativa de rede tem limite de 6 segundos.
 - A prévia ignora respostas de imagem antigas quando a pessoa muda as opções rapidamente, evitando o personagem voltar para uma seleção anterior.
+
+## Recanto — enquadramento frontal do personagem (10/12/2026)
+- O botão de câmera frontal aproxima e mira na altura do rosto, deixando a face visível sem depender do nível Ultra.
