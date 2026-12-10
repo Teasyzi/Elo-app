@@ -550,7 +550,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const viewportPixelRatio = (w, h, targetRenderer = renderer) => {
         const gl = targetRenderer?.getContext?.();
         const maxBuffer = gl?.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 8192;
-        const pixelBudget = preset.post ? 14_000_000 : 30_000_000;
+        // O Ultra mantém três buffers de pós-processamento em alta resolução; um teto menor
+        // evita que abrir o quintal ou o editor de decoração derrube o contexto WebGL.
+        const pixelBudget = preset.post ? 5_500_000 : 24_000_000;
         return Math.max(0.5, Math.min(
             pixelRatioFor(preset), maxBuffer / w, maxBuffer / h, Math.sqrt(pixelBudget / (w * h))
         ));

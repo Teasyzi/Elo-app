@@ -1440,3 +1440,15 @@ body.elo-kb-open .recanto-modal-card{max-height:calc(var(--elo-kb-h,100%) - .8re
 .recanto-face-btn:active{transform:scale(.9)}
 @media (max-height:480px){.recanto-face-btn{bottom:calc(env(safe-area-inset-bottom,0px) + 7.4rem);width:2.3rem;height:2.3rem}}
 .recanto-root.is-touring .recanto-run,.recanto-root.is-touring .recanto-face-btn,.recanto-root.is-decorating .recanto-run,.recanto-root.is-decorating .recanto-face-btn{display:none}
+
+/* ===== Editor de personagem · prévia legível e opções com rolagem própria ===== */
+#profile-modal .character-editor-layout{grid-template-columns:minmax(148px,.62fr) minmax(0,1.38fr)!important;gap:16px!important}
+#profile-modal .character-editor-layout>div.sticky>div:first-child{width:100%!important;max-width:172px;height:218px!important;border-radius:24px!important;box-shadow:0 14px 34px rgba(2,6,23,.42),0 0 24px rgba(236,72,153,.10)}
+#profile-modal #character-preview{width:154px!important;height:200px!important}
+#profile-modal .avatar-option-list{max-height:44vh;max-height:min(48dvh,460px);overscroll-behavior:contain;scrollbar-gutter:stable}
+#profile-modal .avatar-editor-tab{min-height:40px;font-size:10px!important;letter-spacing:.01em}
+@media(max-width:520px){
+ #profile-modal .character-editor-layout>div.sticky>div:first-child{max-width:148px;height:184px!important}
+ #profile-modal #character-preview{width:134px!important;height:168px!important}
+ #profile-modal .avatar-option-list{max-height:42vh;max-height:min(42dvh,360px)}
+}

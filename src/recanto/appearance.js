@@ -16,7 +16,7 @@ const HAIR_BY_TOP = {
     miaWallace: 'long', curvy: 'long', shaggy: 'long', shaggyMullet: 'long', bob: 'bob',
     bun: 'bun', curly: 'curly', fro: 'afro', froBand: 'afro',
     dreads: 'dreads', dreads01: 'dreads', dreads02: 'dreads', frida: 'dreads',
-    hat: 'hat', winterHat1: 'beanie', winterHat02: 'beanie', winterHat03: 'beanie', winterHat04: 'beanie',
+    hat: 'hat', winterHat1: 'beanie', winterHat01: 'beanie', winterHat02: 'beanie', winterHat03: 'beanie', winterHat04: 'beanie',
     hijab: 'hijab', turban: 'turban'
 };
 // Cabelos do avatar antigo (SVG manual).
@@ -44,6 +44,12 @@ const mouthFrom = v => {
     if (value === 'tongue') return 'tongue';
     return 'smile';
 };
+const browStyleFrom = v => {
+    const value = first(v);
+    if (['sadConcerned','sadConcernedNatural','raisedExcited','raisedExcitedNatural'].includes(value)) return 'soft';
+    if (['angry','angryNatural','flatNatural','frownNatural','unibrowNatural','upDown','upDownNatural'].includes(value)) return 'defined';
+    return 'natural';
+};
 
 // Aparência padrão (também usada quando o avatar não define uma cor).
 export const defaultRecantoLook = () => ({
@@ -67,6 +73,7 @@ export const lookFromAvatar = (character, body = 'm') => {
         look.hair = HAIR_BY_TOP[first(o.topVariant)] || look.hair;
         look.top = TOP_BY_CLOTHES[first(o.clothesVariant)] || look.top;
         look.eyes = eyesFrom(o.eyesVariant);
+        look.browStyle = browStyleFrom(o.eyebrowsVariant);
         look.mouth = mouthFrom(o.mouthVariant);
         const beard = String(o.facialHairProbability) === '0' ? '' : first(o.facialHairVariant);
         look.facialHair = beard.startsWith('beard') ? (beard === 'beardLight' ? 'beardLight' : 'beard') : beard.startsWith('moustache') ? 'moustache' : 'none';

@@ -167,7 +167,10 @@ export function createVila(ctx) {
     const glow = []; // materiais de janela (acendem à noite)
     let fireLight = null;
     const flames = [];
-    const villagers = RECANTO_VILLAGERS.map(person => ({ person, character: null, x: person.spots[0][0], z: person.spots[0][1] }));
+    const villagers = RECANTO_VILLAGERS.map(person => ({
+        person, character: null, x: person.spots[0][0], z: person.spots[0][1], yaw: 0,
+        idleFor: 0, nextGesture: 6 + Math.random() * 10
+    }));
     let villagersLoading = false, disposed = false;
 
     const makeVillagerNameplate = person => {
@@ -184,24 +187,32 @@ export function createVila(ctx) {
     const loadVillagers = () => {
         if (villagersLoading) return;
         villagersLoading = true;
-        villagers.forEach(npc => {
+        const queue = [...villagers];
+        const loadOne = async npc => {
             const p = npc.person;
             const look = { ...defaultRecantoLook(), body: p.body, skin: p.skin, hair: p.hair, hairColor: p.hairColor, top: p.top, topColor: p.topColor,
                 facialHair: p.facialHair || 'none', facialHairColor: p.facialHairColor || p.hairColor,
                 glasses: p.glasses || 'none', glassesColor: p.glassesColor || '#1f2937' };
-            loadCharacter(look).catch(error => {
+            let character;
+            try { character = await loadCharacter(look); }
+            catch (error) {
                 console.warn(`Recanto: modelo de ${p.name} indisponível`, error);
-                return buildCharacter(look);
-            }).then(character => {
-                if (!character) return;
-                if (disposed) { character.dispose(); return; }
-                npc.character = character;
-                character.group.position.set(npc.x, 0, npc.z);
-                character.group.add(makeVillagerNameplate(p));
-                group.add(character.group);
-                character.group.visible = false;
-            });
-        });
+                character = buildCharacter(look);
+            }
+            if (!character) return;
+            if (disposed) { character.dispose(); return; }
+            npc.character = character;
+            character.group.position.set(npc.x, 0, npc.z);
+            character.group.add(makeVillagerNameplate(p));
+            group.add(character.group);
+            character.group.visible = false;
+        };
+        const worker = async () => {
+            while (queue.length && !disposed) await loadOne(queue.shift());
+        };
+        // Limita o decode simultâneo de modelos na primeira ida à vila; cinco pessoas carregando
+        // cabeça, roupa e animações ao mesmo tempo causavam picos no notebook.
+        Promise.all([worker(), worker()]).finally(() => { villagersLoading = false; });
     };
     let built = false, loading = null;
 
@@ -775,14 +786,27 @@ export function createVila(ctx) {
             if (!visible) return;
             const [tx, tz] = npc.person.spots[slot];
             const dx = tx - npc.x, dz = tz - npc.z, distance = Math.hypot(dx, dz);
-            const moving = distance > 0.08, speed = 0.62;
+            const speed = npc.person.walkSpeed || 1.05;
+            const moving = distance > 0.08;
             if (moving) {
-                const step = Math.min(distance, speed * dt);
+                // Desacelera antes do ponto e não troca a direção do corpo num único quadro.
+                const step = Math.min(distance, speed * Math.min(1, Math.max(0.42, distance / 0.7)) * dt);
                 npc.x += dx / distance * step; npc.z += dz / distance * step;
-                character.group.rotation.y = Math.atan2(dx, dz);
+                const targetYaw = Math.atan2(dx, dz);
+                const yawDiff = Math.atan2(Math.sin(targetYaw - npc.yaw), Math.cos(targetYaw - npc.yaw));
+                npc.yaw += yawDiff * Math.min(1, dt * 5.5);
+                npc.idleFor = 0;
+            } else {
+                npc.idleFor += dt;
+                if (npc.idleFor >= npc.nextGesture) {
+                    character.setMood?.(Math.random() < 0.22 ? 'wave' : 'yes');
+                    npc.idleFor = 0;
+                    npc.nextGesture = 16 + Math.random() * 18;
+                }
             }
+            character.group.rotation.y = npc.yaw;
             character.group.position.set(npc.x, 0, npc.z);
-            character.update(dt, moving, moving ? Math.min(1, speed / 3) : 0, { gait: 'walk', speed: moving ? speed : 0, airborne: false });
+            character.update(dt, moving, moving ? Math.min(1, speed / 1.5) : 0, { gait: 'walk', speed: moving ? speed : 0, airborne: false });
         });
         const lit = night ? 1 : 0;
         glow.forEach(m => { m.emissive.set('#ffc46b'); m.emissiveIntensity = lit * 0.9; });

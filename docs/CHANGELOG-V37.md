@@ -24,6 +24,10 @@ Os patches brigavam entre si. O que eles pretendiam agora funciona:
 - Trocar de um tema com partículas (ex.: Sakura) para um tema grátis remove as partículas.
 
 ### Correções aprovadas na Etapa 5
+- **Criador de avatar** não depende mais da API de opções da DiceBear para abrir: os controles usados pelo Elo ficam no app, a prévia local aparece imediatamente e a imagem remota só substitui quando carrega. O painel do criador ganhou uma prévia maior e listas de opções mais confortáveis.
+- **Quintal** ajusta a posição da flor/móvel para o espaço livre mais próximo quando o ponto tocado cai numa borda, numa colisão ou fora do terreno; também avisa quando o toque não atingiu o chão. No Ultra, o canvas usa um limite menor de pixels para aliviar os buffers de pós-processamento.
+- **Moradores da Akai Ville** têm destinos separados por bairro, velocidades individuais maiores, desaceleram e viram com suavidade e fazem gestos ocasionais quando descansam. Os modelos passam a carregar em grupos de dois para reduzir picos no primeiro acesso à vila.
+- **Rosto dos personagens 3D** aproveita as sobrancelhas escolhidas no avatar e ganhou uma sombra sutil de nariz para dar mais volume à expressão.
 - **Recanto fica azul ao redimensionar a janela**: o ajuste da tela agora espera a janela parar de ser arrastada, ignora medidas transitórias quase nulas e limita a resolução do canvas conforme o tamanho e os limites da GPU. Isso também reduz realocações repetidas dos alvos do Ultra.
 - **Missão concluída pelo ADM no Sandbox** credita as Coins. Antes, só o XP entrava: `adminCompleteMission` lia a recompensa do texto do card procurando "+N Coins", mas o card mostra o ícone de moeda e "+N". Agora a recompensa vem do catálogo de missões (`getQuestByInstanceId`), a mesma fonte da aprovação normal. O bug já existia no `main` (V36.11).
 - **Atalho "Avatar" do perfil** para logo abaixo da barra de atalhos. Antes, a conta usava `offsetTop`, medido a partir do overlay do modal e não da área que rola: a rolagem passava ~110px e o título "Crie seu personagem" ficava escondido atrás da barra. Também existia no `main`.

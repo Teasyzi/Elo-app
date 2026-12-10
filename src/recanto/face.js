@@ -155,6 +155,15 @@ const drawFace = (layout, look, mode) => {
         g.beginPath(); g.moveTo(left + rx * 1.72, y); g.quadraticCurveTo((left + right) / 2, y - 0.025 * PX, right - rx * 1.72, y); g.stroke();
     }
 
+    // Sombra quase imperceptível do nariz: dá volume ao rosto sem competir com os olhos.
+    const noseX = X(0), noseY = Y(-0.31);
+    g.strokeStyle = dark ? 'rgba(255,225,205,.28)' : 'rgba(109,62,48,.20)';
+    g.lineWidth = 0.014 * PX;
+    g.beginPath();
+    g.moveTo(noseX - 0.018 * PX, noseY - 0.035 * PX);
+    g.quadraticCurveTo(noseX - 0.015 * PX, noseY + 0.035 * PX, noseX + 0.032 * PX, noseY + 0.04 * PX);
+    g.stroke();
+
     // Boca.
     const mx = X(layout.mouthU), my = Y(layout.mouthV);
     g.strokeStyle = g.fillStyle = `#${lips.getHexString()}`;

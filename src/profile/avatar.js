@@ -176,6 +176,10 @@ const avatarColorPresets = [
     '#22c55e','#14b8a6','#06b6d4','#3b82f6','#6366f1','#8b5cf6','#a855f7','#ec4899',
     '#be123c','#7c2d12','#78350f','#92400e','#d08b5b','#edb98a','#ffdbb4','#f8cfae'
 ];
+const AVATAR_DEFAULT_COLORS = {
+    skinColor: '#edb98a', hairColor: '#38221d', facialHairColor: '#38221d',
+    clothesColor: '#6366f1', accessoriesColor: '#1f2937'
+};
 
 // Apenas estes controles aparecem no criador.
 const AVATAARS_SIMPLE_OPTIONS = new Set([
@@ -212,55 +216,23 @@ const avatarColorMap = {
     'accessoriesVariant': 'accessoriesColor'
 };
 
-const AVATAARS_SCHEMA_CACHE_KEY = 'elo_avataaars_options_v10';
-const AVATAARS_SCHEMA_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
-let avataaarsSchemaMemory = null;
-
-const getAvataaarsSchema = async () => {
-    if (avataaarsSchemaMemory) return avataaarsSchemaMemory;
-
-    let staleSchema = null;
-    try {
-        const cached = JSON.parse(localStorage.getItem(AVATAARS_SCHEMA_CACHE_KEY) || 'null');
-        if (cached?.data && typeof cached.data === 'object') {
-            staleSchema = cached.data;
-            if (Date.now() - Number(cached.savedAt || 0) < AVATAARS_SCHEMA_CACHE_TTL) {
-                avataaarsSchemaMemory = staleSchema;
-                return avataaarsSchemaMemory;
-            }
-        }
-    } catch (_) {}
-
-    try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 6000);
-        let response;
-        try {
-            response = await fetch(
-                'https://api.dicebear.com/10.x/avataaars/options.json',
-                { cache: 'force-cache', signal: controller.signal }
-            );
-        } finally { clearTimeout(timeout); }
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-        avataaarsSchemaMemory = await response.json();
-        try {
-            localStorage.setItem(AVATAARS_SCHEMA_CACHE_KEY, JSON.stringify({
-                savedAt: Date.now(),
-                data: avataaarsSchemaMemory
-            }));
-        } catch (_) {}
-        return avataaarsSchemaMemory;
-    } catch (error) {
-        // A API pode falhar ou ficar indisponível quando o perfil é aberto.
-        // Se já temos o esquema salvo, ele continua permitindo editar o avatar.
-        if (staleSchema) {
-            avataaarsSchemaMemory = staleSchema;
-            return avataaarsSchemaMemory;
-        }
-        throw error;
-    }
+// O editor só usa este subconjunto fixo do Avataaars. Mantemos as opções no app para o
+// perfil abrir sem depender da API da DiceBear, que às vezes não responde no celular.
+const enumField = values => ({ type: 'enum', values });
+const AVATAARS_LOCAL_SCHEMA = {
+    topVariant: enumField(['shortRound','shortWaved','shortFlat','shortCurly','bob','bun','curly','bigHair','longButNotTooLong','straight01','straight02','straightAndStrand','shaggy','shaggyMullet','sides','shavedSides','theCaesar','theCaesarAndSidePart','dreads','dreads01','dreads02','frida','frizzle','fro','froBand','hat','hijab','miaWallace','turban','winterHat1','winterHat02','winterHat03','winterHat04']),
+    eyesVariant: enumField(['default','happy','closed','hearts','wink','winkWacky','surprised','squint','cry','eyeRoll','side','xDizzy']),
+    eyebrowsVariant: enumField(['defaultNatural','default','raisedExcited','raisedExcitedNatural','sadConcerned','sadConcernedNatural','angry','angryNatural','flatNatural','frownNatural','unibrowNatural','upDown','upDownNatural']),
+    mouthVariant: enumField(['smile','serious','concerned','sad','disbelief','eating','grimace','screamOpen','tongue','twinkle','vomit']),
+    facialHairVariant: enumField(['beardLight','beardMedium','beardMajestic','moustacheFancy','moustacheMagnum']),
+    clothesVariant: enumField(['shirtCrewNeck','shirtScoopNeck','shirtVNeck','hoodie','blazerAndShirt','blazerAndSweater','collarAndSweater','overall','graphicShirt']),
+    clothesGraphicVariant: enumField(['bat','bear','cumbia','deer','diamond','hola','pizza','resist','skull','skullOutline']),
+    accessoriesVariant: enumField(['prescription01','prescription02','round','wayfarers','sunglasses','eyepatch','kurt']),
+    skinColor: { type: 'color' }, hairColor: { type: 'color' }, facialHairColor: { type: 'color' },
+    clothesColor: { type: 'color' }, accessoriesColor: { type: 'color' }
 };
+let avataaarsSchemaMemory = null;
+const getAvataaarsSchema = async () => (avataaarsSchemaMemory ||= AVATAARS_LOCAL_SCHEMA);
 
 let avatarFieldsRequest = 0;
 window.updateAvatarFields = async (savedOptions = null) => {
@@ -297,9 +269,9 @@ window.updateAvatarFields = async (savedOptions = null) => {
 
         const entryByKey = new Map(entries);
 
-        const normalizeColor = value => {
+        const normalizeColor = (value, fallback) => {
             if (typeof value !== 'string' || !value) {
-                return '#6366f1';
+                return fallback;
             }
 
             return value.startsWith('#')
@@ -325,7 +297,7 @@ window.updateAvatarFields = async (savedOptions = null) => {
                                 id="${id}"
                                 data-avatar-option="${colorKey}"
                                 type="color"
-                                value="${normalizeColor(savedValue)}"
+                                value="${normalizeColor(savedValue, AVATAR_DEFAULT_COLORS[colorKey] || '#6366f1')}"
                                 data-change="updateCharacterPreview()"
                                 class="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 cursor-pointer p-0.5 shadow-inner"
                             />
@@ -366,6 +338,7 @@ window.updateAvatarFields = async (savedOptions = null) => {
                                     >
                                         ${key === 'facialHairVariant' ? `<option value="none" ${(!savedValue || savedValue === 'none') ? 'selected' : ''}>Nenhum</option>` : ''}
                                         ${key === 'accessoriesVariant' ? `<option value="none" ${(!savedValue || savedValue === 'none') ? 'selected' : ''}>Sem óculos / acessório</option>` : ''}
+                                        ${key === 'clothesGraphicVariant' ? `<option value="none" ${(!savedValue || savedValue === 'none') ? 'selected' : ''}>Sem estampa</option>` : ''}
                                         ${meta.values.map(v => `
                                             <option
                                                 value="${String(v).replace(/"/g, '&quot;')}"
@@ -399,7 +372,7 @@ window.updateAvatarFields = async (savedOptions = null) => {
                             <div class="w-7 h-7 rounded-lg bg-pink-500/10 text-pink-400 flex items-center justify-center"><i class="ph-fill ${section.icon}"></i></div>
                             <div><h5 class="text-xs font-black text-white">${section.title}</h5><p class="text-[9px] text-slate-500">${section.note}</p></div>
                         </div>
-                        <div class="character-options-list space-y-2.5 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
+                        <div class="avatar-option-list character-options-list space-y-2.5 overflow-y-auto pr-1 custom-scrollbar">
                             ${section.keys.map(key => entryByKey.get(key)).filter(Boolean).map(renderField).join('')}
                             ${section.extra || ''}
                         </div>
@@ -429,7 +402,7 @@ window.updateAvatarFields = async (savedOptions = null) => {
         clothesGraphicProbability.id = 'db-clothesGraphicProbability';
         clothesGraphicProbability.dataset.avatarOption = 'clothesGraphicProbability';
         clothesGraphicProbability.value =
-            getSavedValue('clothesGraphicProbability') ?? '100';
+            getSavedValue('clothesGraphicProbability') ?? (!getSavedValue('clothesGraphicVariant') || getSavedValue('clothesGraphicVariant') === 'none' ? '0' : '100');
         container.appendChild(clothesGraphicProbability);
 
         updateCharacterPreview();
@@ -539,6 +512,7 @@ window.handleAccessoriesChange = () => {
 // V36.11.7: a prévia do avatar redesenha no máximo uma vez por quadro (vários inputs disparam juntos).
 let characterPreviewRaf = 0;
 let characterPreviewRequest = 0;
+let characterPreviewTimer = 0;
 window.updateCharacterPreview = () => {
     if (characterPreviewRaf) return;
     characterPreviewRaf = requestAnimationFrame(() => {
@@ -560,6 +534,37 @@ const renderCharacterPreviewNow = () => {
             renderAvatar(config, currentUser?.uid);
         return;
     }
+
+    const options = config.options || {};
+    const top = String(options.topVariant || 'shortRound');
+    const legacyHair = /^(fro|froBand)$/.test(top) ? 'afro'
+        : /curly|frizzle/i.test(top) ? 'curly'
+            : /dread|frida/i.test(top) ? 'braids'
+                : /^bob$/.test(top) ? 'bangs'
+                    : /long|straight|bigHair|miaWallace|shaggy|curvy|hijab|turban/i.test(top) ? 'long' : 'short';
+    const legacyAccessory = /^winterHat|^hat$/.test(top) ? 'cap'
+        : options.accessoriesVariant === 'sunglasses' ? 'sunglasses'
+            : options.accessoriesVariant === 'eyepatch' ? 'sunglasses'
+                : options.accessoriesVariant && options.accessoriesVariant !== 'none' ? 'glasses' : 'none';
+    const beard = options.facialHairVariant;
+    const localConfig = {
+        skin: String(options.skinColor || AVATAR_DEFAULT_COLORS.skinColor).replace(/^#/, ''),
+        hair: legacyHair,
+        hairColor: String(options.hairColor || AVATAR_DEFAULT_COLORS.hairColor).replace(/^#/, ''),
+        eyes: options.eyesVariant === 'happy' || options.eyesVariant === 'wink' ? 'happy'
+            : ['surprised','hearts'].includes(options.eyesVariant) ? 'big' : 'normal',
+        mouth: ['screamOpen','eating','vomit','tongue'].includes(options.mouthVariant) ? 'open'
+            : ['serious','concerned','sad','grimace'].includes(options.mouthVariant) ? 'small' : 'smile',
+        shirt: 'tshirt',
+        shirtColor: String(options.clothesColor || AVATAR_DEFAULT_COLORS.clothesColor).replace(/^#/, ''),
+        pants: 'jeans', pantsColor: '334155',
+        accessory: beard && beard !== 'none' ? (beard.startsWith('moustache') ? 'mustache' : 'beard') : legacyAccessory
+    };
+    // Mostra uma prévia instantânea feita no app; a versão DiceBear entra quando a rede responder.
+    container.innerHTML = renderCharacterSVG(localConfig);
+    const hero = document.getElementById('profile-hero-avatar');
+    if (hero) hero.innerHTML = container.innerHTML;
+    if (characterPreviewTimer) clearTimeout(characterPreviewTimer);
 
     const params = new URLSearchParams();
 
@@ -628,12 +633,12 @@ const renderCharacterPreviewNow = () => {
         params.set('accessoriesProbability', '100');
     }
 
-    const graphic =
-        config.options.clothesGraphicVariant;
+    const graphic = options.clothesGraphicVariant;
 
-    if (graphic) {
+    if (graphic && graphic !== 'none') {
         params.set('clothesGraphicProbability', '100');
     } else {
+        params.delete('clothesGraphicVariant');
         params.set('clothesGraphicProbability', '0');
     }
 
@@ -664,8 +669,11 @@ const renderCharacterPreviewNow = () => {
         );
     };
 
-    img.src =
-        `https://api.dicebear.com/10.x/avataaars/svg?${params.toString()}`;
+    characterPreviewTimer = setTimeout(() => {
+        if (request === characterPreviewRequest && container.isConnected) {
+            img.src = `https://api.dicebear.com/10.x/avataaars/svg?${params.toString()}`;
+        }
+    }, 160);
 };
 
 window.randomizeCharacter = () => {
@@ -734,7 +742,8 @@ window.randomizeCharacter = () => {
         );
 
     if (clothesGraphicProbability) {
-        clothesGraphicProbability.value = '100';
+        const graphic = document.getElementById('db-clothesGraphicVariant')?.value;
+        clothesGraphicProbability.value = graphic && graphic !== 'none' ? '100' : '0';
     }
 
     updateCharacterPreview();

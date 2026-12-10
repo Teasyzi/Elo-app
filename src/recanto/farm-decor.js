@@ -184,6 +184,19 @@ export function createFarmDecor(ctx) {
         if (player && Math.hypot(Math.max(0, Math.abs(b.x - player.x) - b.hw), Math.max(0, Math.abs(b.z - player.z) - b.hd)) < 0.45) return false;
         return true;
     };
+    const nearestPlaceable = (item, radius = 3, ignore = -1) => {
+        if (!item) return null;
+        if (canPlace(item, ignore)) return item;
+        let best = null, bestDistance = Infinity;
+        for (let dz = -radius; dz <= radius; dz++) for (let dx = -radius; dx <= radius; dx++) {
+            if (!dx && !dz) continue;
+            const candidate = { ...item, x: Math.max(-46, Math.min(46, item.x + dx)), z: Math.max(-46, Math.min(46, item.z + dz)) };
+            const distance = dx * dx + dz * dz;
+            if (distance >= bestDistance || !canPlace(candidate, ignore)) continue;
+            best = candidate; bestDistance = distance;
+        }
+        return best;
+    };
     const storedCount = () => Object.values(state().stock).reduce((sum, n) => sum + n, 0);
     const finish = () => {
         decor.active = false; decor.mode = 'idle'; decor.selected = -1; decor.ghost = null; decor.moving = -1;
@@ -245,10 +258,11 @@ export function createFarmDecor(ctx) {
     const stockFor = id => Number(state().stock[id] || 0);
     const setPanel = tab => { panel.tab = tab === 'stock' ? 'stock' : 'shop'; panel.open = true; renderPanel(); renderHud(); };
     const startPlace = (id, player) => {
-        if (!decor.active || !RECANTO_GARDEN_DECOR[id] || stockFor(id) <= 0) return;
+        if (!decor.active || !player || !RECANTO_GARDEN_DECOR[id] || stockFor(id) <= 0) return;
         if (state().items.length >= GARDEN_MAX_ITEMS) { toast(`O quintal já tem ${GARDEN_MAX_ITEMS} objetos`); return; }
         decor.mode = 'place'; decor.selected = -1; decor.moving = -1;
         decor.ghost = { i: id, r: 0, x: Math.round((player.x + player.dir.x * 1.2) / GARDEN_CELL), z: Math.round((player.z + player.dir.z * 1.2) / GARDEN_CELL) };
+        decor.ghost = nearestPlaceable(decor.ghost, 8) || decor.ghost;
         panel.open = false; showGhost(); refreshMarks(); renderHud(); renderPanel();
     };
     const floorRay = new THREE.Raycaster();
@@ -256,10 +270,12 @@ export function createFarmDecor(ctx) {
     const floorHit = new THREE.Vector3();
     const floorPoint = (ndc, camera) => { floorRay.setFromCamera(ndc, camera); return floorRay.ray.intersectPlane(floorPlane, floorHit) ? floorHit.clone() : null; };
     const tap = point => {
-        if (!decor.active || !point) return;
+        if (!decor.active) return;
+        if (!point) { if (decor.mode === 'place') toast('Toque numa parte visível do chão para escolher o lugar.'); return; }
         const x = Math.round(point.x / GARDEN_CELL), z = Math.round(point.z / GARDEN_CELL);
         if (decor.mode === 'place' && decor.ghost) {
-            decor.ghost.x = Math.max(-46, Math.min(46, x)); decor.ghost.z = Math.max(-46, Math.min(46, z));
+            const target = { ...decor.ghost, x: Math.max(-46, Math.min(46, x)), z: Math.max(-46, Math.min(46, z)) };
+            decor.ghost = nearestPlaceable(target, 3, decor.moving) || target;
             showGhost(); refreshMarks(); renderHud(); return;
         }
         const hits = state().items.map((item, i) => ({ item, i, b: boxOf(item, 0.04) })).filter(({ b }) => point.x >= b.minX && point.x <= b.maxX && point.z >= b.minZ && point.z <= b.maxZ);
