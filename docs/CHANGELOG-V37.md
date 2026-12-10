@@ -546,3 +546,5 @@ O candidato de Rules precisa permitir:
 Primeiro fluxo em `mobile/`, com telas de entrada, início e conta. O app usa Google Sign-In nativo e a autenticação do projeto Firebase do ELO. Para desenvolver, execute `npm ci` e `npx expo run:android` em `mobile/`, com o SDK Android e JDK configurados. A assinatura de desenvolvimento precisa estar cadastrada para o pacote br.com.eloapp no Firebase. Esta etapa ainda não inclui os dados do casal nem o Recanto.
 
 A tela Nosso Elo do Android lê o vínculo, nomes, data e sinergia pelo Firestore nativo. As assinaturas são encerradas em segundo plano; dados em cache são identificados na tela.
+
+Android — Hoje no Elo mostra o humor diário de cada pessoa e permite registrar ou alterar o próprio humor com o mesmo formato do PWA. A tela reaproveita a assinatura do casal.
