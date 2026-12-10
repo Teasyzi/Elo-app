@@ -30,6 +30,18 @@ const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const price = n => Number(n).toLocaleString('pt-BR');
 const hearts = h => '♥'.repeat(h) + '♡'.repeat(RECANTO_ANIMAL_HEARTS_MAX - h);
 const left = ms => { const m = Math.ceil(ms / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ''}`; };
+const PERSONALITIES = [
+    { id: 'curious', label: 'Curiosa', emoji: '🔎' },
+    { id: 'playful', label: 'Brincalhona', emoji: '🎈' },
+    { id: 'affectionate', label: 'Carinhosa', emoji: '💛' },
+    { id: 'calm', label: 'Tranquila', emoji: '🌙' }
+];
+const animalPersonality = animal => {
+    const key = `${animal?.s || ''}:${animal?.n || ''}`;
+    let hash = 2166136261;
+    for (let i = 0; i < key.length; i++) hash = Math.imul(hash ^ key.charCodeAt(i), 16777619);
+    return PERSONALITIES[(hash >>> 0) % PERSONALITIES.length];
+};
 
 // Balão com emoji em cima do animal.
 const bubbleTex = new Map();
@@ -128,10 +140,18 @@ export function createAnimals(ctx) {
     // Parado (Bloco E1): pasta, olha em volta ou só respira, cada um no seu ritmo.
     const IDLE_MOODS = [['Eating', 0.35], ['Idle_Headlow', 0.2], ['Idle_2', 0.2], ['Idle', 0.25]];
     const pickIdle = e => {
+        const moods = e.trait === 'curious'
+            ? [['Idle_2', 0.38], ['Idle_Headlow', 0.28], ['Eating', 0.14], ['Idle', 0.2]]
+            : e.trait === 'calm'
+                ? [['Idle_Headlow', 0.45], ['Idle', 0.3], ['Eating', 0.15], ['Idle_2', 0.1]]
+                : IDLE_MOODS;
         let r = Math.random();
-        for (const [name, w] of IDLE_MOODS) { if ((r -= w) <= 0 && e.actions?.[name]) return name; }
+        for (const [name, w] of moods) { if ((r -= w) <= 0 && e.actions?.[name]) return name; }
         return 'Idle';
     };
+    const idleDuration = e => e.trait === 'calm' ? 5 + Math.random() * 7
+        : e.trait === 'playful' ? 1.2 + Math.random() * 3
+            : 2 + Math.random() * 5;
 
     // ---------- Lugar de cada um ----------
     const areaOf = a => RECANTO_ANIMAL_AREAS[RECANTO_ANIMALS[a.s].home];
@@ -170,7 +190,7 @@ export function createAnimals(ctx) {
             bubble.position.y = a.s === 'chicken' ? 0.95 : def.height + 0.45;
             bubble.visible = false;
             bubble.userData.keep = true;
-            const e = { key: `${a.s}:${a.n}`, a, idx: i, group: g, bubble, bubbleEmoji: '', state: 'idle', t: Math.random() * 3, tx: spot.x, tz: spot.z, cur: '', react: 0, phase: Math.random() * 10 };
+            const e = { key: `${a.s}:${a.n}`, a, idx: i, trait: animalPersonality(a).id, group: g, bubble, bubbleEmoji: '', state: 'idle', t: Math.random() * 3, tx: spot.x, tz: spot.z, cur: '', react: 0, phase: Math.random() * 10 };
             if (a.s === 'chicken') g.add(makeChicken());
             g.add(bubble);
             group.add(g);
@@ -192,18 +212,19 @@ export function createAnimals(ctx) {
             const pd = lastPlayer ? Math.hypot(lastPlayer.x - g.position.x, lastPlayer.z - g.position.z) : 99;
             e.t -= dt;
             if (e.react > 0) e.react -= dt;
-            if (pd < 1.5 && e.react <= 0) {
+            const greetingDistance = e.trait === 'curious' || e.trait === 'affectionate' ? 2.1 : 1.5;
+            if (pd < greetingDistance && e.react <= 0) {
                 // Perto da pessoa: para e olha para ela.
-                if (e.state === 'walk') { e.state = 'idle'; e.t = 1.5; }
+                if (e.state === 'walk') { e.state = 'idle'; e.t = idleDuration(e); }
                 const want = Math.atan2(lastPlayer.x - g.position.x, lastPlayer.z - g.position.z);
                 let d = want - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
                 g.rotation.y += d * Math.min(1, dt * 5);
-                play(e, 'Idle');
+                play(e, e.trait === 'curious' ? 'Idle_2' : 'Idle');
             } else if (e.state === 'walk') {
                 const dx = e.tx - g.position.x, dz = e.tz - g.position.z, d = Math.hypot(dx, dz);
                 const v = (e.a.s === 'chicken' ? 0.75 : e.fast ? 1.9 : 0.55) * dt;
                 if (d < 0.08) {
-                    e.state = 'idle'; e.t = 2 + Math.random() * 5; e.fast = false;
+                    e.state = 'idle'; e.t = idleDuration(e); e.fast = false;
                     const mood = e.actions ? pickIdle(e) : (Math.random() < 0.5 ? 'Eating' : 'Idle');
                     e.eating = mood === 'Eating';
                     play(e, mood);
@@ -218,8 +239,9 @@ export function createAnimals(ctx) {
                 const s = randomSpot(area);
                 const far = Math.hypot(s.x - g.position.x, s.z - g.position.z);
                 // De vez em quando uma corridinha de alegria até mais longe (vaca e alpaca).
-                e.fast = !!e.actions?.Gallop && Math.random() < 0.08 && far > 3;
-                const k = e.fast ? 1 : Math.min(1, 2.5 / Math.max(0.1, far)); // passeios curtos
+                const gallopChance = e.trait === 'playful' ? 0.2 : e.trait === 'curious' ? 0.11 : e.trait === 'calm' ? 0.025 : 0.07;
+                e.fast = !!e.actions?.Gallop && Math.random() < gallopChance && far > 3;
+                const k = e.fast ? 1 : Math.min(1, (e.trait === 'calm' ? 1.6 : 2.5) / Math.max(0.1, far)); // passeios curtos
                 e.tx = g.position.x + (s.x - g.position.x) * k; e.tz = g.position.z + (s.z - g.position.z) * k;
                 e.state = 'walk';
                 play(e, e.fast ? 'Gallop' : 'Walk');
@@ -231,8 +253,9 @@ export function createAnimals(ctx) {
                 const walking = e.state === 'walk';
                 parts.body.position.y = walking ? Math.abs(Math.sin(t * 14)) * 0.035 : (e.react > 0 ? Math.abs(Math.sin(t * 18)) * 0.12 : 0);
                 parts.body.rotation.z = walking ? Math.sin(t * 14) * 0.08 : 0;
-                parts.head.rotation.x = !walking && e.eating ? Math.max(0, Math.sin(t * 6)) * 1.1 : 0;
-                const flap = e.react > 0 ? Math.sin(t * 30) * 0.6 : 0;
+                parts.head.rotation.x = !walking && (e.eating || e.trait === 'curious')
+                    ? Math.max(0, Math.sin(t * (e.trait === 'curious' ? 4 : 6))) * (e.eating ? 1.1 : 0.28) : 0;
+                const flap = e.react > 0 ? Math.sin(t * (e.trait === 'playful' ? 38 : 22)) * (e.trait === 'playful' ? 0.65 : 0.22) : 0;
                 parts.wingL.rotation.z = -flap; parts.wingR.rotation.z = flap;
             }
             e.mixer?.update(dt);
@@ -260,7 +283,10 @@ export function createAnimals(ctx) {
         a.h = Math.min(RECANTO_ANIMAL_HEARTS_MAX, h + 1); a.p = day;
         ent.react = 1.2; ent.state = 'idle'; ent.t = 2;
         // Pulinho de alegria (antes era a reação de levar um susto).
-        const joy = ent.actions?.Jump_toIdle ? 'Jump_toIdle' : ent.actions?.Idle_HitReact1 ? 'Idle_HitReact1' : '';
+        const preferred = ent.trait === 'playful' ? 'Jump_toIdle'
+            : ent.trait === 'curious' ? 'Idle_2'
+                : ent.trait === 'affectionate' ? 'Idle_HitReact1' : 'Idle_Headlow';
+        const joy = ent.actions?.[preferred] ? preferred : ent.actions?.Jump_toIdle ? 'Jump_toIdle' : ent.actions?.Idle_HitReact1 ? 'Idle_HitReact1' : '';
         if (joy) { ent.cur = ''; play(ent, joy); setTimeout(() => { if (ent.cur === joy) play(ent, 'Idle'); }, 1100); }
         burst(at, 'eat', 0.9);
         sfx('claim');
@@ -363,7 +389,8 @@ export function createAnimals(ctx) {
         }).join('');
         const mine = list().filter(a => RECANTO_ANIMALS[a.s].home === openHome).map(a => {
             const d = RECANTO_ANIMALS[a.s], h = animalHearts(a, day);
-            return `<div class="recanto-animal-row"><span>${d.emoji}</span><b>${esc(a.n)}</b><em>${hearts(h)}</em><small>${esc(statusText(a, now))}${a.p === day ? ' · 💗 hoje' : ''}</small></div>`;
+            const trait = animalPersonality(a);
+            return `<div class="recanto-animal-row"><span>${d.emoji}</span><b>${esc(a.n)}</b><em>${hearts(h)}</em><small>${trait.emoji} ${trait.label} · ${esc(statusText(a, now))}${a.p === day ? ' · 💗 hoje' : ''}</small></div>`;
         }).join('') || '<p class="recanto-estate-text">Nenhum ainda. Compre o primeiro aqui em cima.</p>';
         const feed = invCount(s, RECANTO_FEED.key);
         el.innerHTML = `

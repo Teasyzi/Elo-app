@@ -561,3 +561,7 @@ Android — A tela Nosso Elo ganha a contagem regressiva do casal: criar, editar
 
 ## Recanto — enquadramento frontal do personagem (10/12/2026)
 - O botão de câmera frontal aproxima e mira na altura do rosto, deixando a face visível sem depender do nível Ultra.
+
+## Recanto — primeira leva de personalidade dos animais (10/12/2026)
+- Cada animal recebe um temperamento estável derivado do nome: curiosa, brincalhona, carinhosa ou tranquila. O temperamento muda o ritmo dos passeios, as animações de descanso e a reação ao carinho.
+- O estado é calculado sem acrescentar campos ao save ou alterar as Rules.

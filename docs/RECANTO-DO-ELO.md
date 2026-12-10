@@ -752,9 +752,13 @@ Plano combinado com o usuário (ordem de entrega):
 | **E4** | **NPCs**: 5–6 moradores originais com rotina, conversa, amizade, presentes e pedidos | desenho |
 | **E5** | **Trio da Colheita**: minigame de combinar 3 (peças e regras nossas, não é cópia de nenhum jogo) | desenho |
 | **E6** | Mais minigames: pesca, pegar galinhas, memória a dois | desenho |
+| **E7** | **Personalização externa da fazenda**: caminhos, canteiros e objetos decorativos | aprovado |
+| **E8** | **Animais com personalidade**: temperamentos, passeios e reações próprias | primeira leva |
+| **E9** | **Cantinho de fotos** em Akai Ville, com pose e enquadramento do personagem | aprovado |
 
 - Prêmio dos minigames: **moedas da fazenda**, com limite por dia, sem Worker (decisão do usuário).
 - A vila (**Akai Ville**) é **área separada** (decisão do usuário): entra pelo portão no fim da estrada, com uma tela curta.
+- O usuário também aprovou: melhorar o criador de personagem do Perfil; ampliar o rosto/skins e modelos do Recanto; movimento secundário das roupas no Alto e Ultra, com opção para desligar no Alto.
 
 ### 28.1 E1: animações, andar/correr e câmera
 - **Animações da Universal Animation Library (Quaternius, CC0)** copiadas para o esqueleto do Ultimate Modular: `npm run recanto:anims` (`scripts/recanto-anims.mjs`, lê `../assets-work/ual/UAL1_Standard.glb` e `UAL2_Standard.glb` + `men/Farmer.gltf`/`women/Casual.gltf`) gera `public/recanto/models/{m,f}-anims-ual.glb` (~560 KB cada, 23 clipes). Os clipes básicos (`{m,f}-anims.glb`) continuam iguais; os da UAL chegam depois, em segundo plano.
