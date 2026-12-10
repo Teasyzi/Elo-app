@@ -746,7 +746,8 @@ Plano combinado com o usuário (ordem de entrega):
 |---|---|---|
 | **E1** | Animações melhores, andar/correr, câmera livre e "ver de frente" | feito (§28.1) |
 | **E2** | Qualidade **Ultra** | feito (§28.2) |
-| **E3** | **Vila**: área separada, com transição (como a visita), lojas e praça | desenho |
+| **E1.1** | Boneco com mais qualidade (normais suaves e luz própria) | feito (§28.4) |
+| **E3** | **Vila**: área separada, com transição (como a visita), feira, mural e praça | desenho para aprovar (§28.5) |
 | **E4** | **NPCs**: 5–6 moradores originais com rotina, conversa, amizade, presentes e pedidos | desenho |
 | **E5** | **Trio da Colheita**: minigame de combinar 3 (peças e regras nossas, não é cópia de nenhum jogo) | desenho |
 | **E6** | Mais minigames: pesca, pegar galinhas, memória a dois | desenho |
@@ -785,3 +786,46 @@ Todos do Quaternius, licença CC0, em `Elo-NEW/assets-quaternius/`, cada um na s
 - **Ultimate Food Pack** (50 comidas): presentes e pedidos dos NPCs (E4), peças do Trio da Colheita (E5).
 - **Animated Fish Bundle** A (peixes animados, varas, iscas, minhoca, píer, barco) e B (golfinho, baleia, arraia…): **pesca (E6)**.
 - Vieram do **Poly Pizza** (`poly.pizza/u/Quaternius` → Lists → pacote → Download GLTF), porque o itch.io (onde fica o **Medieval Village MegaKit**, a versão modular com 304 peças) é bloqueado na rede da empresa. Se a Vila precisar de peças modulares, baixe o MegaKit em casa: quaternius.com → Medieval Village MegaKit → Download → itch.io → "No thanks, just take me to the downloads" → Standard.
+
+### 28.4 Boneco com mais qualidade (10/12/2026)
+- **Normais suaves:** os modelos do Ultimate Modular vêm com normais facetadas (cada triângulo com a sua), por isso braços, rosto e cabelo pareciam "quadrados". Ao carregar, cada vértice passa a usar a média das faces que encostam nele, menos nas quinas acima de 65° (gola, sapato, aba do chapéu), que continuam marcadas (`smoothNormals` em `character-gltf.js`, uma vez por malha; ~20 ms no primeiro personagem).
+- **Luz própria do personagem:** material `MeshStandardMaterial` com um mapa de ambiente suave (uma sala clara, `RoomEnvironment` → PMREM, refeito a cada renderer novo em `makeRenderer`). Dá volume de todos os lados: o rosto e os braços não ficam escuros quando o sol está atrás. O mundo e os animais continuam em Lambert.
+  - Força: 0,08 à noite e no começo/fim do dia, até 0,20 ao meio-dia (`setCharacterLight` chamado em `updateDayNight`). Assim o boneco não "acende" mais que o cenário à noite.
+  - Acabamento pelo nome do material: roupa fosca (0,85), pele 0,62, cabelo 0,55, olho e visor brilhantes; `Gold`/`Earrings`/`Metal*` são metal e refletem 3× mais (coroa do rei, armaduras, sci-fi).
+- A vitrine do ADM (outro renderer) usa Lambert liso, sem a luz própria.
+- Testes comparados lado a lado (dia, entardecer e noite; homem, mulher, rei e sci-fi): luz de contorno (fresnel) e ambiente mais forte (0,3–0,6) ficaram piores, porque a borda "brilha" e a cor da roupa desbota.
+
+### 28.5 E3, a Vila: desenho (para aprovar)
+**Ideia:** uma vila pequena e viva, a uma caminhada da fazenda. Vender a colheita na feira, pegar encomendas maiores e, nos próximos blocos, conversar com os moradores (E4), jogar o Trio da Colheita na estalagem (E5) e pescar no píer (E6).
+
+**Como chegar:** no fim da estrada principal da fazenda fica um **portão com placa "Vila"**. Chegando nele aparece "Ir para a Vila"; uma transição curta (1–2 s, estrada com a carroça) leva até a entrada da Vila. A volta é pelo mesmo portão, do lado da Vila.
+
+**Por baixo:** o mesmo jogo (renderer, HUD, controles, personagem); só o "mundo" troca: a fazenda fica escondida e a Vila aparece. Os modelos da Vila (Medieval Village Pack, CC0) viram um pacote `public/recanto/models/vila.glb` (`npm run recanto:vila`, meshopt, ~1,5–2 MB), carregado só na primeira ida. Código novo em `src/recanto/vila.js`.
+
+**Mapa (~40 × 40 m):**
+```
+                 N
+   [lago + píer]          [estalagem]        [torre do sino]
+        (pesca, E6)    (Trio da Colheita, E5)
+   [casa 1]                                    [casa 2]
+              [gazebo]   ( PRAÇA )   [poço]
+   [ferreiro]          fogueira à noite        [feira: 3 barracas]
+   [estábulo]                                  [mural da vila]
+   [serraria/moinho]                           [casa 3]
+                     [portão → fazenda]
+                 S
+```
+- Casas de moradores, ferreiro, estábulo e serraria são cenário no E3 (portas fechadas, "em breve"); ganham moradores no E4.
+- À noite as janelas acendem e a fogueira da praça brilha (com o Ultra, ganham halo). A roda do moinho gira, e o sino toca nas horas cheias do relógio do jogo. A Vila tem música própria.
+
+**O que já funciona no E3:**
+1. **Feira:** vende colheitas e produtos com **preço do dia**. Todo dia, 2 itens sobem (+20% a +40%) e 1 cai (−20%); a placa da feira mostra quais. A venda da caixa da fazenda continua igual: a feira é a opção para quem quer ganhar mais.
+2. **Mural da Vila:** 3 **encomendas da semana**, maiores que os pedidos do dia (ex.: 12 milhos + 4 queijos), com prêmio maior em moedas da fazenda. Elas viram na segunda 00:00 de Brasília, junto com a loja semanal.
+
+**Salvar:** campo novo `vila` no mesmo documento da fazenda (preços do dia vistos, encomendas da semana e, depois, amizade dos NPCs e limites diários dos minigames). As Rules aceitam só uma lista fechada de campos (`recantoStateIsHonest`, `hasOnly`), então:
+- é preciso **acrescentar `vila`** (mapa pequeno, até 16 chaves) e **publicar as Rules antes** de publicar o app que grava esse campo. Senão o salvamento na nuvem da fazenda inteira é recusado (o jogo cai para "salvo só neste aparelho");
+- e um teste novo no `npm run test:rules`.
+
+**Fica para depois:** visita a dois na Vila (o portal continua levando só à fazenda do parceiro), interior da estalagem e das casas, NPCs (E4).
+
+**Para decidir:** o nome da Vila, se a feira e o mural já entram no E3 (ou só o mapa primeiro) e se o caminho é o portão no fim da estrada.

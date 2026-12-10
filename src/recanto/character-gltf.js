@@ -118,13 +118,88 @@ const recolor = (parts, look, { keepTop = false } = {}) => {
     }
 };
 
+// Os modelos vêm com normais facetadas (cada triângulo com a sua): braços, rosto e cabelo pareciam "quadrados".
+// Aqui cada vértice passa a usar a média das normais das faces que encostam nele, menos nas quinas vivas
+// (ângulo maior que CREASE), que continuam marcadas (gola, sapato, aba do chapéu). Feito uma vez por malha
+// carregada (a geometria é compartilhada entre os clones).
+const CREASE = Math.cos(THREE.MathUtils.degToRad(65));
+const smoothNormals = geometry => {
+    if (geometry.userData.smoothed) return;
+    geometry.userData.smoothed = true;
+    const pos = geometry.attributes.position, nor = geometry.attributes.normal;
+    if (!pos || !nor) return;
+    const count = pos.count;
+    const src = new Float32Array(count * 3);
+    const groups = new Map();
+    const key = new Array(count);
+    const v = new THREE.Vector3();
+    for (let i = 0; i < count; i++) {
+        v.fromBufferAttribute(nor, i).normalize();
+        src[i * 3] = v.x; src[i * 3 + 1] = v.y; src[i * 3 + 2] = v.z;
+        const k = `${Math.round(pos.getX(i) * 1e4)},${Math.round(pos.getY(i) * 1e4)},${Math.round(pos.getZ(i) * 1e4)}`;
+        key[i] = k;
+        const list = groups.get(k);
+        if (list) list.push(i); else groups.set(k, [i]);
+    }
+    const out = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+        const ax = src[i * 3], ay = src[i * 3 + 1], az = src[i * 3 + 2];
+        let x = 0, y = 0, z = 0;
+        for (const j of groups.get(key[i])) {
+            const bx = src[j * 3], by = src[j * 3 + 1], bz = src[j * 3 + 2];
+            if (ax * bx + ay * by + az * bz >= CREASE) { x += bx; y += by; z += bz; }
+        }
+        const len = Math.hypot(x, y, z) || 1;
+        out[i * 3] = x / len; out[i * 3 + 1] = y / len; out[i * 3 + 2] = z / len;
+    }
+    geometry.setAttribute('normal', new THREE.BufferAttribute(out, 3));
+};
+
+// Luz própria do personagem: um mapa de ambiente suave (sala clara, gerado pelo jogo) dá volume de todos os
+// lados, então o rosto e os braços não ficam chapados quando o sol está atrás. Só os personagens usam;
+// o mundo continua em Lambert. O jogo passa a textura (a cada renderer novo) e a força (dia/noite).
+const lit = new Set();
+const charLight = { envMap: null, intensity: 0.2 };
+export const setCharacterLight = ({ envMap = charLight.envMap, intensity = charLight.intensity } = {}) => {
+    const newMap = envMap !== charLight.envMap;
+    if (!newMap && Math.abs(intensity - charLight.intensity) < 0.003) return;
+    charLight.envMap = envMap;
+    charLight.intensity = intensity;
+    lit.forEach(m => {
+        m.envMap = envMap;
+        m.envMapIntensity = intensity * m.userData.envBoost;
+        if (newMap) m.needsUpdate = true;
+    });
+};
+// Acabamento por material, pelo nome: metal reflete mais o ambiente, olho e visor brilham, roupa é fosca.
+const surfaceOf = name => {
+    if (/^(Gold|Earrings)/i.test(name)) return { roughness: 0.35, metalness: 0.85, envBoost: 3 };
+    if (/^Metal/i.test(name)) return { roughness: 0.4, metalness: 0.7, envBoost: 3 };
+    if (/^Visor/i.test(name)) return { roughness: 0.15, metalness: 0.2, envBoost: 2 };
+    if (/^Eye$/i.test(name)) return { roughness: 0.25, metalness: 0, envBoost: 1.5 };
+    if (/^(Hair|Eyebrows|Moustache)/i.test(name)) return { roughness: 0.55, metalness: 0, envBoost: 1 };
+    if (/^Skin/i.test(name)) return { roughness: 0.62, metalness: 0, envBoost: 1 };
+    return { roughness: 0.85, metalness: 0, envBoost: 1 };
+};
+
 // Cada personagem recebe materiais próprios (o arquivo carregado fica em cache e é compartilhado).
-const ownMaterials = root => {
+// `lighted`: material com a luz própria (no jogo); sem ela (vitrine do ADM, outro renderer), Lambert liso.
+const ownMaterials = (root, { lighted = false } = {}) => {
     const bySource = new Map();
     root.traverse(o => {
         if (!o.isMesh) return;
+        smoothNormals(o.geometry);
         const src = o.material;
-        if (!bySource.has(src)) bySource.set(src, new THREE.MeshLambertMaterial({ color: src.color.clone(), name: src.name, flatShading: true }));
+        if (!bySource.has(src)) {
+            let mat;
+            if (lighted) {
+                const { envBoost, ...surface } = surfaceOf(src.name);
+                mat = new THREE.MeshStandardMaterial({ color: src.color.clone(), name: src.name, ...surface, envMap: charLight.envMap, envMapIntensity: charLight.intensity * envBoost });
+                mat.userData.envBoost = envBoost;
+                lit.add(mat);
+            } else mat = new THREE.MeshLambertMaterial({ color: src.color.clone(), name: src.name });
+            bySource.set(src, mat);
+        }
         o.material = bySource.get(src);
     });
     return [...bySource.values()];
@@ -183,7 +258,7 @@ export async function loadCharacter(look) {
         }
     }
 
-    const materials = ownMaterials(model);
+    const materials = ownMaterials(model, { lighted: true });
     // Peças de skin ficam com as cores originais; só pele e cabelo seguem o avatar.
     recolor(parts, { ...look, pantsCustom: look.pantsCustom && files.legs === baseFile }, { keepTop: files.body !== baseFile });
     model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.userData.character = true; } });
@@ -389,6 +464,6 @@ export async function loadCharacter(look) {
         get sitting() { return st.sit; },
         jumped: () => { if (has('JumpStart') && !st.sit) act('JumpStart', { speed: 1.6, from: 0.55, upTo: 0.95, keep: true }); },
         debug: { clips, actions, st, holdProp, bones, LOCO, PROP_GRIP, act, mixer, model, handFrame },
-        dispose: () => { mixer.stopAllAction(); mixer.uncacheRoot(model); materials.forEach(m => m.dispose()); }
+        dispose: () => { mixer.stopAllAction(); mixer.uncacheRoot(model); materials.forEach(m => { lit.delete(m); m.dispose(); }); }
     };
 }

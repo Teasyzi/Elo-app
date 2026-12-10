@@ -13,7 +13,8 @@ import {
 } from '../../shared/recanto.js';
 import { createRecantoAudio } from './audio.js';
 import { buildCharacter } from './character.js';
-import { loadCharacter } from './character-gltf.js';
+import { loadCharacter, setCharacterLight } from './character-gltf.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createHudFx } from './hud-fx.js';
 import { closeRecantoShowcase, openRecantoShowcase } from './showcase.js';
 import { defaultRecantoLook, lookFromAvatar } from './appearance.js';
@@ -533,7 +534,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
 
     // Pós-processamento (só Ultra): módulo carregado sob demanda; até chegar, desenha direto.
-    let post = null;
+    let post = null, charEnv = null;
     const draw = () => { if (post) post.render(); else renderer.render(scene, camera); };
     const makeRenderer = () => {
         post?.dispose();
@@ -542,6 +543,14 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         renderer = new THREE.WebGLRenderer({ antialias: preset.antialias, powerPreference: 'high-performance' });
         renderer.toneMapping = preset.post ? THREE.NeutralToneMapping : THREE.NoToneMapping;
         renderer.toneMappingExposure = preset.post ? 1.12 : 1;
+        // Luz própria dos personagens (mapa de ambiente de uma sala clara); a textura é do renderer, então refaz.
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        const room = new RoomEnvironment();
+        charEnv?.dispose();
+        charEnv = pmrem.fromScene(room, 0.04).texture;
+        room.dispose();
+        pmrem.dispose();
+        setCharacterLight({ envMap: charEnv });
         renderer.setPixelRatio(pixelRatioFor(preset));
         renderer.setSize(host.clientWidth || 1, host.clientHeight || 1);
         renderer.shadowMap.enabled = preset.shadows !== 'blob';
@@ -1648,6 +1657,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         scene.fog.color.copy(skyColor);
         audio.setNight(night);
         post?.setNight(night);
+        setCharacterLight({ intensity: night ? 0.08 : 0.08 + 0.12 * edge });
         fireflies.visible = night && preset.effects >= 1;
         const season = recantoSeasonIndex(clockNow());
         if (season !== lastSeason) { lastSeason = season; groundMat.color.set(SEASON_GROUND[season]); }
@@ -2396,6 +2406,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             // Geometrias e materiais do cenário ficam em cache para reabrir rápido; o renderer libera a GPU.
             post?.dispose();
             post = null;
+            charEnv?.dispose();
+            charEnv = null;
             renderer.dispose();
             root.remove();
             document.body.classList.remove('recanto-open');
@@ -2419,6 +2431,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         // Avança n quadros e desenha (para capturas com o painel escondido).
         G.debugFrame = (n = 1, dt = 1 / 30) => { const t0 = performance.now() / 1000; for (let i = 0; i < n; i++) update(dt, t0 + i * dt); grassTime.value = t0 + n * dt; if (renderer) draw(); };
         G.debugPost = () => post;
+        G.debugRenderer = () => ({ renderer, scene, camera });
         window.__recanto = G;
     }
 

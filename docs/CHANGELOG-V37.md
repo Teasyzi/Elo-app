@@ -523,3 +523,9 @@ O candidato de Rules precisa permitir:
 - **Qualidade Ultra** (só por escolha; o Automático vai até Alto): oclusão de ambiente, brilho à noite nos lampiões e vagalumes, tom de cor, vinheta, sombra 4096 maior e mais grama. Pós-processamento em `src/recanto/post.js`, carregado só no Ultra. **Vento na grama** no Alto e no Ultra.
 - Pacotes CC0 baixados para a Vila, NPCs e pesca (fora do repo, em `Elo-NEW/assets-quaternius/`): Medieval Village Pack, Ultimate Food Pack e Animated Fish Bundle. Detalhes em `docs/RECANTO-DO-ELO.md` §28.
 - Testado no ADM Sandbox (1024×768 e celular deitado 740×360): ações com ferramenta, caixote, sentar, ver de frente, Ultra de dia/noite e dentro de casa, troca de qualidade ida e volta, botão Andar/Correr. Sem erros no console. Falta conferir num celular de verdade.
+
+## Recanto: boneco com mais qualidade (10/12/2026)
+- O personagem deixou de ser "facetado": as normais são suavizadas ao carregar, mantendo as quinas vivas (gola, sapato, aba do chapéu). Braços, rosto, cabelo e roupa ficam lisos.
+- Luz própria dos personagens: material com mapa de ambiente suave, que dá volume de todos os lados (o rosto não fica escuro com o sol atrás). A força acompanha o dia e a noite. Coroa, armaduras e peças sci-fi agora parecem metal. O mundo continua igual.
+- Testado no ADM Sandbox: dia, entardecer e noite; homem, mulher, rei e sci-fi; Baixo/Alto/Ultra, com troca ida e volta. Sem erros novos no console. Detalhes em `docs/RECANTO-DO-ELO.md` §28.4.
+- Desenho da Vila (E3) para aprovar em `docs/RECANTO-DO-ELO.md` §28.5.
