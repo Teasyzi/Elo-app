@@ -112,7 +112,7 @@ Testes no emulador: **Worker 41/41, Rules 27/27**. O teste do Recanto (`userProf
 - **Falta testar em aparelho:** visita de verdade entre duas contas no Recanto (portal, regar com carinho, presentes, bilhetes, notificação "Visita no Recanto"), o Recanto no celular e o teclado/piscadas no iPhone.
 - **Recanto, bloco E (10/12, notebook):** E1 (animações, andar/correr, câmera livre, ver de frente) e E2 (qualidade Ultra) feitos e testados no Sandbox de ADM; depois, o boneco ganhou normais suaves e luz própria (§28.4); falta conferir no celular de verdade. Plano completo em `docs/RECANTO-DO-ELO.md` §28.
 - **Recanto (10/12, notebook, continuação):** rosto desenhado, enxada de verdade, culturas rápidas (5/10/20 min), fazenda nova já plantada com "primeiros passos" e **Akai Ville** (E3: feira com preço do dia e mural com encomendas da semana). Testado no Sandbox de ADM. Detalhes em `docs/RECANTO-DO-ELO.md` §28.5–§28.7.
-- ✅ **Rules e Worker para Akai Ville publicados em 10/12/2026** (do notebook, a partir de `bca31eb`; ver §8). Falta publicar o app (web/APK) quando o usuário quiser.
+- ✅ **Rules e Worker para Akai Ville publicados em 10/12/2026** (do notebook, a partir de `bca31eb`; ver §8). O app também saiu no mesmo dia: web + APK 0.9.2-rc5 (§8).
 - **Notebook:** Firebase CLI 15.39 instalado no Node da Área de Trabalho (`npm i -g firebase-tools`, fica em `Desktop/node-v24.20.0-win-x64`); logado no Firebase e no Cloudflare (Wrangler) com a conta do Elo. Emulador: `firebase emulators:exec --only firestore --project demo-elo "npm run test:worker && npm run test:rules"` com o JDK 21 no PATH.
 - **Próximo passo de desenvolvimento:** **E4, NPCs** (5–6 moradores originais de Akai Ville com rotina, conversa, amizade, presentes e pedidos), depois E5 Trio da Colheita (na estalagem) e E6 mais minigames (pesca no píer). Desenhar com o usuário antes de programar.
 
@@ -159,7 +159,8 @@ Na pasta que você abrir no Claude Code, crie `.claude/launch.json` ajustando os
 | `npm run recanto:anims` | Regera as animações extras (UAL → esqueleto do jogo). |
 
 - **Emulador:** `firebase emulators:start --only firestore --project demo-elo`, de dentro do repositório, com JDK 21 no PATH. Ao terminar, libere as portas 8080, 4000, 4400, 4500 e 9150.
-- Neste PC, o Firebase CLI fica em `Elo-NEW/.tools/node_modules/.bin/firebase.cmd`. Não use `npx firebase`.
+- Neste PC, o Firebase CLI fica em `Elo-NEW/.tools/node_modules/.bin/firebase.cmd` e, desde 10/12, também global no Node da Área de Trabalho (`firebase`, 15.39). Não use `npx firebase`.
+- Sem GitHub CLI no notebook: a Release do APK foi criada pela API do GitHub com o login do `git` (`git credential fill`), enviando o JSON por arquivo (acentos na linha de comando quebram o JSON).
 
 ## 6. Testar o Recanto no celular (sem publicar)
 1. `npm run build`, depois suba o `elo-preview` (porta 4173, com `--host 127.0.0.1`).
@@ -199,13 +200,14 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
    - ✅ **Recanto em BETA para todos (09/12/2026)** e **APK 0.9.2-rc2** (Release `v0.9.2-rc2`, `versionCode 42`, SHA-256 `8A12B75D…0678`), que já vem com a BETA; o `android-version.json` aponta para ele. Na BETA: cartão "Recanto do Elo · BETA" na Home para todos; ferramentas de teste (×60, +1.000 moedas, avançar tempo, recomeçar fazenda…) e o **câmbio por Elo Coins só no Sandbox de ADM** (`recantoTestTools` em `src/recanto/game.js`; o bloqueio do câmbio é só no app, o Worker ainda aceita `recanto.exchange`). Para sair da BETA: liberar o câmbio e tirar a etiqueta.
    - ⏳ **Atualização obrigatória:** depois de testar o APK novo, `minimumVersionCode: 42` no `android-version.json`; esperar os dois aparelhos de cada casal (`userProfiles/{uid}.androidAppVersionCode`) antes das Rules.
    - ✅ **Atualização obrigatória ligada em 09/12/2026:** `minimumVersionCode: 43` (APK 0.9.2-rc3, Release `v0.9.2-rc3`), commit `f7e62c7`.
+   - ✅ **Recanto E3 publicado em 10/12/2026 (notebook):** web (`main` avançou de `d1a1e38` para `8490c15`, fast-forward da `feat/etapa5`; GitHub Pages run 48557481166) e **APK 0.9.2-rc5** (versionCode 45, chave `13D2FB5E…`), Release `v0.9.2-rc5` (pré-release), `app-android-release-0.9.2-rc5.apk`, SHA-256 `B0285324…2F44`, 13.774.875 bytes, gerado no notebook; `android-version.json` aponta para ela. Atualização opcional (mínimo continua 43). Para voltar a web: `git push --force origin d1a1e38:main`.
 4. Rules (staging → produção).
    - ✅ **Rules da V37 publicadas em 09/12/2026** (`firebase deploy --only firestore:rules`, a partir de `f7e62c7`), depois que o usuário confirmou que todos já estavam na versão nova. Já aceitam `presence/{uid}.chatOpenAt` (notificações). Conferido no Sandbox de ADM: Home e chat abrem, `chatOpenAt` grava, sem erro de permissão. **Publicação da V37 concluída.** Para voltar: republicar uma regra anterior pelo console do Firebase (histórico de Rules) ou `database/rules-history/`.
    - ✅ **Rules republicadas em 10/12/2026 (notebook, a partir de `bca31eb`):** campo `vila` do Recanto (Akai Ville) e a regra do chat `senderUid` (só o próprio) / `senderPersonName` (até 40 caracteres), que estava no `main` desde `5ecc161`. Testes antes: Rules 27/27 e Worker 41/41 no emulador. Para voltar: histórico de Rules no console ou `git show f7e62c7:database/firestore.rules`.
 
 ## 9. Versões
 - `ELO_WEB_VERSION = '37.0-rc1'`; `ELO_WHATSNEW_VERSION = '37.0'`.
-- APK `versionCode 44`, `versionName 0.9.2-rc4` (chave nova `elo-release.jks`); mínimo obrigatório 43.
+- APK `versionCode 45`, `versionName 0.9.2-rc5` (chave nova `elo-release.jks`); mínimo obrigatório 43.
 
 ## 10. Preferências do usuário
 - Conversa em português (Brasil).
