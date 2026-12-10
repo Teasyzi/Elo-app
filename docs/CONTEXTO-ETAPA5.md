@@ -116,6 +116,17 @@ Testes no emulador: **Worker 41/41, Rules 27/27**. O teste do Recanto (`userProf
 - **Notebook:** Firebase CLI 15.39 instalado no Node da Área de Trabalho (`npm i -g firebase-tools`, fica em `Desktop/node-v24.20.0-win-x64`); logado no Firebase e no Cloudflare (Wrangler) com a conta do Elo. Emulador: `firebase emulators:exec --only firestore --project demo-elo "npm run test:worker && npm run test:rules"` com o JDK 21 no PATH.
 - **Próximo passo de desenvolvimento:** **E4, NPCs** (5–6 moradores originais de Akai Ville com rotina, conversa, amizade, presentes e pedidos), depois E5 Trio da Colheita (na estalagem) e E6 mais minigames (pesca no píer). Desenhar com o usuário antes de programar.
 
+### Desempenho medido (10/12/2026, notebook, sem celular no cabo)
+Pedido do usuário ("o app parece pesado", "piscadas na tela", "React Native seria melhor?"). Recomendação: corrigir o que foi medido no app atual (Capacitor). Em paralelo, um app Android em React Native começou em `mobile/` (commits `72af662`, `dc36b4f`, `9c4b3c7`).
+- **Recanto** (o mais pesado): triângulos por quadro na fazenda: Baixo 552 mil, Médio 560 mil, Alto 1,1 milhão (sombra de ~360 peças). No notebook: Baixo ~10 ms, Alto 38 ms por quadro.
+  - Troncos das árvores (`Bark_NormalTree` do `nature.glb`): ~3.200 triângulos cada, 270 mil na fazenda (metade de tudo).
+  - Instanciados (árvores, flores, cogumelos) com `frustumCulled = false`: tudo é desenhado mesmo fora da tela. Na vila, a fazenda inteira (560 mil triângulos) continua sendo enviada; a vila sozinha tem 392 mil (quase tudo árvore). Vila no Baixo: 868 mil; no Alto: 1,76 milhão.
+  - Correções sugeridas: simplificar as árvores no build (meshoptimizer), esconder a fazenda na vila e a vila na fazenda, corte por área nos instanciados, sombra só do que está perto no Alto.
+- **Abertura:** ~2 MB lidos antes da primeira tela (JS 513 KB, Firebase 613 KB, CSS 556 KB, fontes de ícones ~280 KB); primeira pintura 1,85 s no notebook. O CSS e as fontes trazem os 1.530 ícones do Phosphor em 3 estilos (187 KB de CSS, ~430 KB de fontes); o app usa ~150 (alguns montados no código, ex.: `ph-${icon}`).
+- **Piscadas:** `updateUI` refaz a aba aberta inteira (`main.innerHTML = html`, `src/ui/render.js`) a cada mudança do documento do Elo; digitando/online já são filtrados (`src/core/sync.js`). A Home desenha duas vezes ao abrir (depois do feed, `src/ui/tabs/home.js:41`; cápsulas podem dar uma terceira).
+- **APK 13,8 MB:** modelos 3D 6 MB, código nativo 4,3 MB sem R8 (`minifyEnabled false`), fontes 634 KB, JS 587 KB.
+- Falta medir no celular de verdade (FPS, memória, aquecimento): cabo USB + `chrome://inspect`.
+
 ## 4. Preparar um PC novo (ex.: o de casa)
 1. **Git** + clonar: `git clone https://github.com/Teasyzi/Elo-app.git`, depois `git checkout feat/etapa5`.
 2. **Node 24** (nesta máquina ele fica fora do PATH, em `Desktop/node-v24.20.0-win-x64`; em casa, pode instalar normal).
