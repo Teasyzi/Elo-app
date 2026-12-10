@@ -88,7 +88,7 @@ export const recantoMuralOrders = week => {
 };
 
 // ---------- Estado salvo (campo `vila` da fazenda) ----------
-// { w: semana do mural, p: entregues de cada encomenda, c: prêmio recebido (0/1) }
+// { w/p/c: mural, f/t/g/r: moradores, td/tc: dia e moedas do Trio da Colheita }
 const emptyPeopleMap = value => Object.fromEntries(RECANTO_VILLAGER_IDS.map(id => [id, value]));
 const safePeopleMap = (raw, fallback, min, max) => Object.fromEntries(RECANTO_VILLAGER_IDS.map(id => {
     const value = Number(raw?.[id]);
@@ -96,7 +96,7 @@ const safePeopleMap = (raw, fallback, min, max) => Object.fromEntries(RECANTO_VI
 }));
 export const emptyVila = week => ({
     w: week, p: Array(RECANTO_MURAL_COUNT).fill(0), c: Array(RECANTO_MURAL_COUNT).fill(0),
-    f: emptyPeopleMap(0), t: emptyPeopleMap(-1), g: emptyPeopleMap(-1), r: emptyPeopleMap(-1)
+    f: emptyPeopleMap(0), t: emptyPeopleMap(-1), g: emptyPeopleMap(-1), r: emptyPeopleMap(-1), td: -1, tc: 0
 });
 export const cleanVila = raw => {
     if (!raw || typeof raw !== 'object') return emptyVila(0);
@@ -104,6 +104,8 @@ export const cleanVila = raw => {
     return {
         w: Math.max(0, Math.floor(Number(raw.w) || 0)), p: list(raw.p, 999), c: list(raw.c, 1),
         f: safePeopleMap(raw.f, 0, 0, 5), t: safePeopleMap(raw.t, -1, -1, 100000),
-        g: safePeopleMap(raw.g, -1, -1, 100000), r: safePeopleMap(raw.r, -1, -1, 100000)
+        g: safePeopleMap(raw.g, -1, -1, 100000), r: safePeopleMap(raw.r, -1, -1, 100000),
+        td: Number.isFinite(Number(raw.td)) ? Math.max(-1, Math.floor(Number(raw.td))) : -1,
+        tc: Number.isFinite(Number(raw.tc)) ? Math.max(0, Math.min(200, Math.floor(Number(raw.tc)))) : 0
     };
 };

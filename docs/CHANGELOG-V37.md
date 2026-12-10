@@ -601,3 +601,8 @@ Android — A tela Nosso Elo ganha a contagem regressiva do casal: criar, editar
 - Conversar uma vez ao dia, entregar um presente diário e concluir o pedido semanal aumenta amizade até cinco corações; os pedidos pagam moedas da fazenda.
 - O estado da vila agora mantém amizade e limites diários/semanais. `database/firestore.rules` aceita os mapas de apenas cinco moradores.
 - **Pendente:** validar as Rules no emulador, as interações no ADM Sandbox e o desempenho em aparelho; código e Rules permanecem locais, sem build ou testes nesta etapa.
+
+## Recanto — Trio da Colheita na estalagem, E5 (10/12/2026)
+- A estalagem da Akai Ville abre um minigame próprio de combinar três peças, em tabuleiro 7×7 com cascatas e 12 trocas por rodada.
+- Rodadas a partir de 150 pontos pagam 50 moedas; 300 pontos pagam 80. O limite compartilhado é 200 moedas por dia, salvo em `vila`.
+- **Pendente:** validar controles de toque, combinações, recompensas e persistência no Sandbox e em aparelho; Rules e código permanecem locais, sem build ou testes nesta etapa.

@@ -5,7 +5,7 @@
 // vila.glb (Medieval Village Pack, Quaternius, CC0), carregado só na primeira ida.
 //
 // Na vila: praça com fogueira, feira (preço do dia), mural (encomendas da semana), moradores (E4),
-// estalagem e interiores ainda fechados, lago com píer (pesca no E6) e cantinho de fotos (E9).
+// Trio da Colheita na estalagem (E5), interiores ainda fechados, píer (pesca no E6) e cantinho de fotos (E9).
 // À noite as janelas acendem e a fogueira ilumina a praça; o sino toca às 6h, 12h e 18h.
 
 import * as THREE from 'three';
@@ -18,6 +18,10 @@ import { productInfo } from '../../shared/recanto-animals.js';
 import {
     RECANTO_VILLAGERS, VILA_NAME, cleanVila, recantoFeiraDay, recantoFeiraDeals, recantoFeiraPrice, recantoMuralOrders, recantoMuralWeek, recantoVillagerRequest
 } from '../../shared/recanto-vila.js';
+import {
+    createRecantoTrio, playRecantoTrio, recantoTrioReward,
+    RECANTO_TRIO_DAILY_CAP, RECANTO_TRIO_MOVES, RECANTO_TRIO_TILES
+} from '../../shared/recanto-trio.js';
 
 export const VILA_ORIGIN = { x: 0, z: 170 };
 const HALF = 19; // metade do lado andável
@@ -364,6 +368,7 @@ export function createVila(ctx) {
 
     // ---------- Modais ----------
     let open = '';
+    let trioRun = null, trioMessage = '';
     const modal = () => ctx.root.querySelector('[data-recanto="vila"]');
     ctx.root.insertAdjacentHTML('beforeend', '<div class="recanto-photo-overlay is-hidden" data-recanto="photoMode"></div>');
     const photo = { open: false, clean: false, pose: 'smile', frame: 'full' };
@@ -437,6 +442,26 @@ export function createVila(ctx) {
                 <button class="recanto-btn is-small" data-click="recantoVilaClose()"><i class="ph-bold ph-x"></i></button></div>
                 <div class="recanto-shop-list">${rows}</div>
             </div>`;
+        } else if (open === 'trio') {
+            const v = vilaState();
+            if (v.td !== day) { v.td = day; v.tc = 0; }
+            const left = Math.max(0, RECANTO_TRIO_DAILY_CAP - v.tc);
+            const board = trioRun ? trioRun.board.flatMap(row => row).map((id, i) => {
+                const tile = RECANTO_TRIO_TILES[id];
+                return `<button class="recanto-trio-tile ${trioRun.selected === i ? 'is-selected' : ''}" data-click="recantoTrioTap(${i})" aria-label="${tile.name}">${tile.emoji}</button>`;
+            }).join('') : '';
+            const round = trioRun ? `<div class="recanto-trio-stats"><b>🌾 ${trioRun.score} pontos</b><span>${trioRun.moves} movimentos</span></div>
+                <div class="recanto-trio-board" role="group" aria-label="Tabuleiro do Trio da Colheita">${board}</div>
+                <small class="recanto-trio-notice">${esc(trioRun.notice || 'Toque em duas peças vizinhas para formar uma linha de três.')}</small>
+                <button class="recanto-pill" data-click="recantoTrioFinish()">Encerrar rodada e receber</button>`
+                : `<p class="recanto-trio-result">${esc(trioMessage || `Você tem até ${left} moedas disponíveis hoje.`)}</p>
+                <button class="recanto-pill is-active" data-click="recantoTrioStart()">Começar rodada · ${RECANTO_TRIO_MOVES} movimentos</button>`;
+            el.innerHTML = `<div class="recanto-modal-card recanto-shop recanto-trio-card">
+                <div class="recanto-settings-head recanto-vila-head"><div><p class="recanto-eyebrow">Estalagem de ${esc(VILA_NAME)}</p><b>🌾 Trio da Colheita</b><small class="recanto-muted">Combine 3 peças iguais · restam ${left} de ${RECANTO_TRIO_DAILY_CAP} moedas hoje</small></div>
+                <button class="recanto-btn is-small" data-click="recantoVilaClose()" aria-label="Fechar"><i class="ph-bold ph-x"></i></button></div>
+                ${round}
+                <small class="recanto-trio-rules">12 trocas. A partir de 150 pontos: 50 moedas; com 300: 80. Limite diário compartilhado de 200.</small>
+            </div>`;
         } else {
             const id = open.slice(4);
             const person = RECANTO_VILLAGERS.find(npc => npc.id === id);
@@ -477,6 +502,31 @@ export function createVila(ctx) {
     };
     const show = which => { open = which; ctx.sfx('open'); render(); };
     const close = () => { if (open) { open = ''; ctx.sfx('close'); render(); } closePhoto(); };
+
+    const trioStart = () => { trioMessage = ''; trioRun = createRecantoTrio(); ctx.sfx('select'); render(); };
+    const trioFinish = () => {
+        if (!trioRun) return;
+        const score = trioRun.score, baseReward = recantoTrioReward(score), v = vilaState(), day = recantoFeiraDay(ctx.clockNow());
+        if (v.td !== day) { v.td = day; v.tc = 0; }
+        const reward = Math.min(baseReward, Math.max(0, RECANTO_TRIO_DAILY_CAP - v.tc));
+        v.tc += reward;
+        if (reward) { ctx.save.coins += reward; ctx.save.stats.earned += reward; }
+        trioMessage = reward ? `Rodada encerrada · +${reward} 🪙 (${score} pontos). Restam ${RECANTO_TRIO_DAILY_CAP - v.tc} hoje.`
+            : baseReward ? `Você fez ${score} pontos, mas já alcançou o limite de moedas de hoje.`
+                : `Você fez ${score} pontos. Chegue a 150 para ganhar moedas.`;
+        trioRun = null;
+        ctx.sfx(reward ? 'claim' : 'select');
+        if (reward) ctx.updateCoins();
+        ctx.persist(); ctx.toast(trioMessage); render();
+    };
+    const trioTap = index => {
+        if (!trioRun) return;
+        const next = playRecantoTrio(trioRun, Number(index));
+        if (next === trioRun) return;
+        if (next.score > trioRun.score) ctx.sfx('claim');
+        trioRun = next;
+        if (trioRun.done) trioFinish(); else render();
+    };
 
     const feiraSell = key => {
         const n = ctx.invCount(ctx.save, key);
@@ -566,7 +616,7 @@ export function createVila(ctx) {
             return { kind: 'vila', label: ready ? `Mural 📋 (${ready} pronta${ready > 1 ? 's' : ''})` : 'Mural da vila 📋', icon: 'ph-clipboard-text', at: at(SPOTS.mural), run: () => show('mural') };
         }
         if (near(player, SPOTS.photo)) return { kind: 'vila', label: 'Cantinho de fotos 📸', icon: 'ph-camera', at: at(SPOTS.photo), run: () => ctx.startPhoto?.(player) };
-        if (near(player, SPOTS.inn)) return { kind: 'idle', label: 'Estalagem · em breve', icon: 'ph-beer-stein', at: at(SPOTS.inn), disabled: true };
+        if (near(player, SPOTS.inn)) return { kind: 'vila', label: 'Trio da Colheita 🌾', icon: 'ph-game-controller', at: at(SPOTS.inn), run: () => show('trio') };
         return null;
     };
 
@@ -623,6 +673,7 @@ export function createVila(ctx) {
         get built() { return built; },
         setActive(on) { group.visible = on; (group.userData.trees || []).forEach(t => { t.visible = on; }); if (!on) close(); },
         action, collide, update, render, close, feiraSell, muralGive, muralClaim, villagerTalk, villagerGift, villagerRequest,
+        trioStart, trioTap, trioFinish,
         openPhoto, closePhoto, photoPose, photoFrame, togglePhotoClean,
         get photoState() { return photo; },
         get open() { return open; },

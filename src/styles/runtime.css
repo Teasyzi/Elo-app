@@ -391,6 +391,13 @@ body.recanto-open #elo-admin-fab,body.recanto-open.elo-admin-sandbox::after{disp
 .recanto-villager-hearts{color:#e11d48;font-weight:900;letter-spacing:.08em}
 .recanto-villager-dialogue{padding:.7rem .8rem;border:1px solid #fbcfe8;border-radius:.9rem;background:#fdf2f8;color:#475569;font-size:.75rem;line-height:1.45}
 .recanto-villager-card>.recanto-shop-row{grid-template-columns:auto minmax(0,1fr) auto}
+.recanto-trio-card{width:min(27rem,100%);max-height:calc(100% - 1rem);overflow-y:auto}
+.recanto-trio-stats{display:flex;justify-content:space-between;align-items:center;margin:.65rem 0 .4rem;color:#365314;font-size:.8rem}
+.recanto-trio-board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.24rem;width:min(22rem,100%);margin:.35rem auto .55rem;touch-action:manipulation}
+.recanto-trio-tile{display:grid;place-items:center;aspect-ratio:1;min-width:0;padding:0;border:1.5px solid #d9e8bd;border-radius:.58rem;background:linear-gradient(145deg,#f7fee7,#ecfccb);font:clamp(1.1rem,5vw,1.7rem)/1 system-ui,sans-serif;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.recanto-trio-tile.is-selected{border-color:#65a30d;background:#d9f99d;box-shadow:0 0 0 2px rgba(101,163,13,.25);transform:scale(.94)}
+.recanto-trio-notice,.recanto-trio-rules{display:block;margin:.35rem 0;color:#64748b;font-size:.68rem;line-height:1.4}
+.recanto-trio-result{margin:1rem 0;color:#365314;font-size:.84rem;font-weight:800}
 .recanto-deal{display:inline-block;margin-left:.25rem;padding:.05rem .35rem;border-radius:999px;font-size:.58rem;font-weight:900;vertical-align:middle}
 .recanto-deal.is-up{background:#dcfce7;color:#166534}
 .recanto-deal.is-down{background:#fee2e2;color:#991b1b}

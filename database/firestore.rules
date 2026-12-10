@@ -161,9 +161,10 @@ service cloud.firestore {
         && (!('tools' in d) || (d.tools is map && d.tools.size() <= 8))
         // Máquinas (bloco C6): uma entrada por máquina.
         && (!('machines' in d) || (d.machines is map && d.machines.size() <= 8))
-        // Akai Ville (E3/E4): mural e amizade com até 5 moradores conhecidos.
-        && (!('vila' in d) || (d.vila is map && d.vila.keys().hasOnly(['w', 'p', 'c', 'f', 't', 'g', 'r'])
+        // Akai Ville (E3/E5): mural, amizade com até 5 moradores e limite diário do minigame.
+        && (!('vila' in d) || (d.vila is map && d.vila.keys().hasOnly(['w', 'p', 'c', 'f', 't', 'g', 'r', 'td', 'tc'])
             && d.vila.w is int && d.vila.p is list && d.vila.p.size() <= 3 && d.vila.c is list && d.vila.c.size() <= 3
+            && (!('td' in d.vila) || d.vila.td is int) && (!('tc' in d.vila) || (d.vila.tc is int && d.vila.tc >= 0 && d.vila.tc <= 200))
             && (!('f' in d.vila) || (d.vila.f is map && d.vila.f.keys().hasOnly(['lina', 'teo', 'nami', 'ivo', 'cora']) && d.vila.f.size() <= 5))
             && (!('t' in d.vila) || (d.vila.t is map && d.vila.t.keys().hasOnly(['lina', 'teo', 'nami', 'ivo', 'cora']) && d.vila.t.size() <= 5))
             && (!('g' in d.vila) || (d.vila.g is map && d.vila.g.keys().hasOnly(['lina', 'teo', 'nami', 'ivo', 'cora']) && d.vila.g.size() <= 5))
