@@ -583,3 +583,9 @@ Android — A tela Nosso Elo ganha a contagem regressiva do casal: criar, editar
 - A aba Rosto do guarda-roupa permite ajustar tons de pele e olhos, expressão, boca, sobrancelhas, sardas e blush. A personalização fica salva na fazenda.
 - O personagem 3D usa as cores escolhidas e agora desenha óculos e lentes escuras no rosto.
 - **Pendente:** validar no ADM Sandbox e em aparelho; código permanece local, sem build ou testes nesta etapa.
+
+## Recanto — catálogo ampliado de personagens e skins (10/12/2026)
+- A loja semanal passa a ter 19 skins compráveis, 10 masculinas e 9 femininas, reaproveitando os modelos GLB já presentes no app.
+- Qualquer skin do catálogo pode compor cabeça, corpo, pernas ou pés; IDs e arquivos ficam relacionados pelo catálogo compartilhado para manter loja e renderizador alinhados.
+- A lista continua abaixo do limite de 20 skins da regra do Firestore, que não precisou mudar.
+- **Pendente:** conferir cada combinação de peças no Sandbox e em aparelho; código permanece local, sem build ou testes nesta etapa.

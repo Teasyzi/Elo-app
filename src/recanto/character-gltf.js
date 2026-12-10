@@ -13,6 +13,7 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { fillCrate, makeProp } from './props.js';
 import { addFace } from './face.js';
 import { bakeHoe } from './hoe-anim.js';
+import { RECANTO_SKINS } from '../../shared/recanto.js';
 
 const MODELS_URL = `${import.meta.env.BASE_URL || '/'}recanto/models/`;
 const TARGET_HEIGHT = 1.55;
@@ -214,7 +215,7 @@ export const RECANTO_OUTFITS = {
     m: ['farmer', 'casual-2', 'casual-hoodie', 'suit', 'worker', 'beach', 'adventurer', 'punk', 'king', 'swat', 'spacesuit'],
     f: ['casual', 'formal', 'suit', 'worker', 'adventurer', 'punk', 'medieval', 'witch', 'scifi', 'soldier']
 };
-export const RECANTO_THEMED_SKINS = new Set(['m-king', 'm-swat', 'm-spacesuit', 'f-scifi', 'f-soldier']);
+export const RECANTO_THEMED_SKINS = new Set(Object.keys(RECANTO_SKINS));
 
 // Modelo de uma roupa com as cores originais e altura padronizada (vitrine do ADM).
 export async function loadOutfitModel(file) {
@@ -231,7 +232,7 @@ export async function loadOutfitModel(file) {
 }
 
 // look.wear (Fase 2, bloco C): cada parte pode vir de uma skin comprada ('m-king' → arquivo m-king).
-const skinFile = (body, id) => (typeof id === 'string' && id.startsWith(`${body}-`) && RECANTO_THEMED_SKINS.has(id) ? id : '');
+const skinFile = (body, id) => RECANTO_SKINS[id]?.body === body ? `${body}-${RECANTO_SKINS[id].file}` : '';
 
 export async function loadCharacter(look) {
     const body = look.body === 'f' ? 'f' : 'm';
