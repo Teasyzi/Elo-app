@@ -1,0 +1,351 @@
+// Recanto do Elo · personalização externa do quintal (bloco E7).
+// A decoração só pode ser colocada em terrenos próprios com casa.
+
+import * as THREE from 'three';
+import {
+    GARDEN_CELL, GARDEN_MAX_ITEMS, RECANTO_GARDEN_CATEGORIES,
+    RECANTO_GARDEN_DECOR, RECANTO_GARDEN_DECOR_IDS
+} from '../../shared/recanto-garden.js';
+import { RECANTO_PLOTS } from '../../shared/recanto-farm.js';
+import { RECANTO_HOUSES } from '../../shared/recanto-house.js';
+import { RECANTO_FIELD } from '../../shared/recanto.js';
+
+const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const price = value => Number(value).toLocaleString('pt-BR');
+const emptyState = () => ({ items: [], stock: {} });
+
+export function createFarmDecor(ctx) {
+    const {
+        scene, root, getSave, persist, toast, sfx, makeProp, worldGet,
+        staticMeshes, getColliders, getFieldRects, canEdit, onCoins, onBuilt
+    } = ctx;
+    const save = () => getSave();
+    const state = () => { if (!save().garden) save().garden = emptyState(); return save().garden; };
+    const decor = { active: false, mode: 'idle', selected: -1, ghost: null, moving: -1 };
+    const panel = { open: false, tab: 'shop', cat: 'flores' };
+    const props = [];
+    const colliders = [];
+    let ghostObj = null;
+    let marks = new THREE.Group();
+    let assetsReady = false;
+    let lastButtonVisible = false;
+
+    root.insertAdjacentHTML('beforeend', `
+        <button class="recanto-btn recanto-garden-btn is-hidden" data-click="recantoGardenOpen()" data-recanto="gardenBtn" aria-label="Personalizar quintal"><i class="ph-bold ph-flower-lotus"></i><span>Meu quintal</span></button>
+        <div class="recanto-decor-bar recanto-garden-bar is-hidden" data-recanto="gardenBar"></div>
+        <div class="recanto-modal is-side is-hidden" data-recanto="gardenPanel"></div>`);
+    const $ = name => root.querySelector(`[data-recanto="${name}"]`);
+
+    const houseBounds = (id, plotData) => {
+        const plot = RECANTO_PLOTS[id], model = RECANTO_HOUSES[plotData?.m] || RECANTO_HOUSES.casinha;
+        if (!plot || !model) return null;
+        const cx = (plot.x0 + plot.x1) / 2;
+        const cz = plot.front === 'north' ? plot.z0 + model.d / 2 : plot.z1 - model.d / 2;
+        return {
+            minX: cx - model.w / 2 - 0.28, maxX: cx + model.w / 2 + 0.28,
+            minZ: cz - model.d / 2 - 0.35, maxZ: cz + model.d / 2 + 0.35
+        };
+    };
+    const itemModel = id => worldGet('nature', RECANTO_GARDEN_DECOR[id]?.model);
+    const measure = id => {
+        const def = RECANTO_GARDEN_DECOR[id], model = itemModel(id);
+        if (!def || !model) return { w: 0.5, d: 0.5 };
+        const h = model.box.max.y - model.box.min.y || 1;
+        const s = def.height / h;
+        return { w: Math.max(0.18, (model.box.max.x - model.box.min.x) * s), d: Math.max(0.18, (model.box.max.z - model.box.min.z) * s) };
+    };
+    const boxOf = (item, padding = 0.06) => {
+        const size = measure(item.i), swap = (item.r || 0) % 2 === 1;
+        const hw = (swap ? size.d : size.w) / 2 + padding;
+        const hd = (swap ? size.w : size.d) / 2 + padding;
+        const x = item.x * GARDEN_CELL, z = item.z * GARDEN_CELL;
+        return { minX: x - hw, maxX: x + hw, minZ: z - hd, maxZ: z + hd, x, z, hw, hd };
+    };
+    const propAt = (id, x, z, r) => {
+        const def = RECANTO_GARDEN_DECOR[id], model = itemModel(id);
+        if (!def || !model) return null;
+        const obj = makeProp(model, { height: def.height, rotY: r * Math.PI / 2 });
+        const bounds = model.box, scale = def.height / (bounds.max.y - bounds.min.y || 1);
+        const cx = (bounds.min.x + bounds.max.x) / 2 * scale;
+        const cz = (bounds.min.z + bounds.max.z) / 2 * scale;
+        const a = r * Math.PI / 2;
+        const ox = Math.cos(a) * cx + Math.sin(a) * cz;
+        const oz = -Math.sin(a) * cx + Math.cos(a) * cz;
+        obj.position.x = x - ox;
+        obj.position.z = z - oz;
+        return obj;
+    };
+    const disposeMarks = () => {
+        marks.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); });
+        marks.clear();
+    };
+    const refreshColliders = () => {
+        colliders.length = 0;
+        state().items.forEach(item => {
+            const def = RECANTO_GARDEN_DECOR[item.i];
+            if (!def?.solid) return;
+            const b = boxOf(item, 0.12);
+            colliders.push({ type: 'box', minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ });
+        });
+    };
+    const clearProps = () => {
+        props.forEach(obj => { scene.remove(obj); const i = staticMeshes.indexOf(obj); if (i >= 0) staticMeshes.splice(i, 1); });
+        props.length = 0;
+        if (ghostObj) {
+            scene.remove(ghostObj);
+            ghostObj.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); });
+            ghostObj = null;
+        }
+    };
+    const showGhost = () => {
+        if (ghostObj) {
+            scene.remove(ghostObj);
+            ghostObj.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); });
+            ghostObj = null;
+        }
+        if (!decor.ghost || !assetsReady) return;
+        const g = decor.ghost;
+        ghostObj = propAt(g.i, g.x * GARDEN_CELL, g.z * GARDEN_CELL, g.r);
+        if (!ghostObj) return;
+        ghostObj.traverse(o => {
+            if (!o.isMesh) return;
+            const array = Array.isArray(o.material);
+            const materials = (array ? o.material : [o.material]).map(m => {
+                const clone = m.clone(); clone.transparent = true; clone.opacity = 0.52; clone.depthWrite = false; return clone;
+            });
+            o.material = array ? materials : materials[0];
+        });
+        scene.add(ghostObj);
+    };
+    const refreshMarks = () => {
+        disposeMarks();
+        const addMark = (item, color) => {
+            const b = boxOf(item, 0.02), w = b.maxX - b.minX, d = b.maxZ - b.minZ;
+            const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.25, depthWrite: false }));
+            plane.position.set(b.x, 0.045, b.z);
+            const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, 0.02, d)), new THREE.LineBasicMaterial({ color }));
+            edge.position.set(b.x, 0.05, b.z);
+            marks.add(plane, edge);
+        };
+        if (decor.mode === 'place' && decor.ghost) addMark(decor.ghost, canPlace(decor.ghost, decor.moving) ? '#22c55e' : '#ef4444');
+        else if (decor.selected >= 0 && state().items[decor.selected]) addMark(state().items[decor.selected], '#facc15');
+    };
+    const rebuild = () => {
+        clearProps();
+        if (assetsReady) state().items.forEach((item, i) => {
+            const obj = propAt(item.i, item.x * GARDEN_CELL, item.z * GARDEN_CELL, item.r);
+            if (!obj) return;
+            obj.visible = !(decor.mode === 'place' && decor.moving === i);
+            scene.add(obj); props.push(obj); staticMeshes.push(obj);
+        });
+        showGhost();
+        refreshColliders();
+        refreshMarks();
+        onBuilt?.();
+    };
+    const intersects = (a, b, gap = 0) => a.minX < b.maxX + gap && a.maxX > b.minX - gap && a.minZ < b.maxZ + gap && a.maxZ > b.minZ - gap;
+    const insideOwnedPlot = box => Object.entries(save().plots || {}).some(([id, p]) => {
+        const plot = RECANTO_PLOTS[id];
+        return p?.k === 'house' && plot && box.minX >= plot.x0 + 0.22 && box.maxX <= plot.x1 - 0.22 && box.minZ >= plot.z0 + 0.22 && box.maxZ <= plot.z1 - 0.22;
+    });
+    const canPlace = (item, ignore = -1) => {
+        if (!item || !RECANTO_GARDEN_DECOR[item.i] || !assetsReady) return false;
+        const b = boxOf(item, 0.12);
+        if (Math.abs(item.x * GARDEN_CELL) > 22.5 || Math.abs(item.z * GARDEN_CELL) > 22.5 || !insideOwnedPlot(b)) return false;
+        const fieldBlocked = (getFieldRects?.() || []).some(r => {
+            const field = { minX: RECANTO_FIELD.x0 + r.i0 - 0.58, maxX: RECANTO_FIELD.x0 + r.i1 + 0.58, minZ: RECANTO_FIELD.z0 + r.j0 - 0.58, maxZ: RECANTO_FIELD.z0 + r.j1 + 0.58 };
+            return intersects(b, field);
+        });
+        if (fieldBlocked) return false;
+        for (const [id, p] of Object.entries(save().plots || {})) {
+            if (p?.k !== 'house') continue;
+            const house = houseBounds(id, p);
+            if (house && intersects(b, house)) return false;
+        }
+        const collides = (getColliders?.() || []).some(c => {
+            if (c.type === 'circle') {
+                const x = Math.max(b.minX, Math.min(c.x, b.maxX));
+                const z = Math.max(b.minZ, Math.min(c.z, b.maxZ));
+                return Math.hypot(c.x - x, c.z - z) < c.r + 0.12;
+            }
+            return intersects(b, c, 0.08);
+        });
+        if (collides) return false;
+        const others = state().items;
+        const def = RECANTO_GARDEN_DECOR[item.i];
+        const overlaps = others.some((other, i) => {
+            if (i === ignore) return false;
+            const otherDef = RECANTO_GARDEN_DECOR[other.i];
+            if (def.cat === 'caminhos' && otherDef?.cat === 'caminhos') return false;
+            return intersects(b, boxOf(other, 0.06));
+        });
+        if (overlaps) return false;
+        const player = ctx.getPlayer?.();
+        if (player && Math.hypot(Math.max(0, Math.abs(b.x - player.x) - b.hw), Math.max(0, Math.abs(b.z - player.z) - b.hd)) < 0.45) return false;
+        return true;
+    };
+    const storedCount = () => Object.values(state().stock).reduce((sum, n) => sum + n, 0);
+    const finish = () => {
+        decor.active = false; decor.mode = 'idle'; decor.selected = -1; decor.ghost = null; decor.moving = -1;
+        panel.open = false;
+        root.classList.remove('is-garden-decorating');
+        renderPanel(); renderHud(); rebuild(); update();
+    };
+    const renderHud = () => {
+        const bar = $('gardenBar');
+        if (!decor.active || panel.open) { bar.classList.add('is-hidden'); return; }
+        let html;
+        if (decor.mode === 'place' && decor.ghost) {
+            const def = RECANTO_GARDEN_DECOR[decor.ghost.i], ok = canPlace(decor.ghost, decor.moving);
+            html = `<span class="recanto-decor-info"><b>${def.emoji} ${esc(def.name)}</b><small>${ok ? 'Toque no quintal para escolher o lugar' : 'Não cabe nesse espaço: toque noutro ponto'}</small></span>
+                <button class="recanto-pill" data-click="recantoGardenRotate()"><i class="ph-bold ph-arrow-clockwise"></i> Girar</button>
+                <button class="recanto-pill is-active" ${ok ? '' : 'disabled'} data-click="recantoGardenConfirm()"><i class="ph-bold ph-check"></i> Colocar</button>
+                <button class="recanto-pill" data-click="recantoGardenCancel()"><i class="ph-bold ph-x"></i></button>`;
+        } else if (decor.selected >= 0 && state().items[decor.selected]) {
+            const def = RECANTO_GARDEN_DECOR[state().items[decor.selected].i];
+            html = `<span class="recanto-decor-info"><b>${def.emoji} ${esc(def.name)}</b><small>O que fazer com ele?</small></span>
+                <button class="recanto-pill" data-click="recantoGardenMove()"><i class="ph-bold ph-arrows-out-cardinal"></i> Mover</button>
+                <button class="recanto-pill" data-click="recantoGardenRotate()"><i class="ph-bold ph-arrow-clockwise"></i> Girar</button>
+                <button class="recanto-pill" data-click="recantoGardenStore()"><i class="ph-bold ph-archive-box"></i> Guardar</button>
+                <button class="recanto-pill" data-click="recantoGardenCancel()"><i class="ph-bold ph-x"></i></button>`;
+        } else {
+            html = `<span class="recanto-decor-info"><b>🌱 Seu quintal</b><small>Toque num objeto para mover ou guardar</small></span>
+                <button class="recanto-pill is-active" data-click="recantoGardenPanel('shop')"><i class="ph-bold ph-storefront"></i> Catálogo</button>
+                <button class="recanto-pill" data-click="recantoGardenPanel('stock')"><i class="ph-bold ph-archive-box"></i> Guardados${storedCount() ? ` (${storedCount()})` : ''}</button>
+                <button class="recanto-pill" data-click="recantoGardenDone()"><i class="ph-bold ph-check"></i> Pronto</button>`;
+        }
+        bar.innerHTML = html; bar.classList.remove('is-hidden');
+    };
+    const renderPanel = () => {
+        const el = $('gardenPanel');
+        if (!panel.open || !decor.active) { el.classList.add('is-hidden'); return; }
+        let content = '';
+        if (panel.tab === 'shop') {
+            const chips = RECANTO_GARDEN_CATEGORIES.map(([id, label, emoji]) => `<button class="recanto-pill ${panel.cat === id ? 'is-active' : ''}" data-click="recantoGardenCat('${id}')">${emoji} ${label}</button>`).join('');
+            const cards = RECANTO_GARDEN_DECOR_IDS.filter(id => RECANTO_GARDEN_DECOR[id].cat === panel.cat).map(id => {
+                const def = RECANTO_GARDEN_DECOR[id], ready = !!itemModel(id);
+                const btn = `<button class="recanto-pill is-active" ${save().coins >= def.price && ready ? '' : 'disabled'} data-click="recantoGardenBuy('${id}')">🪙 ${price(def.price)}</button>`;
+                return `<div class="recanto-skin"><span class="recanto-skin-emoji">${def.emoji}</span><div><b>${esc(def.name)}</b><small>${ready ? `${stockFor(id)} guardado${stockFor(id) === 1 ? '' : 's'}` : 'Carregando modelo…'}</small></div>${btn}</div>`;
+            }).join('');
+            content = `<div class="recanto-pills recanto-house-cats">${chips}</div>${cards}`;
+        } else {
+            const stock = Object.entries(state().stock).filter(([id, count]) => count > 0 && RECANTO_GARDEN_DECOR[id]);
+            content = stock.length ? stock.map(([id, count]) => {
+                const def = RECANTO_GARDEN_DECOR[id];
+                return `<div class="recanto-skin"><span class="recanto-skin-emoji">${def.emoji}</span><div><b>${esc(def.name)}</b><small>${count} guardado${count === 1 ? '' : 's'}</small></div><button class="recanto-pill is-active" data-click="recantoGardenPlace('${id}')">Colocar</button></div>`;
+            }).join('') : '<p class="recanto-settings-note">Nada guardado. Escolha itens no catálogo; ao guardar um objeto colocado, ele volta para cá.</p>';
+        }
+        el.innerHTML = `<div class="recanto-modal-card recanto-wardrobe recanto-garden-panel">
+            <div class="recanto-settings-head"><div><p class="recanto-eyebrow">ELO · RECANTO</p><b>Personalizar quintal · 🪙 ${price(save().coins)}</b></div><button class="recanto-btn is-small" data-click="recantoGardenPanelClose()"><i class="ph-bold ph-x"></i></button></div>
+            <div class="recanto-pills is-center"><button class="recanto-pill ${panel.tab === 'shop' ? 'is-active' : ''}" data-click="recantoGardenPanel('shop')">🌼 Catálogo</button><button class="recanto-pill ${panel.tab === 'stock' ? 'is-active' : ''}" data-click="recantoGardenPanel('stock')">📦 Guardados</button></div>
+            <div class="recanto-wardrobe-body">${content}</div>
+        </div>`;
+        el.classList.remove('is-hidden');
+    };
+    const stockFor = id => Number(state().stock[id] || 0);
+    const setPanel = tab => { panel.tab = tab === 'stock' ? 'stock' : 'shop'; panel.open = true; renderPanel(); renderHud(); };
+    const startPlace = (id, player) => {
+        if (!decor.active || !RECANTO_GARDEN_DECOR[id] || stockFor(id) <= 0) return;
+        if (state().items.length >= GARDEN_MAX_ITEMS) { toast(`O quintal já tem ${GARDEN_MAX_ITEMS} objetos`); return; }
+        decor.mode = 'place'; decor.selected = -1; decor.moving = -1;
+        decor.ghost = { i: id, r: 0, x: Math.round((player.x + player.dir.x * 1.2) / GARDEN_CELL), z: Math.round((player.z + player.dir.z * 1.2) / GARDEN_CELL) };
+        panel.open = false; showGhost(); refreshMarks(); renderHud(); renderPanel();
+    };
+    const floorRay = new THREE.Raycaster();
+    const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const floorHit = new THREE.Vector3();
+    const floorPoint = (ndc, camera) => { floorRay.setFromCamera(ndc, camera); return floorRay.ray.intersectPlane(floorPlane, floorHit) ? floorHit.clone() : null; };
+    const tap = point => {
+        if (!decor.active || !point) return;
+        const x = Math.round(point.x / GARDEN_CELL), z = Math.round(point.z / GARDEN_CELL);
+        if (decor.mode === 'place' && decor.ghost) {
+            decor.ghost.x = Math.max(-46, Math.min(46, x)); decor.ghost.z = Math.max(-46, Math.min(46, z));
+            showGhost(); refreshMarks(); renderHud(); return;
+        }
+        const hits = state().items.map((item, i) => ({ item, i, b: boxOf(item, 0.04) })).filter(({ b }) => point.x >= b.minX && point.x <= b.maxX && point.z >= b.minZ && point.z <= b.maxZ);
+        hits.sort((a, b) => (a.b.maxX - a.b.minX) * (a.b.maxZ - a.b.minZ) - (b.b.maxX - b.b.minX) * (b.b.maxZ - b.b.minZ));
+        decor.selected = hits[0]?.i ?? -1;
+        if (decor.selected >= 0) sfx('select');
+        refreshMarks(); renderHud();
+    };
+    const rotate = () => {
+        if (decor.mode === 'place' && decor.ghost) {
+            decor.ghost.r = (decor.ghost.r + 1) % 4; showGhost(); refreshMarks(); renderHud(); return;
+        }
+        const item = state().items[decor.selected];
+        if (!item) return;
+        const next = { ...item, r: (item.r + 1) % 4 };
+        if (!canPlace(next, decor.selected)) { sfx('error'); toast('Não cabe girado aqui'); return; }
+        Object.assign(item, next); persist(); rebuild(); sfx('select');
+    };
+    const confirm = () => {
+        if (decor.mode !== 'place' || !decor.ghost) return;
+        const g = decor.ghost;
+        if (!canPlace(g, decor.moving)) { sfx('error'); toast('Esse lugar está ocupado ou fora do seu quintal'); return; }
+        if (decor.moving >= 0) Object.assign(state().items[decor.moving], { x: g.x, z: g.z, r: g.r });
+        else {
+            if (state().items.length >= GARDEN_MAX_ITEMS || stockFor(g.i) <= 0) return;
+            state().stock[g.i] -= 1; if (state().stock[g.i] <= 0) delete state().stock[g.i];
+            state().items.push({ i: g.i, x: g.x, z: g.z, r: g.r });
+        }
+        decor.mode = 'idle'; decor.ghost = null; decor.moving = -1; decor.selected = -1;
+        persist(); rebuild(); renderHud(); renderPanel(); sfx('plant');
+    };
+    const cancel = () => {
+        if (decor.mode === 'place') { decor.mode = 'idle'; decor.ghost = null; decor.moving = -1; }
+        else decor.selected = -1;
+        rebuild(); renderHud();
+    };
+    const moveSel = () => {
+        const item = state().items[decor.selected];
+        if (!item) return;
+        decor.mode = 'place'; decor.moving = decor.selected; decor.ghost = { ...item }; decor.selected = -1;
+        showGhost(); refreshMarks(); renderHud(); rebuild();
+    };
+    const storeSel = () => {
+        const item = state().items[decor.selected];
+        if (!item) return;
+        state().items.splice(decor.selected, 1);
+        state().stock[item.i] = Math.min(99, stockFor(item.i) + 1);
+        decor.selected = -1;
+        persist(); rebuild(); renderHud(); renderPanel(); sfx('select'); toast(`${RECANTO_GARDEN_DECOR[item.i].emoji} Guardado`);
+    };
+    const buy = id => {
+        const def = RECANTO_GARDEN_DECOR[id];
+        if (!decor.active || !def || !itemModel(id)) return;
+        if (save().coins < def.price) { sfx('error'); toast('Moedas insuficientes'); return; }
+        save().coins -= def.price;
+        state().stock[id] = Math.min(99, stockFor(id) + 1);
+        persist(); onCoins?.(); sfx('buy');
+        startPlace(id, ctx.getPlayer());
+    };
+    const enter = player => {
+        if (!canEdit?.() || !player) return;
+        decor.active = true; decor.mode = 'idle'; decor.selected = -1; decor.ghost = null; decor.moving = -1;
+        panel.open = true; panel.tab = 'shop'; panel.cat = 'flores';
+        root.classList.add('is-garden-decorating');
+        renderPanel(); renderHud(); refreshMarks(); update(); sfx('open');
+    };
+    const update = () => {
+        const allowed = !!canEdit?.();
+        const visible = allowed && !decor.active;
+        if (visible !== lastButtonVisible) { $('gardenBtn').classList.toggle('is-hidden', !visible); lastButtonVisible = visible; }
+        if (decor.active && !allowed) finish();
+    };
+    const sync = () => { rebuild(); renderPanel(); renderHud(); };
+    const setWorld = () => { assetsReady = true; rebuild(); renderPanel(); };
+    const dispose = () => { clearProps(); disposeMarks(); scene.remove(marks); colliders.length = 0; };
+
+    scene.add(marks);
+    update();
+    return {
+        get active() { return decor.active; },
+        get decorating() { return decor.active; },
+        get panelOpen() { return panel.open; },
+        get colliders() { return colliders; },
+        open: enter, done: finish, closePanel: () => { panel.open = false; renderPanel(); renderHud(); },
+        setPanel, setCategory: id => { if (RECANTO_GARDEN_CATEGORIES.some(([key]) => key === id)) { panel.cat = id; renderPanel(); } },
+        buy, place: id => startPlace(id, ctx.getPlayer()), rotate, confirm, cancel, moveSel, storeSel,
+        tap, floorPoint, update, sync, setWorld, dispose
+    };
+}

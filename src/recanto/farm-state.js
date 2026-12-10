@@ -14,6 +14,7 @@ import { cleanTools, waterMax } from '../../shared/recanto-tools.js';
 import { cleanMachines } from '../../shared/recanto-machines.js';
 import { cleanMail, cleanNotes } from '../../shared/recanto-visits.js';
 import { cleanVila, emptyVila } from '../../shared/recanto-vila.js';
+import { cleanGarden, emptyGarden } from '../../shared/recanto-garden.js';
 
 export const FARM_VERSION = 2;
 
@@ -57,6 +58,7 @@ export const newFarmState = (now = Date.now(), look = null) => ({
     mail: [],            // presentes de visitas esperando na caixa de correio (bloco D3): { f: de quem, k, n, at }
     notes: [],           // bilhetes da placa de recados, o mais novo primeiro (bloco D3): { f, t, at }
     vila: emptyVila(0),  // Akai Ville (bloco E3): encomendas do mural da semana { w: semana, p: entregues, c: recebido }
+    garden: emptyGarden(), // quintal externo (bloco E7): itens colocados e itens guardados
     updatedAt: now
 });
 
@@ -94,7 +96,7 @@ const cleanEstate = raw => {
     const legacyField = raw.field === undefined && Object.keys(raw.tiles || {}).length > 9 ? FIELD_MAX_LEVEL : 0;
     const field = Number.isInteger(raw.field) ? Math.max(0, Math.min(FIELD_MAX_LEVEL, raw.field)) : legacyField;
     const builds = Array.isArray(raw.builds) ? [...new Set(raw.builds.filter(id => RECANTO_BUILDINGS[id]))] : [];
-    return { field, plots, furn, builds, animals: cleanAnimals(raw.animals), machines: cleanMachines(raw.machines, builds) };
+    return { field, plots, furn, builds, animals: cleanAnimals(raw.animals), machines: cleanMachines(raw.machines, builds), garden: cleanGarden(raw.garden) };
 };
 
 // Aceita qualquer coisa salva antes e devolve um estado válido.

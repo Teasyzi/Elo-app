@@ -565,3 +565,9 @@ Android — A tela Nosso Elo ganha a contagem regressiva do casal: criar, editar
 ## Recanto — primeira leva de personalidade dos animais (10/12/2026)
 - Cada animal recebe um temperamento estável derivado do nome: curiosa, brincalhona, carinhosa ou tranquila. O temperamento muda o ritmo dos passeios, as animações de descanso e a reação ao carinho.
 - O estado é calculado sem acrescentar campos ao save ou alterar as Rules.
+
+## Recanto — personalização externa do quintal, E7 (10/12/2026)
+- Catálogo inicial com 11 itens de flores, plantas, pedras e caminhos, reaproveitando modelos do pacote `nature.glb` já instalado.
+- No modo Meu quintal, os objetos podem ser comprados com moedas da fazenda, posicionados em terrenos próprios com casa, girados, movidos ou guardados.
+- O save ganha `garden` (itens colocados e estoque), com migração de saves existentes; `database/firestore.rules` aceita o campo com limites de tamanho.
+- **Pendente:** validar no ADM Sandbox e no emulador de Rules. Código e Rules permanecem locais; não houve build nem testes nesta etapa.

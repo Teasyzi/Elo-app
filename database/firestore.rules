@@ -128,7 +128,7 @@ service cloud.firestore {
 
     function recantoStateIsHonest() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['v', 'coins', 'energy', 'energyAt', 'water', 'inv', 'tiles', 'sel', 'look', 'fast', 'shift', 'stats', 'daily', 'skins', 'house', 'field', 'plots', 'furn', 'builds', 'animals', 'tools', 'machines', 'visitSeq', 'mail', 'notes', 'vila', 'updatedAt'])
+      return d.keys().hasOnly(['v', 'coins', 'energy', 'energyAt', 'water', 'inv', 'tiles', 'sel', 'look', 'fast', 'shift', 'stats', 'daily', 'skins', 'house', 'field', 'plots', 'furn', 'builds', 'animals', 'tools', 'machines', 'visitSeq', 'mail', 'notes', 'vila', 'garden', 'updatedAt'])
         && d.v == 2
         && d.coins is int && d.coins >= 0 && d.coins <= 100000000
         && d.energy is number && d.energy >= 0 && d.energy <= 100
@@ -164,6 +164,10 @@ service cloud.firestore {
         // Akai Ville (bloco E3): semana do mural e o andamento das 3 encomendas.
         && (!('vila' in d) || (d.vila is map && d.vila.keys().hasOnly(['w', 'p', 'c'])
             && d.vila.w is int && d.vila.p is list && d.vila.p.size() <= 3 && d.vila.c is list && d.vila.c.size() <= 3))
+        // Quintal externo (E7): catálogo fixo no app, até 100 itens no terreno e estoque curto.
+        && (!('garden' in d) || (d.garden is map && d.garden.keys().hasOnly(['items', 'stock'])
+            && d.garden.items is list && d.garden.items.size() <= 100
+            && d.garden.stock is map && d.garden.stock.size() <= 20))
         && d.updatedAt is number;
     }
 

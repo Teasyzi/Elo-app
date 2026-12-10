@@ -752,7 +752,7 @@ Plano combinado com o usuário (ordem de entrega):
 | **E4** | **NPCs**: 5–6 moradores originais com rotina, conversa, amizade, presentes e pedidos | desenho |
 | **E5** | **Trio da Colheita**: minigame de combinar 3 (peças e regras nossas, não é cópia de nenhum jogo) | desenho |
 | **E6** | Mais minigames: pesca, pegar galinhas, memória a dois | desenho |
-| **E7** | **Personalização externa da fazenda**: caminhos, canteiros e objetos decorativos | aprovado |
+| **E7** | **Personalização externa da fazenda**: caminhos, canteiros e objetos decorativos | implementado local; validar |
 | **E8** | **Animais com personalidade**: temperamentos, passeios e reações próprias | primeira leva |
 | **E9** | **Cantinho de fotos** em Akai Ville, com pose e enquadramento do personagem | aprovado |
 
@@ -853,3 +853,9 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 - **Fazenda nova já plantada:** o 3×3 começa maduro (duas fileiras de trigo, uma de amora), com **20 moedas** (eram 150) e inventário vazio (`starterTiles` em `farm-state.js`).
 - **Primeiros passos:** um cartão no canto ensina **colher 9 → vender → comprar sementes → plantar → regar**, com a seta apontando o lugar de cada passo; no fim, "Você aprendeu o ciclo da fazenda! 🌱". Aparece só em fazenda nova (nada colhido nem ganho e com as culturas iniciais maduras); guardado em `elo-recanto-steps-v1:<uid>`. A apresentação (tour) foi atualizada.
 - **Worker:** presentes de visita com as culturas novas (`crop:wheat`, `crop:berries`, `crop:rice`) só passam depois de publicar o Worker de novo (`cleanVisitBatch` confere em `RECANTO_CROPS`).
+
+### 28.8 E7: personalização externa do quintal (10/12/2026)
+- O botão **Meu quintal** abre o catálogo enquanto a pessoa está na fazenda. A decoração pode ser colocada nos terrenos próprios com casa; plantações, construções e a casa ficam protegidas contra sobreposição.
+- Catálogo inicial de 11 modelos já carregados em `nature.glb`: flores, arbustos, plantas, pedras e peças de caminho. A pessoa compra com moedas da fazenda, toca no chão para posicionar, gira, move ou guarda os objetos.
+- Os itens e o estoque ficam em `garden` no estado da fazenda; saves anteriores recebem o valor vazio durante a migração. As Rules fonte aceitam até 100 peças colocadas e 20 tipos no estoque.
+- **Estado local:** código e Rules ainda precisam de conferência no Sandbox e no emulador antes de qualquer publicação. Nenhum teste nem build foi executado nesta etapa.

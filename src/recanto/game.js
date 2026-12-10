@@ -25,6 +25,7 @@ import { RECANTO_WORKSHOP } from '../../shared/recanto-machines.js';
 import { isAdminSandboxActive } from '../admin/admin.js';
 import { loadWorldAssets, makeInstanced, makeProp } from './world-assets.js';
 import { HOUSE_CAMERA, createHouses } from './house.js';
+import { createFarmDecor } from './farm-decor.js';
 import { ESTATE_RESERVED, createEstate, inAnyPlot } from './estate.js';
 import { createAnimals } from './animals.js';
 import { createToolBench } from './tools.js';
@@ -408,9 +409,11 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     // ---------- Cenário com modelos (carrega em paralelo; a fazenda funciona antes de chegar) ----------
     const cropRender = { ready: false, byKey: new Map(), scale: {} }; // "Carrot_3" → instanced
     let cropsDirty = true;
+    let farmDecor = null;
     const worldReady = loadWorldAssets().then(world => {
         if (!root.isConnected) return;
         worldAssets = world;
+        farmDecor?.setWorld();
         estate.setWorld(world, (pack, name, opts) => { const model = world.get(pack, name); return model ? makeProp(model, opts) : null; });
         const prop = (pack, name, opts, collider) => {
             const model = world.get(pack, name);
@@ -758,6 +761,17 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         updateCoins: () => updateCoins(),
         progressOrder: (type, cropId, n) => progressOrder(type, cropId, n)
     });
+    farmDecor = createFarmDecor({
+        scene, root, getSave: () => save, persist, toast, sfx, makeProp, staticMeshes,
+        worldGet: (pack, name) => worldAssets?.get(pack, name) || null,
+        getColliders: () => colliders.concat(estate.colliders, animals.colliders, toolBench.colliders, workshop.colliders, mailbox.colliders, vila.farmColliders),
+        getFieldRects: () => fieldRects,
+        getPlayer: () => player,
+        canEdit: () => !visiting && !inVila && !house.inside && !!player.char,
+        onCoins: () => { coinHold = 0; updateCoins(); },
+        onBuilt: () => { if (renderer) applyShadowFlags(); }
+    });
+    if (worldAssets) farmDecor.setWorld();
     let lastEnergyPct = -1;
     const updateEnergy = () => {
         const pct = Math.round(energyNow() / RECANTO_ENERGY_MAX * 100);
@@ -803,7 +817,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     let exchangeOpen = false;
     let wardrobeOpen = false;
     let wardrobeTab = 'shop';
-    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobeOpen || !!house?.panelOpen || !!estate?.open || !!animals?.open || !!toolBench?.open || !!workshop?.open || !!mailbox?.open || !!vila?.open;
+    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobeOpen || !!house?.panelOpen || !!farmDecor?.active || !!estate?.open || !!animals?.open || !!toolBench?.open || !!workshop?.open || !!mailbox?.open || !!vila?.open;
     let fps = 0;
     const cloudLabel = () => (cloudStatus === 'on' ? '☁️ Salvo na sua conta' : cloudStatus === 'denied' ? '📱 Salvo só neste aparelho (Rules da V37 ainda não publicadas)' : '📱 Salvo neste aparelho (sem conexão com a nuvem)');
     const renderSettings = () => {
@@ -1134,6 +1148,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             e.preventDefault();
             if (freeLook || performance.now() - lockReleasedAt < 400) { setFreeLook(false); return; } // o Esc só soltou o mouse
             if (tour) { endTour(); return; }
+            if (farmDecor.active) { farmDecor.done(); return; }
             if (isRecantoFullscreen()) toggleRecantoFullscreen();
             else if (wardrobeOpen) window.recantoCloseWardrobe();
             else if (mailbox.open) mailbox.close();
@@ -1178,7 +1193,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         try { host.setPointerCapture?.(e.pointerId); } catch (_) { /* ponteiro já solto */ }
         if (cam.pointers.size === 1) {
             const now = performance.now();
-            if (now - cam.lastTap < 300 && !house.decorating) resetCam();
+            if (now - cam.lastTap < 300 && !house.decorating && !farmDecor.active) resetCam();
             cam.down = { x: e.clientX, y: e.clientY, t: now };
             cam.lastTap = now;
         }
@@ -1240,12 +1255,13 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const onCamUp = e => {
         const wasSingle = cam.pointers.size === 1 && cam.pointers.has(e.pointerId);
         cam.pointers.delete(e.pointerId); if (cam.pointers.size < 2) cam.pinch = 0;
-        if (wasSingle && house.decorating && cam.down && e.type === 'pointerup'
+        if (wasSingle && (house.decorating || farmDecor.decorating) && cam.down && e.type === 'pointerup'
             && Math.hypot(e.clientX - cam.down.x, e.clientY - cam.down.y) < 12 && performance.now() - cam.down.t < 450) {
             const rect = host.getBoundingClientRect();
             ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
-            house.tap(house.floorPoint(ndc, camera));
-        } else if (wasSingle && !house.decorating && e.pointerType === 'mouse' && e.button === 0 && e.type === 'pointerup' && cam.down
+            if (farmDecor.decorating) farmDecor.tap(farmDecor.floorPoint(ndc, camera));
+            else house.tap(house.floorPoint(ndc, camera));
+        } else if (wasSingle && !house.decorating && !farmDecor.decorating && e.pointerType === 'mouse' && e.button === 0 && e.type === 'pointerup' && cam.down
             && Math.hypot(e.clientX - cam.down.x, e.clientY - cam.down.y) < 8 && performance.now() - cam.down.t < 450) {
             const rect = host.getBoundingClientRect();
             ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
@@ -1478,6 +1494,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     // ---------- Ações ----------
     const rawAction = () => {
         if (!player.char) return { label: '', disabled: true };
+        if (farmDecor.active) return { label: '', disabled: true };
         if (seat) return { kind: 'house', label: 'Levantar', icon: 'ph-person-simple', visitOk: true, anim: null, run: () => standUp() };
         if (inVila) return vila.action(player, { leave: () => goVila(false) }) || { kind: 'idle', label: '', disabled: true };
         if (!visiting && !house.inside && vila.nearFarmGate(player)) {
@@ -1636,7 +1653,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const updateHint = (action, walking) => {
         const el = $('hint');
         const at = actionSpot(action) || (action?.label ? { x: player.x + player.dir.x * 0.9, z: player.z + player.dir.z * 0.9 } : null);
-        const show = !!(action?.label && at && !menuOpen() && !house.decorating && !traveling && !tour && !(action.tile && walking));
+        const show = !!(action?.label && at && !menuOpen() && !house.decorating && !farmDecor.decorating && !traveling && !tour && !(action.tile && walking));
         const key = show ? `${action.label}|${action.kind}|${action.disabled ? 1 : 0}` : '';
         if (key !== hintKey) {
             hintKey = key; hintSince = performance.now();
@@ -1753,7 +1770,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (inVila) { vila.collide(player, PLAYER_RADIUS); return; }
         player.x = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.x));
         player.z = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.z));
-        colliders.concat(estate.colliders, animals.colliders, toolBench.colliders, workshop.colliders, mailbox.colliders, vila.farmColliders).forEach(c => {
+        colliders.concat(estate.colliders, animals.colliders, toolBench.colliders, workshop.colliders, mailbox.colliders, vila.farmColliders, farmDecor.colliders).forEach(c => {
             if (c.type === 'circle') {
                 const dx = player.x - c.x, dz = player.z - c.z, d = Math.hypot(dx, dz), min = c.r + PLAYER_RADIUS;
                 if (d < min && d > 0.0001) { player.x = c.x + dx / d * min; player.z = c.z + dz / d * min; }
@@ -1859,6 +1876,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     let lastNight = false;
     const lookTarget = new THREE.Vector3();
     const update = (dt, time) => {
+        farmDecor.update();
         let ix = input.x, iz = input.z;
         input.keys.forEach(code => { ix += KEY_DIRS[code][0]; iz += KEY_DIRS[code][1]; });
         const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
@@ -2318,6 +2336,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         closeShop() { shopOpen = false; renderShop(); sfx('close'); },
         openWardrobe() { if (!house.inside || !house.nearWardrobe(player)) return; if (save.look) openWardrobe(); },
         house,
+        farmDecor,
         mailbox,
         // Antes de atravessar o portal: o último lote da visita vai (com limite de tempo).
         beforeLeave: () => (visiting ? Promise.race([endVisit(), new Promise(r => setTimeout(r, 5000))]) : Promise.resolve()),
@@ -2341,6 +2360,18 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         houseBuy(id) { house.buy(id, player); },
         housePlace(id) { house.place(id, player); },
         houseSwitch(id) { house.switchHouse(id, player); },
+        gardenOpen() { farmDecor.open(player); },
+        gardenDone() { farmDecor.done(); },
+        gardenPanel(tab) { farmDecor.setPanel(tab); },
+        gardenPanelClose() { farmDecor.closePanel(); },
+        gardenCat(id) { farmDecor.setCategory(id); },
+        gardenBuy(id) { farmDecor.buy(id); },
+        gardenPlace(id) { farmDecor.place(id); },
+        gardenRotate() { farmDecor.rotate(); },
+        gardenConfirm() { farmDecor.confirm(); },
+        gardenCancel() { farmDecor.cancel(); },
+        gardenMove() { farmDecor.moveSel(); },
+        gardenStore() { farmDecor.storeSel(); },
         closeWardrobe() { wardrobeOpen = false; renderWardrobe(); sfx('close'); },
         wardrobeTab(id) { wardrobeTab = id === 'wear' ? 'wear' : 'shop'; renderWardrobe(); sfx('select'); },
         buySkin(id) {
@@ -2456,13 +2487,14 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         remakeCharacter() { if (visiting) return; save.look = null; persist(); settingsOpen = false; renderSettings(); showChooser(); },
         resetFarm() {
             if (visiting) return;
+            if (farmDecor.active) farmDecor.done();
             const fresh = newFarmState(Date.now(), save.look ? { ...save.look, wear: {} } : null);
             Object.keys(save).forEach(k => delete save[k]);
             Object.assign(save, fresh);
             if (house.inside) house.walkOut(player);
             cropsDirty = true; lastHotbar = ''; lastEnergyPct = -1; ordersDay = -1;
             fieldRects = unlockedFieldRects(save);
-            house.rebuildAll(); estate.rebuild(); animals.sync(); toolBench.sync(); workshop.sync();
+            house.rebuildAll(); estate.rebuild(); animals.sync(); toolBench.sync(); workshop.sync(); farmDecor.sync();
             updateCoins(); persist();
             settingsOpen = false; renderSettings();
             if (save.look) setCharacter(save.look);
@@ -2496,6 +2528,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             cancelAnimationFrame(raf);
             ownerNpc?.dispose();
             vila.dispose();
+            farmDecor.dispose();
             if (visiting && !visitEnded) endVisit(); // termina em segundo plano (o jogo já fechou)
             stopVisits?.();
             closeRecantoShowcase();
@@ -2643,6 +2676,18 @@ window.recantoHouseConfirm = () => G?.house.confirm();
 window.recantoHouseCancel = () => G?.house.cancel();
 window.recantoHouseMove = () => G?.house.moveSel();
 window.recantoHouseStore = () => G?.house.storeSel();
+window.recantoGardenOpen = () => G?.gardenOpen();
+window.recantoGardenDone = () => G?.gardenDone();
+window.recantoGardenPanel = tab => G?.gardenPanel(tab);
+window.recantoGardenPanelClose = () => G?.gardenPanelClose();
+window.recantoGardenCat = id => G?.gardenCat(id);
+window.recantoGardenBuy = id => G?.gardenBuy(id);
+window.recantoGardenPlace = id => G?.gardenPlace(id);
+window.recantoGardenRotate = () => G?.gardenRotate();
+window.recantoGardenConfirm = () => G?.gardenConfirm();
+window.recantoGardenCancel = () => G?.gardenCancel();
+window.recantoGardenMove = () => G?.gardenMove();
+window.recantoGardenStore = () => G?.gardenStore();
 
 // Troca de mundo pelo portal (bloco D1): fecha esta fazenda sem sair do modo imersivo e abre a outra.
 // A tela do fio vermelho cobre a troca; se algo falhar, volta para a própria fazenda.

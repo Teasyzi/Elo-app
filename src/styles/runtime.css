@@ -1249,9 +1249,17 @@ body[data-elo-tab="chat"] .elo-chat-voucher p { font-size:12px!important; }
 .recanto-decor-info small{font-size:.6rem;color:#64748b;white-space:nowrap}
 .recanto-root.is-decorating .recanto-hotbar,.recanto-root.is-decorating .recanto-jump,.recanto-root.is-decorating .recanto-action-wrap{display:none}
 .recanto-house-cats{margin:.2rem 0 .5rem}
+.recanto-garden-btn{position:absolute;right:max(1.3rem,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 6.8rem);width:auto;height:2.4rem;padding:0 .9rem;gap:.35rem;display:flex;align-items:center;font-size:.72rem;font-weight:900;background:linear-gradient(145deg,#4ade80,#15803d);color:#fff;box-shadow:0 6px 16px rgba(21,128,61,.35);z-index:3}
+.recanto-garden-btn i{font-size:1rem}
+.recanto-garden-btn.is-hidden{display:none}
+.recanto-garden-bar .recanto-pill.is-active{background:linear-gradient(145deg,#4ade80,#15803d);color:#fff}
+.recanto-root.is-garden-decorating .recanto-hotbar,.recanto-root.is-garden-decorating .recanto-jump,.recanto-root.is-garden-decorating .recanto-action-wrap,.recanto-root.is-garden-decorating .recanto-run,.recanto-root.is-garden-decorating .recanto-face-btn{display:none}
+.recanto-garden-panel{width:min(23rem,58vw)}
+.recanto-garden-panel .recanto-settings-head b{font-size:.8rem}
+.recanto-garden-panel .recanto-wardrobe-body{padding-top:.2rem}
 .recanto-action-wrap[data-kind="house"] .recanto-action{background:linear-gradient(145deg,#f472b6,#be185d);box-shadow:0 8px 22px rgba(190,24,93,.4)}
 .recanto-action-wrap[data-kind="house"] .recanto-action-label{background:#fdf2f8;color:#9d174d}
-@media (orientation:portrait){.recanto-decor-bar{max-width:calc(100% - 1rem);bottom:calc(env(safe-area-inset-bottom,0px) + 10.5rem)}}
+@media (orientation:portrait){.recanto-decor-bar{max-width:calc(100% - 1rem);bottom:calc(env(safe-area-inset-bottom,0px) + 10.5rem)}.recanto-garden-panel{width:min(23rem,100%)}}
 /* Recanto: terrenos, plantação e construções (estate.js) */
 .recanto-estate{width:min(26rem,100%);max-height:calc(100% - 1rem);overflow-y:auto;text-align:left}
 .recanto-estate-text{margin:.5rem 0 .2rem;font-size:.75rem;line-height:1.4;color:#334155}
