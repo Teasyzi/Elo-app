@@ -1197,6 +1197,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { input.shift = true; return; }
         if (e.code === 'KeyC' && !e.repeat) { setFreeLook(!freeLook); return; }
         if (e.code === 'KeyV' && !e.repeat) { G?.faceView(); return; }
+        if (e.code === 'KeyR' && !e.repeat && farmDecor.active) { e.preventDefault(); farmDecor.rotate(); return; }
         if (e.code === 'Escape') {
             e.preventDefault();
             if (freeLook || performance.now() - lockReleasedAt < 400) { setFreeLook(false); return; } // o Esc só soltou o mouse
@@ -1237,6 +1238,13 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const zoomTo = z => { cam.tZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z)); };
     const resetCam = () => { cam.tYaw = cam.yaw - Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); cam.tPitch = 0; cam.tZoom = 1; cam.face = null; syncFaceBtn(); };
     const syncFaceBtn = () => $('faceView')?.classList.toggle('is-active', !!cam.face);
+    const ndc = new THREE.Vector2();
+    const pointFromScreen = (x, y) => {
+        const rect = host.getBoundingClientRect();
+        if (!rect.width || !rect.height) return null;
+        ndc.set(((x - rect.left) / rect.width) * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1);
+        return farmDecor.floorPoint(ndc, camera);
+    };
     const onCamDown = e => {
         if (freeLook && e.pointerType === 'mouse') { if (e.button === 0) G?.doAction(); return; }
         if (e.pointerType === 'mouse' && e.button === 2) {
@@ -1255,12 +1263,18 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
     const onCamMove = e => {
         const prev = cam.pointers.get(e.pointerId);
-        if (!prev) return;
+        if (!prev) {
+            if (farmDecor.placing && e.pointerType === 'mouse') farmDecor.moveTo(pointFromScreen(e.clientX, e.clientY));
+            return;
+        }
         const cur = { x: e.clientX, y: e.clientY };
         cam.pointers.set(e.pointerId, cur);
         if (cam.pointers.size === 1) {
-            cam.tYaw -= (cur.x - prev.x) * 0.008;
-            cam.tPitch += (cur.y - prev.y) * 0.005;
+            if (farmDecor.placing) farmDecor.moveTo(pointFromScreen(cur.x, cur.y));
+            else {
+                cam.tYaw -= (cur.x - prev.x) * 0.008;
+                cam.tPitch += (cur.y - prev.y) * 0.005;
+            }
         }
         else if (cam.pointers.size === 2) {
             const [a, b] = [...cam.pointers.values()];
@@ -1269,7 +1283,6 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             cam.pinch = d;
         }
     };
-    const ndc = new THREE.Vector2();
     // Computador (V37): botão direito segura → o mouse fica preso e mexer gira a câmera.
     const onContextMenu = e => e.preventDefault();
     const onLockedMove = e => {
@@ -1309,16 +1322,16 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const onCamUp = e => {
         const wasSingle = cam.pointers.size === 1 && cam.pointers.has(e.pointerId);
         cam.pointers.delete(e.pointerId); if (cam.pointers.size < 2) cam.pinch = 0;
-        if (wasSingle && (house.decorating || farmDecor.decorating) && cam.down && e.type === 'pointerup'
+        if (wasSingle && farmDecor.placing && e.type === 'pointerup') {
+            farmDecor.moveTo(pointFromScreen(e.clientX, e.clientY));
+            farmDecor.confirm();
+        } else if (wasSingle && (house.decorating || farmDecor.decorating) && cam.down && e.type === 'pointerup'
             && Math.hypot(e.clientX - cam.down.x, e.clientY - cam.down.y) < 12 && performance.now() - cam.down.t < 450) {
-            const rect = host.getBoundingClientRect();
-            ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
-            if (farmDecor.decorating) farmDecor.tap(farmDecor.floorPoint(ndc, camera));
-            else house.tap(house.floorPoint(ndc, camera));
+            if (farmDecor.decorating) farmDecor.tap(pointFromScreen(e.clientX, e.clientY));
+            else house.tap(pointFromScreen(e.clientX, e.clientY));
         } else if (wasSingle && !house.decorating && !farmDecor.decorating && e.pointerType === 'mouse' && e.button === 0 && e.type === 'pointerup' && cam.down
             && Math.hypot(e.clientX - cam.down.x, e.clientY - cam.down.y) < 8 && performance.now() - cam.down.t < 450) {
-            const rect = host.getBoundingClientRect();
-            ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+            pointFromScreen(e.clientX, e.clientY);
             clickWorld(ndc);
         }
     };

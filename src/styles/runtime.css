@@ -1296,6 +1296,8 @@ body[data-elo-tab="chat"] .elo-chat-voucher p { font-size:12px!important; }
 .recanto-garden-btn i{font-size:1rem}
 .recanto-garden-btn.is-hidden{display:none}
 .recanto-garden-bar .recanto-pill.is-active{background:linear-gradient(145deg,#4ade80,#15803d);color:#fff}
+.recanto-garden-bar .recanto-decor-info small{white-space:normal;max-width:12rem;line-height:1.2}
+.recanto-root.is-garden-placing .recanto-canvas-host canvas{cursor:crosshair}
 .recanto-root.is-garden-decorating .recanto-hotbar,.recanto-root.is-garden-decorating .recanto-jump,.recanto-root.is-garden-decorating .recanto-action-wrap,.recanto-root.is-garden-decorating .recanto-run,.recanto-root.is-garden-decorating .recanto-face-btn{display:none}
 .recanto-garden-panel{width:min(23rem,58vw)}
 .recanto-garden-panel .recanto-settings-head b{font-size:.8rem}

@@ -858,9 +858,11 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 
 ### 28.8 E7: personalização externa do quintal (10/12/2026)
 - O botão **Meu quintal** abre o catálogo enquanto a pessoa está na fazenda. A decoração pode ser colocada nos terrenos próprios com casa; plantações, construções e a casa ficam protegidas contra sobreposição.
-- Catálogo inicial de 11 modelos já carregados em `nature.glb`: flores, arbustos, plantas, pedras e peças de caminho. A pessoa compra com moedas da fazenda, toca no chão para posicionar, gira, move ou guarda os objetos.
+- Catálogo inicial de 11 modelos já carregados em `nature.glb`: flores, arbustos, plantas, pedras e peças de caminho. A pessoa compra com moedas da fazenda e escolhe o objeto no catálogo ou em **Guardados**.
+- **Controles de construção:** no computador, o objeto fantasma acompanha o mouse; clique para colocar ou arraste e solte para ajustar a posição. No celular, arraste com o dedo e solte para colocar. O encaixe segue a grade do terreno. **R** ou **Girar** roda o objeto em passos de 90 graus. O botão **×** cancela a colocação; ao mover um objeto existente, ele volta à posição anterior. **Esc** termina a edição do quintal.
+- O contorno e a grade verde mostram os terrenos próprios com casa. A prévia fica verde quando pode ser colocada e vermelha quando há bloqueio; a barra informa o motivo: fora do terreno, casa, plantação, obstáculo, outro objeto ou personagem perto demais. Clique num objeto já colocado para movê-lo, girá-lo ou guardá-lo.
 - Os itens e o estoque ficam em `garden` no estado da fazenda; saves anteriores recebem o valor vazio durante a migração. As Rules fonte aceitam até 100 peças colocadas e 20 tipos no estoque.
-- **Estado local:** código e Rules ainda precisam de conferência no Sandbox e no emulador antes de qualquer publicação. Nenhum teste nem build foi executado nesta etapa.
+- **Correção da colocação (10/12):** o ponteiro agora controla a prévia e o gesto de soltar confirma o local. A câmera não gira enquanto um objeto está sendo posicionado. O build foi conferido; ainda falta validar o fluxo visual no Sandbox e no aparelho. A correção está na branch `feat/etapa5`.
 
 ### 28.9 E9: cantinho de fotos em Akai Ville (10/12/2026)
 - Um cenário de madeira, flores e painel ilustrado marca o cantinho de fotos. Ao interagir, o personagem vai para a marca, fica voltado para a câmera e o jogo guarda a posição e a câmera anteriores para restaurá-las ao sair.

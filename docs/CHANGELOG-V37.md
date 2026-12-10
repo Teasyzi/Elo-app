@@ -575,7 +575,9 @@ Android — A tela Nosso Elo ganha a contagem regressiva do casal: criar, editar
 - Catálogo inicial com 11 itens de flores, plantas, pedras e caminhos, reaproveitando modelos do pacote `nature.glb` já instalado.
 - No modo Meu quintal, os objetos podem ser comprados com moedas da fazenda, posicionados em terrenos próprios com casa, girados, movidos ou guardados.
 - O save ganha `garden` (itens colocados e estoque), com migração de saves existentes; `database/firestore.rules` aceita o campo com limites de tamanho.
-- **Pendente:** validar no ADM Sandbox e no emulador de Rules. Código e Rules permanecem locais; não houve build nem testes nesta etapa.
+- **Controles corrigidos:** prévia segue o mouse/toque, clique ou soltar coloca, tecla **R** e botão **Girar** rodam o objeto; a grade do lote mostra onde a decoração pode ficar. O ponteiro não gira mais a câmera durante a colocação.
+- A faixa agora informa a causa do bloqueio (fora do terreno, casa, plantação, obstáculo, outro objeto ou personagem perto), em vez de repetir apenas “não cabe”.
+- Build do app conferido. Falta validar a interação no ADM Sandbox e no aparelho, além do emulador de Rules; a branch `feat/etapa5` contém a correção.
 
 ## Recanto — cantinho de fotos em Akai Ville, E9 (10/12/2026)
 - Akai Ville ganha um cenário de foto original em madeira com painel ilustrado, flores e fio vermelho.
