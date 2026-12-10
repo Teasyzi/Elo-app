@@ -33,6 +33,7 @@ const SPOTS = {
     feira: { x: 6.1, z: 1, r: 2.5 },
     mural: { x: 2.4, z: 10.6, r: 1.8 },
     inn: { x: 0, z: -5, r: 1.8 },
+    fishing: { x: -7.9, z: 13.3, r: 2.2 },
     photo: { x: 13.6, z: 5.2, r: 2.1 }
 };
 export const VILA_SPAWN = { x: VILA_ORIGIN.x, z: VILA_ORIGIN.z + 15.6 };
@@ -369,6 +370,7 @@ export function createVila(ctx) {
     // ---------- Modais ----------
     let open = '';
     let trioRun = null, trioMessage = '';
+    let fishing = null, fishingTimer = null, fishingMessage = '';
     const modal = () => ctx.root.querySelector('[data-recanto="vila"]');
     ctx.root.insertAdjacentHTML('beforeend', '<div class="recanto-photo-overlay is-hidden" data-recanto="photoMode"></div>');
     const photo = { open: false, clean: false, pose: 'smile', frame: 'full' };
@@ -462,6 +464,21 @@ export function createVila(ctx) {
                 ${round}
                 <small class="recanto-trio-rules">12 trocas. A partir de 150 pontos: 50 moedas; com 300: 80. Limite diário compartilhado de 200.</small>
             </div>`;
+        } else if (open === 'fishing') {
+            const v = vilaState();
+            if (v.td !== day) { v.td = day; v.tc = 0; }
+            const left = Math.max(0, RECANTO_TRIO_DAILY_CAP - v.tc);
+            const play = fishing ? `<div class="recanto-trio-stats"><b>🐟 ${fishing.catches}/3 peixes</b><span>${fishing.casts} arremessos</span></div>
+                <p class="recanto-fishing-message">${esc(fishingMessage || (fishing.phase === 'bite' ? 'Agora! O peixe mordeu a isca!' : 'A boia está na água…'))}</p>
+                <button class="recanto-pill ${fishing.phase === 'bite' ? 'is-active' : ''}" ${fishing.phase !== 'bite' ? 'disabled' : ''} data-click="recantoFishReel()">${fishing.phase === 'bite' ? 'Puxar a vara!' : 'Esperar a mordida…'}</button>
+                <button class="recanto-pill" data-click="recantoFishFinish()">Encerrar pescaria</button>`
+                : `<p class="recanto-trio-result">${esc(fishingMessage || `Faça três arremessos. Cada peixe vale 30 moedas; restam ${left} de ${RECANTO_TRIO_DAILY_CAP} hoje.`)}</p>
+                <button class="recanto-pill is-active" data-click="recantoFishStart()">Lançar a isca 🎣</button>`;
+            el.innerHTML = `<div class="recanto-modal-card recanto-shop recanto-trio-card">
+                <div class="recanto-settings-head recanto-vila-head"><div><p class="recanto-eyebrow">Píer da ${esc(VILA_NAME)}</p><b>🎣 Pesca tranquila</b><small class="recanto-muted">Aguarde a mordida e puxe no momento certo</small></div>
+                <button class="recanto-btn is-small" data-click="recantoVilaClose()" aria-label="Fechar"><i class="ph-bold ph-x"></i></button></div>
+                ${play}<small class="recanto-trio-rules">Três tentativas. As moedas da pesca e do Trio compartilham o mesmo limite diário.</small>
+            </div>`;
         } else {
             const id = open.slice(4);
             const person = RECANTO_VILLAGERS.find(npc => npc.id === id);
@@ -501,7 +518,12 @@ export function createVila(ctx) {
         el.classList.remove('is-hidden');
     };
     const show = which => { open = which; ctx.sfx('open'); render(); };
-    const close = () => { if (open) { open = ''; ctx.sfx('close'); render(); } closePhoto(); };
+    const stopFishing = () => { if (fishingTimer) clearTimeout(fishingTimer); fishingTimer = null; };
+    const close = () => {
+        if (open) { open = ''; ctx.sfx('close'); render(); }
+        if (fishing) { stopFishing(); fishing = null; fishingMessage = 'Pescaria interrompida. Nenhum peixe desta rodada foi contabilizado.'; }
+        closePhoto();
+    };
 
     const trioStart = () => { trioMessage = ''; trioRun = createRecantoTrio(); ctx.sfx('select'); render(); };
     const trioFinish = () => {
@@ -526,6 +548,45 @@ export function createVila(ctx) {
         if (next.score > trioRun.score) ctx.sfx('claim');
         trioRun = next;
         if (trioRun.done) trioFinish(); else render();
+    };
+    const fishFinish = () => {
+        if (!fishing) return;
+        stopFishing();
+        const catches = fishing.catches, baseReward = catches * 30, v = vilaState(), day = recantoFeiraDay(ctx.clockNow());
+        if (v.td !== day) { v.td = day; v.tc = 0; }
+        const reward = Math.min(baseReward, Math.max(0, RECANTO_TRIO_DAILY_CAP - v.tc));
+        v.tc += reward;
+        if (reward) { ctx.save.coins += reward; ctx.save.stats.earned += reward; ctx.updateCoins(); }
+        fishingMessage = reward ? `Pescaria encerrada · ${catches} peixe${catches === 1 ? '' : 's'} · +${reward} 🪙.`
+            : catches ? `Você pescou ${catches}, mas já alcançou o limite diário de moedas.` : 'Nenhum peixe desta vez. Tente de novo!';
+        fishing = null;
+        ctx.sfx(reward ? 'claim' : 'select');
+        ctx.persist(); ctx.toast(fishingMessage); render();
+    };
+    const fishWait = () => {
+        if (!fishing) return;
+        fishing.phase = 'waiting'; render();
+        fishingTimer = setTimeout(() => {
+            fishingTimer = null;
+            if (!fishing || open !== 'fishing') return;
+            fishing.phase = 'bite'; fishingMessage = ''; ctx.sfx('bell'); render();
+            fishingTimer = setTimeout(() => {
+                fishingTimer = null;
+                if (!fishing || open !== 'fishing') return;
+                fishing.casts--; fishingMessage = 'A mordida passou. Vamos tentar outra vez.';
+                if (fishing.casts <= 0) fishFinish(); else fishWait();
+            }, 1150);
+        }, 900 + Math.random() * 1900);
+    };
+    const fishStart = () => {
+        if (fishing) return;
+        fishingMessage = ''; fishing = { casts: 3, catches: 0, phase: 'waiting' };
+        ctx.sfx('select'); fishWait();
+    };
+    const fishReel = () => {
+        if (!fishing || fishing.phase !== 'bite') return;
+        stopFishing(); fishing.catches++; fishing.casts--; fishingMessage = 'Boa! Você fisgou um peixe.'; ctx.sfx('claim');
+        if (fishing.casts <= 0) fishFinish(); else fishWait();
     };
 
     const feiraSell = key => {
@@ -616,6 +677,7 @@ export function createVila(ctx) {
             return { kind: 'vila', label: ready ? `Mural 📋 (${ready} pronta${ready > 1 ? 's' : ''})` : 'Mural da vila 📋', icon: 'ph-clipboard-text', at: at(SPOTS.mural), run: () => show('mural') };
         }
         if (near(player, SPOTS.photo)) return { kind: 'vila', label: 'Cantinho de fotos 📸', icon: 'ph-camera', at: at(SPOTS.photo), run: () => ctx.startPhoto?.(player) };
+        if (near(player, SPOTS.fishing)) return { kind: 'vila', label: 'Pescar no píer 🎣', icon: 'ph-fish', at: at(SPOTS.fishing), run: () => show('fishing') };
         if (near(player, SPOTS.inn)) return { kind: 'vila', label: 'Trio da Colheita 🌾', icon: 'ph-game-controller', at: at(SPOTS.inn), run: () => show('trio') };
         return null;
     };
@@ -674,12 +736,14 @@ export function createVila(ctx) {
         setActive(on) { group.visible = on; (group.userData.trees || []).forEach(t => { t.visible = on; }); if (!on) close(); },
         action, collide, update, render, close, feiraSell, muralGive, muralClaim, villagerTalk, villagerGift, villagerRequest,
         trioStart, trioTap, trioFinish,
+        fishStart, fishReel, fishFinish,
         openPhoto, closePhoto, photoPose, photoFrame, togglePhotoClean,
         get photoState() { return photo; },
         get open() { return open; },
         nearFarmGate: player => Math.hypot(player.x - FARM_GATE.x, player.z - FARM_GATE.z) < FARM_GATE.r,
         dispose() {
             disposed = true;
+            stopFishing(); fishing = null;
             villagers.forEach(npc => {
                 if (!npc.character) return;
                 npc.character.group.traverse(object => {

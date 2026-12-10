@@ -752,7 +752,7 @@ Plano combinado com o usuário (ordem de entrega):
 | **E3.0** | Rosto desenhado, enxada de verdade, culturas rápidas e fazenda já plantada | feito (§28.6, §28.7) |
 | **E4** | **NPCs**: moradores originais com rotina, conversa, amizade, presentes e pedidos | implementado local; validar |
 | **E5** | **Trio da Colheita**: minigame de combinar 3 (peças e regras nossas, não é cópia de nenhum jogo) | implementado local; validar |
-| **E6** | Mais minigames: pesca, pegar galinhas, memória a dois | desenho |
+| **E6** | Mais minigames: pesca, pegar galinhas, memória a dois | pesca implementada local; restantes no desenho |
 | **E7** | **Personalização externa da fazenda**: caminhos, canteiros e objetos decorativos | implementado local; validar |
 | **E8** | **Animais com personalidade**: temperamentos, passeios e reações próprias | primeira leva |
 | **E9** | **Cantinho de fotos** em Akai Ville, com pose e enquadramento do personagem | implementado local; validar |
@@ -827,7 +827,7 @@ O desenho foi aprovado com as recomendações (mapa + feira + mural, portão no 
 1. **Feira:** vende colheitas e produtos com **preço do dia** (meia-noite de Brasília, igual para todo mundo). 2 itens pagam mais (+20% a +40%) e 1 paga menos (−20%); o resto paga o preço da caixa da fazenda. Entram as culturas (menos as rápidas do começo) e os produtos dos animais; o dourado segue o fator do item normal. As ofertas aparecem primeiro e a venda conta para os pedidos do dia ("vender").
 2. **Mural:** 3 **encomendas da semana** (viram na segunda 00:00 de Brasília, com a estação e a loja de skins): 2 culturas da estação e 1 produto dos animais (ovo, leite, maionese ou queijo). Quantidade pelo tempo de crescimento (até 2 h: 12–16; até 6 h: 8–12; mais: 4–6; produtos: 2–6). Prêmio = quantidade × preço × 1,6, de 10 em 10 moedas. Dá para entregar aos poucos; "Receber" aparece quando completa. O botão de ação mostra "Mural (1 pronta)".
 3. **Noite:** as janelas acendem (materiais `Windows` ganham brilho) e a fogueira tem chamas e luz que tremem. O sino toca às 6h, 12h e 18h do relógio do jogo (som sintetizado `bell` em `audio.js`).
-4. **Estalagem:** abre o Trio da Colheita (E5); os interiores das casas e da estalagem continuam fechados. Casas, ferreiro, estábulo e moinho seguem como cenário; píer e barco esperam a pesca (E6).
+4. **Estalagem:** abre o Trio da Colheita (E5); os interiores das casas e da estalagem continuam fechados. Casas, ferreiro, estábulo e moinho seguem como cenário; o píer abre a pesca (E6).
 
 **Salvar:** campo novo `vila` no documento da fazenda: `{ w: semana do mural, p: entregues [3], c: recebido [3] }` (`emptyVila`/`cleanVila`; ao virar a semana, zera). As Rules aceitam `vila` na lista `hasOnly` de `recantoStateIsHonest`, com `w` inteiro e `p`/`c` listas de até 3. **As Rules vão antes do app**, senão o salvamento na nuvem da fazenda inteira é recusado: ✅ publicadas em 10/12/2026, com teste novo em `database/tests/rules.test.mjs` (Rules 27/27). O Worker também foi republicado (`1cc9546d`) para aceitar presentes com as culturas rápidas.
 
@@ -883,5 +883,11 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 ### 28.12 E5: Trio da Colheita na estalagem (10/12/2026)
 - A interação com a estalagem abre o minigame de combinar três peças, com tabuleiro 7×7, cinco peças de colheita e 12 trocas por rodada. Combinações podem gerar cascatas; trocas sem combinação não gastam movimento.
 - A rodada paga 50 moedas a partir de 150 pontos e 80 moedas a partir de 300. O saldo ganho no minigame tem teto compartilhado de 200 moedas por dia; não usa Worker.
-- `vila.td/tc` guarda o dia e as moedas já ganhas. O limite reseta diariamente; a regra local de Firestore aceita o estado e restringe `tc` a 0–200.
+- `vila.td/tc` guarda o dia e as moedas já ganhas nos minigames. O limite compartilhado reseta diariamente; a regra local de Firestore aceita o estado e restringe `tc` a 0–200.
 - **Estado local:** falta validar toque, tabuleiro, cascatas, prêmio e persistência no Sandbox e em aparelho. Nenhum teste nem build foi executado nesta etapa; as Rules não foram publicadas.
+
+### 28.13 E6: pesca no píer (10/12/2026)
+- Ao se aproximar do píer, a ação abre três arremessos. A boia espera um intervalo aleatório, sinaliza a mordida e fica disponível por pouco mais de um segundo; cada puxada no tempo fisga um peixe.
+- Cada peixe rende 30 moedas. O prêmio usa `vila.td/tc`, compartilhado com o Trio da Colheita, com o mesmo teto diário de 200 e reset diário.
+- Ao fechar o painel ou sair da vila, a rodada em andamento é interrompida sem prêmio. O código não altera inventário de peixes nem chama Worker.
+- **Estado local:** falta validar distância alcançável do píer, temporização, controles e limite compartilhado no Sandbox e em aparelho. Nenhum teste nem build foi executado nesta etapa.

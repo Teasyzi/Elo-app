@@ -604,5 +604,10 @@ Android — A tela Nosso Elo ganha a contagem regressiva do casal: criar, editar
 
 ## Recanto — Trio da Colheita na estalagem, E5 (10/12/2026)
 - A estalagem da Akai Ville abre um minigame próprio de combinar três peças, em tabuleiro 7×7 com cascatas e 12 trocas por rodada.
-- Rodadas a partir de 150 pontos pagam 50 moedas; 300 pontos pagam 80. O limite compartilhado é 200 moedas por dia, salvo em `vila`.
+- Rodadas a partir de 150 pontos pagam 50 moedas; 300 pontos pagam 80. O limite compartilhado entre minigames é 200 moedas por dia, salvo em `vila`.
 - **Pendente:** validar controles de toque, combinações, recompensas e persistência no Sandbox e em aparelho; Rules e código permanecem locais, sem build ou testes nesta etapa.
+
+## Recanto — pesca no píer, E6 (10/12/2026)
+- O píer da Akai Ville abre uma rodada de três arremessos. A boia indica a mordida por um intervalo curto; cada peixe fisgado rende 30 moedas.
+- A pesca compartilha com o Trio da Colheita o mesmo limite diário de 200 moedas salvo em `vila`.
+- **Pendente:** conferir posição do píer, tempo de reação, encerramento e limite diário no Sandbox e em aparelho; código permanece local, sem build ou testes nesta etapa.

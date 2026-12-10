@@ -2625,6 +2625,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         trioStart: () => vila.trioStart(),
         trioTap: index => vila.trioTap(index),
         trioFinish: () => vila.trioFinish(),
+        fishStart: () => vila.fishStart(),
+        fishReel: () => vila.fishReel(),
+        fishFinish: () => vila.fishFinish(),
         vilaClose: () => vila.close(),
         photoClose() { closePhotoMode(); },
         photoPose(id) { choosePhotoPose(id); },
@@ -2749,6 +2752,9 @@ window.recantoNpcRequest = id => G?.npcRequest(id);
 window.recantoTrioStart = () => G?.trioStart();
 window.recantoTrioTap = index => G?.trioTap(index);
 window.recantoTrioFinish = () => G?.trioFinish();
+window.recantoFishStart = () => G?.fishStart();
+window.recantoFishReel = () => G?.fishReel();
+window.recantoFishFinish = () => G?.fishFinish();
 window.recantoVilaClose = () => G?.vilaClose();
 window.recantoPhotoClose = () => G?.photoClose();
 window.recantoPhotoPose = id => G?.photoPose(id);

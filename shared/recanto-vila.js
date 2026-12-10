@@ -88,7 +88,7 @@ export const recantoMuralOrders = week => {
 };
 
 // ---------- Estado salvo (campo `vila` da fazenda) ----------
-// { w/p/c: mural, f/t/g/r: moradores, td/tc: dia e moedas do Trio da Colheita }
+// { w/p/c: mural, f/t/g/r: moradores, td/tc: dia e moedas ganhas nos minigames }
 const emptyPeopleMap = value => Object.fromEntries(RECANTO_VILLAGER_IDS.map(id => [id, value]));
 const safePeopleMap = (raw, fallback, min, max) => Object.fromEntries(RECANTO_VILLAGER_IDS.map(id => {
     const value = Number(raw?.[id]);
