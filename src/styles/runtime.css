@@ -396,6 +396,21 @@ body.recanto-open #elo-admin-fab,body.recanto-open.elo-admin-sandbox::after{disp
 .recanto-pill[disabled]{opacity:.4}
 .recanto-loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:.6rem 1rem;border-radius:999px;background:rgba(30,27,46,.8);color:#fff;font-size:.75rem;font-weight:700;pointer-events:none}
 .recanto-loading i{display:inline-block;animation:spin 1s linear infinite}
+/* Akai Ville E9: modo foto com pose, enquadramento e interface limpa para captura do aparelho. */
+.recanto-root.is-photo-mode .recanto-hud-top,.recanto-root.is-photo-mode .recanto-fps,.recanto-root.is-photo-mode .recanto-settings,.recanto-root.is-photo-mode .recanto-joystick,.recanto-root.is-photo-mode .recanto-hotbar,.recanto-root.is-photo-mode .recanto-jump,.recanto-root.is-photo-mode .recanto-run,.recanto-root.is-photo-mode .recanto-face-btn,.recanto-root.is-photo-mode .recanto-action-wrap,.recanto-root.is-photo-mode .recanto-hint,.recanto-root.is-photo-mode .recanto-tour-pin,.recanto-root.is-photo-mode .recanto-tour,.recanto-root.is-photo-mode .recanto-steps,.recanto-root.is-photo-mode .recanto-toast{display:none!important}
+.recanto-photo-overlay{position:absolute;inset:0;z-index:8;pointer-events:none}
+.recanto-photo-controls{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + .85rem);transform:translateX(-50%);width:min(34rem,calc(100% - 1.2rem));max-height:45%;overflow:auto;padding:.8rem;border:1px solid rgba(255,255,255,.8);border-radius:1.2rem;background:rgba(255,255,255,.94);box-shadow:0 12px 38px rgba(15,23,42,.28);pointer-events:auto}
+.recanto-photo-heading{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.3rem}
+.recanto-photo-heading b{display:block;font-size:.86rem;font-weight:900;color:#0f172a}
+.recanto-photo-label{display:block;margin:.4rem 0 .2rem;font-size:.58rem;font-weight:900;color:#64748b;text-transform:uppercase;letter-spacing:.07em}
+.recanto-photo-controls .recanto-pills{gap:.3rem;flex-wrap:wrap}
+.recanto-photo-controls .recanto-pill{font-size:.64rem;padding:.36rem .55rem}
+.recanto-photo-controls .recanto-pill.is-active{background:linear-gradient(145deg,#fb7185,#be185d);border-color:transparent;color:#fff}
+.recanto-photo-footer{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.55rem}
+.recanto-photo-footer small{font-size:.58rem;color:#64748b}
+.recanto-photo-restore{position:absolute;right:max(.8rem,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + .8rem);width:2.4rem;height:2.4rem;border:1px solid rgba(255,255,255,.8);border-radius:.85rem;background:rgba(255,255,255,.88);color:#9d174d;box-shadow:0 5px 18px rgba(15,23,42,.2);pointer-events:auto}
+.recanto-photo-restore i{font-size:1.1rem}
+.recanto-photo-overlay.is-hidden{display:none}
 @media (max-height:480px){.recanto-hotbar{bottom:calc(env(safe-area-inset-bottom,0px) + .4rem);max-width:calc(100% - 19rem)}.recanto-slot{width:2.5rem;height:2.5rem}.recanto-slot span{font-size:1.15rem}}
 /* Recanto Fase 2 (A1): som */
 .recanto-btn.is-muted{color:#94a3b8}

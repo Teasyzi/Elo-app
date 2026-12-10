@@ -571,3 +571,9 @@ Android — A tela Nosso Elo ganha a contagem regressiva do casal: criar, editar
 - No modo Meu quintal, os objetos podem ser comprados com moedas da fazenda, posicionados em terrenos próprios com casa, girados, movidos ou guardados.
 - O save ganha `garden` (itens colocados e estoque), com migração de saves existentes; `database/firestore.rules` aceita o campo com limites de tamanho.
 - **Pendente:** validar no ADM Sandbox e no emulador de Rules. Código e Rules permanecem locais; não houve build nem testes nesta etapa.
+
+## Recanto — cantinho de fotos em Akai Ville, E9 (10/12/2026)
+- Akai Ville ganha um cenário de foto original em madeira com painel ilustrado, flores e fio vermelho.
+- Interagir posiciona o personagem de frente para a câmera. O painel permite escolher sorriso, aceno ou pose sentada, além de alternar entre corpo todo, retrato e rosto.
+- **Limpar tela** esconde a HUD para a captura de tela do aparelho; não há gravação nem envio de imagem pelo jogo.
+- Ao sair, o jogo restaura a posição e a câmera anteriores. **Pendente:** validar no ADM Sandbox e em aparelho; código permanece local, sem build ou testes nesta etapa.

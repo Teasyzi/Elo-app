@@ -35,7 +35,7 @@ import { startTravel } from './travel.js';
 import { loadPartnerFarm, sendVisitHelp, testFarmState, watchVisits } from './visit.js';
 import { RECANTO_CARE_BOOST, RECANTO_VISIT_LIMITS, applyVisits, canCareWater, visitDoneText, visitSummaryText } from '../../shared/recanto-visits.js';
 import { createMailbox } from './mailbox.js';
-import { FARM_GATE, VILA_SPAWN, createVila } from './vila.js';
+import { FARM_GATE, VILA_ORIGIN, VILA_SPAWN, createVila } from './vila.js';
 import { VILA_NAME } from '../../shared/recanto-vila.js';
 import { createPartnerNotification } from '../notifications/center.js';
 import { toolCells, toolNow, waterMax } from '../../shared/recanto-tools.js';
@@ -753,13 +753,15 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     });
     // Akai Ville (bloco E3): a vila fica na mesma cena, longe; o portão está no fim da estrada principal.
     let worldAssets = null, inVila = false, vilaBusy = false;
+    let photoMode = null, photoReturn = null, startPhotoMode = () => {}, closePhotoMode = () => {};
     const vila = createVila({
         scene, lambert, groundMat, root, sfx, toast, invAdd, invCount, persist, escapeText, makeInstanced,
         get save() { return save; },
         worldGet: (pack, name) => worldAssets?.get(pack, name) || null,
         clockNow: () => clockNow(),
         updateCoins: () => updateCoins(),
-        progressOrder: (type, cropId, n) => progressOrder(type, cropId, n)
+        progressOrder: (type, cropId, n) => progressOrder(type, cropId, n),
+        startPhoto: player => startPhotoMode(player)
     });
     farmDecor = createFarmDecor({
         scene, root, getSave: () => save, persist, toast, sfx, makeProp, staticMeshes,
@@ -817,7 +819,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     let exchangeOpen = false;
     let wardrobeOpen = false;
     let wardrobeTab = 'shop';
-    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobeOpen || !!house?.panelOpen || !!farmDecor?.active || !!estate?.open || !!animals?.open || !!toolBench?.open || !!workshop?.open || !!mailbox?.open || !!vila?.open;
+    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobeOpen || !!house?.panelOpen || !!farmDecor?.active || !!photoMode || !!estate?.open || !!animals?.open || !!toolBench?.open || !!workshop?.open || !!mailbox?.open || !!vila?.open;
     let fps = 0;
     const cloudLabel = () => (cloudStatus === 'on' ? '☁️ Salvo na sua conta' : cloudStatus === 'denied' ? '📱 Salvo só neste aparelho (Rules da V37 ainda não publicadas)' : '📱 Salvo neste aparelho (sem conexão com a nuvem)');
     const renderSettings = () => {
@@ -1148,6 +1150,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             e.preventDefault();
             if (freeLook || performance.now() - lockReleasedAt < 400) { setFreeLook(false); return; } // o Esc só soltou o mouse
             if (tour) { endTour(); return; }
+            if (photoMode) { closePhotoMode(); return; }
             if (farmDecor.active) { farmDecor.done(); return; }
             if (isRecantoFullscreen()) toggleRecantoFullscreen();
             else if (wardrobeOpen) window.recantoCloseWardrobe();
@@ -1193,7 +1196,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         try { host.setPointerCapture?.(e.pointerId); } catch (_) { /* ponteiro já solto */ }
         if (cam.pointers.size === 1) {
             const now = performance.now();
-            if (now - cam.lastTap < 300 && !house.decorating && !farmDecor.active) resetCam();
+            if (now - cam.lastTap < 300 && !house.decorating && !farmDecor.active && !photoMode) resetCam();
             cam.down = { x: e.clientX, y: e.clientY, t: now };
             cam.lastTap = now;
         }
@@ -1930,6 +1933,13 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             diff = Math.atan2(Math.sin(diff), Math.cos(diff));
             g.rotation.y += diff * Math.min(1, dt * 14);
             player.char.update(dt, moving, k, { gait, speed: speedNow, airborne });
+            if (photoMode && photoMode.pose !== 'sit') {
+                photoMode.poseTimer -= dt;
+                if (photoMode.poseTimer <= 0) {
+                    player.char.setMood?.(photoMode.pose === 'wave' ? 'wave' : 'happy');
+                    photoMode.poseTimer = photoMode.pose === 'wave' ? 1.7 : 1.25;
+                }
+            }
         }
         blob.position.set(player.x, 0.02, player.z);
         blob.scale.setScalar(1 - Math.min(0.5, player.y * 0.6));
@@ -2179,6 +2189,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         const wait = ms => new Promise(r => setTimeout(r, ms));
         Promise.all([on ? vila.ensure() : null, wait(450)]).then(() => {
             if (!root.isConnected) return;
+            if (!on && photoMode) closePhotoMode();
             inVila = on;
             vila.setActive(on);
             const spot = on ? VILA_SPAWN : { x: FARM_GATE.x - 2.3, z: FARM_GATE.z };
@@ -2196,6 +2207,51 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             vilaBusy = false;
         });
     };
+    const applyPhotoPose = id => {
+        if (!photoMode) return;
+        if (!['smile', 'wave', 'sit'].includes(id)) return;
+        photoMode.pose = id; photoMode.poseTimer = id === 'wave' ? 1.7 : 1.25;
+        if (player.char?.sitting && id !== 'sit') player.char.sit(false);
+        if (id === 'sit') player.char?.sit?.(true);
+        else player.char?.setMood?.(id === 'wave' ? 'wave' : 'happy');
+        vila.photoPose(id);
+    };
+    const applyPhotoFrame = id => {
+        if (!photoMode) return;
+        const zoom = { full: 0.42, portrait: 0.3, close: 0.22 }[id];
+        if (!zoom) return;
+        photoMode.frame = id; cam.tZoom = zoom;
+        vila.photoFrame(id);
+    };
+    closePhotoMode = () => {
+        if (!photoReturn) return;
+        const back = photoReturn;
+        photoReturn = null; photoMode = null;
+        vila.closePhoto();
+        if (player.char?.sitting) player.char.sit(false);
+        player.x = back.x; player.z = back.z; player.y = back.y; player.vy = back.vy; player.dir.copy(back.dir);
+        cam.yaw = back.cam.yaw; cam.tYaw = back.cam.tYaw; cam.pitch = back.cam.pitch; cam.tPitch = back.cam.tPitch;
+        cam.zoom = back.cam.zoom; cam.tZoom = back.cam.tZoom; cam.face = back.cam.face;
+        focus.copy(back.focus); input.x = input.z = 0; input.keys.clear(); autoWalk = null;
+        syncFaceBtn(); sfx('close');
+    };
+    startPhotoMode = playerAt => {
+        if (!inVila || photoMode || !player.char || !playerAt) return;
+        photoReturn = {
+            x: player.x, z: player.z, y: player.y, vy: player.vy, dir: player.dir.clone(), focus: focus.clone(),
+            cam: { yaw: cam.yaw, tYaw: cam.tYaw, pitch: cam.pitch, tPitch: cam.tPitch, zoom: cam.zoom, tZoom: cam.tZoom, face: cam.face }
+        };
+        const spot = vila.SPOTS.photo;
+        player.x = VILA_ORIGIN.x + spot.x; player.z = VILA_ORIGIN.z + spot.z + 0.95; player.y = 0; player.vy = 0;
+        player.dir.set(0, 0, 1); input.x = input.z = 0; input.keys.clear(); autoWalk = null;
+        if (player.char.sitting) player.char.sit(false);
+        cam.face = null; cam.yaw = cam.tYaw = 0; cam.pitch = cam.tPitch = 0; cam.zoom = cam.tZoom = 0.42;
+        focus.set(player.x, 0, player.z); photoMode = { pose: 'smile', frame: 'full', poseTimer: 1.5 };
+        syncFaceBtn(); vila.openPhoto(); applyPhotoPose('smile'); applyPhotoFrame('full'); sfx('open');
+    };
+    const choosePhotoPose = id => applyPhotoPose(id);
+    const choosePhotoFrame = id => applyPhotoFrame(id);
+    const togglePhotoClean = () => vila.togglePhotoClean();
     const travel = target => {
         if (traveling || !player.char) return;
         settingsOpen = false; renderSettings();
@@ -2516,6 +2572,10 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         muralGive: i => vila.muralGive(i),
         muralClaim: i => vila.muralClaim(i),
         vilaClose: () => vila.close(),
+        photoClose() { closePhotoMode(); },
+        photoPose(id) { choosePhotoPose(id); },
+        photoFrame(id) { choosePhotoFrame(id); },
+        photoClean() { togglePhotoClean(); },
         goVila: on => goVila(on !== false),
         faceView() { faceView(); },
         toggleRun() {
@@ -2629,6 +2689,10 @@ window.recantoFeiraSell = key => G?.feiraSell(key);
 window.recantoMuralGive = i => G?.muralGive(i);
 window.recantoMuralClaim = i => G?.muralClaim(i);
 window.recantoVilaClose = () => G?.vilaClose();
+window.recantoPhotoClose = () => G?.photoClose();
+window.recantoPhotoPose = id => G?.photoPose(id);
+window.recantoPhotoFrame = id => G?.photoFrame(id);
+window.recantoPhotoClean = () => G?.photoClean();
 window.recantoNextOrders = () => recantoTestTools() && G?.nextOrders();
 window.recantoSetVolume = (kind, value) => G?.setVolume(kind, value);
 window.recantoRemakeCharacter = () => recantoTestTools() && G?.remakeCharacter();

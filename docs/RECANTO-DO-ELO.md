@@ -754,7 +754,7 @@ Plano combinado com o usuário (ordem de entrega):
 | **E6** | Mais minigames: pesca, pegar galinhas, memória a dois | desenho |
 | **E7** | **Personalização externa da fazenda**: caminhos, canteiros e objetos decorativos | implementado local; validar |
 | **E8** | **Animais com personalidade**: temperamentos, passeios e reações próprias | primeira leva |
-| **E9** | **Cantinho de fotos** em Akai Ville, com pose e enquadramento do personagem | aprovado |
+| **E9** | **Cantinho de fotos** em Akai Ville, com pose e enquadramento do personagem | implementado local; validar |
 
 - Prêmio dos minigames: **moedas da fazenda**, com limite por dia, sem Worker (decisão do usuário).
 - A vila (**Akai Ville**) é **área separada** (decisão do usuário): entra pelo portão no fim da estrada, com uma tela curta.
@@ -859,3 +859,8 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 - Catálogo inicial de 11 modelos já carregados em `nature.glb`: flores, arbustos, plantas, pedras e peças de caminho. A pessoa compra com moedas da fazenda, toca no chão para posicionar, gira, move ou guarda os objetos.
 - Os itens e o estoque ficam em `garden` no estado da fazenda; saves anteriores recebem o valor vazio durante a migração. As Rules fonte aceitam até 100 peças colocadas e 20 tipos no estoque.
 - **Estado local:** código e Rules ainda precisam de conferência no Sandbox e no emulador antes de qualquer publicação. Nenhum teste nem build foi executado nesta etapa.
+
+### 28.9 E9: cantinho de fotos em Akai Ville (10/12/2026)
+- Um cenário de madeira, flores e painel ilustrado marca o cantinho de fotos. Ao interagir, o personagem vai para a marca, fica voltado para a câmera e o jogo guarda a posição e a câmera anteriores para restaurá-las ao sair.
+- O modo oferece três poses (sorriso, aceno e sentado), três enquadramentos (corpo todo, retrato e rosto) e **Limpar tela**. A captura usa a ferramenta de screenshot do aparelho; o jogo não grava nem envia imagens.
+- **Estado local:** falta validar posição, câmera e controles no Sandbox de ADM e em aparelho. Nenhum teste nem build foi executado nesta etapa.

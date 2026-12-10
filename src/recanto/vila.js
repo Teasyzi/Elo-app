@@ -5,7 +5,7 @@
 // vila.glb (Medieval Village Pack, Quaternius, CC0), carregado só na primeira ida.
 //
 // No E3: praça com fogueira, feira (preço do dia) e mural (encomendas da semana), estalagem e casas
-// fechadas ("em breve": moradores no E4, Trio da Colheita no E5) e o lago com píer (pesca no E6).
+// fechadas ("em breve": moradores no E4, Trio da Colheita no E5), lago com píer (pesca no E6) e cantinho de fotos (E9).
 // À noite as janelas acendem e a fogueira ilumina a praça; o sino toca às 6h, 12h e 18h.
 
 import * as THREE from 'three';
@@ -25,7 +25,8 @@ const SPOTS = {
     gate: { x: 0, z: 17.6, r: 1.9 },
     feira: { x: 6.1, z: 1, r: 2.5 },
     mural: { x: 2.4, z: 10.6, r: 1.8 },
-    inn: { x: 0, z: -5, r: 1.8 }
+    inn: { x: 0, z: -5, r: 1.8 },
+    photo: { x: 13.6, z: 5.2, r: 2.1 }
 };
 export const VILA_SPAWN = { x: VILA_ORIGIN.x, z: VILA_ORIGIN.z + 15.6 };
 
@@ -84,6 +85,50 @@ const makeBoard = lambert => {
     board.position.set(0, 1.55, 0.06); board.castShadow = true; g.add(board);
     const roof = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 0.45), lambert('#b91c1c')); roof.position.set(0, 2.28, 0.05); g.add(roof);
     return g;
+};
+
+const makePhotoCorner = lambert => {
+    const corner = new THREE.Group();
+    const wood = lambert('#9a6037'), trim = lambert('#f4d28b');
+    const box = (w, h, d, material, x, y, z) => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+        mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; corner.add(mesh);
+        return mesh;
+    };
+    box(4.8, 0.14, 1.9, wood, 0, 0.07, 0.5);
+    box(4.55, 0.035, 1.72, trim, 0, 0.15, 0.5);
+    box(0.22, 2.95, 0.22, wood, -2.16, 1.62, -0.12);
+    box(0.22, 2.95, 0.22, wood, 2.16, 1.62, -0.12);
+    box(4.6, 0.24, 0.3, wood, 0, 3.08, -0.12);
+    box(4.4, 0.08, 0.34, trim, 0, 2.92, -0.12);
+
+    const canvas = document.createElement('canvas'); canvas.width = 768; canvas.height = 512;
+    const c = canvas.getContext('2d'), sky = c.createLinearGradient(0, 0, 0, 512);
+    sky.addColorStop(0, '#c7e8ff'); sky.addColorStop(0.66, '#fce7cb'); sky.addColorStop(1, '#9bcf8c');
+    c.fillStyle = sky; c.fillRect(0, 0, 768, 512);
+    c.fillStyle = 'rgba(255,255,255,.88)';
+    [[126, 104, 48], [590, 126, 40]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); });
+    c.fillStyle = '#f7b2c7';
+    [[88, 360], [680, 330], [162, 420], [610, 430]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 13, 0, Math.PI * 2); c.fill(); });
+    c.fillStyle = '#234c3a'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = '900 70px Georgia, serif'; c.fillText(VILA_NAME, 384, 190);
+    c.font = '700 30px system-ui, sans-serif'; c.fillText('UM MOMENTO NOSSO', 384, 250);
+    c.strokeStyle = '#d62850'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath();
+    c.moveTo(175, 304); c.bezierCurveTo(290, 350, 475, 272, 592, 318); c.stroke();
+    c.fillStyle = '#e11d48';
+    const heart = (x, y, size) => {
+        c.save(); c.translate(x, y); c.scale(size, size); c.beginPath(); c.moveTo(0, 12); c.bezierCurveTo(-32, -8, -21, -34, 0, -18); c.bezierCurveTo(21, -34, 32, -8, 0, 12); c.fill(); c.restore();
+    };
+    heart(250, 395, 1.3); heart(518, 395, 1.3);
+    const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(4.05, 2.7), new THREE.MeshBasicMaterial({ map: texture }));
+    panel.position.set(0, 1.65, -0.28); corner.add(panel);
+
+    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), lambert('#f9a8d4'));
+    lantern.position.set(-1.86, 2.78, 0.03); corner.add(lantern);
+    const lantern2 = lantern.clone(); lantern2.material = lambert('#fde68a'); lantern2.position.x = 1.86; corner.add(lantern2);
+    corner.position.set(SPOTS.photo.x, 0, SPOTS.photo.z);
+    return corner;
 };
 
 const pushOut = (player, c, R) => {
@@ -218,6 +263,7 @@ export function createVila(ctx) {
         const gate = makeGate(lambert, ['Fazenda']);
         gate.position.set(0, 0, 18.4);
         group.add(gate);
+        group.add(makePhotoCorner(lambert));
 
         // Cerca no sul (dos dois lados do portão) e árvores em volta.
         for (let x = -18; x <= 18; x += 2.4) if (Math.abs(x) > 2) place('Fence', x, 18.6, { scale: 3.2, solid: false });
@@ -276,6 +322,33 @@ export function createVila(ctx) {
     // ---------- Modais ----------
     let open = '';
     const modal = () => ctx.root.querySelector('[data-recanto="vila"]');
+    ctx.root.insertAdjacentHTML('beforeend', '<div class="recanto-photo-overlay is-hidden" data-recanto="photoMode"></div>');
+    const photo = { open: false, clean: false, pose: 'smile', frame: 'full' };
+    const photoPoses = [['smile', '🙂 Sorriso'], ['wave', '👋 Acenar'], ['sit', '🪑 Sentado']];
+    const photoFrames = [['full', 'Corpo todo'], ['portrait', 'Retrato'], ['close', 'Rosto']];
+    const renderPhoto = () => {
+        const el = ctx.root.querySelector('[data-recanto="photoMode"]');
+        if (!el) return;
+        if (!photo.open) { el.classList.add('is-hidden'); return; }
+        if (photo.clean) {
+            el.innerHTML = '<button class="recanto-photo-restore" data-click="recantoPhotoClean()" aria-label="Mostrar controles da foto"><i class="ph-bold ph-sliders-horizontal"></i></button>';
+        } else {
+            const buttons = (items, current, fn) => items.map(([id, label]) => `<button class="recanto-pill ${current === id ? 'is-active' : ''}" data-click="${fn}('${id}')">${label}</button>`).join('');
+            el.innerHTML = `<div class="recanto-photo-controls">
+                <div class="recanto-photo-heading"><div><p class="recanto-eyebrow">AKAI VILLE</p><b>📸 Cantinho de fotos</b></div><button class="recanto-btn is-small" data-click="recantoPhotoClose()" aria-label="Sair do modo foto"><i class="ph-bold ph-x"></i></button></div>
+                <small class="recanto-photo-label">Pose</small><div class="recanto-pills">${buttons(photoPoses, photo.pose, 'recantoPhotoPose')}</div>
+                <small class="recanto-photo-label">Enquadramento</small><div class="recanto-pills">${buttons(photoFrames, photo.frame, 'recantoPhotoFrame')}</div>
+                <div class="recanto-photo-footer"><small>Use a captura de tela do aparelho para guardar a foto.</small><button class="recanto-pill" data-click="recantoPhotoClean()"><i class="ph-bold ph-eye-slash"></i> Limpar tela</button></div>
+            </div>`;
+        }
+        el.classList.toggle('is-clean', photo.clean);
+        el.classList.remove('is-hidden');
+    };
+    const openPhoto = () => { close(); photo.open = true; photo.clean = false; photo.pose = 'smile'; photo.frame = 'full'; ctx.root.classList.add('is-photo-mode'); ctx.root.classList.remove('is-photo-clean'); renderPhoto(); };
+    const closePhoto = () => { if (!photo.open) return; photo.open = false; photo.clean = false; ctx.root.classList.remove('is-photo-mode', 'is-photo-clean'); renderPhoto(); };
+    const photoPose = id => { if (photoPoses.some(([key]) => key === id)) { photo.pose = id; renderPhoto(); } };
+    const photoFrame = id => { if (photoFrames.some(([key]) => key === id)) { photo.frame = id; renderPhoto(); } };
+    const togglePhotoClean = () => { if (!photo.open) return; photo.clean = !photo.clean; ctx.root.classList.toggle('is-photo-clean', photo.clean); renderPhoto(); };
     const render = () => {
         const el = modal();
         if (!el) return;
@@ -325,7 +398,7 @@ export function createVila(ctx) {
         el.classList.remove('is-hidden');
     };
     const show = which => { open = which; ctx.sfx('open'); render(); };
-    const close = () => { if (!open) return; open = ''; ctx.sfx('close'); render(); };
+    const close = () => { if (open) { open = ''; ctx.sfx('close'); render(); } closePhoto(); };
 
     const feiraSell = key => {
         const n = ctx.invCount(ctx.save, key);
@@ -374,6 +447,7 @@ export function createVila(ctx) {
             const ready = orders.filter((o, i) => !v.c[i] && v.p[i] >= o.goal).length;
             return { kind: 'vila', label: ready ? `Mural 📋 (${ready} pronta${ready > 1 ? 's' : ''})` : 'Mural da vila 📋', icon: 'ph-clipboard-text', at: at(SPOTS.mural), run: () => show('mural') };
         }
+        if (near(player, SPOTS.photo)) return { kind: 'vila', label: 'Cantinho de fotos 📸', icon: 'ph-camera', at: at(SPOTS.photo), run: () => ctx.startPhoto?.(player) };
         if (near(player, SPOTS.inn)) return { kind: 'idle', label: 'Estalagem · em breve', icon: 'ph-beer-stein', at: at(SPOTS.inn), disabled: true };
         return null;
     };
@@ -412,6 +486,8 @@ export function createVila(ctx) {
         get built() { return built; },
         setActive(on) { group.visible = on; (group.userData.trees || []).forEach(t => { t.visible = on; }); if (!on) close(); },
         action, collide, update, render, close, feiraSell, muralGive, muralClaim,
+        openPhoto, closePhoto, photoPose, photoFrame, togglePhotoClean,
+        get photoState() { return photo; },
         get open() { return open; },
         nearFarmGate: player => Math.hypot(player.x - FARM_GATE.x, player.z - FARM_GATE.z) < FARM_GATE.r,
         dispose() { scene.remove(group, farmGate, ...(group.userData.trees || [])); }
