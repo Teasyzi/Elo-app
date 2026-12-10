@@ -577,3 +577,9 @@ Android — A tela Nosso Elo ganha a contagem regressiva do casal: criar, editar
 - Interagir posiciona o personagem de frente para a câmera. O painel permite escolher sorriso, aceno ou pose sentada, além de alternar entre corpo todo, retrato e rosto.
 - **Limpar tela** esconde a HUD para a captura de tela do aparelho; não há gravação nem envio de imagem pelo jogo.
 - Ao sair, o jogo restaura a posição e a câmera anteriores. **Pendente:** validar no ADM Sandbox e em aparelho; código permanece local, sem build ou testes nesta etapa.
+
+## Perfil e Recanto — criador e rosto configuráveis (10/12/2026)
+- O criador do Perfil agora separa rosto, aparência e roupas em abas. Alternar abas não suja o perfil, e uma resposta antiga ao carregar as opções do Avataaars não sobrescreve a edição atual.
+- A aba Rosto do guarda-roupa permite ajustar tons de pele e olhos, expressão, boca, sobrancelhas, sardas e blush. A personalização fica salva na fazenda.
+- O personagem 3D usa as cores escolhidas e agora desenha óculos e lentes escuras no rosto.
+- **Pendente:** validar no ADM Sandbox e em aparelho; código permanece local, sem build ou testes nesta etapa.

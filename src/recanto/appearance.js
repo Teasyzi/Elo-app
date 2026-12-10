@@ -48,6 +48,7 @@ const mouthFrom = v => {
 // Aparência padrão (também usada quando o avatar não define uma cor).
 export const defaultRecantoLook = () => ({
     body: 'm', skin: '#edb98a', hair: 'short', hairColor: '#4a312c', eyes: 'default', mouth: 'smile',
+    eyeColor: '#59402f', browStyle: 'natural', freckles: 'none', blush: 'soft',
     top: 'tshirt', topColor: '#3b82f6', pantsColor: '#334155', facialHair: 'none', facialHairColor: '#4a312c',
     glasses: 'none', glassesColor: '#1f2937'
 });

@@ -864,3 +864,9 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 - Um cenário de madeira, flores e painel ilustrado marca o cantinho de fotos. Ao interagir, o personagem vai para a marca, fica voltado para a câmera e o jogo guarda a posição e a câmera anteriores para restaurá-las ao sair.
 - O modo oferece três poses (sorriso, aceno e sentado), três enquadramentos (corpo todo, retrato e rosto) e **Limpar tela**. A captura usa a ferramenta de screenshot do aparelho; o jogo não grava nem envia imagens.
 - **Estado local:** falta validar posição, câmera e controles no Sandbox de ADM e em aparelho. Nenhum teste nem build foi executado nesta etapa.
+
+### 28.10 Criador do Perfil e rosto configurável (10/12/2026)
+- O editor do Perfil foi separado em abas de **Rosto**, **Aparência** e **Roupas**. A seleção de aba não marca o perfil como alterado; respostas atrasadas da busca do esquema do Avataaars não substituem mais uma edição aberta depois.
+- O guarda-roupa da casa ganhou a aba **Rosto**: tons de pele e olhos, formatos de olhos e boca, sobrancelhas, sardas e bochechas. As opções ficam salvas no estado da fazenda.
+- O decalque do personagem usa a cor dos olhos, desenha armações e lentes escuras, e permite variar sardas, blush e espessura das sobrancelhas. O corpo e o rosto recebem o mesmo tom de pele escolhido.
+- **Estado local:** ainda falta conferir visualmente no Sandbox e em aparelho. Nenhum teste nem build foi executado nesta etapa.

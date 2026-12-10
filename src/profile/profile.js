@@ -120,8 +120,10 @@ const watchProfileChanges = () => {
         if (heroName && name) heroName.textContent = name;
     }, 60);
     const mark = e => {
-        if (!e.target.closest?.('.character-glow, #edit-name, .elo-profile-photo-stack, #photo-upload')) return;
-        if (e.type === 'click' && !e.target.closest('button, label, input, select, [data-click]')) return;
+        const target = e.target;
+        const action = target.closest?.('[data-click="randomizeCharacter()"], [data-click="resetCharacter()"], [data-click="useGoogleProfilePhoto()"], .elo-profile-photo-stack button');
+        const field = target.closest?.('#dynamic-avatar-fields [data-avatar-option], #edit-name, #photo-upload');
+        if (e.type === 'click' ? !action : !field) return;
         setProfileDirty(true);
         refreshHero();
     };

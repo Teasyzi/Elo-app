@@ -193,13 +193,14 @@ const AVATAARS_SIMPLE_OPTIONS = new Set([
 
 window.avatarEditorTab = 'appearance';
 window.setAvatarEditorTab = tab => {
-    window.avatarEditorTab = tab;
+    const availableTabs = new Set(['appearance', 'face', 'clothes']);
+    window.avatarEditorTab = availableTabs.has(tab) ? tab : 'appearance';
     document.querySelectorAll('.avatar-editor-tab').forEach(btn => {
-        const active = btn.dataset.avatarTab === tab;
+        const active = btn.dataset.avatarTab === window.avatarEditorTab;
         btn.className = `avatar-editor-tab rounded-lg px-2 py-2 text-[9px] font-black flex items-center justify-center gap-1 transition-all ${active ? 'bg-pink-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-200'}`;
     });
     document.querySelectorAll('[data-avatar-section]').forEach(section => {
-        section.classList.toggle('hidden', section.dataset.avatarSection !== tab);
+        section.classList.toggle('hidden', section.dataset.avatarSection !== window.avatarEditorTab);
     });
 };
 
@@ -261,10 +262,12 @@ const getAvataaarsSchema = async () => {
     }
 };
 
+let avatarFieldsRequest = 0;
 window.updateAvatarFields = async (savedOptions = null) => {
     const styleEl = document.getElementById('db-style');
     const container = document.getElementById('dynamic-avatar-fields');
     if (!styleEl || !container) return;
+    const request = ++avatarFieldsRequest;
 
     const style = 'avataaars';
     styleEl.value = style;
@@ -277,15 +280,10 @@ window.updateAvatarFields = async (savedOptions = null) => {
 
     try {
         const schema = await getAvataaarsSchema();
+        if (request !== avatarFieldsRequest || !container.isConnected) return;
 
         // As probabilidades são usadas internamente e não precisam
         // aparecer como controles para o usuário.
-        const hiddenProbabilityKeys = new Set([
-            'facialHairProbability',
-            'accessoriesProbability',
-            'clothesGraphicProbability'
-        ]);
-
         const entries = Object.entries(schema || {})
             .filter(([key]) => AVATAARS_SIMPLE_OPTIONS.has(key));
 
@@ -297,15 +295,7 @@ window.updateAvatarFields = async (savedOptions = null) => {
             'accessoriesColor'
         ]);
 
-        const probabilityKeys = new Set([
-            'facialHairProbability',
-            'accessoriesProbability',
-            'clothesGraphicProbability'
-        ]);
-
-        const mainItems = entries.filter(([key]) =>
-            !colorKeys.has(key) && !probabilityKeys.has(key)
-        );
+        const entryByKey = new Map(entries);
 
         const normalizeColor = value => {
             if (typeof value !== 'string' || !value) {
@@ -398,38 +388,23 @@ window.updateAvatarFields = async (savedOptions = null) => {
         // então ele recebe seu próprio controle de cor.
         const skinColorHTML = renderColorPicker('skinColor');
 
-        container.innerHTML = `
-                    <div class="space-y-3">
+        const sections = [
+            { id: 'face', title: 'Rosto', icon: 'ph-smiley', note: 'Escolha olhos, sobrancelhas, boca e tom de pele.', keys: ['eyesVariant', 'eyebrowsVariant', 'mouthVariant'], extra: `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-3"><span class="text-[9px] uppercase tracking-widest font-black text-slate-400 block mb-1.5">Tom de pele</span><div class="flex items-center gap-2">${skinColorHTML}</div></div>` },
+            { id: 'appearance', title: 'Aparência', icon: 'ph-user', note: 'Mude o cabelo, a barba e os acessórios.', keys: ['topVariant', 'facialHairVariant', 'accessoriesVariant'] },
+            { id: 'clothes', title: 'Roupas', icon: 'ph-t-shirt', note: 'Escolha a roupa, a estampa e as cores.', keys: ['clothesVariant', 'clothesGraphicVariant'] }
+        ];
+        container.innerHTML = sections.map(section => `
+                    <section data-avatar-section="${section.id}" class="${window.avatarEditorTab === section.id ? '' : 'hidden'} space-y-3">
                         <div class="flex items-center gap-2 mb-1">
-                            <div class="w-7 h-7 rounded-lg bg-pink-500/10 text-pink-400 flex items-center justify-center">
-                                <i class="ph-fill ph-palette"></i>
-                            </div>
-
-                            <div>
-                                <h5 class="text-xs font-black text-white">
-                                    Customização
-                                </h5>
-
-                                <p class="text-[9px] text-slate-500">
-                                    Altere a peça e ajuste a cor logo ao lado.
-                                </p>
-                            </div>
+                            <div class="w-7 h-7 rounded-lg bg-pink-500/10 text-pink-400 flex items-center justify-center"><i class="ph-fill ${section.icon}"></i></div>
+                            <div><h5 class="text-xs font-black text-white">${section.title}</h5><p class="text-[9px] text-slate-500">${section.note}</p></div>
                         </div>
-
                         <div class="character-options-list space-y-2.5 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
-                            ${mainItems.map(renderField).join('')}
-
-                            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3">
-                                <span class="text-[9px] uppercase tracking-widest font-black text-slate-400 block mb-1.5">
-                                    Tom de pele
-                                </span>
-
-                                <div class="flex items-center gap-2">
-                                    ${skinColorHTML}
-                                </div>
-                            </div>
+                            ${section.keys.map(key => entryByKey.get(key)).filter(Boolean).map(renderField).join('')}
+                            ${section.extra || ''}
                         </div>
-                    </div>`;
+                    </section>`).join('');
+        window.setAvatarEditorTab(window.avatarEditorTab);
 
         // Restaura as probabilidades internas, sem mostrar controles extras.
         const facialHairProbability = document.createElement('input');
@@ -460,6 +435,7 @@ window.updateAvatarFields = async (savedOptions = null) => {
         updateCharacterPreview();
 
     } catch (error) {
+        if (request !== avatarFieldsRequest || !container.isConnected) return;
         console.error('Erro ao carregar opções do Avataaars:', error);
 
         container.innerHTML = `
@@ -676,6 +652,8 @@ const renderCharacterPreviewNow = () => {
     img.onload = () => {
         if (request !== characterPreviewRequest || !container.isConnected) return;
         container.replaceChildren(img);
+        const hero = document.getElementById('profile-hero-avatar');
+        if (hero) hero.innerHTML = container.innerHTML;
     };
 
     img.onerror = () => {

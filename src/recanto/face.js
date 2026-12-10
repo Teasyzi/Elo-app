@@ -39,26 +39,41 @@ const drawFace = (layout, look, mode) => {
     const skin = new THREE.Color(look.skin || '#edb98a');
     const dark = luma(skin) < 0.11;
     const hair = new THREE.Color(look.hairColor || '#4a312c').multiplyScalar(0.7);
+    const eyeColor = new THREE.Color(look.eyeColor || '#59402f');
     const ink = '#22160f';
     const lips = luma(skin) < 0.2 ? skin.clone().lerp(new THREE.Color('#e0a0a0'), 0.45) : skin.clone().multiplyScalar(0.5).lerp(new THREE.Color('#8f2f3a'), 0.45);
     const eyes = mode === 'blink' ? 'closed' : mode === 'happy' ? 'happy' : (look.eyes || 'default');
     const mouth = mode === 'happy' ? 'open' : (look.mouth || 'smile');
     const rx = (female ? 0.092 : 0.086) * PX, ry = (female ? 0.122 : 0.116) * PX;
 
-    // Bochechas (um pouco de cor, bem suave).
-    for (const side of [-1, 1]) {
-        const cx = X(side * (Math.abs(layout.eyeU[side < 0 ? 0 : 1]) + 0.07)), cy = Y(-0.44), r = 0.13 * PX;
-        const grad = g.createRadialGradient(cx, cy, 0, cx, cy, r);
-        grad.addColorStop(0, dark ? 'rgba(200,80,90,.28)' : 'rgba(255,110,120,.30)');
-        grad.addColorStop(1, 'rgba(255,110,120,0)');
-        g.fillStyle = grad;
-        g.beginPath(); g.ellipse(cx, cy, r, r * 0.72, 0, 0, Math.PI * 2); g.fill();
+    // Bochechas com intensidade escolhida pela pessoa.
+    if (look.blush !== 'none') {
+        const alpha = look.blush === 'strong' ? 0.42 : 0.24;
+        for (const side of [-1, 1]) {
+            const cx = X(side * (Math.abs(layout.eyeU[side < 0 ? 0 : 1]) + 0.07)), cy = Y(-0.44), r = 0.13 * PX;
+            const grad = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+            grad.addColorStop(0, dark ? `rgba(200,80,90,${alpha * 0.8})` : `rgba(255,110,120,${alpha})`);
+            grad.addColorStop(1, 'rgba(255,110,120,0)');
+            g.fillStyle = grad;
+            g.beginPath(); g.ellipse(cx, cy, r, r * 0.72, 0, 0, Math.PI * 2); g.fill();
+        }
+    }
+
+    // Sardas suaves, desenhadas num padrão fixo para não mudarem a cada animação.
+    if (look.freckles && look.freckles !== 'none') {
+        const dots = [[-.2,-.38],[-.14,-.34],[-.08,-.39],[-.15,-.43],[.08,-.39],[.15,-.34],[.2,-.38],[.15,-.43]];
+        g.fillStyle = dark ? 'rgba(242,177,125,.68)' : 'rgba(118,62,39,.58)';
+        dots.forEach(([u, v], i) => {
+            if (look.freckles === 'few' && i % 2) return;
+            g.beginPath(); g.arc(X(u), Y(v), (i % 3 === 0 ? 0.009 : 0.007) * PX, 0, Math.PI * 2); g.fill();
+        });
     }
 
     // Sobrancelhas (só quando as da malha foram escondidas): arco suave, mais fino nas mulheres.
     if (layout.brows) {
         g.strokeStyle = `#${hair.getHexString()}`;
-        g.lineWidth = (female ? 0.032 : 0.044) * PX;
+        const browWidth = look.browStyle === 'soft' ? 0.026 : look.browStyle === 'defined' ? 0.052 : female ? 0.032 : 0.044;
+        g.lineWidth = browWidth * PX;
         layout.eyeU.forEach((u, i) => {
             const s = i === 0 ? -1 : 1; // -1: olho da esquerda (de quem olha)
             const x = X(u), y = Y(0.17), w = 0.105 * PX;
@@ -101,7 +116,9 @@ const drawFace = (layout, look, mode) => {
         }
         // Íris escura com um leve degradê e dois brilhos.
         const grad = g.createLinearGradient(0, y - h, 0, y + h);
-        grad.addColorStop(0, '#120b08'); grad.addColorStop(1, '#3b2419');
+        grad.addColorStop(0, `#${eyeColor.clone().multiplyScalar(0.48).getHexString()}`);
+        grad.addColorStop(0.62, `#${eyeColor.getHexString()}`);
+        grad.addColorStop(1, `#${eyeColor.clone().multiplyScalar(0.68).getHexString()}`);
         g.fillStyle = grad;
         g.beginPath(); g.ellipse(x, y, w, h, 0, 0, Math.PI * 2); g.fill();
         g.fillStyle = 'rgba(255,255,255,.95)';
@@ -119,6 +136,23 @@ const drawFace = (layout, look, mode) => {
     if (look.glasses === 'eyepatch') {
         g.fillStyle = '#111827';
         g.beginPath(); g.ellipse(X(layout.eyeU[1]), Y(-0.02), rx * 1.9, ry * 1.5, 0, 0, Math.PI * 2); g.fill();
+    } else if (look.glasses === 'glasses' || look.glasses === 'sunglasses') {
+        const sunglass = look.glasses === 'sunglasses';
+        const frame = look.glassesColor || '#1f2937';
+        g.lineWidth = 0.018 * PX;
+        g.strokeStyle = frame;
+        layout.eyeU.forEach(u => {
+            const x = X(u), y = Y(-0.02), w = rx * 1.72, h = ry * 1.38;
+            if (sunglass) {
+                g.fillStyle = 'rgba(20,26,36,.88)';
+                g.beginPath(); g.ellipse(x, y, w, h, 0, 0, Math.PI * 2); g.fill();
+                g.fillStyle = 'rgba(255,255,255,.22)';
+                g.beginPath(); g.ellipse(x - w * 0.3, y - h * 0.42, w * 0.3, h * 0.12, -0.3, 0, Math.PI * 2); g.fill();
+            }
+            g.beginPath(); g.ellipse(x, y, w, h, 0, 0, Math.PI * 2); g.stroke();
+        });
+        const left = X(layout.eyeU[0]), right = X(layout.eyeU[1]), y = Y(-0.02);
+        g.beginPath(); g.moveTo(left + rx * 1.72, y); g.quadraticCurveTo((left + right) / 2, y - 0.025 * PX, right - rx * 1.72, y); g.stroke();
     }
 
     // Boca.

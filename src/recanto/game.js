@@ -915,6 +915,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         const wear = wearNow();
         const days = recantoShopDaysLeft(clockNow());
         const tab = (id, label) => `<button class="recanto-pill ${wardrobeTab === id ? 'is-active' : ''}" data-click="recantoWardrobeTab('${id}')">${label}</button>`;
+        const look = save.look || {};
+        const facePills = (key, options) => `<div class="recanto-pills">${options.map(([value, label]) => `<button class="recanto-pill ${(look[key] || '') === value ? 'is-active' : ''}" data-click="recantoFace('${key}','${value}')">${label}</button>`).join('')}</div>`;
+        const faceColors = (key, options) => `<div class="recanto-pills">${options.map(([value, label]) => `<button class="recanto-pill ${(look[key] || '') === value ? 'is-active' : ''}" title="${label}" aria-label="${label}" data-click="recantoFace('${key}','${value}')"><span style="display:inline-block;width:17px;height:17px;border-radius:50%;vertical-align:middle;background:${value};border:1px solid rgba(255,255,255,.45)"></span> ${label}</button>`).join('')}</div>`;
         let content;
         if (wardrobeTab === 'shop') {
             content = `
@@ -922,6 +925,23 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 ${offer ? skinCard(offer, { offer: true }) : ''}
                 ${others.length ? `<p class="recanto-settings-label">Nas próximas semanas</p>${others.map(id => skinCard(id)).join('')}` : ''}
                 <p class="recanto-settings-note">Toda segunda entra uma skin nova para cada corpo, igual para todo mundo. Pague com moedas da fazenda.</p>`;
+        } else if (wardrobeTab === 'face') {
+            content = `
+                <p class="recanto-settings-label">Tom de pele</p>
+                ${faceColors('skin', [['#f7d8c0','Claro'],['#edb98a','Pêssego'],['#c9875b','Dourado'],['#9b5e3c','Moreno'],['#663b2c','Escuro']])}
+                <p class="recanto-settings-label">Cor dos olhos</p>
+                ${faceColors('eyeColor', [['#59402f','Castanho'],['#27715d','Verde'],['#3979ad','Azul'],['#98733c','Mel'],['#6b7280','Cinza']])}
+                <p class="recanto-settings-label">Olhos</p>
+                ${facePills('eyes', [['default','Normal'],['happy','Felizes'],['hearts','Corações'],['wink','Piscando'],['surprised','Surpresos'],['squint','Apertados'],['closed','Fechados']])}
+                <p class="recanto-settings-label">Boca</p>
+                ${facePills('mouth', [['smile','Sorriso'],['serious','Neutra'],['open','Aberta'],['tongue','Língua']])}
+                <p class="recanto-settings-label">Sobrancelhas</p>
+                ${facePills('browStyle', [['soft','Suaves'],['natural','Naturais'],['defined','Marcadas']])}
+                <p class="recanto-settings-label">Sardas</p>
+                ${facePills('freckles', [['none','Sem sardas'],['few','Poucas'],['many','Mais sardas']])}
+                <p class="recanto-settings-label">Bochechas</p>
+                ${facePills('blush', [['none','Sem cor'],['soft','Leves'],['strong','Rosadas']])}
+                <p class="recanto-settings-note">As mudanças aparecem no personagem e ficam salvas na sua fazenda.</p>`;
         } else {
             const full = id => RECANTO_WEAR_PARTS.every(p => wear[p] === id);
             const plain = RECANTO_WEAR_PARTS.every(p => !wear[p]);
@@ -943,7 +963,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             <div class="recanto-modal-card recanto-wardrobe">
                 <div class="recanto-settings-head"><div><p class="recanto-eyebrow">Casa</p><b>Você tem 🪙 ${save.coins.toLocaleString('pt-BR')}</b></div>
                 <button class="recanto-btn is-small" data-click="recantoCloseWardrobe()"><i class="ph-bold ph-x"></i></button></div>
-                <div class="recanto-pills is-center">${tab('shop', '🛍️ Loja da semana')}${tab('wear', '👕 Guarda-roupa')}</div>
+                <div class="recanto-pills is-center">${tab('shop', '🛍️ Loja')}${tab('wear', '👕 Roupas')}${tab('face', '🙂 Rosto')}</div>
                 <div class="recanto-wardrobe-body">${content}</div>
             </div>`;
         el.classList.remove('is-hidden');
@@ -2429,7 +2449,25 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         gardenMove() { farmDecor.moveSel(); },
         gardenStore() { farmDecor.storeSel(); },
         closeWardrobe() { wardrobeOpen = false; renderWardrobe(); sfx('close'); },
-        wardrobeTab(id) { wardrobeTab = id === 'wear' ? 'wear' : 'shop'; renderWardrobe(); sfx('select'); },
+        wardrobeTab(id) { wardrobeTab = ['wear', 'face'].includes(id) ? id : 'shop'; renderWardrobe(); sfx('select'); },
+        faceOption(key, value) {
+            if (!save.look) return;
+            const allowed = {
+                skin: /^#[0-9a-f]{6}$/i,
+                eyeColor: /^#[0-9a-f]{6}$/i,
+                eyes: /^(default|happy|hearts|wink|surprised|squint|closed)$/,
+                mouth: /^(smile|serious|open|tongue)$/,
+                browStyle: /^(soft|natural|defined)$/,
+                freckles: /^(none|few|many)$/,
+                blush: /^(none|soft|strong)$/
+            };
+            if (!allowed[key]?.test(value)) return;
+            save.look = { ...save.look, [key]: value };
+            persist();
+            setCharacter(save.look);
+            renderWardrobe();
+            sfx('select');
+        },
         buySkin(id) {
             const sk = RECANTO_SKINS[id];
             if (!sk || sk.body !== myBody() || recantoSkinOffer(myBody(), clockNow()) !== id) { sfx('error'); toast('Essa skin não está à venda esta semana'); return; }
@@ -2706,6 +2744,7 @@ window.recantoToggleFreeLook = () => G?.toggleFreeLook();
 window.recantoOpenWardrobe = () => G?.openWardrobe();
 window.recantoCloseWardrobe = () => G?.closeWardrobe();
 window.recantoWardrobeTab = id => G?.wardrobeTab(id);
+window.recantoFace = (key, value) => G?.faceOption(key, value);
 window.recantoBuySkin = id => G?.buySkin(id);
 window.recantoWearAll = id => G?.wearAll(id);
 window.recantoWearPart = (part, id) => G?.wearPart(part, id);
