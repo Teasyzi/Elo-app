@@ -187,6 +187,33 @@ const surfaceOf = name => {
     return { roughness: 0.85, metalness: 0, envBoost: 1 };
 };
 
+let clothingMotionEnabled = false;
+export const setClothingMotionEnabled = enabled => { clothingMotionEnabled = !!enabled; };
+const isClothSurface = name => !!name && !/^(Skin|Eye|Hair|Eyebrows|Moustache|Gold|Metal|Visor|Earrings|Glass|Lens)/i.test(name);
+const addClothMotion = material => {
+    const state = { time: 0, motion: 0, shader: null };
+    material.onBeforeCompile = shader => {
+        shader.uniforms.eloClothTime = { value: state.time };
+        shader.uniforms.eloClothMotion = { value: state.motion };
+        shader.vertexShader = shader.vertexShader.replace(
+            '#include <common>',
+            '#include <common>\nuniform float eloClothTime;\nuniform float eloClothMotion;'
+        ).replace(
+            '#include <skinning_vertex>',
+            `#include <skinning_vertex>
+            float eloHem = clamp((0.42 - transformed.y) * 1.7, 0.0, 1.0);
+            float eloFlutter = sin(eloClothTime * 5.0 + position.x * 8.0 + position.y * 3.0 + position.z * 5.0);
+            float eloFold = cos(eloClothTime * 3.8 + position.z * 7.0 + position.y * 4.0);
+            transformed.x += eloFlutter * eloClothMotion * 0.008;
+            transformed.z += eloFold * eloClothMotion * (0.004 + eloHem * 0.012);`
+        );
+        state.shader = shader;
+    };
+    material.customProgramCacheKey = () => 'elo-recanto-cloth-motion-v1';
+    material.needsUpdate = true;
+    return state;
+};
+
 // Cada personagem recebe materiais próprios (o arquivo carregado fica em cache e é compartilhado).
 // `lighted`: material com a luz própria (no jogo); sem ela (vitrine do ADM, outro renderer), Lambert liso.
 const ownMaterials = (root, { lighted = false } = {}) => {
@@ -264,6 +291,17 @@ export async function loadCharacter(look) {
     }
 
     const materials = ownMaterials(model, { lighted: true });
+    const clothStates = [];
+    model.traverse(o => {
+        if (!o.isSkinnedMesh) return;
+        const list = Array.isArray(o.material) ? o.material : [o.material];
+        list.forEach(material => {
+            if (material && isClothSurface(material.name) && !material.userData.eloClothMotion) {
+                material.userData.eloClothMotion = addClothMotion(material);
+                clothStates.push(material.userData.eloClothMotion);
+            }
+        });
+    });
     // Peças de skin ficam com as cores originais; só pele e cabelo seguem o avatar.
     recolor(parts, { ...look, pantsCustom: look.pantsCustom && files.legs === baseFile }, { keepTop: files.body !== baseFile });
     model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.userData.character = true; } });
@@ -433,6 +471,7 @@ export async function loadCharacter(look) {
     };
 
     const tmpRef = { walk: LOCO.walkRef, run: LOCO.runRef };
+    let clothTime = 0, clothMotion = 0, clothVelocity = 0;
     const update = (dt, moving, intensity = 1, opts = {}) => {
         const gait = opts.gait || (intensity > 0.6 ? 'run' : 'walk');
         const speed = opts.speed ?? (gait === 'run' ? tmpRef.run : tmpRef.walk) * Math.min(1, intensity);
@@ -473,6 +512,16 @@ export async function loadCharacter(look) {
         if (crate) crate.visible = showCarry;
 
         mixer.update(dt);
+        const speedBlend = Math.min(1, Math.max(0.25, (Number(opts.speed) || 0) / LOCO.runRef));
+        const targetClothMotion = !clothingMotionEnabled ? 0 : air ? 0.92 : moving ? speedBlend : st.sit ? 0.04 : 0.08;
+        clothVelocity += ((targetClothMotion - clothMotion) * 24 - clothVelocity * 8) * dt;
+        clothMotion = THREE.MathUtils.clamp(clothMotion + clothVelocity * dt, 0, 1);
+        clothTime += dt;
+        clothStates.forEach(state => {
+            if (!state.shader) return;
+            state.shader.uniforms.eloClothTime.value = clothTime;
+            state.shader.uniforms.eloClothMotion.value = clothMotion;
+        });
         face?.update(dt);
         placeCrate();
     };

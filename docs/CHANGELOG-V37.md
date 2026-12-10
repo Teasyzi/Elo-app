@@ -589,3 +589,9 @@ Android — A tela Nosso Elo ganha a contagem regressiva do casal: criar, editar
 - Qualquer skin do catálogo pode compor cabeça, corpo, pernas ou pés; IDs e arquivos ficam relacionados pelo catálogo compartilhado para manter loja e renderizador alinhados.
 - A lista continua abaixo do limite de 20 skins da regra do Firestore, que não precisou mudar.
 - **Pendente:** conferir cada combinação de peças no Sandbox e em aparelho; código permanece local, sem build ou testes nesta etapa.
+
+## Recanto — movimento leve das roupas por qualidade (10/12/2026)
+- O tecido recebe movimento secundário amortecido no shader do personagem, sem simulação por vértice na CPU.
+- Só fica ligado no Alto e Ultra. No Alto, Configurações permite desligar apenas esse efeito; no Ultra, permanece ligado.
+- A preferência do Alto é salva no aparelho e preservada junto com o nível de qualidade.
+- **Pendente:** medir fps e conferir movimentos no Sandbox e em aparelho; código permanece local, sem build ou testes nesta etapa.

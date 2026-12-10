@@ -784,6 +784,7 @@ Plano combinado com o usuário (ordem de entrega):
   5. acabamento: saturação ×1,1, contraste ×1,05 e vinheta leve.
 - Também no Ultra: sombra 4096 cobrindo 28 m em volta do personagem (era 20 m) e mais grama (até 700 tufos).
 - **Vento na grama** no Alto e no Ultra (shader; a onda passa pelo mapa).
+- Movimento secundário dos materiais de roupa no Alto e Ultra, com oscilação amortecida no shader. No Alto há um controle para desligar só esse efeito; no Ultra ele fica ligado.
 - Custo medido no notebook da empresa (GPU integrada, 1024×768): desenho direto ~19 ms; Ultra completo ~42 ms. A oclusão custa ~13 ms (com o passe de normais próprio custava ~31 ms).
 
 ### 28.3 Recursos baixados para os próximos blocos (fora do repositório)

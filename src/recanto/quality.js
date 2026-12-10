@@ -29,10 +29,14 @@ export const readQualitySetting = () => {
     try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
         if (saved && (saved.pref === 'auto' || QUALITY_PRESETS[saved.pref])) {
-            return { pref: saved.pref, resolved: QUALITY_PRESETS[saved.resolved] ? saved.resolved : null };
+            return {
+                pref: saved.pref,
+                resolved: QUALITY_PRESETS[saved.resolved] ? saved.resolved : null,
+                clothingMotionHigh: saved.clothingMotionHigh !== false
+            };
         }
     } catch (_) {}
-    return { pref: 'auto', resolved: null };
+    return { pref: 'auto', resolved: null, clothingMotionHigh: true };
 };
 
 export const saveQualitySetting = setting => {

@@ -13,7 +13,7 @@ import {
 } from '../../shared/recanto.js';
 import { createRecantoAudio } from './audio.js';
 import { buildCharacter } from './character.js';
-import { loadCharacter, setCharacterLight } from './character-gltf.js';
+import { loadCharacter, setCharacterLight, setClothingMotionEnabled } from './character-gltf.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createHudFx } from './hud-fx.js';
 import { closeRecantoShowcase, openRecantoShowcase } from './showcase.js';
@@ -550,6 +550,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const makeRenderer = () => {
         post?.dispose();
         post = null;
+        setClothingMotionEnabled(preset.id === 'ultra' || (preset.id === 'high' && quality.clothingMotionHigh !== false));
         if (renderer) { renderer.dispose(); renderer.domElement.remove(); }
         renderer = new THREE.WebGLRenderer({ antialias: preset.antialias, powerPreference: 'high-performance' });
         renderer.toneMapping = preset.post ? THREE.NeutralToneMapping : THREE.NoToneMapping;
@@ -832,6 +833,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             <p class="recanto-settings-label">Qualidade gráfica (salva neste aparelho)</p>
             <div class="recanto-pills">${opt('auto', autoLabel)}${opt('low', 'Baixo')}${opt('medium', 'Médio')}${opt('high', 'Alto')}${opt('ultra', 'Ultra ✨')}</div>
             <p class="recanto-settings-note">${Math.round(fps)} fps · limite ${preset.fps} · resolução ${Math.round(pixelRatioFor(preset) * 100)}% · sombras: ${preset.shadows === 'blob' ? 'simples' : preset.shadows === 'characters' ? 'personagem' : 'tudo'}${preset.post ? ' · brilho, oclusão e vento' : ''}</p>
+            ${preset.id === 'high' ? `<p class="recanto-settings-label">Movimento secundário das roupas</p><div class="recanto-pills"><button class="recanto-pill ${quality.clothingMotionHigh === false ? 'is-active' : ''}" data-click="recantoToggleClothMotion()">${quality.clothingMotionHigh === false ? 'Ativar movimento das roupas' : 'Desativar movimento das roupas'}</button></div><p class="recanto-settings-note">Se o personagem pesar no Alto, desligue só este efeito. No Ultra ele fica ligado.</p>` : preset.id === 'ultra' ? '<p class="recanto-settings-note">Movimento das roupas ligado no Ultra.</p>' : ''}
             <p class="recanto-settings-label">Som (salvo neste aparelho)</p>
             <label class="recanto-volume"><span>🎵 Música</span><input type="range" min="0" max="100" step="5" value="${Math.round(audio.settings.music * 100)}" data-input="recantoSetVolume('music', this.value)"></label>
             <label class="recanto-volume"><span>🔔 Efeitos</span><input type="range" min="0" max="100" step="5" value="${Math.round(audio.settings.sfx * 100)}" data-input="recantoSetVolume('sfx', this.value)"></label>
@@ -2555,11 +2557,19 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         toggleMute() { audio.unlock(); audio.toggleMute(); renderMute(); if (!audio.settings.muted) sfx('select'); },
         setVolume(kind, value) { audio.unlock(); audio.setVolume(kind, Number(value) / 100); renderMute(); if (kind === 'sfx') sfx('select'); },
         setQuality(id) {
-            if (id === 'auto') { quality = { pref: 'auto', resolved: null }; benchmarking = true; bench.start = performance.now(); bench.samples = []; setPreset('medium'); toast('Medindo o desempenho…'); return; }
+            if (id === 'auto') { quality = { ...quality, pref: 'auto', resolved: null }; benchmarking = true; bench.start = performance.now(); bench.samples = []; setPreset('medium'); toast('Medindo o desempenho…'); return; }
             if (!QUALITY_PRESETS[id]) return;
-            quality = { pref: id, resolved: id };
+            quality = { ...quality, pref: id, resolved: id };
             benchmarking = false;
             setPreset(id);
+        },
+        toggleClothMotion() {
+            if (preset.id !== 'high') return;
+            quality.clothingMotionHigh = quality.clothingMotionHigh === false;
+            setClothingMotionEnabled(quality.clothingMotionHigh);
+            saveQualitySetting(quality);
+            renderSettings();
+            toast(quality.clothingMotionHigh ? 'Movimento das roupas ligado' : 'Movimento das roupas desligado');
         },
         toggleFast() { save.energy = energyNow(); save.energyAt = Date.now(); save.fast = !save.fast; persist(); renderSettings(); },
         shiftClock() {
@@ -2710,6 +2720,7 @@ window.recantoBuy = (id, n) => G?.buy(id, n);
 window.recantoCloseShop = () => G?.closeShop();
 window.recantoToggleSettings = () => G?.toggleSettings();
 window.recantoSetQuality = id => G?.setQuality(id);
+window.recantoToggleClothMotion = () => G?.toggleClothMotion();
 window.recantoToggleFast = () => recantoTestTools() && G?.toggleFast();
 window.recantoShiftClock = () => recantoTestTools() && G?.shiftClock();
 window.recantoTestCoins = () => recantoTestTools() && G?.testCoins();
