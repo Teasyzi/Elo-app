@@ -109,10 +109,10 @@ export function createAnimals(ctx) {
             e.mixer = new THREE.AnimationMixer(obj);
             const clip = name => gltf.animations.find(c => c.name === name);
             e.actions = {};
-            ['Idle', 'Walk', 'Eating', 'Idle_HitReact1'].forEach(n => { const c = clip(n); if (c) e.actions[n] = e.mixer.clipAction(c); });
-            if (e.actions.Idle_HitReact1) { e.actions.Idle_HitReact1.setLoop(THREE.LoopOnce, 1); e.actions.Idle_HitReact1.clampWhenFinished = true; }
+            ['Idle', 'Idle_2', 'Idle_Headlow', 'Walk', 'Gallop', 'Eating', 'Jump_toIdle', 'Idle_HitReact1'].forEach(n => { const c = clip(n); if (c) e.actions[n] = e.mixer.clipAction(c); });
+            ['Idle_HitReact1', 'Jump_toIdle'].forEach(n => { if (e.actions[n]) { e.actions[n].setLoop(THREE.LoopOnce, 1); e.actions[n].clampWhenFinished = true; } });
             e.cur = '';
-            play(e, e.state === 'walk' ? 'Walk' : 'Idle');
+            play(e, e.state === 'walk' ? (e.fast ? 'Gallop' : 'Walk') : 'Idle');
         } catch (err) {
             console.warn('Recanto: animal sem modelo', err);
         }
@@ -123,6 +123,14 @@ export function createAnimals(ctx) {
         next.reset().setEffectiveWeight(1).fadeIn(0.25).play();
         if (prev) prev.fadeOut(0.25);
         e.cur = name;
+    };
+
+    // Parado (Bloco E1): pasta, olha em volta ou só respira, cada um no seu ritmo.
+    const IDLE_MOODS = [['Eating', 0.35], ['Idle_Headlow', 0.2], ['Idle_2', 0.2], ['Idle', 0.25]];
+    const pickIdle = e => {
+        let r = Math.random();
+        for (const [name, w] of IDLE_MOODS) { if ((r -= w) <= 0 && e.actions?.[name]) return name; }
+        return 'Idle';
     };
 
     // ---------- Lugar de cada um ----------
@@ -193,11 +201,12 @@ export function createAnimals(ctx) {
                 play(e, 'Idle');
             } else if (e.state === 'walk') {
                 const dx = e.tx - g.position.x, dz = e.tz - g.position.z, d = Math.hypot(dx, dz);
-                const v = (e.a.s === 'chicken' ? 0.75 : 0.55) * dt;
+                const v = (e.a.s === 'chicken' ? 0.75 : e.fast ? 1.9 : 0.55) * dt;
                 if (d < 0.08) {
-                    e.state = 'idle'; e.t = 2 + Math.random() * 5;
-                    e.eating = Math.random() < 0.5;
-                    play(e, e.eating ? 'Eating' : 'Idle');
+                    e.state = 'idle'; e.t = 2 + Math.random() * 5; e.fast = false;
+                    const mood = e.actions ? pickIdle(e) : (Math.random() < 0.5 ? 'Eating' : 'Idle');
+                    e.eating = mood === 'Eating';
+                    play(e, mood);
                 } else {
                     const nx = g.position.x + dx / d * Math.min(v, d), nz = g.position.z + dz / d * Math.min(v, d);
                     if (inAvoid(area, nx, nz)) { e.t = 0; e.state = 'idle'; } else g.position.set(nx, 0, nz);
@@ -208,10 +217,12 @@ export function createAnimals(ctx) {
             } else if (e.t <= 0 && e.react <= 0) {
                 const s = randomSpot(area);
                 const far = Math.hypot(s.x - g.position.x, s.z - g.position.z);
-                const k = Math.min(1, 2.5 / Math.max(0.1, far)); // passeios curtos
+                // De vez em quando uma corridinha de alegria até mais longe (vaca e alpaca).
+                e.fast = !!e.actions?.Gallop && Math.random() < 0.08 && far > 3;
+                const k = e.fast ? 1 : Math.min(1, 2.5 / Math.max(0.1, far)); // passeios curtos
                 e.tx = g.position.x + (s.x - g.position.x) * k; e.tz = g.position.z + (s.z - g.position.z) * k;
                 e.state = 'walk';
-                play(e, 'Walk');
+                play(e, e.fast ? 'Gallop' : 'Walk');
             }
             // Galinha: anda balançando e bica o chão.
             const parts = g.children[0]?.userData?.parts;
@@ -248,7 +259,10 @@ export function createAnimals(ctx) {
         const a = ent.a;
         a.h = Math.min(RECANTO_ANIMAL_HEARTS_MAX, h + 1); a.p = day;
         ent.react = 1.2; ent.state = 'idle'; ent.t = 2;
-        if (ent.actions?.Idle_HitReact1) { ent.cur = ''; play(ent, 'Idle_HitReact1'); setTimeout(() => { if (ent.cur === 'Idle_HitReact1') play(ent, 'Idle'); }, 1100); }
+        // Pulinho de alegria (antes era a reação de levar um susto).
+        const joy = ent.actions?.Jump_toIdle ? 'Jump_toIdle' : ent.actions?.Idle_HitReact1 ? 'Idle_HitReact1' : '';
+        if (joy) { ent.cur = ''; play(ent, joy); setTimeout(() => { if (ent.cur === joy) play(ent, 'Idle'); }, 1100); }
+        burst(at, 'eat', 0.9);
         sfx('claim');
         fx.float(at, `💗 ${hearts(a.h)}`, 'energy', { y: 1.5 });
     };
@@ -266,7 +280,7 @@ export function createAnimals(ctx) {
         const h = animalHearts(a, day);
         if (a.p === day) return { kind: 'idle', label: `${def.emoji} ${a.n} ${hearts(h)} · já ganhou carinho hoje`, icon: 'ph-heart', disabled: true, visitOk: true };
         if (!canMore()) return { kind: 'idle', label: 'Limite de carinho de hoje', icon: 'ph-heart', disabled: true, visitOk: true };
-        return { kind: 'house', label: `Carinho em ${a.n} 💗`, icon: 'ph-heart', visitOk: true, run: () => {
+        return { kind: 'house', label: `Carinho em ${a.n} 💗`, icon: 'ph-heart', visitOk: true, anim: { name: 'Interact', speed: 1.2 }, run: () => {
             const dx = at.x - player.x, dz = at.z - player.z, l = Math.hypot(dx, dz); if (l > 0.05) player.dir.set(dx / l, 0, dz / l);
             petLocal(best, at, h, day);
             onPet(a);
@@ -301,7 +315,7 @@ export function createAnimals(ctx) {
         const face = () => { const dx = at.x - player.x, dz = at.z - player.z, l = Math.hypot(dx, dz); if (l > 0.05) player.dir.set(dx / l, 0, dz / l); };
         if (p >= 1) {
             const prod = productInfo(def.product);
-            return { kind: 'harvest', label: `Coletar ${prod.emoji}`, icon: 'ph-hand-grabbing', run: () => {
+            return { kind: 'harvest', label: `Coletar ${prod.emoji}`, icon: 'ph-hand-grabbing', anim: { name: 'Harvest', speed: 1.7 }, run: () => {
                 face();
                 const gold = Math.random() < h * RECANTO_GOLD_CHANCE_PER_HEART;
                 const item = productInfo(gold ? `${def.product}_gold` : def.product);
@@ -325,7 +339,7 @@ export function createAnimals(ctx) {
             } };
         }
         if (a.p !== day) {
-            return { kind: 'house', label: `Carinho em ${a.n} 💗`, icon: 'ph-heart', run: () => { face(); petLocal(best, at, h, day); } };
+            return { kind: 'house', label: `Carinho em ${a.n} 💗`, icon: 'ph-heart', anim: { name: 'Interact', speed: 1.2 }, run: () => { face(); petLocal(best, at, h, day); } };
         }
         return { kind: 'idle', label: `${def.emoji} ${a.n} ${hearts(h)} · ${statusText(a, now)}`, icon: 'ph-heart', disabled: true };
     };

@@ -10,9 +10,24 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { fillCrate, makeProp } from './props.js';
 
 const MODELS_URL = `${import.meta.env.BASE_URL || '/'}recanto/models/`;
 const TARGET_HEIGHT = 1.55;
+
+// Ossos da parte de cima do corpo (nomes como o three.js deixa: "UpperArm.L" → "UpperArmL").
+const UPPER_BONES = /^(Torso|Chest|Neck|Head|Shoulder|UpperArm|LowerArm|Wrist|Index|Middle|Ring|Pinky|Thumb)/;
+// Pegada de cada objeto na mão direita: rotação (Euler, eixos da T-pose) e ponto da pegada (metros, a partir do punho).
+const PROP_GRIP = {
+    default: { rot: [0, 0, 0], at: [-0.075, -0.02, 0] },
+    // Calculadas no quadro-chave de cada animação (regar despejando, golpe da enxada, foice na planta, semear).
+    can: { rot: [2.173, -1.216, 0.43], at: [-0.075, -0.02, 0] },
+    hoe: { rot: [-2.521, -0.314, 1.463], at: [-0.075, -0.02, 0] },
+    sickle: { rot: [-0.037, 0.169, -1.761], at: [-0.075, -0.02, 0] },
+    seeds: { rot: [-0.8, -0.043, -1.599], at: [-0.075, -0.02, 0] }
+};
+// Andar e correr: animação de cada um e a velocidade (m/s) em que o pé não escorrega com velocidade 1.
+export const LOCO = { idle: 'Idle', walk: 'Walk', run: 'Run', walkRef: 1.15, runRef: 3.0 };
 
 // Roupa do avatar → arquivo da roupa (corpo, pernas e pés).
 const BODY_OUTFIT = {
@@ -182,45 +197,198 @@ export async function loadCharacter(look) {
     const group = new THREE.Group();
     group.add(model);
 
-    // Animações.
+    // ---------- Animações (Bloco E1) ----------
+    // Camadas: base (parado, andar, correr, no ar, sentado), uma ação por vez por cima (regar, plantar…)
+    // e "carregar", que troca só a parte de cima do corpo (as pernas continuam andando/correndo).
+    // As animações da UAL (<corpo>-anims-ual.glb) chegam depois, em segundo plano; até lá vale o "Interact".
     const mixer = new THREE.AnimationMixer(model);
-    const clip = name => animsGltf.animations.find(a => a.name === name);
-    const actions = {};
-    ['Idle', 'Walk', 'Run', 'Interact', 'Wave'].forEach(name => { const c = clip(name); if (c) actions[name] = mixer.clipAction(c); });
-    if (actions.Interact) { actions.Interact.setLoop(THREE.LoopOnce, 1); actions.Interact.clampWhenFinished = false; }
-    if (actions.Wave) { actions.Wave.setLoop(THREE.LoopOnce, 1); }
-    let base = actions.Idle;
-    base?.play();
-    let oneShot = null;
-    const fadeTo = next => {
-        if (!next || next === base) return;
-        next.reset().setEffectiveWeight(1).fadeIn(0.18).play();
-        base?.fadeOut(0.18);
-        base = next;
+    const clips = new Map(animsGltf.animations.map(c => [c.name, c]));
+    loadGltf(`${body}-anims-ual`).then(g => g.animations.forEach(c => { if (!clips.has(c.name)) clips.set(c.name, c); }))
+        .catch(error => console.warn('Recanto: animações extras indisponíveis', error));
+    const actions = new Map();
+    const boneOf = track => track.name.slice(0, track.name.lastIndexOf('.'));
+    // Cópia da animação só com a parte de cima (ou de baixo) do corpo.
+    const part = (name, upper) => {
+        const key = `${name}${upper ? '~upper' : '~legs'}`;
+        if (!clips.has(key) && clips.has(name)) {
+            const src = clips.get(name);
+            clips.set(key, new THREE.AnimationClip(key, src.duration, src.tracks.filter(t => UPPER_BONES.test(boneOf(t)) === upper)));
+        }
+        return key;
     };
-    const playOnce = action => {
-        if (!action) return;
-        oneShot = action;
-        action.reset().setEffectiveTimeScale(1.4).fadeIn(0.1).play();
-        base?.fadeOut(0.1);
+    const action = name => {
+        if (actions.has(name)) return actions.get(name);
+        const clip = clips.get(name);
+        if (!clip) return null;
+        const a = mixer.clipAction(clip);
+        actions.set(name, a);
+        return a;
     };
-    mixer.addEventListener('finished', e => {
-        if (e.action !== oneShot) return;
-        oneShot.fadeOut(0.15);
-        oneShot = null;
-        base?.reset().fadeIn(0.15).play();
-    });
+    const has = name => clips.has(name);
 
-    const update = (dt, moving, intensity = 1) => {
-        if (!oneShot) fadeTo(moving ? (intensity > 0.6 ? actions.Run : actions.Walk) || actions.Walk : actions.Idle);
+    const st = { base: null, baseName: '', shot: null, shotLeft: 0, shotKeep: false, carry: null, carryAct: null, sit: false, air: false, idle: 0, prop: null };
+    const FADE = 0.2;
+    const fadeBase = (name, timeScale = 1) => {
+        const next = action(name);
+        if (!next) return;
+        next.setEffectiveTimeScale(timeScale);
+        if (next === st.base) return;
+        next.reset().setEffectiveTimeScale(timeScale).setEffectiveWeight(1).fadeIn(FADE).play();
+        st.base?.fadeOut(FADE);
+        st.base = next;
+        st.baseName = name;
+    };
+    action('Idle')?.play();
+    st.base = action('Idle');
+    st.baseName = 'Idle';
+
+    // ---------- Objetos na mão ----------
+    // O objeto é montado nos eixos do mundo da pose de ligação (T-pose) e levado para o espaço do punho
+    // direito. A pegada de cada objeto (PROP_GRIP) foi acertada olhando as animações da UAL.
+    const bones = new Map();
+    model.traverse(o => { if (o.isBone) bones.set(o.name, o); });
+    const skinned = skinnedIn(model).find(m => m.skeleton.bones.some(b => b.name === 'WristR'));
+    const handFrame = (() => {
+        const bone = bones.get('WristR');
+        if (!bone || !skinned) return null;
+        const i = skinned.skeleton.bones.findIndex(b => b.name === 'WristR');
+        // A matriz de ligação tem a escala da compressão (quantização) da malha: decompõe para ter só a rotação.
+        const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+        skinned.skeleton.boneInverses[i].clone().invert().decompose(p, q, s);
+        q.invert();
+        model.updateMatrixWorld(true);
+        const boneScale = bone.getWorldScale(new THREE.Vector3()).x;
+        return { bone, q, boneScale };
+    })();
+    const holdProp = id => {
+        if (st.prop?.userData.id === id) return;
+        if (st.prop) { st.prop.parent?.remove(st.prop); st.prop = null; }
+        if (!id || !handFrame) return;
+        const prop = makeProp(id);
+        if (!prop) return;
+        prop.userData.id = id;
+        const grip = PROP_GRIP[id] || PROP_GRIP.default;
+        const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(...grip.rot));
+        prop.quaternion.copy(handFrame.q).multiply(turn);
+        // Posição da pegada: medida em metros nos eixos da T-pose, levada para o espaço do punho.
+        prop.position.fromArray(grip.at).applyQuaternion(handFrame.q).multiplyScalar(1 / handFrame.boneScale);
+        prop.scale.setScalar(1 / handFrame.boneScale); // o objeto é medido em metros
+        handFrame.bone.add(prop);
+        st.prop = prop;
+    };
+    // Caixote: fica entre as duas mãos, na frente do peito.
+    let crate = null;
+    const wristL = bones.get('WristL'), wristR = bones.get('WristR');
+    const wl = new THREE.Vector3(), wr = new THREE.Vector3();
+    const placeCrate = () => {
+        if (!crate?.visible || !wristL || !wristR) return;
+        wristL.getWorldPosition(wl); wristR.getWorldPosition(wr);
+        group.worldToLocal(wl); group.worldToLocal(wr);
+        crate.position.copy(wl).add(wr).multiplyScalar(0.5);
+        crate.position.z += 0.07;
+        crate.position.y -= 0.02;
+    };
+
+    // ---------- Ações ----------
+    // act('Water', { speed, prop, from, upTo, keep }): toca uma vez por cima da base. Andar cancela, a não ser com keep.
+    const act = (name, { speed = 1, prop = null, from = 0, upTo = 0, keep = false } = {}) => {
+        const real = has(name) ? name : 'Interact';
+        const a = action(real);
+        if (!a) return 0;
+        const sp = real === name ? speed : 1.4;
+        if (st.shot && st.shot !== a) st.shot.fadeOut(0.12);
+        a.reset();
+        a.setLoop(THREE.LoopOnce, 1);
+        a.clampWhenFinished = true;
+        a.time = real === name ? from : 0;
+        a.setEffectiveTimeScale(sp).setEffectiveWeight(1).fadeIn(0.12).play();
+        if (st.base) { st.base.fadeOut(0.12); st.base = null; st.baseName = ''; }
+        st.shot = a;
+        st.shotKeep = keep;
+        st.shotLeft = (((real === name && upTo) || a.getClip().duration) - a.time) / sp;
+        holdProp(prop);
+        return st.shotLeft;
+    };
+    const endShot = (fade = FADE) => {
+        if (!st.shot) return;
+        st.shot.fadeOut(fade);
+        st.shot = null;
+        holdProp(null);
+    };
+
+    const tmpRef = { walk: LOCO.walkRef, run: LOCO.runRef };
+    const update = (dt, moving, intensity = 1, opts = {}) => {
+        const gait = opts.gait || (intensity > 0.6 ? 'run' : 'walk');
+        const speed = opts.speed ?? (gait === 'run' ? tmpRef.run : tmpRef.walk) * Math.min(1, intensity);
+        const air = !!opts.airborne;
+        if (air !== st.air) {
+            st.air = air;
+            if (!air && has('JumpLand') && !moving && !st.sit) act('JumpLand', { speed: 1.7, from: 0.12, upTo: 0.9 });
+        }
+        if (st.shot) {
+            st.shotLeft -= dt;
+            if ((moving && !st.shotKeep) || st.shotLeft <= FADE * 0.5) endShot(moving ? 0.15 : FADE);
+        }
+        st.idle = moving || st.shot || air ? 0 : st.idle + dt;
+
+        // Base desejada.
+        let name, ts = 1;
+        if (st.sit) name = has('Sit') ? 'Sit' : 'Idle';
+        else if (air && has('JumpAir')) name = 'JumpAir';
+        else if (moving) {
+            const run = gait === 'run' && has(LOCO.run);
+            name = run ? LOCO.run : LOCO.walk;
+            ts = Math.max(0.55, Math.min(1.6, speed / (run ? LOCO.runRef : LOCO.walkRef)));
+        } else name = st.idle > 9 && !st.carry && has('FoldArms') ? 'FoldArms' : LOCO.idle;
+        const carrying = !!st.carry && !st.sit && !air && has('Carry');
+        if (carrying && (name === LOCO.idle || name === LOCO.walk || name === LOCO.run)) name = part(name, false);
+        if (!st.shot) fadeBase(name, ts);
+
+        // Parte de cima carregando o caixote.
+        const showCarry = carrying && !st.shot;
+        if (showCarry && !st.carryAct) {
+            st.carryAct = action(part('Carry', true));
+            st.carryAct?.reset().setEffectiveWeight(1).fadeIn(FADE).play();
+        } else if (!showCarry && st.carryAct) {
+            st.carryAct.fadeOut(FADE);
+            st.carryAct = null;
+        }
+        if (st.carryAct) st.carryAct.setEffectiveTimeScale(moving ? ts : 0.3);
+        if (crate) crate.visible = showCarry;
+
         mixer.update(dt);
+        placeCrate();
     };
 
     return {
         group,
         update,
-        setMood: mood => { if (mood === 'wave') playOnce(actions.Wave); },
-        swing: () => playOnce(actions.Interact),
+        has,
+        act,
+        // Compatível com o personagem provisório.
+        swing: () => act('Interact', { speed: 1.4 }),
+        setMood: mood => {
+            if (mood === 'wave') act('Wave');
+            else if (mood === 'no') act('No', { speed: 1.5, upTo: 1.9 });
+            else if (mood === 'yes') act('Yes', { speed: 1.4, upTo: 1.8 });
+        },
+        // Carregar a colheita: { emoji, color } ou null.
+        carry: item => {
+            if (!item) { st.carry = null; return; }
+            if (!crate) { crate = makeProp('crate'); crate.visible = false; group.add(crate); }
+            if (st.carry?.emoji !== item.emoji) fillCrate(crate, item);
+            st.carry = item;
+        },
+        // Sentar (true) e levantar (false). Devolve quanto tempo a animação leva.
+        sit: on => {
+            if (on === st.sit) return 0;
+            st.sit = on;
+            endShot(0.1);
+            return on ? act('SitDown', { keep: true, upTo: 1.2 }) : act('StandUp', { keep: true, speed: 1.3 });
+        },
+        get sitting() { return st.sit; },
+        jumped: () => { if (has('JumpStart') && !st.sit) act('JumpStart', { speed: 1.6, from: 0.55, upTo: 0.95, keep: true }); },
+        debug: { clips, actions, st, holdProp, bones, LOCO, PROP_GRIP, act, mixer, model, handFrame },
         dispose: () => { mixer.stopAllAction(); mixer.uncacheRoot(model); materials.forEach(m => m.dispose()); }
     };
 }

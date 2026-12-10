@@ -132,7 +132,7 @@ export function createMachines(ctx) {
         const now = Date.now(), p = machineProgress(m, def, now, speed());
         if (p >= 1) {
             const total = m.n * def.outN;
-            return { kind: 'harvest', label: `Retirar ${itemEmoji(def.out)} ×${total}`, icon: 'ph-hand-grabbing', run: () => {
+            return { kind: 'harvest', label: `Retirar ${itemEmoji(def.out)} ×${total}`, icon: 'ph-hand-grabbing', anim: { name: 'PickUp', speed: 1 }, run: () => {
                 const gold = m.g * def.outN, plain = total - gold;
                 if (plain) invAdd(s, def.out, plain);
                 if (gold) invAdd(s, `${def.out}_gold`, gold);
@@ -147,7 +147,7 @@ export function createMachines(ctx) {
         if (!input) return { kind: 'blocked', label: `${def.emoji} ${def.name} · precisa de colheita`, icon: 'ph-basket', disabled: true };
         const plan = machinePlan(def, invCount(s, input), def.input === 'crop:*' ? 0 : invCount(s, `${input}_gold`));
         if (!plan.total) return { kind: 'blocked', label: `${def.emoji} ${def.name} · precisa de ${def.per} ${itemEmoji(input)}`, icon: 'ph-basket', disabled: true };
-        return { kind: 'plant', label: `Colocar ${itemEmoji(input)} ×${plan.total * def.per}`, icon: 'ph-arrow-fat-down', run: () => {
+        return { kind: 'plant', label: `Colocar ${itemEmoji(input)} ×${plan.total * def.per}`, icon: 'ph-arrow-fat-down', anim: { name: 'PickUp', speed: 1 }, run: () => {
             if (plan.normal) invAdd(s, input, -plan.normal * def.per);
             if (plan.gold) invAdd(s, `${input}_gold`, -plan.gold * def.per);
             m.n = plan.total; m.g = plan.gold; m.s = Date.now();

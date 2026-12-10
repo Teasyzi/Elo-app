@@ -513,3 +513,13 @@ O candidato de Rules precisa permitir:
 - Correção: abertura com fundo `#020617` (o mesmo da tela "Preparando seu Elo") e o ícone do Elo no centro (`drawable-xxhdpi/elo_splash_icon.png`, gerado do `ic_launcher_foreground`). Android 12+ usa `windowSplashScreenBackground`/`windowSplashScreenAnimatedIcon`; Android 11 ou anterior, `drawable/splash.xml`. Depois da abertura, o tema e o WebView (`backgroundColor` no `capacitor.config.json`) também ficam escuros, e o `index.html` pinta o fundo escuro antes do CSS chegar. As `splash.png` brancas saíram.
 - Vale a partir do próximo APK (debug compilado aqui; falta conferir num celular lento).
 - **Publicado (09/12/2026):** APK 0.9.2-rc4 (versionCode 44, chave `13D2FB5E…`), Release `v0.9.2-rc4` (pré-release), SHA-256 `CAF0DF1A…F3AD`, 12.607.645 bytes, gerado no notebook; `android-version.json` aponta para ela. Atualização opcional (mínimo continua 43).
+
+## Recanto bloco E1 + E2: animações, andar/correr, câmera livre e qualidade Ultra (10/12/2026)
+- **Animações novas** (Universal Animation Library do Quaternius, CC0, copiadas para o esqueleto do jogo por `npm run recanto:anims`): regar, plantar, colher, arar com enxada, pegar, abrir o correio, comer, sim/não, braços cruzados, sentar e levantar, pulo com impulso/ar/aterrissagem. Arquivos novos `public/recanto/models/{m,f}-anims-ual.glb`, carregados em segundo plano.
+- **Ferramenta na mão** em cada ação (regador, enxada, foice, saquinho de sementes; `src/recanto/props.js`) e **caixote** com o emoji do item quando uma colheita ou produto está selecionado.
+- **Andar e correr:** Shift corre no computador; no celular, botão "Andar/Correr" acima do joystick (salvo no aparelho).
+- **Câmera livre:** arrastar gira para os lados e para cima/baixo, zoom maior, toque duplo volta ao normal, e a câmera desvia de paredes e telhados. Botão **Ver de frente** (tecla V) mostra o rosto e a skin.
+- **Sentar** no banco do lago. Animais com mais variações paradas, galope e pulo de alegria com carinho.
+- **Qualidade Ultra** (só por escolha; o Automático vai até Alto): oclusão de ambiente, brilho à noite nos lampiões e vagalumes, tom de cor, vinheta, sombra 4096 maior e mais grama. Pós-processamento em `src/recanto/post.js`, carregado só no Ultra. **Vento na grama** no Alto e no Ultra.
+- Pacotes CC0 baixados para a Vila, NPCs e pesca (fora do repo, em `Elo-NEW/assets-quaternius/`): Medieval Village Pack, Ultimate Food Pack e Animated Fish Bundle. Detalhes em `docs/RECANTO-DO-ELO.md` §28.
+- Testado no ADM Sandbox (1024×768 e celular deitado 740×360): ações com ferramenta, caixote, sentar, ver de frente, Ultra de dia/noite e dentro de casa, troca de qualidade ida e volta, botão Andar/Correr. Sem erros no console. Falta conferir num celular de verdade.

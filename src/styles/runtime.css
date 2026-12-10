@@ -1357,3 +1357,18 @@ body.elo-kb-open .recanto-modal-card{max-height:calc(var(--elo-kb-h,100%) - .8re
 /* ===== V37 · Conversa entre casais: nome de quem mandou ===== */
 .elo-social-sender span{font-weight:600;color:var(--elo-muted,#94a3b8)}
 .elo-message-row.me .elo-social-sender.is-partner{color:rgba(255,255,255,.82);text-align:left}
+
+/* ===== Recanto · Bloco E1: andar/correr e ver o personagem de frente ===== */
+.recanto-run{position:absolute;left:calc(max(1.1rem,env(safe-area-inset-left,0px)) + 6.4rem);bottom:calc(env(safe-area-inset-bottom,0px) + 8.6rem);display:flex;align-items:center;gap:.3rem;height:2.4rem;padding:0 .8rem 0 .6rem;border:0;border-radius:999px;font-size:1.15rem;color:#1e1b2e;background:rgba(255,255,255,.88);box-shadow:0 4px 14px rgba(15,23,42,.2);touch-action:manipulation;transition:transform .12s,background .2s,color .2s}
+.recanto-run small{font-size:.68rem;font-weight:700;letter-spacing:.02em}
+.recanto-run.is-active{color:#fff;background:linear-gradient(145deg,#fb923c,#ea580c);box-shadow:0 6px 16px rgba(234,88,12,.4)}
+.recanto-run.is-active i{animation:recanto-run-bob .5s ease-in-out infinite alternate}
+.recanto-run:active{transform:scale(.92)}
+@keyframes recanto-run-bob{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-2px) rotate(4deg)}}
+@media (pointer:fine){.recanto-run{display:none}}
+@media (max-height:480px){.recanto-run{left:calc(max(1.1rem,env(safe-area-inset-left,0px)) + 5.2rem);bottom:calc(env(safe-area-inset-bottom,0px) + 6.9rem);height:2.1rem}}
+.recanto-face-btn{position:absolute;right:max(1.3rem,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 9.4rem);transition:transform .12s,background .2s,color .2s}
+.recanto-face-btn.is-active{color:#fff;background:linear-gradient(145deg,#a78bfa,#7c3aed)}
+.recanto-face-btn:active{transform:scale(.9)}
+@media (max-height:480px){.recanto-face-btn{bottom:calc(env(safe-area-inset-bottom,0px) + 7.4rem);width:2.3rem;height:2.3rem}}
+.recanto-root.is-touring .recanto-run,.recanto-root.is-touring .recanto-face-btn,.recanto-root.is-decorating .recanto-run,.recanto-root.is-decorating .recanto-face-btn{display:none}

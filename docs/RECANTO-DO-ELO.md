@@ -738,3 +738,50 @@ Escolhido pelo usuário depois do D2 ("Sim, D3").
 - **Tutorial:** passeio guiado na primeira vez em cada aparelho (`localStorage` `elo-recanto-tour-v1:{uid}`; não grava na nuvem nem passa pelas Rules). 11 passos: boas-vindas, controles (texto diferente para mouse e toque), plantação/energia, loja, poço, venda e pedidos, moedas e câmbio, casa/correio/recados, portal, crescer a fazenda, fim. A câmera desliza até cada lugar com um ⬇ em cima; joystick, hotbar e ação somem durante o passeio. Rever: Configurações → "📖 Ver tutorial de novo". Em telas baixas (celular deitado) o cartão fica no canto direito.
 - Testado no ADM Sandbox (1024×640 e 812×375): o tutorial abre sozinho, navega, marca como visto e devolve os controles; a câmera livre mostra aviso quando o navegador não deixa prender o mouse (o painel de testes não deixa; conferir no navegador de verdade).
 
+## 28. Fase 3, bloco E: animações, qualidade, Vila, NPCs e minigames (10/12/2026)
+
+Plano combinado com o usuário (ordem de entrega):
+
+| Bloco | O quê | Estado |
+|---|---|---|
+| **E1** | Animações melhores, andar/correr, câmera livre e "ver de frente" | feito (§28.1) |
+| **E2** | Qualidade **Ultra** | feito (§28.2) |
+| **E3** | **Vila**: área separada, com transição (como a visita), lojas e praça | desenho |
+| **E4** | **NPCs**: 5–6 moradores originais com rotina, conversa, amizade, presentes e pedidos | desenho |
+| **E5** | **Trio da Colheita**: minigame de combinar 3 (peças e regras nossas, não é cópia de nenhum jogo) | desenho |
+| **E6** | Mais minigames: pesca, pegar galinhas, memória a dois | desenho |
+
+- Prêmio dos minigames: **moedas da fazenda**, com limite por dia, sem Worker (decisão do usuário).
+- A Vila é **área separada** (decisão do usuário): entra por uma estrada/portão e carrega outra cena.
+
+### 28.1 E1: animações, andar/correr e câmera
+- **Animações da Universal Animation Library (Quaternius, CC0)** copiadas para o esqueleto do Ultimate Modular: `npm run recanto:anims` (`scripts/recanto-anims.mjs`, lê `../assets-work/ual/UAL1_Standard.glb` e `UAL2_Standard.glb` + `men/Farmer.gltf`/`women/Casual.gltf`) gera `public/recanto/models/{m,f}-anims-ual.glb` (~560 KB cada, 23 clipes). Os clipes básicos (`{m,f}-anims.glb`) continuam iguais; os da UAL chegam depois, em segundo plano.
+  - Cópia pelo "delta de pose no espaço do mundo": os dois esqueletos estão em T e olham para +Z. Pés seguem a canela (no Modular o pé é filho da raiz, por causa do IK); dedos `index_01` → `Index2` (o `Index1` do Modular é o metacarpo). Só raiz, quadril e pés levam translação.
+  - Clipes: Water, Plant, Harvest, Chop, Carry, Eat, Open, PickUp, Throw, Yes, No, FoldArms, Lantern, Rail, Talk, Dance, SitDown/Sit/SitTalk/StandUp, JumpStart/JumpAir/JumpLand.
+- **Cada ação tem a sua animação e ferramenta na mão** (`ACTION_ANIM` em `game.js`; ferramentas em `src/recanto/props.js`): arar = enxada (Chop), plantar = saquinho de sementes, regar = regador despejando, colher = foice, vender/retirar/colocar = pegar, correio = abrir, comer = comer. A pegada de cada ferramenta (`PROP_GRIP` em `character-gltf.js`) foi ajustada olhando o quadro-chave de cada clipe.
+- **Carregar:** com uma colheita ou produto selecionado na barra, o personagem leva um caixote com o emoji do item (pernas andam, braços seguram).
+- **Parado:** depois de 9 s cruza os braços. Ação bloqueada balança a cabeça ("não"). Pulo com impulso, no ar e aterrissagem.
+- **Sentar:** banco do lago ("Sentar no banco"; andar ou pular levanta).
+- **Andar e correr:** no computador, **Shift** corre. No celular, botão **Andar/Correr** acima do joystick (fica salvo no aparelho, `elo_recanto_run_v1`); joystick pouco empurrado = mais devagar. Velocidades 1,75 m/s (andar) e 4,1 m/s (correr), com a passada sincronizada.
+- **Câmera livre:** arrastar gira para os lados **e** para cima/baixo; pinça/rodinha aproxima de 0,22× a 1,45×; toque duplo volta ao normal. A câmera não entra em paredes e telhados (raio do personagem até a câmera).
+- **Ver de frente** (botão roxo acima da ação, tecla **V**): a câmera vai para a frente do personagem, de perto, e ele acena. Serve para ver o rosto e a skin comprada. Andar volta à câmera normal.
+- **Animais:** mais variações paradas (comendo, cabeça baixa, olhando), às vezes galopam e pulam de alegria com carinho.
+
+### 28.2 E2: qualidade Ultra
+- Novo nível **Ultra ✨** em Configurações (`src/recanto/quality.js`). O **Automático nunca escolhe Ultra**: é só por escolha (computador ou celular topo de linha). Se o jogo ficar lento no Automático, ele desce de nível como antes.
+- O pós-processamento fica em `src/recanto/post.js`, carregado só quando alguém escolhe Ultra:
+  1. cena com MSAA ×4 em HDR;
+  2. **oclusão de ambiente (GTAO)**, que reaproveita a profundidade do desenho principal (não desenha a cena de novo) e reconstrói as normais;
+  3. **brilho (bloom)**: de dia, só o que passa do branco; à noite, os lampiões, vagalumes e o portal ganham halo;
+  4. tom de cor Neutral (exposição 1,12);
+  5. acabamento: saturação ×1,1, contraste ×1,05 e vinheta leve.
+- Também no Ultra: sombra 4096 cobrindo 28 m em volta do personagem (era 20 m) e mais grama (até 700 tufos).
+- **Vento na grama** no Alto e no Ultra (shader; a onda passa pelo mapa).
+- Custo medido no notebook da empresa (GPU integrada, 1024×768): desenho direto ~19 ms; Ultra completo ~42 ms. A oclusão custa ~13 ms (com o passe de normais próprio custava ~31 ms).
+
+### 28.3 Recursos baixados para os próximos blocos (fora do repositório)
+Todos do Quaternius, licença CC0, em `Elo-NEW/assets-quaternius/`, cada um na sua pasta com os `.glb` extraídos em `glb/`:
+- **Medieval Village Pack** (39 modelos): casas, estalagem, ferreiro, estábulo, serraria, moinho, torre do sino, barracas de feira, poço, gazebo, carroça e outros. Base da **Vila (E3)**.
+- **Ultimate Food Pack** (50 comidas): presentes e pedidos dos NPCs (E4), peças do Trio da Colheita (E5).
+- **Animated Fish Bundle** A (peixes animados, varas, iscas, minhoca, píer, barco) e B (golfinho, baleia, arraia…): **pesca (E6)**.
+- Vieram do **Poly Pizza** (`poly.pizza/u/Quaternius` → Lists → pacote → Download GLTF), porque o itch.io (onde fica o **Medieval Village MegaKit**, a versão modular com 304 peças) é bloqueado na rede da empresa. Se a Vila precisar de peças modulares, baixe o MegaKit em casa: quaternius.com → Medieval Village MegaKit → Download → itch.io → "No thanks, just take me to the downloads" → Standard.

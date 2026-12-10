@@ -16,7 +16,7 @@ const SRC = resolve(process.argv[2] || '../assets-work/animals');
 const OUT = resolve('public/recanto/models');
 
 const ANIMALS = { cow: 'Cow', alpaca: 'Alpaca' };
-const ANIMS = ['Idle', 'Walk', 'Eating', 'Idle_HitReact1'];
+const ANIMS = ['Idle', 'Idle_2', 'Idle_Headlow', 'Walk', 'Gallop', 'Eating', 'Jump_toIdle', 'Idle_HitReact1'];
 
 await MeshoptEncoder.ready;
 await MeshoptDecoder.ready;

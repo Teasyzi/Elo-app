@@ -196,7 +196,7 @@ export function createMailbox(ctx) {
             }
             const n = (s.mail || []).length;
             return n
-                ? { kind: 'house', label: `Abrir correio 📬 (${n})`, icon: 'ph-envelope-open', run: collect }
+                ? { kind: 'house', label: `Abrir correio 📬 (${n})`, icon: 'ph-envelope-open', anim: { name: 'Open', speed: 1.3 }, run: collect }
                 : { kind: 'idle', label: 'Caixa de correio vazia', icon: 'ph-envelope-simple', disabled: true };
         }
         if (near(player, BOARD, 1.5)) {

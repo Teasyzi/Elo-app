@@ -46,7 +46,11 @@ const FIELD = RECANTO_FIELD;
 const MAX_TILES = 260; // plantação principal (12×8) + plantações dos terrenos
 const HALF_WORLD = WORLD_HALF; // 23 (era 17): lago, pomar, cercado e celeiro aberto em volta (scenery.js)
 const PLAYER_RADIUS = 0.25;
-const SPEED = 3.2;
+// Andar e correr (Bloco E1): anda por padrão; Shift (computador) ou o botão 🏃 (celular) corre.
+const WALK_SPEED = 1.75;
+const RUN_SPEED = 4.1;
+const STEP_EVERY = { walk: 0.55, run: 0.82 }; // distância entre um som de passo e outro
+const RUN_PREF_KEY = 'elo_recanto_run_v1';
 const CAMERA_OFFSET = new THREE.Vector3(0, 9.4, 9.6);
 const SEASON_GROUND = ['#7cc46a', '#93cf5c', '#a9b45a', '#dce6ec'];
 const SKY = { day: new THREE.Color('#a7dcff'), dusk: new THREE.Color('#f5ad86'), night: new THREE.Color('#1c2445') };
@@ -57,6 +61,19 @@ const PROTO_SPEED = 60; // Sandbox de ADM: crescimento e energia 60× mais rápi
 const recantoTestTools = () => isAdminSandboxActive();
 const JUMP_SPEED = 4.6;
 const JUMP_GRAVITY = 15;
+// Animação de cada ação (Bloco E1). Uma ação pode trocar com `anim` (ou `anim: null` para nenhuma).
+const ACTION_ANIM = {
+    till: { name: 'Chop', speed: 1.15, prop: 'hoe' },
+    plant: { name: 'Plant', speed: 1.7, from: 0.25, prop: 'seeds' },
+    water: { name: 'Water', speed: 1.8, from: 0.3, upTo: 3.4, prop: 'can' },
+    harvest: { name: 'Harvest', speed: 1.6, prop: 'sickle' },
+    eat: { name: 'Eat', speed: 1.15 },
+    sell: { name: 'PickUp', speed: 1.1 }
+};
+// Cor do monte no caixote de carregar (o emoji vai em cima).
+const CARRY_COLOR = { lettuce: '#86c95a', carrot: '#f97316', tomato: '#ef4444', corn: '#facc15', watermelon: '#22a35a', beet: '#9d174d', pumpkin: '#ea7a1a', mushroom: '#e7d5c0' };
+// Bancos onde dá para sentar: posição do personagem sentado e para onde ele olha.
+const SEATS = [{ id: 'lake-bench', x: -11.4, z: 13.42, rot: Math.PI, label: 'Sentar no banco' }];
 const CURSOR_COLORS = { till: '#b45309', plant: '#22c55e', water: '#0ea5e9', harvest: '#f59e0b', wait: '#e2e8f0', blocked: '#ef4444' };
 
 // Pontos de interação.
@@ -109,6 +126,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         <div class="recanto-joystick" data-recanto="joystick"><div class="recanto-joystick-knob"></div></div>
         <div class="recanto-hotbar" data-recanto="hotbar"></div>
         <button class="recanto-jump" data-click="recantoJump()" aria-label="Pular"><i class="ph-bold ph-arrow-fat-up"></i></button>
+        <button class="recanto-run" data-click="recantoToggleRun()" data-recanto="run" aria-label="Correr" aria-pressed="false"><i class="ph-bold ph-person-simple-walk"></i><small>Andar</small></button>
+        <button class="recanto-btn recanto-face-btn" data-click="recantoFaceView()" data-recanto="faceView" aria-label="Ver meu personagem (V)" title="Ver meu personagem de frente (V)"><i class="ph-bold ph-user-focus"></i></button>
         <div class="recanto-action-wrap">
             <button class="recanto-action" data-click="recantoAction()" data-recanto="action"><i class="ph-fill ph-hand-pointing"></i></button>
             <span class="recanto-action-label" data-recanto="actionLabel"></span>
@@ -247,6 +266,17 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     // Tufos de grama (a quantidade depende da qualidade).
     const GRASS_MAX = 720;
     const grass = new THREE.InstancedMesh(new THREE.ConeGeometry(0.06, 0.26, 3), lambert('#5aa64a'), GRASS_MAX);
+    // Vento: a ponta de cada tufo balança; a onda anda pelo mapa (fase pela posição). Desligado no Baixo/Médio.
+    const grassWind = { value: 0 }, grassTime = { value: 0 };
+    grass.material.onBeforeCompile = shader => {
+        shader.uniforms.uWind = grassWind;
+        shader.uniforms.uTime = grassTime;
+        shader.vertexShader = 'uniform float uWind;\nuniform float uTime;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+            float tip = clamp((position.y + 0.13) / 0.26, 0.0, 1.0);
+            vec3 root = instanceMatrix[3].xyz;
+            float gust = sin(uTime * 1.6 + root.x * 0.42 + root.z * 0.27) + 0.45 * sin(uTime * 3.3 + root.x * 1.3 - root.z * 0.8);
+            transformed += transpose(mat3(instanceMatrix)) * vec3(0.055, 0.0, 0.03) * gust * tip * tip * uWind;`);
+    };
     for (let i = 0, tries = 0; i < GRASS_MAX && tries < 5000; tries++) {
         const x = (rand() - 0.5) * 2 * HALF_WORLD, z = (rand() - 0.5) * 2 * HALF_WORLD;
         if (!isFree(x, z)) continue;
@@ -502,9 +532,16 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); });
     };
 
+    // Pós-processamento (só Ultra): módulo carregado sob demanda; até chegar, desenha direto.
+    let post = null;
+    const draw = () => { if (post) post.render(); else renderer.render(scene, camera); };
     const makeRenderer = () => {
+        post?.dispose();
+        post = null;
         if (renderer) { renderer.dispose(); renderer.domElement.remove(); }
         renderer = new THREE.WebGLRenderer({ antialias: preset.antialias, powerPreference: 'high-performance' });
+        renderer.toneMapping = preset.post ? THREE.NeutralToneMapping : THREE.NoToneMapping;
+        renderer.toneMappingExposure = preset.post ? 1.12 : 1;
         renderer.setPixelRatio(pixelRatioFor(preset));
         renderer.setSize(host.clientWidth || 1, host.clientHeight || 1);
         renderer.shadowMap.enabled = preset.shadows !== 'blob';
@@ -514,6 +551,19 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (preset.shadowMapSize) {
             sun.shadow.mapSize.set(preset.shadowMapSize, preset.shadowMapSize);
             if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+        }
+        const span = preset.shadowSpan || 10;
+        sun.shadow.camera.left = sun.shadow.camera.bottom = -span;
+        sun.shadow.camera.right = sun.shadow.camera.top = span;
+        sun.shadow.camera.updateProjectionMatrix();
+        grassWind.value = preset.effects >= 2 ? 1 : 0;
+        if (preset.post) {
+            const mine = renderer;
+            import('./post.js').then(({ createPost }) => {
+                if (renderer !== mine || !preset.post || !root.isConnected) return;
+                post = createPost(renderer, scene, camera);
+                post.setSize(host.clientWidth || 1, host.clientHeight || 1);
+            }).catch(error => console.warn('Recanto: pós-processamento indisponível', error));
         }
         grass.count = Math.min(GRASS_MAX, Math.round(preset.grass * 1.3));
         fireflyGeo.setDrawRange(0, preset.effects >= 2 ? FIREFLY_MAX : preset.effects >= 1 ? 24 : 0);
@@ -544,6 +594,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         rotateBlocked = touchDevice && h > w;
         $('rotate').classList.toggle('is-hidden', !rotateBlocked);
         renderer.setSize(w, h);
+        post?.setSize(w, h);
         camera.aspect = w / h;
         camera.fov = w < h ? 46 : 38;
         camera.updateProjectionMatrix();
@@ -736,8 +787,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         el.innerHTML = `
             <div class="recanto-settings-head"><b>Configurações</b><button class="recanto-btn is-small" data-click="recantoToggleSettings()"><i class="ph-bold ph-x"></i></button></div>
             <p class="recanto-settings-label">Qualidade gráfica (salva neste aparelho)</p>
-            <div class="recanto-pills">${opt('auto', autoLabel)}${opt('low', 'Baixo')}${opt('medium', 'Médio')}${opt('high', 'Alto')}</div>
-            <p class="recanto-settings-note">${Math.round(fps)} fps · limite ${preset.fps} · resolução ${Math.round(pixelRatioFor(preset) * 100)}% · sombras: ${preset.shadows === 'blob' ? 'simples' : preset.shadows === 'characters' ? 'personagem' : 'tudo'}</p>
+            <div class="recanto-pills">${opt('auto', autoLabel)}${opt('low', 'Baixo')}${opt('medium', 'Médio')}${opt('high', 'Alto')}${opt('ultra', 'Ultra ✨')}</div>
+            <p class="recanto-settings-note">${Math.round(fps)} fps · limite ${preset.fps} · resolução ${Math.round(pixelRatioFor(preset) * 100)}% · sombras: ${preset.shadows === 'blob' ? 'simples' : preset.shadows === 'characters' ? 'personagem' : 'tudo'}${preset.post ? ' · brilho, oclusão e vento' : ''}</p>
             <p class="recanto-settings-label">Som (salvo neste aparelho)</p>
             <label class="recanto-volume"><span>🎵 Música</span><input type="range" min="0" max="100" step="5" value="${Math.round(audio.settings.music * 100)}" data-input="recantoSetVolume('music', this.value)"></label>
             <label class="recanto-volume"><span>🔔 Efeitos</span><input type="range" min="0" max="100" step="5" value="${Math.round(audio.settings.sfx * 100)}" data-input="recantoSetVolume('sfx', this.value)"></label>
@@ -1013,7 +1064,16 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
 
     // ---------- Entrada ----------
-    const input = { x: 0, z: 0, keys: new Set() };
+    const input = { x: 0, z: 0, keys: new Set(), shift: false, runToggle: (() => { try { return localStorage.getItem(RUN_PREF_KEY) === '1'; } catch (_) { return false; } })() };
+    const running = () => input.shift !== input.runToggle; // Shift inverte o modo do botão
+    const syncRunBtn = () => {
+        const btn = $('run');
+        if (!btn) return;
+        btn.classList.toggle('is-active', input.runToggle);
+        btn.setAttribute('aria-pressed', String(input.runToggle));
+        btn.innerHTML = input.runToggle ? '<i class="ph-bold ph-person-simple-run"></i><small>Correr</small>' : '<i class="ph-bold ph-person-simple-walk"></i><small>Andar</small>';
+    };
+    syncRunBtn();
     const joystick = $('joystick');
     const knob = joystick.querySelector('.recanto-joystick-knob');
     let joyPointer = null;
@@ -1040,7 +1100,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const onKeyDown = e => {
         if (e.target?.closest?.('input, textarea')) return;
         unlockAudio();
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { input.shift = true; return; }
         if (e.code === 'KeyC' && !e.repeat) { setFreeLook(!freeLook); return; }
+        if (e.code === 'KeyV' && !e.repeat) { G?.faceView(); return; }
         if (e.code === 'Escape') {
             e.preventDefault();
             if (freeLook || performance.now() - lockReleasedAt < 400) { setFreeLook(false); return; } // o Esc só soltou o mouse
@@ -1061,12 +1123,23 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (digit) { const key = hotbarItems()[Number(digit[1]) - 1]; if (key) window.recantoSelect(key); return; }
         if (KEY_DIRS[e.code]) { e.preventDefault(); input.keys.add(e.code); }
     };
-    const onKeyUp = e => input.keys.delete(e.code);
+    const onKeyUp = e => {
+        input.keys.delete(e.code);
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.shift = false;
+    };
+    const onBlurKeys = () => { input.keys.clear(); input.shift = false; };
+    window.addEventListener('blur', onBlurKeys);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
 
     // Câmera: arrastar gira, pinça/roda aproxima, dois toques voltam ao padrão.
-    const cam = { yaw: 0, zoom: 1, pointers: new Map(), pinch: 0, lastTap: 0 };
+    // Câmera livre (Bloco E1): arrastar para os lados gira, para cima/baixo muda a altura; pinça/roda
+    // aproxima até ver o rosto. Os toques mexem nos alvos (t*) e a câmera vai até eles suavemente.
+    const ZOOM_MIN = 0.22, ZOOM_MAX = 1.45;
+    const cam = { yaw: 0, zoom: 1, pitch: 0, tYaw: 0, tZoom: 1, tPitch: 0, face: null, pointers: new Map(), pinch: 0, lastTap: 0 };
+    const zoomTo = z => { cam.tZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z)); };
+    const resetCam = () => { cam.tYaw = cam.yaw - Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); cam.tPitch = 0; cam.tZoom = 1; cam.face = null; syncFaceBtn(); };
+    const syncFaceBtn = () => $('faceView')?.classList.toggle('is-active', !!cam.face);
     const onCamDown = e => {
         if (freeLook && e.pointerType === 'mouse') { if (e.button === 0) G?.doAction(); return; }
         if (e.pointerType === 'mouse' && e.button === 2) {
@@ -1077,7 +1150,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         try { host.setPointerCapture?.(e.pointerId); } catch (_) { /* ponteiro já solto */ }
         if (cam.pointers.size === 1) {
             const now = performance.now();
-            if (now - cam.lastTap < 300 && !house.decorating) { cam.yaw = 0; cam.zoom = 1; }
+            if (now - cam.lastTap < 300 && !house.decorating) resetCam();
             cam.down = { x: e.clientX, y: e.clientY, t: now };
             cam.lastTap = now;
         }
@@ -1088,18 +1161,25 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (!prev) return;
         const cur = { x: e.clientX, y: e.clientY };
         cam.pointers.set(e.pointerId, cur);
-        if (cam.pointers.size === 1) cam.yaw -= (cur.x - prev.x) * 0.008;
+        if (cam.pointers.size === 1) {
+            cam.tYaw -= (cur.x - prev.x) * 0.008;
+            cam.tPitch += (cur.y - prev.y) * 0.005;
+        }
         else if (cam.pointers.size === 2) {
             const [a, b] = [...cam.pointers.values()];
             const d = Math.hypot(a.x - b.x, a.y - b.y);
-            if (cam.pinch > 0) cam.zoom = Math.max(0.6, Math.min(1.45, cam.zoom * cam.pinch / d));
+            if (cam.pinch > 0) zoomTo(cam.tZoom * cam.pinch / d);
             cam.pinch = d;
         }
     };
     const ndc = new THREE.Vector2();
     // Computador (V37): botão direito segura → o mouse fica preso e mexer gira a câmera.
     const onContextMenu = e => e.preventDefault();
-    const onLockedMove = e => { if (document.pointerLockElement === host) cam.yaw -= (e.movementX || 0) * 0.0045; };
+    const onLockedMove = e => {
+        if (document.pointerLockElement !== host) return;
+        cam.tYaw -= (e.movementX || 0) * 0.0045;
+        cam.tPitch += (e.movementY || 0) * 0.003;
+    };
     const releaseLock = () => { if (document.pointerLockElement === host) document.exitPointerLock?.(); };
     const onMouseUpAnywhere = e => { if (e.button === 2 && !freeLook) releaseLock(); };
     // Câmera livre (V37): liga com o botão 🖱️ ou a tecla C; o mouse fica preso e só de mexer a câmera gira.
@@ -1144,7 +1224,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             clickWorld(ndc);
         }
     };
-    const onWheel = e => { e.preventDefault(); cam.zoom = Math.max(0.6, Math.min(1.45, cam.zoom * (e.deltaY > 0 ? 1.08 : 0.92))); };
+    const onWheel = e => { e.preventDefault(); zoomTo(cam.tZoom * (e.deltaY > 0 ? 1.08 : 0.92)); };
     host.addEventListener('pointerdown', onCamDown);
     host.addEventListener('pointermove', onCamMove);
     host.addEventListener('pointerup', onCamUp);
@@ -1321,6 +1401,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     // ---------- Ações ----------
     const rawAction = () => {
         if (!player.char) return { label: '', disabled: true };
+        if (seat) return { kind: 'house', label: 'Levantar', icon: 'ph-person-simple', visitOk: true, anim: null, run: () => standUp() };
+        const bench = !house.inside && player.char.sit && SEATS.find(b => Math.hypot(player.x - b.x, player.z - b.z) < 1.2);
+        if (bench) return { kind: 'house', label: bench.label, icon: 'ph-armchair', visitOk: true, anim: null, at: { x: bench.x, z: bench.z + 0.2 }, run: () => sitOn(bench) };
         if (house.inside) {
             if (house.decorating) return { label: '', disabled: true };
             if (house.nearWardrobe(player)) return { kind: 'house', label: 'Guarda-roupa', icon: 'ph-t-shirt', run: () => { if (save.look) openWardrobe(); } };
@@ -1343,7 +1426,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (near(SPOTS.well)) {
             const wMax = waterMax(save);
             return save.water < wMax
-                ? { kind: 'water', label: `Encher regador (${save.water}/${wMax})`, icon: 'ph-drop-half-bottom', run: () => {
+                ? { kind: 'water', label: `Encher regador (${save.water}/${wMax})`, icon: 'ph-drop-half-bottom', anim: { name: 'PickUp', speed: 0.9, prop: 'can' }, run: () => {
                     save.water = wMax; burst(SPOTS.well, 'water'); sfx('refill');
                     fx.float(SPOTS.well, `💧 ${wMax}/${wMax}`, 'water', { y: 2 });
                     fx.fly(SPOTS.well, '💧', () => slotFor('water'), { y: 1.2 });
@@ -1360,7 +1443,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                     crops.forEach(k => { delete save.inv[k]; });
                     save.coins += total; save.stats.earned += total; coinHold = 0.55;
                     progressOrder('sell', '', n);
-                    burst(SPOTS.crate, 'sell'); sfx('sell'); player.char.setMood('wave');
+                    burst(SPOTS.crate, 'sell'); sfx('sell');
                     fx.float(SPOTS.crate, `+${total} 🪙`, 'coin', { y: 1.3 });
                     for (let c = 0; c < Math.min(6, 2 + Math.floor(n / 3)); c++) {
                         fx.fly(SPOTS.crate, '🪙', () => $('coins'), { y: 0.9, delay: c * 0.09, onArrive: () => sfx('coin') });
@@ -1564,6 +1647,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         scene.background.copy(skyColor);
         scene.fog.color.copy(skyColor);
         audio.setNight(night);
+        post?.setNight(night);
         fireflies.visible = night && preset.effects >= 1;
         const season = recantoSeasonIndex(clockNow());
         if (season !== lastSeason) { lastSeason = season; groundMat.color.set(SEASON_GROUND[season]); }
@@ -1596,6 +1680,87 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         house.collide(player);
     };
 
+    // ---------- Câmera que não atravessa construções (Bloco E1) ----------
+    // Com a câmera livre ela pode ir para trás de uma casa. Se algo grande (parede, telhado, celeiro) fica
+    // entre ela e o personagem, ela chega mais perto na hora e volta devagar. Grama, árvores (instanciadas),
+    // postes e coisas baixas não contam.
+    const camRay = new THREE.Raycaster();
+    const camDir = new THREE.Vector3(), camFrom = new THREE.Vector3(), occBox = new THREE.Box3();
+    let occluders = [], occludersAge = Infinity, camReach = Infinity;
+    const shown = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+    const refreshOccluders = () => {
+        occluders = [];
+        scene.traverse(o => {
+            if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.userData.character || o.userData.crop || o.isSprite) return;
+            occBox.setFromObject(o);
+            const tall = occBox.max.y - occBox.min.y >= 1.1 && occBox.max.y >= 1.5;
+            const wide = Math.max(occBox.max.x - occBox.min.x, occBox.max.z - occBox.min.z) >= 0.8;
+            if (tall && wide) occluders.push(o);
+        });
+    };
+    const keepCameraClear = (dt, lookY) => {
+        if ((occludersAge += dt) > 4) { occludersAge = 0; refreshOccluders(); }
+        camFrom.set(focus.x, lookY, focus.z);
+        camDir.subVectors(camera.position, camFrom);
+        const full = camDir.length();
+        if (full < 0.01) return;
+        camDir.multiplyScalar(1 / full);
+        camRay.set(camFrom, camDir);
+        camRay.far = full;
+        const hit = camRay.intersectObjects(occluders, false).find(h => shown(h.object));
+        const want = hit ? Math.max(0.7, hit.distance - 0.35) : full;
+        camReach = want < camReach ? want : camReach + (want - camReach) * (1 - Math.exp(-dt * 2.5));
+        if (camReach < full) camera.position.copy(camFrom).addScaledVector(camDir, camReach);
+        else camReach = full;
+    };
+
+    // ---------- Sentar, carregar e ver de frente (Bloco E1) ----------
+    let seat = null, moveLock = 0;
+    const sitOn = b => {
+        if (!player.char?.sit) return;
+        autoWalk = null;
+        seat = { ...b, y: 0 };
+        player.x = b.x; player.z = b.z;
+        player.dir.set(Math.sin(b.rot), 0, Math.cos(b.rot));
+        player.char.group.rotation.y = b.rot;
+        player.char.sit(true);
+        sfx('select');
+    };
+    const standUp = () => {
+        if (!seat) return;
+        seat = null;
+        const t = player.char?.sit?.(false) || 0;
+        moveLock = Math.min(0.9, t * 0.75);
+    };
+    let carryKey = '';
+    const updateCarry = () => {
+        const sel = !visiting && save.sel && (save.sel.startsWith('crop:') || save.sel.startsWith('prod:')) && invCount(save, save.sel) > 0 ? save.sel : '';
+        if (sel === carryKey || !player.char?.carry) return;
+        carryKey = sel;
+        if (!sel) { player.char.carry(null); return; }
+        const info = itemInfo(sel);
+        player.char.carry({ emoji: info?.emoji || '🧺', color: CARRY_COLOR[sel.slice(5)] || '#e9c46a' });
+    };
+    const faceAngle = () => Math.atan2(player.dir.x, player.dir.z);
+    const leaveFaceView = () => {
+        if (!cam.face) return;
+        const back = cam.face;
+        cam.face = null;
+        cam.tPitch = back.pitch; cam.tZoom = back.zoom;
+        syncFaceBtn();
+    };
+    const faceView = () => {
+        if (!player.char || menuOpen() || tour) return;
+        if (cam.face) { leaveFaceView(); return; }
+        cam.face = { pitch: cam.tPitch, zoom: cam.tZoom };
+        const target = faceAngle();
+        cam.tYaw = cam.yaw + Math.atan2(Math.sin(target - cam.yaw), Math.cos(target - cam.yaw));
+        cam.tPitch = 0.16 - Math.atan2(camBase.y, camBase.z);
+        cam.tZoom = 0.3;
+        syncFaceBtn();
+        if (!seat) setTimeout(() => { if (cam.face) player.char?.setMood('wave'); }, 450);
+    };
+
     // Pulo "de desenho animado": estica ao subir e achata ao pousar (o pacote não tem animação de pulo).
     let squash = 0, wasAirborne = false, stepDist = 0;
     const focus = new THREE.Vector3(player.x, 0, player.z);
@@ -1610,21 +1775,31 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         let mx = ix * cy + iz * sy, mz = -ix * sy + iz * cy;
         let len = Math.hypot(mx, mz);
         if (tour) { mx = mz = 0; len = 0; }
+        if (seat) {
+            // Sentado: mexer o joystick/teclado levanta.
+            if (len > 0.15 && !menuOpen()) standUp();
+            mx = mz = 0; len = 0;
+        }
+        if (moveLock > 0) { moveLock -= dt; mx = mz = 0; len = 0; }
         if (len > 0.15 || menuOpen() || traveling || tour) autoWalk = null;
         else if (autoWalk) { const step = autoWalkStep(dt); if (step) { mx = step.x; mz = step.z; len = 1; } }
         if (traveling && !leaving && !traveling.step(dt) && !leaving) traveling = null;
         if (visiting && (helpTimer += dt) > 10) { helpTimer = 0; flushHelp(); }
         const moving = len > 0.15 && !!player.char && !menuOpen() && !traveling;
+        // Só a direção do joystick importa (um toquinho na borda anda devagar); a velocidade vem do modo.
+        const gait = running() ? 'run' : 'walk';
+        const k = len >= 0.35 ? 1 : 0.6;
+        const speedNow = (gait === 'run' ? RUN_SPEED : WALK_SPEED) * k;
         if (moving) {
-            const k = Math.min(1, len);
+            if (cam.face) leaveFaceView();
             mx /= len; mz /= len;
-            player.x += mx * SPEED * k * dt;
-            player.z += mz * SPEED * k * dt;
+            player.x += mx * speedNow * dt;
+            player.z += mz * speedNow * dt;
             player.dir.set(mx, 0, mz);
             collide();
-            // Passos: um som a cada ~0,6 de distância andada no chão.
-            if (player.y === 0) { stepDist += SPEED * k * dt; if (stepDist > 0.62) { stepDist = 0; sfx('step'); } }
+            if (player.y === 0) { stepDist += speedNow * dt; if (stepDist > STEP_EVERY[gait]) { stepDist = 0; sfx('step'); } }
         }
+        updateCarry();
         if (player.char) {
             const g = player.char.group;
             if (player.y > 0 || player.vy > 0) {
@@ -1636,15 +1811,17 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             if (wasAirborne && !airborne) { squash = 1; sfx('land'); } // pousou
             wasAirborne = airborne;
             squash = Math.max(0, squash - dt * 7);
-            const stretch = airborne ? 1 + Math.max(0, player.vy) * 0.025 : 1 - Math.sin(squash * Math.PI) * 0.14;
+            // Com as animações de pulo (UAL) o "estica e achata" fica bem mais leve.
+            const soft = player.char.has?.('JumpAir') ? 0.4 : 1;
+            const stretch = airborne ? 1 + Math.max(0, player.vy) * 0.025 * soft : 1 - Math.sin(squash * Math.PI) * 0.14 * soft;
             const base = g.userData.baseScale || (g.userData.baseScale = g.scale.x);
             g.scale.set(base / Math.sqrt(stretch), base * stretch, base / Math.sqrt(stretch));
-            g.position.set(player.x, player.y, player.z);
+            g.position.set(player.x, player.y + (seat?.y || 0), player.z);
             const targetRot = Math.atan2(player.dir.x, player.dir.z);
             let diff = targetRot - g.rotation.y;
             diff = Math.atan2(Math.sin(diff), Math.cos(diff));
             g.rotation.y += diff * Math.min(1, dt * 14);
-            player.char.update(dt, moving && player.y === 0, Math.min(1, len));
+            player.char.update(dt, moving, k, { gait, speed: speedNow, airborne });
         }
         blob.position.set(player.x, 0.02, player.z);
         blob.scale.setScalar(1 - Math.min(0.5, player.y * 0.6));
@@ -1654,10 +1831,23 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (tour) placeTourPin();
         // Dentro de casa a câmera sobe (vista de cima); a troca é suave.
         camBase.lerp(house.inside ? HOUSE_CAMERA : CAMERA_OFFSET, 1 - Math.exp(-dt * 5));
-        camOffset.set(Math.sin(cam.yaw) * camBase.z, camBase.y, Math.cos(cam.yaw) * camBase.z).multiplyScalar(cam.zoom);
+        // Câmera livre: altura (pitch) e distância em volta do personagem, indo até os alvos com suavidade.
+        const basePitch = Math.atan2(camBase.y, camBase.z), baseDist = Math.hypot(camBase.y, camBase.z);
+        const minPitch = house.inside ? 0.8 : 0.1, maxPitch = 1.38;
+        cam.tPitch = Math.max(minPitch - basePitch, Math.min(maxPitch - basePitch, cam.tPitch));
+        const ease = 1 - Math.exp(-dt * 10);
+        cam.yaw += (cam.tYaw - cam.yaw) * ease;
+        cam.pitch += (cam.tPitch - cam.pitch) * ease;
+        cam.zoom += (cam.tZoom - cam.zoom) * ease;
+        const pitch = Math.max(minPitch, Math.min(maxPitch, basePitch + cam.pitch)), dist = baseDist * cam.zoom;
+        camOffset.set(Math.sin(cam.yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, Math.cos(cam.yaw) * Math.cos(pitch) * dist);
+        // De perto, a câmera olha para o peito/rosto em vez do pé.
+        const lookY = 0.6 + 0.55 * (1 - smooth((cam.zoom - 0.25) / 0.55)) + (seat ? -0.25 : 0);
         house.update(cam.yaw, player, lastNight);
         camera.position.copy(focus).add(camOffset);
-        camera.lookAt(focus.x, 0.6, focus.z);
+        camera.position.y += lookY - 0.6;
+        keepCameraClear(dt, lookY);
+        camera.lookAt(focus.x, lookY, focus.z);
         if (shake > 0) {
             camera.position.x += (Math.random() - 0.5) * shake;
             camera.position.y += (Math.random() - 0.5) * shake;
@@ -1929,7 +2119,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         last = now;
         if (menuOpen() && !benchmarking) return; // menus abertos: o jogo para de desenhar
         update(dt, now / 1000);
-        renderer.render(scene, camera);
+        grassTime.value = now / 1000;
+        draw();
 
         frames++;
         if (now - fpsStart >= 1000) {
@@ -1962,7 +2153,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             // Recalcula na hora do toque (o último quadro pode estar velho, ex.: com a loja aberta).
             if (menuOpen() || traveling || tour) return;
             const a = currentAction();
-            if (a?.disabled && a.label) { sfx('error'); nudge($('hint')); return; }
+            if (a?.disabled && a.label) { sfx('error'); nudge($('hint')); if (a.kind === 'blocked') player.char?.setMood?.('no'); return; }
             if (!a || a.disabled || !a.run) return;
             if (a.tile) {
                 const tp = tilePos(a.tile);
@@ -1971,7 +2162,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             }
             a.run();
             if (freeLook && menuOpen()) setFreeLook(false); // janela aberta: o mouse volta para clicar nela
-            if (a.kind !== 'shop' && a.kind !== 'bank' && a.kind !== 'house') player.char?.swing();
+            const anim = a.anim === undefined ? ACTION_ANIM[a.kind] : a.anim;
+            if (anim) { if (player.char?.act) player.char.act(anim.name, anim); else player.char?.swing(); }
             persist();
             lastActionKey = '';
             lastHotbar = '';
@@ -2104,8 +2296,10 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         },
         jump() {
             if (!player.char || player.y > 0 || menuOpen() || traveling) return;
+            if (seat) { standUp(); return; }
             player.vy = JUMP_SPEED;
             player.y = 0.0001;
+            player.char.jumped?.();
             burst({ x: player.x, z: player.z }, 'dust', 0.05);
             sfx('jump');
         },
@@ -2124,7 +2318,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             save.shift = ((save.shift || 0) + 5 * 60 * 1000) % (20 * 60 * 1000);
             persist();
             updateClock(updateDayNight());
-            renderer.render(scene, camera);
+            draw();
             toast(`Relógio do jogo: ${recantoClockLabel(clockNow())}`);
         },
         testVisit() { if (!visiting) travel({ ownerName: 'Lia (teste)', state: testFarmState(), test: true }); },
@@ -2132,7 +2326,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         nextWeek() {
             testWeekShift += WEEK_MS;
             updateClock(updateDayNight());
-            renderer.render(scene, camera);
+            draw();
             renderSettings();
             toast(`Semana de teste: ${recantoSeasonName(clockNow())} · recarregue para voltar`);
         },
@@ -2163,6 +2357,13 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         tourStep,
         endTour,
         toggleFreeLook() { setFreeLook(!freeLook); },
+        faceView() { faceView(); },
+        toggleRun() {
+            input.runToggle = !input.runToggle;
+            try { localStorage.setItem(RUN_PREF_KEY, input.runToggle ? '1' : '0'); } catch (_) { /* sem armazenamento */ }
+            syncRunBtn();
+            sfx('select');
+        },
         close({ travel = false } = {}) {
             cancelAnimationFrame(raf);
             ownerNpc?.dispose();
@@ -2177,6 +2378,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             resizeObserver.disconnect();
             window.removeEventListener('keydown', onKeyDown);
             window.removeEventListener('keyup', onKeyUp);
+            window.removeEventListener('blur', onBlurKeys);
             host.removeEventListener('pointerdown', onCamDown);
             host.removeEventListener('pointermove', onCamMove);
             host.removeEventListener('pointerup', onCamUp);
@@ -2192,6 +2394,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             document.removeEventListener('visibilitychange', onVisibility);
             player.char?.dispose();
             // Geometrias e materiais do cenário ficam em cache para reabrir rápido; o renderer libera a GPU.
+            post?.dispose();
+            post = null;
             renderer.dispose();
             root.remove();
             document.body.classList.remove('recanto-open');
@@ -2206,10 +2410,15 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         G.debugState = () => ({ x: player.x, z: player.z, energy: Math.round(energyNow()), water: save.water, coins: save.coins, inv: { ...save.inv }, action: G.action && { kind: G.action.kind, label: G.action.label, tile: G.action.tile } });
         G.debugSave = () => save;
         G.debugChar = () => player.char;
+        G.debugCam = () => cam;
+        G.debugSeat = () => seat;
         G.debugVisits = onVisits; // simula o documento recanto/visits chegando (bloco D2)
         // Avança o jogo n quadros sem esperar a tela (o navegador quase não desenha com a aba escondida).
         G.debugTick = (n = 1, dt = 1 / 30) => { const me = G; for (let i = 0; i < n && G === me; i++) update(dt, performance.now() / 1000 + i * dt); return G?.action && { kind: G.action.kind, label: G.action.label }; };
         G.debugAudio = () => ({ ready: audio.ready, ...audio.settings });
+        // Avança n quadros e desenha (para capturas com o painel escondido).
+        G.debugFrame = (n = 1, dt = 1 / 30) => { const t0 = performance.now() / 1000; for (let i = 0; i < n; i++) update(dt, t0 + i * dt); grassTime.value = t0 + n * dt; if (renderer) draw(); };
+        G.debugPost = () => post;
         window.__recanto = G;
     }
 
@@ -2230,6 +2439,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
 window.recantoClose = () => G?.close();
 window.recantoAction = () => G?.doAction();
 window.recantoJump = () => G?.jump();
+window.recantoToggleRun = () => G?.toggleRun();
+window.recantoFaceView = () => G?.faceView();
 window.recantoSelect = key => G?.select(key);
 window.recantoBuy = (id, n) => G?.buy(id, n);
 window.recantoCloseShop = () => G?.closeShop();

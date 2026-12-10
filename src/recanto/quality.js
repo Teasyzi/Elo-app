@@ -15,9 +15,15 @@ export const QUALITY_PRESETS = {
     high: {
         id: 'high', label: 'Alto', resolution: 1, maxPixelRatio: 2, antialias: true,
         shadows: 'all', shadowMapSize: 2048, fps: 60, effects: 2, grass: 320
+    },
+    // Só por escolha (o Automático para no Alto): pós-processamento, sombra 4096 cobrindo mais chão,
+    // mais grama e tom de cor cinematográfico. Pensado para computador e celular topo de linha.
+    ultra: {
+        id: 'ultra', label: 'Ultra', resolution: 1, maxPixelRatio: 2, antialias: false,
+        shadows: 'all', shadowMapSize: 4096, shadowSpan: 14, fps: 60, effects: 3, grass: 540, post: true
     }
 };
-export const QUALITY_ORDER = ['low', 'medium', 'high'];
+export const QUALITY_ORDER = ['low', 'medium', 'high', 'ultra'];
 
 export const readQualitySetting = () => {
     try {
@@ -33,7 +39,7 @@ export const saveQualitySetting = setting => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...setting, savedAt: Date.now() })); } catch (_) {}
 };
 
-// Converte a média de intervalo entre quadros (sem limite de FPS) num nível.
+// Converte a média de intervalo entre quadros (sem limite de FPS) num nível (nunca Ultra).
 export const qualityFromFrameTime = avgMs => (avgMs <= 20 ? 'high' : avgMs <= 40 ? 'medium' : 'low');
 
 export const lowerQuality = id => QUALITY_ORDER[Math.max(0, QUALITY_ORDER.indexOf(id) - 1)];

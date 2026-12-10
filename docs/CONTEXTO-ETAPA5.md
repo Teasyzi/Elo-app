@@ -53,6 +53,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `4431a4d` | **Recanto bloco D1**: portal novo com o fio vermelho, transição e visita só de olhar (Rules: parceiro lê a fazenda) |
 | `d01ab35` | **Recanto bloco D2**: ajudar na visita (regar com carinho, carinho nos animais; Worker `recanto.visit`) |
 | `ab3ebe1` | **Recanto bloco D3**: caixa de correio, placa de recados, presentes, bilhetes e notificação da visita |
+| 10/12 | **Recanto bloco E1 + E2**: animações da UAL, ferramenta na mão, caixote, andar/correr, câmera livre, ver de frente, sentar e qualidade Ultra (§28 do RECANTO-DO-ELO.md) |
 
 Testes no emulador: **Worker 41/41, Rules 27/27**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
@@ -103,13 +104,14 @@ Testes no emulador: **Worker 41/41, Rules 27/27**. O teste do Recanto (`userProf
   - mais jogos de turno nos duelos (forca, batalha naval, "quem conhece mais");
   - o parceiro técnico do Sandbox responder duelos.
 
-## Onde paramos (09/12, notebook)
+## Onde paramos (10/12, notebook)
 - **V37 publicada e `main` = `feat/etapa5`** (§8): Worker, índice do chat, web, APK 0.9.2-rc3 obrigatório (mínimo 43) e Rules da V37. Testes: Worker 41/41, Rules 27/27.
 - **Login do APK com a chave nova (09/12):** o login do Google no APK 0.9.2-rc3 não entrava (escolhia a conta e voltava para o login), porque a chave nova não estava cadastrada no Firebase. Foram cadastradas no app Android `br.com.eloapp` a **SHA-1 `F6:FC:7B:12:4E:82:20:B8:83:04:AE:95:0A:5B:12:01:7B:EB:E8:6A`** e a **SHA-256 `13:D2:FB:5E:…:6F:C2`** da `elo-release.jks`, e o `android/app/google-services.json` foi baixado de novo (agora com 4 impressões digitais: debug `FA:5E:22…`, antiga `72:C7:C4…`, nova `F6:FC:7B…` e `63:89:F2…`). Não precisou gerar outro APK. **Toda chave nova de assinatura precisa ser cadastrada no Firebase antes de publicar o APK.**
 - **Chave de assinatura:** a `elo-release.jks` fica fora do git (`android/*.jks`), com backup no Drive ("Elo - chave de assinatura (NÃO APAGAR)"). Ver SHA, de dentro da pasta do repositório: `keytool -list -v -keystore android\elo-release.jks -alias elo` (no notebook, o keytool fica em `Desktop\jdk-21.0.12.1\bin`; em casa, em `%JAVA_HOME%\bin`).
 - **PC de casa:** repositório em `C:\Users\luisi\Projetos\Elo-app`, Node 26, Firebase CLI global, JDK 21 no `JAVA_HOME`, Android SDK para gerar APK. O branch local `d3-correio-local` (versão de casa do D3) pode ser apagado.
 - **Falta testar em aparelho:** visita de verdade entre duas contas no Recanto (portal, regar com carinho, presentes, bilhetes, notificação "Visita no Recanto"), o Recanto no celular e o teclado/piscadas no iPhone.
-- **Próximo passo de desenvolvimento:** escolher com o usuário o que vem depois do bloco D do Recanto (ideias em §3 → Recanto).
+- **Recanto, bloco E (10/12, notebook):** E1 (animações, andar/correr, câmera livre, ver de frente) e E2 (qualidade Ultra) feitos e testados no Sandbox de ADM; falta conferir no celular de verdade. Plano completo em `docs/RECANTO-DO-ELO.md` §28.
+- **Próximo passo de desenvolvimento:** **E3, a Vila** (área separada com transição), usando o Medieval Village Pack já baixado (§28.3); depois E4 NPCs, E5 Trio da Colheita e E6 mais minigames. Desenhar com o usuário antes de programar.
 
 ## 4. Preparar um PC novo (ex.: o de casa)
 1. **Git** + clonar: `git clone https://github.com/Teasyzi/Elo-app.git`, depois `git checkout feat/etapa5`.
@@ -140,6 +142,8 @@ Na pasta que você abrir no Claude Code, crie `.claude/launch.json` ajustando os
 - **Os modelos prontos do jogo estão no repo** (`public/recanto/models/`). Só precisa dos originais para gerar de novo ou acrescentar roupas.
 - Para baixar de novo: quaternius.com → pacote → Download. No Google Drive, faça o download logado, porque sem login dá "cota excedida".
 - Para gerar os modelos: extraia `Individual Characters/glTF/*` de cada pacote Ultimate Modular para `../assets-work/men` e `../assets-work/women` e rode `npm run recanto:assets`.
+- Animações extras: extraia `UAL1_Standard.glb` e `UAL2_Standard.glb` dos zips da Universal Animation Library para `../assets-work/ual` e rode `npm run recanto:anims`.
+- O **itch.io é bloqueado na rede da empresa** (certificado). Por lá, pegue os pacotes do Quaternius no Poly Pizza (`poly.pizza/u/Quaternius` → Lists → pacote → Download GLTF, CC0).
 
 ## 5. Comandos
 | Comando | Para quê |
@@ -149,6 +153,7 @@ Na pasta que você abrir no Claude Code, crie `.claude/launch.json` ajustando os
 | `npm run test:worker` / `npm run test:rules` | Testes no emulador; precisam do emulador no ar. |
 | `npm test` | Roda tudo. |
 | `npm run recanto:assets` | Regera os modelos 3D. |
+| `npm run recanto:anims` | Regera as animações extras (UAL → esqueleto do jogo). |
 
 - **Emulador:** `firebase emulators:start --only firestore --project demo-elo`, de dentro do repositório, com JDK 21 no PATH. Ao terminar, libere as portas 8080, 4000, 4400, 4500 e 9150.
 - Neste PC, o Firebase CLI fica em `Elo-NEW/.tools/node_modules/.bin/firebase.cmd`. Não use `npx firebase`.
@@ -171,7 +176,7 @@ Na pasta que você abrir no Claude Code, crie `.claude/launch.json` ajustando os
   - dados simples do casal ficam em `relationships/{id}`, com `xxxChangeIsHonest()` nas Rules;
   - tudo que mexe em Elo Coins, vales, Bolsa ou no Elo de outra pessoa passa pelo **Worker** (`cloudflare-worker/src/*.js`, `runFirestoreTransaction`);
   - lógica dos dois lados fica em `shared/`.
-- **Recanto:** `src/recanto/` (index, game, farm-state, world-assets, character, character-gltf, appearance, quality, immersive, showcase) e `shared/recanto.js` (catálogo e regras). Modelos em `public/recanto/models/` (roupas, `crops`, `farm`, `nature`), gerados por `npm run recanto:assets` e `npm run recanto:world` a partir de `../assets-work`. three.js é carregado só ao abrir o jogo. No `npm run dev` existe `window.__recanto` (`debugPlace`, `debugState`, `debugSave`, `debugChar`) para testes automáticos.
+- **Recanto:** `src/recanto/` (index, game, farm-state, world-assets, character, character-gltf, props, appearance, quality, post, immersive, showcase) e `shared/recanto.js` (catálogo e regras). Modelos em `public/recanto/models/` (roupas, `crops`, `farm`, `nature`), gerados por `npm run recanto:assets` e `npm run recanto:world` a partir de `../assets-work`. three.js é carregado só ao abrir o jogo. No `npm run dev` existe `window.__recanto` (`debugPlace`, `debugState`, `debugSave`, `debugChar`, `debugCam`, `debugFrame`, `debugPost`) para testes automáticos; com o navegador embutido escondido o jogo quase não desenha, então use `__recanto.debugFrame(n)` para avançar quadros.
 - **Dicas de teste no navegador embutido:**
   - deixe a aba em primeiro plano, porque em segundo plano o jogo cai para 1 fps;
   - feche o aviso "Elo para Android" ("Agora não") antes de clicar;
