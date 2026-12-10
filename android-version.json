@@ -2,20 +2,20 @@
   "available": true,
   "channel": "rc",
   "packageName": "br.com.eloapp",
-  "versionName": "0.9.2-rc4",
-  "versionCode": 44,
+  "versionName": "0.9.2-rc5",
+  "versionCode": 45,
   "minimumVersionCode": 43,
-  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc4/app-android-release-0.9.2-rc4.apk",
-  "sha256": "CAF0DF1ABC100DA1261F9CEA274D5C7AF428D3DE2D3252954445FB48FCD4F3AD",
-  "sizeBytes": 12607645,
+  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc5/app-android-release-0.9.2-rc5.apk",
+  "sha256": "B0285324C047938767A4FEC02134C116AB4261203C9513CEE9E5D5F5F4212F44",
+  "sizeBytes": 13774875,
   "signingCertificateSha256": "13D2FB5E37FCE7D69604771E97281ED5A92B7C33E51012152E9D3BCC6ED06FC2",
   "changes": [
+    "🏘️ Recanto: Akai Ville, a vila no fim da estrada, com feira (preço do dia) e mural de encomendas da semana.",
+    "Recanto: a fazenda nova já vem plantada, com culturas rápidas (5, 10 e 20 min) e primeiros passos para aprender o ciclo.",
+    "Recanto: personagem com rosto novo e animações novas (arar, regar, colher, sentar), andar/correr e câmera livre.",
+    "Recanto: qualidade Ultra para celulares mais fortes.",
     "Abertura do app escura com o ícone do Elo, sem a tela branca nos celulares mais lentos.",
-    "Chat: a barra de digitação sobe junto com o teclado no iPhone.",
-    "Recanto: tutorial guiado na primeira vez, rótulos em cima dos objetos e entrada mais limpa.",
     "🌱 Recanto do Elo em BETA para todos: a fazenda 3D do casal, com visitas, presentes e recados.",
-    "Bolsa, vales e Elo Coins passam pelo servidor, mais seguros.",
-    "Fotos dos Momentos e do chat carregam mais rápido.",
-    "Fonte e ícones agora funcionam offline."
+    "Bolsa, vales e Elo Coins passam pelo servidor, mais seguros."
   ]
 }
