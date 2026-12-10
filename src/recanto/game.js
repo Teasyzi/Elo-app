@@ -2619,6 +2619,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         feiraSell: key => vila.feiraSell(key),
         muralGive: i => vila.muralGive(i),
         muralClaim: i => vila.muralClaim(i),
+        npcTalk: id => vila.villagerTalk(id),
+        npcGift: (id, key) => vila.villagerGift(id, key),
+        npcRequest: id => vila.villagerRequest(id),
         vilaClose: () => vila.close(),
         photoClose() { closePhotoMode(); },
         photoPose(id) { choosePhotoPose(id); },
@@ -2737,6 +2740,9 @@ window.recantoClaimOrder = i => G?.claimOrder(i);
 window.recantoFeiraSell = key => G?.feiraSell(key);
 window.recantoMuralGive = i => G?.muralGive(i);
 window.recantoMuralClaim = i => G?.muralClaim(i);
+window.recantoNpcTalk = id => G?.npcTalk(id);
+window.recantoNpcGift = (id, key) => G?.npcGift(id, key);
+window.recantoNpcRequest = id => G?.npcRequest(id);
 window.recantoVilaClose = () => G?.vilaClose();
 window.recantoPhotoClose = () => G?.photoClose();
 window.recantoPhotoPose = id => G?.photoPose(id);

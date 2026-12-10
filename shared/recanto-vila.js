@@ -7,6 +7,29 @@ import { RECANTO_PRODUCTS } from './recanto-animals.js';
 
 export const VILA_NAME = 'Akai Ville';
 
+// Moradores da Vila (E4). Aparências usam as mesmas cabeças, roupas e paleta do personagem 3D.
+export const RECANTO_VILLAGERS = [
+    { id: 'lina', name: 'Lina', role: 'florista', emoji: '🌼', body: 'f', skin: '#c9875b', hair: 'long', hairColor: '#38221d', top: 'dress', topColor: '#a855f7', likes: ['crop:berries', 'crop:carrot'], spots: [[6, 0], [4, 4], [10, -5]], greetings: ['As flores da praça estão mais bonitas hoje.', 'Trouxe umas sementes novas para o jardim.', 'Ainda tem um lugar quentinho perto da fogueira.'] },
+    { id: 'teo', name: 'Téo', role: 'padeiro', emoji: '🥖', body: 'm', skin: '#edb98a', hair: 'short', hairColor: '#5b372a', top: 'tshirt', topColor: '#eab308', likes: ['crop:wheat', 'crop:rice'], spots: [[1, -5], [6, 2], [2, 4]], greetings: ['O forno acordou antes de mim hoje.', 'Um pão quentinho resolve qualquer tarde.', 'A praça fica bonita quando as lanternas acendem.'] },
+    { id: 'nami', name: 'Nami', role: 'pescadora', emoji: '🐟', body: 'f', skin: '#edb98a', hair: 'bun', hairColor: '#26344a', top: 'tshirt', topColor: '#0ea5e9', likes: ['crop:rice', 'crop:berries'], spots: [[-8, 13], [-2, 5], [6, 5]], greetings: ['A água está calma. Dia bom para pescar.', 'Ouvi um barulho diferente vindo do lago.', 'Amanhã quero chegar ao píer bem cedinho.'] },
+    { id: 'ivo', name: 'Ivo', role: 'ferreiro', emoji: '🔨', body: 'm', skin: '#9b5e3c', hair: 'short', hairColor: '#211a18', facialHair: 'beard', facialHairColor: '#211a18', top: 'hoodie', topColor: '#64748b', likes: ['crop:corn', 'crop:beet'], spots: [[-10, 6], [-4, 2], [-3, -4]], greetings: ['A bigorna está quieta. Hora de uma pausa.', 'Ferramenta bem cuidada dura muitas estações.', 'O trabalho pode esperar até depois do jantar.'] },
+    { id: 'cora', name: 'Cora', role: 'estalajadeira', emoji: '🫖', body: 'f', skin: '#f7d8c0', hair: 'bob', hairColor: '#a0523c', top: 'blazer', topColor: '#c2416c', glasses: 'glasses', glassesColor: '#713f2a', likes: ['crop:lettuce', 'crop:mushroom'], spots: [[0, -4], [2, 5], [4, -3]], greetings: ['Deixei a chaleira pronta para quem chegar.', 'Tenho uma história nova para contar na estalagem.', 'Pode descansar um pouco. A noite está tranquila.'] }
+];
+export const RECANTO_VILLAGER_IDS = RECANTO_VILLAGERS.map(person => person.id);
+
+export const recantoVillagerRequest = (id, week) => {
+    const personIndex = RECANTO_VILLAGERS.findIndex(person => person.id === id);
+    if (personIndex < 0) return null;
+    const crops = recantoSeedsForSeason(week % 4);
+    const cropId = crops[(week * 2 + personIndex * 3) % crops.length] || 'wheat';
+    const crop = RECANTO_CROPS[cropId];
+    const goal = crop.sellPrice <= 15 ? 6 : crop.sellPrice <= 45 ? 4 : crop.sellPrice <= 100 ? 3 : 2;
+    return {
+        key: `crop:${cropId}`, goal, emoji: crop.emoji, name: crop.name,
+        reward: Math.max(60, Math.round(goal * crop.sellPrice * 1.25 / 5) * 5)
+    };
+};
+
 const seeded = seed => () => {
     seed = (seed + 0x6D2B79F5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -66,9 +89,21 @@ export const recantoMuralOrders = week => {
 
 // ---------- Estado salvo (campo `vila` da fazenda) ----------
 // { w: semana do mural, p: entregues de cada encomenda, c: prêmio recebido (0/1) }
-export const emptyVila = week => ({ w: week, p: Array(RECANTO_MURAL_COUNT).fill(0), c: Array(RECANTO_MURAL_COUNT).fill(0) });
+const emptyPeopleMap = value => Object.fromEntries(RECANTO_VILLAGER_IDS.map(id => [id, value]));
+const safePeopleMap = (raw, fallback, min, max) => Object.fromEntries(RECANTO_VILLAGER_IDS.map(id => {
+    const value = Number(raw?.[id]);
+    return [id, Number.isFinite(value) ? Math.max(min, Math.min(max, Math.floor(value))) : fallback];
+}));
+export const emptyVila = week => ({
+    w: week, p: Array(RECANTO_MURAL_COUNT).fill(0), c: Array(RECANTO_MURAL_COUNT).fill(0),
+    f: emptyPeopleMap(0), t: emptyPeopleMap(-1), g: emptyPeopleMap(-1), r: emptyPeopleMap(-1)
+});
 export const cleanVila = raw => {
     if (!raw || typeof raw !== 'object') return emptyVila(0);
     const list = (arr, max) => Array.from({ length: RECANTO_MURAL_COUNT }, (_, i) => Math.max(0, Math.min(max, Math.floor(Number(arr?.[i]) || 0))));
-    return { w: Math.max(0, Math.floor(Number(raw.w) || 0)), p: list(raw.p, 999), c: list(raw.c, 1) };
+    return {
+        w: Math.max(0, Math.floor(Number(raw.w) || 0)), p: list(raw.p, 999), c: list(raw.c, 1),
+        f: safePeopleMap(raw.f, 0, 0, 5), t: safePeopleMap(raw.t, -1, -1, 100000),
+        g: safePeopleMap(raw.g, -1, -1, 100000), r: safePeopleMap(raw.r, -1, -1, 100000)
+    };
 };

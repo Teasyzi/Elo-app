@@ -595,3 +595,9 @@ Android — A tela Nosso Elo ganha a contagem regressiva do casal: criar, editar
 - Só fica ligado no Alto e Ultra. No Alto, Configurações permite desligar apenas esse efeito; no Ultra, permanece ligado.
 - A preferência do Alto é salva no aparelho e preservada junto com o nível de qualidade.
 - **Pendente:** medir fps e conferir movimentos no Sandbox e em aparelho; código permanece local, sem build ou testes nesta etapa.
+
+## Recanto — moradores e pedidos da Akai Ville, E4 (10/12/2026)
+- Cinco moradores originais circulam pela vila entre 6h e 22h e descansam à noite. Cada um tem aparência, função, falas, rota, gostos e pedido semanal.
+- Conversar uma vez ao dia, entregar um presente diário e concluir o pedido semanal aumenta amizade até cinco corações; os pedidos pagam moedas da fazenda.
+- O estado da vila agora mantém amizade e limites diários/semanais. `database/firestore.rules` aceita os mapas de apenas cinco moradores.
+- **Pendente:** validar as Rules no emulador, as interações no ADM Sandbox e o desempenho em aparelho; código e Rules permanecem locais, sem build ou testes nesta etapa.

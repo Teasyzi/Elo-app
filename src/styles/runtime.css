@@ -387,6 +387,10 @@ body.recanto-open #elo-admin-fab,body.recanto-open.elo-admin-sandbox::after{disp
 /* Akai Ville (bloco E3): etiqueta do preço do dia na feira e a tela curta da viagem. */
 .recanto-vila-head b,.recanto-vila-head small{display:block}
 .recanto-vila-head small{margin-top:.15rem;font-size:.65rem}
+.recanto-villager-card{gap:.35rem}
+.recanto-villager-hearts{color:#e11d48;font-weight:900;letter-spacing:.08em}
+.recanto-villager-dialogue{padding:.7rem .8rem;border:1px solid #fbcfe8;border-radius:.9rem;background:#fdf2f8;color:#475569;font-size:.75rem;line-height:1.45}
+.recanto-villager-card>.recanto-shop-row{grid-template-columns:auto minmax(0,1fr) auto}
 .recanto-deal{display:inline-block;margin-left:.25rem;padding:.05rem .35rem;border-radius:999px;font-size:.58rem;font-weight:900;vertical-align:middle}
 .recanto-deal.is-up{background:#dcfce7;color:#166534}
 .recanto-deal.is-down{background:#fee2e2;color:#991b1b}

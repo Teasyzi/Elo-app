@@ -750,7 +750,7 @@ Plano combinado com o usuário (ordem de entrega):
 | **E1.1** | Boneco com mais qualidade (normais suaves e luz própria) | feito (§28.4) |
 | **E3** | **Akai Ville**: área separada, com transição curta, feira, mural e praça | feito (§28.5) |
 | **E3.0** | Rosto desenhado, enxada de verdade, culturas rápidas e fazenda já plantada | feito (§28.6, §28.7) |
-| **E4** | **NPCs**: 5–6 moradores originais com rotina, conversa, amizade, presentes e pedidos | desenho |
+| **E4** | **NPCs**: moradores originais com rotina, conversa, amizade, presentes e pedidos | implementado local; validar |
 | **E5** | **Trio da Colheita**: minigame de combinar 3 (peças e regras nossas, não é cópia de nenhum jogo) | desenho |
 | **E6** | Mais minigames: pesca, pegar galinhas, memória a dois | desenho |
 | **E7** | **Personalização externa da fazenda**: caminhos, canteiros e objetos decorativos | implementado local; validar |
@@ -831,7 +831,7 @@ O desenho foi aprovado com as recomendações (mapa + feira + mural, portão no 
 
 **Salvar:** campo novo `vila` no documento da fazenda: `{ w: semana do mural, p: entregues [3], c: recebido [3] }` (`emptyVila`/`cleanVila`; ao virar a semana, zera). As Rules aceitam `vila` na lista `hasOnly` de `recantoStateIsHonest`, com `w` inteiro e `p`/`c` listas de até 3. **As Rules vão antes do app**, senão o salvamento na nuvem da fazenda inteira é recusado: ✅ publicadas em 10/12/2026, com teste novo em `database/tests/rules.test.mjs` (Rules 27/27). O Worker também foi republicado (`1cc9546d`) para aceitar presentes com as culturas rápidas.
 
-**Fica para depois:** música própria da vila, roda do moinho girando, halo das janelas no Ultra, visita a dois na vila, interiores (estalagem e casas), NPCs (E4).
+**Fica para depois:** música própria da vila, roda do moinho girando, halo das janelas no Ultra, visita a dois na vila e interiores (estalagem e casas).
 
 ### 28.6 Rosto desenhado e enxada de verdade (10/12/2026)
 - **Rosto** (`src/recanto/face.js`): o rosto do Ultimate Modular parecia "seco" (olhos pequenos e sobrancelhas duras). Agora é um decalque desenhado num canvas 512×512, colado na frente da cabeça (cópia dos triângulos da pele virados para a frente, presa ao osso da cabeça, um pouco à frente para não piscar).
@@ -872,3 +872,10 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 - O guarda-roupa da casa ganhou a aba **Rosto**: tons de pele e olhos, formatos de olhos e boca, sobrancelhas, sardas e bochechas. As opções ficam salvas no estado da fazenda.
 - O decalque do personagem usa a cor dos olhos, desenha armações e lentes escuras, e permite variar sardas, blush e espessura das sobrancelhas. O corpo e o rosto recebem o mesmo tom de pele escolhido.
 - **Estado local:** ainda falta conferir visualmente no Sandbox e em aparelho. Nenhum teste nem build foi executado nesta etapa.
+
+### 28.11 E4: moradores e pedidos pessoais (10/12/2026)
+- Cinco moradores aparecem na Akai Ville entre 6h e 22h, circulam entre seus pontos de trabalho e a praça, e descansam à noite. Usam os modelos, animações e materiais já incluídos no app, com nome visível acima do personagem.
+- Ao conversar, a amizade sobe uma vez por dia até cinco corações. Cada pessoa recebe um presente por dia, com bônus para os itens de que gosta; pedidos pessoais trocam toda semana e pagam moedas e amizade.
+- A feira, o mural e o modo de fotos continuam disponíveis; as casas e o interior da estalagem seguem fechados para uma etapa própria.
+- `vila.f/t/g/r` guarda amizade, última conversa, último presente e pedido semanal. A migração mantém o progresso do mural e preenche os mapas dos moradores. `database/firestore.rules` foi atualizado para limitar esses mapas aos cinco IDs conhecidos.
+- **Estado local:** falta validar as Rules no emulador, as rotinas no Sandbox e o desempenho em aparelho. Nenhum teste nem build foi executado nesta etapa; as Rules não foram publicadas.

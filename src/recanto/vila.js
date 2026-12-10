@@ -4,16 +4,19 @@
 // trocar a posição do jogador, os limites e as colisões, com uma transição curta. Os prédios vêm de
 // vila.glb (Medieval Village Pack, Quaternius, CC0), carregado só na primeira ida.
 //
-// No E3: praça com fogueira, feira (preço do dia) e mural (encomendas da semana), estalagem e casas
-// fechadas ("em breve": moradores no E4, Trio da Colheita no E5), lago com píer (pesca no E6) e cantinho de fotos (E9).
+// Na vila: praça com fogueira, feira (preço do dia), mural (encomendas da semana), moradores (E4),
+// estalagem e interiores ainda fechados, lago com píer (pesca no E6) e cantinho de fotos (E9).
 // À noite as janelas acendem e a fogueira ilumina a praça; o sino toca às 6h, 12h e 18h.
 
 import * as THREE from 'three';
 import { loadVilaAssets, makeProp } from './world-assets.js';
-import { RECANTO_CROPS } from '../../shared/recanto.js';
+import { loadCharacter } from './character-gltf.js';
+import { buildCharacter } from './character.js';
+import { defaultRecantoLook } from './appearance.js';
+import { RECANTO_CROPS, recantoClockLabel } from '../../shared/recanto.js';
 import { productInfo } from '../../shared/recanto-animals.js';
 import {
-    VILA_NAME, cleanVila, emptyVila, recantoFeiraDay, recantoFeiraDeals, recantoFeiraPrice, recantoMuralOrders, recantoMuralWeek
+    RECANTO_VILLAGERS, VILA_NAME, cleanVila, recantoFeiraDay, recantoFeiraDeals, recantoFeiraPrice, recantoMuralOrders, recantoMuralWeek, recantoVillagerRequest
 } from '../../shared/recanto-vila.js';
 
 export const VILA_ORIGIN = { x: 0, z: 170 };
@@ -158,6 +161,42 @@ export function createVila(ctx) {
     const glow = []; // materiais de janela (acendem à noite)
     let fireLight = null;
     const flames = [];
+    const villagers = RECANTO_VILLAGERS.map(person => ({ person, character: null, x: person.spots[0][0], z: person.spots[0][1] }));
+    let villagersLoading = false, disposed = false;
+
+    const makeVillagerNameplate = person => {
+        const canvas = document.createElement('canvas'); canvas.width = 384; canvas.height = 96;
+        const g = canvas.getContext('2d');
+        g.fillStyle = 'rgba(15,23,42,.78)'; g.beginPath(); g.roundRect(8, 8, 368, 80, 34); g.fill();
+        g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 44px system-ui, sans-serif';
+        g.fillText(`${person.emoji} ${person.name}`, 192, 48);
+        const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
+        sprite.scale.set(1.28, 0.32, 1); sprite.position.y = 2.03; sprite.renderOrder = 5;
+        return sprite;
+    };
+    const loadVillagers = () => {
+        if (villagersLoading) return;
+        villagersLoading = true;
+        villagers.forEach(npc => {
+            const p = npc.person;
+            const look = { ...defaultRecantoLook(), body: p.body, skin: p.skin, hair: p.hair, hairColor: p.hairColor, top: p.top, topColor: p.topColor,
+                facialHair: p.facialHair || 'none', facialHairColor: p.facialHairColor || p.hairColor,
+                glasses: p.glasses || 'none', glassesColor: p.glassesColor || '#1f2937' };
+            loadCharacter(look).catch(error => {
+                console.warn(`Recanto: modelo de ${p.name} indisponível`, error);
+                return buildCharacter(look);
+            }).then(character => {
+                if (!character) return;
+                if (disposed) { character.dispose(); return; }
+                npc.character = character;
+                character.group.position.set(npc.x, 0, npc.z);
+                character.group.add(makeVillagerNameplate(p));
+                group.add(character.group);
+                character.group.visible = false;
+            });
+        });
+    };
     let built = false, loading = null;
 
     // Portão do lado da fazenda (sempre presente).
@@ -302,6 +341,7 @@ export function createVila(ctx) {
             flames.push(cone);
         });
         built = true;
+        loadVillagers();
     };
 
     const ensure = () => {
@@ -314,8 +354,11 @@ export function createVila(ctx) {
     const vilaState = () => {
         const week = recantoMuralWeek(ctx.clockNow());
         const v = ctx.save.vila = cleanVila(ctx.save.vila);
-        if (v.w !== week) ctx.save.vila = emptyVila(week);
-        return ctx.save.vila;
+        if (v.w !== week) {
+            v.w = week; v.p = Array(3).fill(0); v.c = Array(3).fill(0);
+        }
+        ctx.save.vila = v;
+        return v;
     };
     const basePrice = key => (key.startsWith('prod:') ? productInfo(key)?.sellPrice : RECANTO_CROPS[key.slice(5)]?.sellPrice) || 0;
 
@@ -375,7 +418,7 @@ export function createVila(ctx) {
                 <button class="recanto-btn is-small" data-click="recantoVilaClose()"><i class="ph-bold ph-x"></i></button></div>
                 <div class="recanto-shop-list">${rows || '<p class="recanto-muted">Nada para vender. Traga colheitas e produtos da fazenda!</p>'}</div>
             </div>`;
-        } else {
+        } else if (open === 'mural') {
             const v = vilaState();
             const orders = recantoMuralOrders(v.w);
             const rows = orders.map((o, i) => {
@@ -393,6 +436,41 @@ export function createVila(ctx) {
                 <div class="recanto-settings-head recanto-vila-head"><div><p class="recanto-eyebrow">Mural de ${esc(VILA_NAME)}</p><b>Encomendas da semana</b><small class="recanto-muted">Trocam na segunda. Dá para entregar aos poucos.</small></div>
                 <button class="recanto-btn is-small" data-click="recantoVilaClose()"><i class="ph-bold ph-x"></i></button></div>
                 <div class="recanto-shop-list">${rows}</div>
+            </div>`;
+        } else {
+            const id = open.slice(4);
+            const person = RECANTO_VILLAGERS.find(npc => npc.id === id);
+            if (!person) { el.classList.add('is-hidden'); return; }
+            const v = vilaState(), today = recantoFeiraDay(ctx.clockNow()), hour = Number(recantoClockLabel(ctx.clockNow()).slice(0, 2));
+            const hearts = v.f[id] || 0;
+            const heartBar = '♥'.repeat(hearts) + '♡'.repeat(5 - hearts);
+            const slot = hour < 6 ? 2 : hour < 12 ? 0 : hour < 18 ? 1 : 2;
+            const request = recantoVillagerRequest(id, v.w), have = ctx.invCount(ctx.save, request.key);
+            const requestDone = v.r[id] === v.w;
+            const requestButton = requestDone ? '<span class="recanto-muted">Feito nesta semana ✓</span>'
+                : `<button class="recanto-pill is-active" ${have < request.goal ? 'disabled' : ''} data-click="recantoNpcRequest('${id}')">Entregar ${request.goal} ${request.name.toLowerCase()} · 🪙 ${request.reward}</button>`;
+            const giftDone = v.g[id] === today, giftLocked = giftDone || hearts >= 5;
+            const gifts = Object.keys(ctx.save.inv || {})
+                .filter(key => (key.startsWith('crop:') || key.startsWith('prod:')) && ctx.invCount(ctx.save, key) > 0)
+                .sort((a, b) => Number(person.likes.includes(b)) - Number(person.likes.includes(a)))
+                .slice(0, 4)
+                .map(key => {
+                    const item = key.startsWith('prod:') ? productInfo(key) : RECANTO_CROPS[key.slice(5)];
+                    if (!item) return '';
+                    const bonus = person.likes.includes(key) ? 2 : 1;
+                    return `<button class="recanto-pill" ${giftLocked ? 'disabled' : ''} data-click="recantoNpcGift('${id}','${key}')">${item.emoji} ${esc(item.name)} · +${bonus} ♥</button>`;
+                }).join('');
+            const talked = v.t[id] === today;
+            el.innerHTML = `<div class="recanto-modal-card recanto-shop recanto-villager-card">
+                <div class="recanto-settings-head recanto-vila-head"><div><p class="recanto-eyebrow">${person.emoji} ${esc(person.role)} da vila</p><b>${esc(person.name)}</b><small class="recanto-muted">Amizade <span class="recanto-villager-hearts">${heartBar}</span></small></div>
+                <button class="recanto-btn is-small" data-click="recantoVilaClose()"><i class="ph-bold ph-x"></i></button></div>
+                <p class="recanto-villager-dialogue">“${esc(person.greetings[slot])}”</p>
+                <button class="recanto-pill ${talked ? '' : 'is-active'}" ${talked ? 'disabled' : ''} data-click="recantoNpcTalk('${id}')">${talked ? 'Já conversaram hoje' : hearts >= 5 ? 'Conversar' : 'Conversar · +1 amizade'}</button>
+                <p class="recanto-settings-label">Pedido desta semana</p>
+                <div class="recanto-shop-row"><span class="recanto-shop-emoji">${request.emoji}</span><div><b>${request.goal} ${esc(request.name.toLowerCase())}</b><small>Você tem ${have} · recompensa 🪙 ${request.reward} · amizade +2</small></div>${requestButton}</div>
+                <p class="recanto-settings-label">Presente do dia</p>
+                <div class="recanto-pills">${gifts || '<span class="recanto-muted">Traga colheitas ou produtos da fazenda.</span>'}</div>
+                <p class="recanto-settings-note">${hearts >= 5 ? 'Amizade máxima alcançada.' : giftDone ? 'Você já deu um presente hoje.' : 'A pessoa gosta mais de alguns itens; o presente favorito rende mais amizade.'}</p>
             </div>`;
         }
         el.classList.remove('is-hidden');
@@ -436,11 +514,51 @@ export function createVila(ctx) {
         ctx.updateCoins(); ctx.persist(); render();
     };
 
+    const villagerFor = id => RECANTO_VILLAGERS.find(person => person.id === id);
+    const addFriendship = (v, id, amount) => { v.f[id] = Math.min(5, Math.max(0, v.f[id] || 0) + amount); };
+    const villagerTalk = id => {
+        const person = villagerFor(id);
+        if (!person) return;
+        const v = vilaState(), day = recantoFeiraDay(ctx.clockNow());
+        if (v.t[id] === day) return;
+        v.t[id] = day; addFriendship(v, id, 1);
+        ctx.sfx('select'); ctx.toast(`Você e ${person.name} ficaram mais próximos · +1 ♥`);
+        ctx.persist(); render();
+    };
+    const villagerGift = (id, key) => {
+        const person = villagerFor(id);
+        const item = key?.startsWith('prod:') ? productInfo(key) : key?.startsWith('crop:') ? RECANTO_CROPS[key.slice(5)] : null;
+        if (!person || !item) return;
+        const v = vilaState(), day = recantoFeiraDay(ctx.clockNow());
+        if (v.g[id] === day) { ctx.toast(`${person.name} já recebeu um presente hoje`); return; }
+        if (v.f[id] >= 5) { ctx.toast(`${person.name} já é seu grande amigo`); return; }
+        if (ctx.invCount(ctx.save, key) < 1) return;
+        ctx.invAdd(ctx.save, key, -1); v.g[id] = day;
+        const bonus = person.likes.includes(key) ? 2 : 1;
+        addFriendship(v, id, bonus);
+        ctx.sfx('claim'); ctx.toast(person.likes.includes(key) ? `${person.name} adorou o presente · +2 ♥` : `${person.name} agradeceu o presente · +1 ♥`);
+        ctx.persist(); render();
+    };
+    const villagerRequest = id => {
+        const person = villagerFor(id);
+        if (!person) return;
+        const v = vilaState(), request = recantoVillagerRequest(id, v.w);
+        if (v.r[id] === v.w) return;
+        if (ctx.invCount(ctx.save, request.key) < request.goal) { ctx.toast(`Ainda faltam ${request.goal - ctx.invCount(ctx.save, request.key)} ${request.name.toLowerCase()}`); return; }
+        ctx.invAdd(ctx.save, request.key, -request.goal);
+        v.r[id] = v.w; addFriendship(v, id, 2);
+        ctx.save.coins += request.reward; ctx.save.stats.earned += request.reward;
+        ctx.sfx('claim'); ctx.toast(`Pedido de ${person.name} concluído · +${request.reward} 🪙 · +2 ♥`);
+        ctx.updateCoins(); ctx.persist(); render();
+    };
+
     // ---------- Ações (no lugar do que a fazenda oferece) ----------
     const near = (player, s) => Math.hypot(player.x - (O.x + s.x), player.z - (O.z + s.z)) < s.r;
     const action = (player, { leave }) => {
         const at = s => W(s.x, s.z);
         if (near(player, SPOTS.gate)) return { kind: 'vila', label: 'Voltar para a fazenda', icon: 'ph-house-line', at: at(SPOTS.gate), run: leave };
+        const person = villagers.find(npc => npc.character?.group.visible && Math.hypot(player.x - (O.x + npc.x), player.z - (O.z + npc.z)) < 1.45);
+        if (person) return { kind: 'vila', label: `${person.person.emoji} Falar com ${person.person.name}`, icon: 'ph-chat-circle-dots', at: W(person.x, person.z), run: () => show(`npc:${person.person.id}`) };
         if (near(player, SPOTS.feira)) return { kind: 'vila', label: 'Feira 🧺', icon: 'ph-storefront', at: at(SPOTS.feira), run: () => show('feira') };
         if (near(player, SPOTS.mural)) {
             const v = vilaState(), orders = recantoMuralOrders(v.w);
@@ -456,12 +574,31 @@ export function createVila(ctx) {
         player.x = Math.max(O.x - HALF, Math.min(O.x + HALF, player.x));
         player.z = Math.max(O.z - HALF, Math.min(O.z + HALF - 0.6, player.z));
         colliders.forEach(c => pushOut(player, c, R));
+        villagers.forEach(npc => { if (npc.character?.group.visible) pushOut(player, { type: 'circle', x: O.x + npc.x, z: O.z + npc.z, r: 0.34 }, R); });
     };
 
     // ---------- Dia e noite, fogo, sino ----------
     let lastHour = -1, flick = 0;
     const update = (dt, { night, active, hour }) => {
         if (!built) return;
+        const slot = hour >= 6 && hour < 12 ? 0 : hour >= 12 && hour < 18 ? 1 : hour >= 18 && hour < 22 ? 2 : -1;
+        villagers.forEach(npc => {
+            const character = npc.character;
+            if (!character) return;
+            const visible = active && slot >= 0;
+            character.group.visible = visible;
+            if (!visible) return;
+            const [tx, tz] = npc.person.spots[slot];
+            const dx = tx - npc.x, dz = tz - npc.z, distance = Math.hypot(dx, dz);
+            const moving = distance > 0.08, speed = 0.62;
+            if (moving) {
+                const step = Math.min(distance, speed * dt);
+                npc.x += dx / distance * step; npc.z += dz / distance * step;
+                character.group.rotation.y = Math.atan2(dx, dz);
+            }
+            character.group.position.set(npc.x, 0, npc.z);
+            character.update(dt, moving, moving ? Math.min(1, speed / 3) : 0, { gait: 'walk', speed: moving ? speed : 0, airborne: false });
+        });
         const lit = night ? 1 : 0;
         glow.forEach(m => { m.emissive.set('#ffc46b'); m.emissiveIntensity = lit * 0.9; });
         if (fireLight) {
@@ -485,11 +622,24 @@ export function createVila(ctx) {
         group, colliders, farmColliders, farmGate, SPOTS, ensure,
         get built() { return built; },
         setActive(on) { group.visible = on; (group.userData.trees || []).forEach(t => { t.visible = on; }); if (!on) close(); },
-        action, collide, update, render, close, feiraSell, muralGive, muralClaim,
+        action, collide, update, render, close, feiraSell, muralGive, muralClaim, villagerTalk, villagerGift, villagerRequest,
         openPhoto, closePhoto, photoPose, photoFrame, togglePhotoClean,
         get photoState() { return photo; },
         get open() { return open; },
         nearFarmGate: player => Math.hypot(player.x - FARM_GATE.x, player.z - FARM_GATE.z) < FARM_GATE.r,
-        dispose() { scene.remove(group, farmGate, ...(group.userData.trees || [])); }
+        dispose() {
+            disposed = true;
+            villagers.forEach(npc => {
+                if (!npc.character) return;
+                npc.character.group.traverse(object => {
+                    if (!object.isSprite) return;
+                    object.material?.map?.dispose();
+                    object.material?.dispose();
+                });
+                npc.character.dispose();
+                group.remove(npc.character.group);
+            });
+            scene.remove(group, farmGate, ...(group.userData.trees || []));
+        }
     };
 }
