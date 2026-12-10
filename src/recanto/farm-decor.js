@@ -1,5 +1,5 @@
 // Recanto do Elo · personalização externa do quintal (bloco E7).
-// A decoração só pode ser colocada em terrenos próprios com casa.
+// Decoração livre por toda a área andável da fazenda, respeitando obstáculos.
 
 import * as THREE from 'three';
 import {
@@ -9,6 +9,9 @@ import {
 import { RECANTO_PLOTS } from '../../shared/recanto-farm.js';
 import { RECANTO_HOUSES } from '../../shared/recanto-house.js';
 import { RECANTO_FIELD } from '../../shared/recanto.js';
+import { WORLD_HALF } from './scenery.js';
+
+const BUILD_LIMIT = WORLD_HALF - 0.5;
 
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const price = value => Number(value).toLocaleString('pt-BR');
@@ -27,7 +30,7 @@ export function createFarmDecor(ctx) {
     const colliders = [];
     let ghostObj = null;
     let marks = new THREE.Group();
-    const plotGuide = new THREE.Group();
+    const buildGrid = new THREE.Group();
     let lastPlacementIssue = null;
     let assetsReady = false;
     let lastButtonVisible = false;
@@ -131,63 +134,97 @@ export function createFarmDecor(ctx) {
                 if (!o.isMesh) return;
                 const array = Array.isArray(o.material);
                 const materials = (array ? o.material : [o.material]).map(m => {
-                    const clone = m.clone(); clone.transparent = true; clone.opacity = 0.52; clone.depthWrite = false; return clone;
+                    const clone = m.clone();
+                    clone.transparent = true;
+                    clone.opacity = 0.82;
+                    clone.depthWrite = false;
+                    clone.depthTest = false;
+                    clone.color?.set('#a7f3d0');
+                    if (clone.emissive) { clone.emissive.set('#34d399'); clone.emissiveIntensity = 0.45; }
+                    clone.needsUpdate = true;
+                    return clone;
                 });
                 o.material = array ? materials : materials[0];
+                o.renderOrder = 50;
+                o.userData.gardenGhostMaterials = materials;
             });
             scene.add(ghostObj);
         } else placeProp(ghostObj, g.i, g.x * GARDEN_CELL, g.z * GARDEN_CELL, g.r);
+    };
+    const tintGhost = valid => {
+        const tint = valid ? '#a7f3d0' : '#fca5a5';
+        const glow = valid ? '#34d399' : '#ef4444';
+        ghostObj?.traverse(o => (o.userData.gardenGhostMaterials || []).forEach(m => {
+            m.color?.set(tint);
+            if (m.emissive) m.emissive.set(glow);
+        }));
     };
     const refreshMarks = () => {
         disposeMarks();
         const addMark = (item, color) => {
             const b = boxOf(item, 0.02), w = b.maxX - b.minX, d = b.maxZ - b.minZ;
-            const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.25, depthWrite: false }));
+            const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.42, depthWrite: false, depthTest: false }));
             plane.position.set(b.x, 0.045, b.z);
-            const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, 0.02, d)), new THREE.LineBasicMaterial({ color }));
-            edge.position.set(b.x, 0.05, b.z);
-            marks.add(plane, edge);
+            plane.renderOrder = 60;
+            const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, 0.025, d)), new THREE.LineBasicMaterial({ color, depthTest: false }));
+            edge.position.set(b.x, 0.07, b.z);
+            edge.renderOrder = 61;
+            const corners = new THREE.Group();
+            const cornerGeo = new THREE.RingGeometry(0.045, 0.105, 4).rotateX(-Math.PI / 2).rotateY(Math.PI / 4);
+            const cornerMat = new THREE.MeshBasicMaterial({ color, depthTest: false, side: THREE.DoubleSide });
+            [[b.minX, b.minZ], [b.maxX, b.minZ], [b.maxX, b.maxZ], [b.minX, b.maxZ]].forEach(([x, z]) => {
+                const handle = new THREE.Mesh(cornerGeo, cornerMat);
+                handle.position.set(x, 0.075, z);
+                handle.renderOrder = 62;
+                corners.add(handle);
+            });
+            marks.add(plane, edge, corners);
         };
-        if (decor.mode === 'place' && decor.ghost) addMark(decor.ghost, canPlace(decor.ghost, decor.moving) ? '#22c55e' : '#ef4444');
-        else if (decor.selected >= 0 && state().items[decor.selected]) addMark(state().items[decor.selected], '#facc15');
+        if (decor.mode === 'place' && decor.ghost) {
+            const valid = canPlace(decor.ghost, decor.moving);
+            addMark(decor.ghost, valid ? '#22c55e' : '#ef4444');
+            tintGhost(valid);
+        } else if (decor.selected >= 0 && state().items[decor.selected]) addMark(state().items[decor.selected], '#facc15');
     };
     const updatePlacementMark = () => {
         if (decor.mode !== 'place' || !decor.ghost) { refreshMarks(); return; }
         const item = decor.ghost, b = boxOf(item, 0.02), w = b.maxX - b.minX, d = b.maxZ - b.minZ;
         const valid = !placementIssue(item, decor.moving);
         const color = valid ? '#22c55e' : '#ef4444';
-        const [plane, edge] = marks.children;
+        const [plane, edge, corners] = marks.children;
         const old = plane?.geometry?.parameters;
-        if (!plane || !edge || Math.abs((old?.width || 0) - w) > 0.001 || Math.abs((old?.height || 0) - d) > 0.001) {
+        if (!plane || !edge || !corners || Math.abs((old?.width || 0) - w) > 0.001 || Math.abs((old?.height || 0) - d) > 0.001) {
             refreshMarks();
             return;
         }
         plane.position.set(b.x, 0.045, b.z);
         plane.material.color.set(color);
-        edge.position.set(b.x, 0.05, b.z);
+        edge.position.set(b.x, 0.07, b.z);
         edge.material.color.set(color);
+        const points = [[b.minX, b.minZ], [b.maxX, b.minZ], [b.maxX, b.maxZ], [b.minX, b.maxZ]];
+        corners.children.forEach((handle, i) => {
+            handle.position.set(points[i][0], 0.075, points[i][1]);
+            handle.material.color.set(color);
+        });
+        tintGhost(valid);
     };
-    const refreshPlotGuide = visible => {
-        disposeGroup(plotGuide);
+    const refreshBuildGrid = visible => {
+        disposeGroup(buildGrid);
         if (!visible) return;
         const vertices = [];
         const addLine = (x0, z0, x1, z1) => vertices.push(x0, 0.028, z0, x1, 0.028, z1);
-        Object.entries(save().plots || {}).forEach(([id, p]) => {
-            const plot = RECANTO_PLOTS[id];
-            if (p?.k !== 'house' || !plot) return;
-            const x0 = plot.x0 + 0.22, x1 = plot.x1 - 0.22, z0 = plot.z0 + 0.22, z1 = plot.z1 - 0.22;
-            addLine(x0, z0, x1, z0); addLine(x1, z0, x1, z1); addLine(x1, z1, x0, z1); addLine(x0, z1, x0, z0);
-            for (let x = x0 + GARDEN_CELL; x < x1 - 0.1; x += GARDEN_CELL) addLine(x, z0, x, z1);
-            for (let z = z0 + GARDEN_CELL; z < z1 - 0.1; z += GARDEN_CELL) addLine(x0, z, x1, z);
-            const fill = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2),
-                new THREE.MeshBasicMaterial({ color: '#86efac', transparent: true, opacity: 0.045, depthWrite: false }));
-            fill.position.set((x0 + x1) / 2, 0.02, (z0 + z1) / 2);
-            plotGuide.add(fill);
-        });
+        for (let x = -BUILD_LIMIT; x <= BUILD_LIMIT; x += 1) addLine(x, -BUILD_LIMIT, x, BUILD_LIMIT);
+        for (let z = -BUILD_LIMIT; z <= BUILD_LIMIT; z += 1) addLine(-BUILD_LIMIT, z, BUILD_LIMIT, z);
+        addLine(-BUILD_LIMIT, -BUILD_LIMIT, BUILD_LIMIT, -BUILD_LIMIT);
+        addLine(BUILD_LIMIT, -BUILD_LIMIT, BUILD_LIMIT, BUILD_LIMIT);
+        addLine(BUILD_LIMIT, BUILD_LIMIT, -BUILD_LIMIT, BUILD_LIMIT);
+        addLine(-BUILD_LIMIT, BUILD_LIMIT, -BUILD_LIMIT, -BUILD_LIMIT);
         if (vertices.length) {
             const geometry = new THREE.BufferGeometry();
             geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-            plotGuide.add(new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: '#d1fae5', transparent: true, opacity: 0.34, depthWrite: false })));
+            const grid = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: '#ecfdf5', transparent: true, opacity: 0.2, depthWrite: false, depthTest: true }));
+            grid.renderOrder = 5;
+            buildGrid.add(grid);
         }
     };
     const rebuild = () => {
@@ -204,16 +241,11 @@ export function createFarmDecor(ctx) {
         onBuilt?.();
     };
     const intersects = (a, b, gap = 0) => a.minX < b.maxX + gap && a.maxX > b.minX - gap && a.minZ < b.maxZ + gap && a.maxZ > b.minZ - gap;
-    const insideOwnedPlot = box => Object.entries(save().plots || {}).some(([id, p]) => {
-        const plot = RECANTO_PLOTS[id];
-        return p?.k === 'house' && plot && box.minX >= plot.x0 + 0.22 && box.maxX <= plot.x1 - 0.22 && box.minZ >= plot.z0 + 0.22 && box.maxZ <= plot.z1 - 0.22;
-    });
     const placementIssue = (item, ignore = -1) => {
         if (!item || !RECANTO_GARDEN_DECOR[item.i]) return 'Esse objeto não está disponível.';
         if (!assetsReady || !itemModel(item.i)) return 'Carregando o modelo. Tente de novo em instantes.';
-        if (!Object.entries(save().plots || {}).some(([id, p]) => p?.k === 'house' && RECANTO_PLOTS[id])) return 'É preciso ter um terreno com casa.';
         const b = boxOf(item, 0.12);
-        if (Math.abs(item.x * GARDEN_CELL) > 22.5 || Math.abs(item.z * GARDEN_CELL) > 22.5 || !insideOwnedPlot(b)) return 'Fora do terreno com casa.';
+        if (b.minX < -BUILD_LIMIT || b.maxX > BUILD_LIMIT || b.minZ < -BUILD_LIMIT || b.maxZ > BUILD_LIMIT) return 'Fora dos limites do mapa.';
         const fieldBlocked = (getFieldRects?.() || []).some(r => {
             const field = { minX: RECANTO_FIELD.x0 + r.i0 - 0.58, maxX: RECANTO_FIELD.x0 + r.i1 + 0.58, minZ: RECANTO_FIELD.z0 + r.j0 - 0.58, maxZ: RECANTO_FIELD.z0 + r.j1 + 0.58 };
             return intersects(b, field);
@@ -265,7 +297,7 @@ export function createFarmDecor(ctx) {
         decor.active = false; decor.mode = 'idle'; decor.selected = -1; decor.ghost = null; decor.moving = -1;
         panel.open = false;
         root.classList.remove('is-garden-decorating');
-        refreshPlotGuide(false); renderPanel(); renderHud(); rebuild(); update();
+        refreshBuildGrid(false); renderPanel(); renderHud(); rebuild(); update();
     };
     const renderHud = () => {
         const bar = $('gardenBar');
@@ -281,13 +313,13 @@ export function createFarmDecor(ctx) {
                 <button class="recanto-pill" data-click="recantoGardenCancel()"><i class="ph-bold ph-x"></i></button>`;
         } else if (decor.selected >= 0 && state().items[decor.selected]) {
             const def = RECANTO_GARDEN_DECOR[state().items[decor.selected].i];
-            html = `<span class="recanto-decor-info"><b>${def.emoji} ${esc(def.name)}</b><small>O que fazer com ele?</small></span>
+            html = `<span class="recanto-decor-info"><b>${def.emoji} ${esc(def.name)}</b><small>Selecionado · arraste para mover · R gira</small></span>
                 <button class="recanto-pill" data-click="recantoGardenMove()"><i class="ph-bold ph-arrows-out-cardinal"></i> Mover</button>
                 <button class="recanto-pill" data-click="recantoGardenRotate()"><i class="ph-bold ph-arrow-clockwise"></i> Girar</button>
                 <button class="recanto-pill" data-click="recantoGardenStore()"><i class="ph-bold ph-archive-box"></i> Guardar</button>
                 <button class="recanto-pill" data-click="recantoGardenCancel()"><i class="ph-bold ph-x"></i></button>`;
         } else {
-            html = `<span class="recanto-decor-info"><b>🌱 Seu quintal</b><small>Toque num objeto para mover ou guardar</small></span>
+            html = `<span class="recanto-decor-info"><b>🌱 Construir na fazenda</b><small>Arraste objetos para mover · toque para selecionar</small></span>
                 <button class="recanto-pill is-active" data-click="recantoGardenPanel('shop')"><i class="ph-bold ph-storefront"></i> Catálogo</button>
                 <button class="recanto-pill" data-click="recantoGardenPanel('stock')"><i class="ph-bold ph-archive-box"></i> Guardados${storedCount() ? ` (${storedCount()})` : ''}</button>
                 <button class="recanto-pill" data-click="recantoGardenDone()"><i class="ph-bold ph-check"></i> Pronto</button>`;
@@ -343,6 +375,7 @@ export function createFarmDecor(ctx) {
         showGhost();
         updatePlacementMark();
         const issue = placementIssue(decor.ghost, decor.moving);
+        tintGhost(!issue);
         if (issue !== lastPlacementIssue) renderHud();
         lastPlacementIssue = issue;
         return !issue;
@@ -375,13 +408,15 @@ export function createFarmDecor(ctx) {
         const g = decor.ghost;
         const issue = placementIssue(g, decor.moving);
         if (issue) { sfx('error'); toast(issue); return; }
+        let placedIndex = decor.moving;
         if (decor.moving >= 0) Object.assign(state().items[decor.moving], { x: g.x, z: g.z, r: g.r });
         else {
             if (state().items.length >= GARDEN_MAX_ITEMS || stockFor(g.i) <= 0) return;
             state().stock[g.i] -= 1; if (state().stock[g.i] <= 0) delete state().stock[g.i];
+            placedIndex = state().items.length;
             state().items.push({ i: g.i, x: g.x, z: g.z, r: g.r });
         }
-        decor.mode = 'idle'; decor.ghost = null; decor.moving = -1; decor.selected = -1;
+        decor.mode = 'idle'; decor.ghost = null; decor.moving = -1; decor.selected = placedIndex;
         persist(); rebuild(); renderHud(); renderPanel(); sfx('plant');
     };
     const cancel = () => {
@@ -389,11 +424,21 @@ export function createFarmDecor(ctx) {
         else decor.selected = -1;
         rebuild(); renderHud();
     };
-    const moveSel = () => {
-        const item = state().items[decor.selected];
-        if (!item) return;
-        decor.mode = 'place'; decor.moving = decor.selected; decor.ghost = { ...item }; decor.selected = -1;
+    const beginMove = index => {
+        const item = state().items[index];
+        if (!item) return false;
+        decor.mode = 'place'; decor.moving = index; decor.ghost = { ...item }; decor.selected = -1;
         showGhost(); refreshMarks(); renderHud(); rebuild();
+        return true;
+    };
+    const moveSel = () => beginMove(decor.selected);
+    const beginDrag = point => {
+        if (!decor.active || panel.open || decor.mode !== 'idle' || !point) return false;
+        const index = state().items.findIndex(item => {
+            const b = boxOf(item, 0.12);
+            return point.x >= b.minX && point.x <= b.maxX && point.z >= b.minZ && point.z <= b.maxZ;
+        });
+        return index >= 0 ? beginMove(index) : false;
     };
     const storeSel = () => {
         const item = state().items[decor.selected];
@@ -417,7 +462,7 @@ export function createFarmDecor(ctx) {
         decor.active = true; decor.mode = 'idle'; decor.selected = -1; decor.ghost = null; decor.moving = -1;
         panel.open = true; panel.tab = 'shop'; panel.cat = 'flores';
         root.classList.add('is-garden-decorating');
-        refreshPlotGuide(true); renderPanel(); renderHud(); refreshMarks(); update(); sfx('open');
+        refreshBuildGrid(true); renderPanel(); renderHud(); refreshMarks(); update(); sfx('open');
     };
     const update = () => {
         const allowed = !!canEdit?.();
@@ -427,9 +472,9 @@ export function createFarmDecor(ctx) {
     };
     const sync = () => { rebuild(); renderPanel(); renderHud(); };
     const setWorld = () => { assetsReady = true; rebuild(); renderPanel(); };
-    const dispose = () => { clearProps(); disposeMarks(); disposeGroup(plotGuide); scene.remove(marks, plotGuide); colliders.length = 0; };
+    const dispose = () => { clearProps(); disposeMarks(); disposeGroup(buildGrid); scene.remove(marks, buildGrid); colliders.length = 0; };
 
-    scene.add(marks, plotGuide);
+    scene.add(marks, buildGrid);
     update();
     return {
         get active() { return decor.active; },
@@ -440,7 +485,7 @@ export function createFarmDecor(ctx) {
         open: enter, done: finish, closePanel: () => { panel.open = false; renderPanel(); renderHud(); },
         setPanel, setCategory: id => { if (RECANTO_GARDEN_CATEGORIES.some(([key]) => key === id)) { panel.cat = id; renderPanel(); } },
         buy, place: id => startPlace(id, ctx.getPlayer()), rotate, confirm, cancel, moveSel, storeSel,
-        moveTo,
+        moveTo, beginDrag,
         tap, floorPoint, update, sync, setWorld, dispose
     };
 }

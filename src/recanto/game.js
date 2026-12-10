@@ -1271,6 +1271,11 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         cam.pointers.set(e.pointerId, cur);
         if (cam.pointers.size === 1) {
             if (farmDecor.placing) farmDecor.moveTo(pointFromScreen(cur.x, cur.y));
+            else if (farmDecor.active && !farmDecor.panelOpen && cam.down && cam.pointers.has(e.pointerId)
+                && Math.hypot(cur.x - cam.down.x, cur.y - cam.down.y) > 8
+                && farmDecor.beginDrag(pointFromScreen(cam.down.x, cam.down.y))) {
+                farmDecor.moveTo(pointFromScreen(cur.x, cur.y));
+            }
             else {
                 cam.tYaw -= (cur.x - prev.x) * 0.008;
                 cam.tPitch += (cur.y - prev.y) * 0.005;
