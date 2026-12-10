@@ -823,7 +823,7 @@ O desenho foi aprovado com as recomendações (mapa + feira + mural, portão no 
 3. **Noite:** as janelas acendem (materiais `Windows` ganham brilho) e a fogueira tem chamas e luz que tremem. O sino toca às 6h, 12h e 18h do relógio do jogo (som sintetizado `bell` em `audio.js`).
 4. **Em breve:** a estalagem mostra "Estalagem · em breve" (Trio da Colheita, E5). Casas, ferreiro, estábulo e moinho são cenário até os moradores do E4; píer e barco esperam a pesca (E6).
 
-**Salvar:** campo novo `vila` no documento da fazenda: `{ w: semana do mural, p: entregues [3], c: recebido [3] }` (`emptyVila`/`cleanVila`; ao virar a semana, zera). As Rules aceitam `vila` na lista `hasOnly` de `recantoStateIsHonest`, com `w` inteiro e `p`/`c` listas de até 3. **Publicar as Rules antes do app**, senão o salvamento na nuvem da fazenda inteira é recusado. Teste novo em `database/tests/rules.test.mjs` (não rodado no notebook: falta o Firebase CLI para o emulador).
+**Salvar:** campo novo `vila` no documento da fazenda: `{ w: semana do mural, p: entregues [3], c: recebido [3] }` (`emptyVila`/`cleanVila`; ao virar a semana, zera). As Rules aceitam `vila` na lista `hasOnly` de `recantoStateIsHonest`, com `w` inteiro e `p`/`c` listas de até 3. **As Rules vão antes do app**, senão o salvamento na nuvem da fazenda inteira é recusado: ✅ publicadas em 10/12/2026, com teste novo em `database/tests/rules.test.mjs` (Rules 27/27). O Worker também foi republicado (`1cc9546d`) para aceitar presentes com as culturas rápidas.
 
 **Fica para depois:** música própria da vila, roda do moinho girando, halo das janelas no Ultra, visita a dois na vila, interiores (estalagem e casas), NPCs (E4).
 

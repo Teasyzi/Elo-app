@@ -22,7 +22,7 @@ export const RECANTO_DAILY_ELO_COIN_CAP = 50;
 // O dia do câmbio vira à meia-noite de Brasília, como os pedidos do dia.
 export const recantoExchangeDay = now => recantoOrderDay(now);
 // Moeda da fazenda que pode virar Elo Coins: só a GANHA no jogo (vendas e pedidos, em stats.earned),
-// menos a que já foi trocada. As 150 do começo e os testes do Sandbox não contam.
+// menos a que já foi trocada. As moedas do começo e os testes do Sandbox não contam.
 export const recantoExchangeableCoins = (state, exchangedFarmCoins = 0) =>
     Math.max(0, Math.min(Math.floor(Number(state?.coins) || 0), Math.floor(Number(state?.stats?.earned) || 0) - Math.floor(Number(exchangedFarmCoins) || 0)));
 
