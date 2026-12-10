@@ -15,7 +15,8 @@
     "recanto:assets": "node scripts/recanto-assets.mjs ../assets-work",
     "recanto:animals": "node scripts/recanto-animals.mjs ../assets-work/animals",
     "recanto:world": "node scripts/recanto-world-assets.mjs ../assets-work",
-    "recanto:anims": "node scripts/recanto-anims.mjs ../assets-work"
+    "recanto:anims": "node scripts/recanto-anims.mjs ../assets-work",
+    "recanto:vila": "node scripts/recanto-vila.mjs ../assets-quaternius"
   },
   "devDependencies": {
     "@capacitor/android": "^8.0.0",

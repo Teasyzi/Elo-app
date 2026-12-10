@@ -3,6 +3,7 @@
 //   farm.glb   → poço, celeiro, silo, moinho…
 //   nature.glb → árvores, arbustos, flores, pedras
 //   interior.glb → móveis, portas e janelas da casa por dentro (carregado só ao entrar)
+//   vila.glb     → Akai Ville (scripts/recanto-vila.mjs, carregado na primeira ida à vila)
 // Cada modelo é um nó com o nome original. Aqui viram "partes" (geometria + material + posição relativa),
 // usadas tanto em objetos únicos (makeProp) quanto em muitos iguais de uma vez (makeInstanced).
 
@@ -76,6 +77,12 @@ export async function loadInteriorAssets() {
     return { get: name => modelParts(interior, name, { keepNode: true }) };
 }
 
+// Akai Ville (bloco E3): prédios e objetos da vila, carregados na primeira ida.
+export async function loadVilaAssets() {
+    const vila = await loadPack('vila');
+    vila.uuid = 'vila';
+    return { get: name => modelParts(vila, name, { keepNode: true }) };
+}
 // Escala para o modelo ficar com a altura pedida, apoiado no chão (y = 0).
 export const fitToHeight = (model, height) => {
     const size = model.box.max.y - model.box.min.y || 1;

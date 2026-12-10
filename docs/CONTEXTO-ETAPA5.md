@@ -111,7 +111,9 @@ Testes no emulador: **Worker 41/41, Rules 27/27**. O teste do Recanto (`userProf
 - **PC de casa:** repositório em `C:\Users\luisi\Projetos\Elo-app`, Node 26, Firebase CLI global, JDK 21 no `JAVA_HOME`, Android SDK para gerar APK. O branch local `d3-correio-local` (versão de casa do D3) pode ser apagado.
 - **Falta testar em aparelho:** visita de verdade entre duas contas no Recanto (portal, regar com carinho, presentes, bilhetes, notificação "Visita no Recanto"), o Recanto no celular e o teclado/piscadas no iPhone.
 - **Recanto, bloco E (10/12, notebook):** E1 (animações, andar/correr, câmera livre, ver de frente) e E2 (qualidade Ultra) feitos e testados no Sandbox de ADM; depois, o boneco ganhou normais suaves e luz própria (§28.4); falta conferir no celular de verdade. Plano completo em `docs/RECANTO-DO-ELO.md` §28.
-- **Próximo passo de desenvolvimento:** **E3, a Vila**: o desenho está em `docs/RECANTO-DO-ELO.md` §28.5, esperando o ok do usuário (nome, feira/mural, caminho). Usa o Medieval Village Pack já baixado (§28.3) e precisa publicar as Rules (campo `vila`) antes do app; depois E4 NPCs, E5 Trio da Colheita e E6 mais minigames. Desenhar com o usuário antes de programar.
+- **Recanto (10/12, notebook, continuação):** rosto desenhado, enxada de verdade, culturas rápidas (5/10/20 min), fazenda nova já plantada com "primeiros passos" e **Akai Ville** (E3: feira com preço do dia e mural com encomendas da semana). Testado no Sandbox de ADM. Detalhes em `docs/RECANTO-DO-ELO.md` §28.5–§28.7.
+- **Antes de publicar o app com Akai Ville:** publicar as **Rules** (campo `vila`) e rodar `npm run test:rules` com o emulador (no notebook falta o Firebase CLI); publicar o **Worker** de novo (presentes com as culturas novas).
+- **Próximo passo de desenvolvimento:** **E4, NPCs** (5–6 moradores originais de Akai Ville com rotina, conversa, amizade, presentes e pedidos), depois E5 Trio da Colheita (na estalagem) e E6 mais minigames (pesca no píer). Desenhar com o usuário antes de programar.
 
 ## 4. Preparar um PC novo (ex.: o de casa)
 1. **Git** + clonar: `git clone https://github.com/Teasyzi/Elo-app.git`, depois `git checkout feat/etapa5`.

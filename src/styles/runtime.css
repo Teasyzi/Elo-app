@@ -384,6 +384,15 @@ body.recanto-open #elo-admin-fab,body.recanto-open.elo-admin-sandbox::after{disp
 .recanto-shop-row b{display:block;font-size:.8rem}
 .recanto-shop-row small{display:block;font-size:.6rem;color:#64748b}
 .recanto-shop-emoji{font-size:1.5rem}
+/* Akai Ville (bloco E3): etiqueta do preço do dia na feira e a tela curta da viagem. */
+.recanto-vila-head b,.recanto-vila-head small{display:block}
+.recanto-vila-head small{margin-top:.15rem;font-size:.65rem}
+.recanto-deal{display:inline-block;margin-left:.25rem;padding:.05rem .35rem;border-radius:999px;font-size:.58rem;font-weight:900;vertical-align:middle}
+.recanto-deal.is-up{background:#dcfce7;color:#166534}
+.recanto-deal.is-down{background:#fee2e2;color:#991b1b}
+.recanto-fade{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(circle,#7c2d12 0%,#1c1917 78%);opacity:0;pointer-events:none;transition:opacity .35s ease}
+.recanto-fade.is-on{opacity:1;pointer-events:auto}
+.recanto-fade b{color:#fff7e6;font:700 clamp(1.6rem,5vw,2.6rem)/1 Georgia,serif;letter-spacing:.04em;text-shadow:0 2px 12px rgba(0,0,0,.5)}
 .recanto-pill[disabled]{opacity:.4}
 .recanto-loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:.6rem 1rem;border-radius:999px;background:rgba(30,27,46,.8);color:#fff;font-size:.75rem;font-weight:700;pointer-events:none}
 .recanto-loading i{display:inline-block;animation:spin 1s linear infinite}
@@ -1333,6 +1342,14 @@ body.elo-kb-open .recanto-modal-card{max-height:calc(var(--elo-kb-h,100%) - .8re
 .recanto-tour p{margin:0;font-size:.74rem;line-height:1.4;color:#334155}
 .recanto-tour .recanto-eyebrow{font-size:.6rem;color:#db2777}
 .recanto-tour-actions{display:flex;justify-content:flex-end;gap:.4rem;margin-top:.6rem}
+.recanto-steps{position:absolute;top:calc(env(safe-area-inset-top,0px) + 3.7rem);left:max(.7rem,env(safe-area-inset-left,0px));z-index:3;pointer-events:none;width:min(14.5rem,46vw);padding:.5rem .65rem .55rem;border-radius:.9rem;background:rgba(255,255,255,.9);color:#1e1b2e;box-shadow:0 6px 18px rgba(15,23,42,.2)}
+.recanto-steps .recanto-eyebrow{font-size:.58rem;color:#db2777;margin:0 0 .25rem}
+.recanto-step{display:flex;align-items:center;gap:.4rem;font-size:.68rem;line-height:1.3;color:#64748b;padding:.08rem 0}
+.recanto-step span{width:1.1rem;text-align:center;flex:0 0 auto}
+.recanto-step.is-now{color:#1e1b2e;font-weight:800}
+.recanto-step.is-done{color:#16a34a;text-decoration:line-through}
+.recanto-root.is-touring .recanto-steps{display:none}
+@media (max-height:480px){.recanto-steps{top:calc(env(safe-area-inset-top,0px) + 3.3rem);padding:.4rem .55rem}.recanto-step{font-size:.62rem}}
 .recanto-tour-actions .recanto-pill.is-active{background:#db2777;color:#fff;border-color:#db2777}
 .recanto-tour.is-hidden,.recanto-tour-pin.is-hidden{display:none}
 .recanto-tour-pin{position:absolute;left:0;top:0;z-index:4;pointer-events:none;font-size:1.6rem;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));animation:recanto-pin-bob 1s ease-in-out infinite}

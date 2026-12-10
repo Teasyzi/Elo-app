@@ -8,13 +8,28 @@ import {
     RECANTO_CROPS, RECANTO_ENERGY_MAX, RECANTO_ORDER_COUNT, RECANTO_SKINS, RECANTO_STARTING_COINS, RECANTO_WATER_MAX, RECANTO_WEAR_PARTS, recantoStartingInventory
 } from '../../shared/recanto.js';
 import { cleanFurn, cleanHouseOnPlot, newHouseOnPlot } from '../../shared/recanto-house.js';
-import { FIELD_MAX_LEVEL, RECANTO_BUILDINGS, RECANTO_PLOTS } from '../../shared/recanto-farm.js';
+import { FIELD_LEVELS, FIELD_MAX_LEVEL, RECANTO_BUILDINGS, RECANTO_PLOTS } from '../../shared/recanto-farm.js';
 import { cleanAnimals } from '../../shared/recanto-animals.js';
 import { cleanTools, waterMax } from '../../shared/recanto-tools.js';
 import { cleanMachines } from '../../shared/recanto-machines.js';
 import { cleanMail, cleanNotes } from '../../shared/recanto-visits.js';
+import { cleanVila, emptyVila } from '../../shared/recanto-vila.js';
 
 export const FARM_VERSION = 2;
+
+// Fazenda nova (V37): a plantação 3×3 já vem pronta para colher (6 trigos e 3 amoras) e não há sementes.
+// O primeiro ciclo é colher → vender na caixa → comprar sementes → arar, plantar e regar ("Primeiros passos").
+export const starterTiles = (now = Date.now()) => {
+    const r = FIELD_LEVELS[0];
+    const tiles = {};
+    for (let j = r.j0; j <= r.j1; j++) {
+        for (let i = r.i0; i <= r.i1; i++) {
+            const c = j === r.j1 ? 'berries' : 'wheat';
+            tiles[`${i},${j}`] = { c, w: now - RECANTO_CROPS[c].growMs - 60 * 1000 };
+        }
+    }
+    return tiles;
+};
 
 export const newFarmState = (now = Date.now(), look = null) => ({
     v: FARM_VERSION,
@@ -23,7 +38,7 @@ export const newFarmState = (now = Date.now(), look = null) => ({
     energyAt: now,
     water: RECANTO_WATER_MAX,
     inv: recantoStartingInventory(now),
-    tiles: {},           // "i,j" → { c: id da cultura ou '', w: hora da rega (0 = não regada) }
+    tiles: starterTiles(now), // "i,j" → { c: id da cultura ou '', w: hora da rega (0 = não regada) }
     sel: '',             // item escolhido na barra (ex.: "seed:carrot")
     look,
     fast: true,          // só no Sandbox de ADM: crescimento e energia ×60
@@ -41,6 +56,7 @@ export const newFarmState = (now = Date.now(), look = null) => ({
     visitSeq: 0,         // último lote de ajuda de visita já aplicado (bloco D2, recanto/visits)
     mail: [],            // presentes de visitas esperando na caixa de correio (bloco D3): { f: de quem, k, n, at }
     notes: [],           // bilhetes da placa de recados, o mais novo primeiro (bloco D3): { f, t, at }
+    vila: emptyVila(0),  // Akai Ville (bloco E3): encomendas do mural da semana { w: semana, p: entregues, c: recebido }
     updatedAt: now
 });
 
@@ -114,6 +130,7 @@ export const migrateFarmState = (raw, now = Date.now()) => {
         visitSeq: Number.isInteger(raw.visitSeq) && raw.visitSeq > 0 ? raw.visitSeq : 0,
         mail: cleanMail(raw.mail),
         notes: cleanNotes(raw.notes),
+        vila: cleanVila(raw.vila),
         updatedAt: Number(raw.updatedAt) || now
     };
 };

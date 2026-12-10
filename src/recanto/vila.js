@@ -1,0 +1,419 @@
+// Recanto do Elo · Akai Ville (bloco E3): a vila, uma área separada da fazenda.
+//
+// Fica na mesma cena, longe da fazenda (VILA_ORIGIN, além da neblina e do alcance da câmera): entrar é
+// trocar a posição do jogador, os limites e as colisões, com uma transição curta. Os prédios vêm de
+// vila.glb (Medieval Village Pack, Quaternius, CC0), carregado só na primeira ida.
+//
+// No E3: praça com fogueira, feira (preço do dia) e mural (encomendas da semana), estalagem e casas
+// fechadas ("em breve": moradores no E4, Trio da Colheita no E5) e o lago com píer (pesca no E6).
+// À noite as janelas acendem e a fogueira ilumina a praça; o sino toca às 6h, 12h e 18h.
+
+import * as THREE from 'three';
+import { loadVilaAssets, makeProp } from './world-assets.js';
+import { RECANTO_CROPS } from '../../shared/recanto.js';
+import { productInfo } from '../../shared/recanto-animals.js';
+import {
+    VILA_NAME, cleanVila, emptyVila, recantoFeiraDay, recantoFeiraDeals, recantoFeiraPrice, recantoMuralOrders, recantoMuralWeek
+} from '../../shared/recanto-vila.js';
+
+export const VILA_ORIGIN = { x: 0, z: 170 };
+const HALF = 19; // metade do lado andável
+const S = 2; // escala dos prédios do pacote (vêm pequenos para o personagem de 1,55 m)
+
+// Pontos (coordenadas da vila; somadas a VILA_ORIGIN).
+const SPOTS = {
+    gate: { x: 0, z: 17.6, r: 1.9 },
+    feira: { x: 6.1, z: 1, r: 2.5 },
+    mural: { x: 2.4, z: 10.6, r: 1.8 },
+    inn: { x: 0, z: -5, r: 1.8 }
+};
+export const VILA_SPAWN = { x: VILA_ORIGIN.x, z: VILA_ORIGIN.z + 15.6 };
+
+// Portão da fazenda: no fim da estrada principal (lado leste).
+export const FARM_GATE = { x: 21.6, z: -1.6, r: 1.9 };
+
+const textTexture = (lines, { w = 512, h = 192, bg = '#7c4a2a', fg = '#fff7e6', font = 'bold 72px Georgia, serif', accent = '#e11d48' } = {}) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const g = canvas.getContext('2d');
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10);
+    g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+    lines.forEach((line, i) => {
+        g.font = i === 0 ? font : 'bold 34px sans-serif';
+        g.fillStyle = i === 0 ? fg : '#fde68a';
+        g.fillText(line, w / 2, h / 2 + (i - (lines.length - 1) / 2) * (i === 0 ? 70 : 60));
+    });
+    // Fio vermelho embaixo do nome (o "akai ito").
+    g.strokeStyle = accent; g.lineWidth = 6; g.beginPath();
+    g.moveTo(w * 0.2, h - 26); g.bezierCurveTo(w * 0.4, h - 10, w * 0.6, h - 42, w * 0.8, h - 26); g.stroke();
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+};
+
+// Portão de madeira com placa (usado dos dois lados).
+const makeGate = (lambert, label) => {
+    const g = new THREE.Group();
+    const wood = lambert('#8a5a34'), dark = lambert('#5b3a22');
+    const post = x => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.9, 0.28), wood); m.position.set(x, 1.45, 0); m.castShadow = true; g.add(m); };
+    post(-1.5); post(1.5);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.26, 0.32), dark); beam.position.set(0, 2.85, 0); beam.castShadow = true; g.add(beam);
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.86, 0.1), [dark, dark, dark, dark, new THREE.MeshLambertMaterial({ map: textTexture(label) }), new THREE.MeshLambertMaterial({ map: textTexture(label) })]);
+    sign.position.set(0, 2.25, 0); g.add(sign);
+    return g;
+};
+
+// Mural da vila (placa com papéis).
+const makeBoard = lambert => {
+    const g = new THREE.Group();
+    const wood = lambert('#7c4a2a');
+    [-0.9, 0.9].forEach(x => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.2, 0.16), wood); p.position.set(x, 1.1, 0); p.castShadow = true; g.add(p); });
+    const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 320;
+    const c = canvas.getContext('2d');
+    c.fillStyle = '#b07a4a'; c.fillRect(0, 0, 512, 320);
+    c.fillStyle = '#5b3a22'; c.font = 'bold 44px Georgia, serif'; c.textAlign = 'center'; c.fillText('Mural', 256, 56);
+    [[40, 90, -0.05], [190, 100, 0.04], [340, 88, -0.02]].forEach(([x, y, r]) => {
+        c.save(); c.translate(x + 66, y + 95); c.rotate(r); c.fillStyle = '#fef3c7'; c.fillRect(-66, -95, 132, 190);
+        c.fillStyle = '#e11d48'; c.beginPath(); c.arc(0, -82, 8, 0, Math.PI * 2); c.fill();
+        c.fillStyle = 'rgba(91,58,34,.55)'; for (let k = 0; k < 6; k++) c.fillRect(-48, -56 + k * 24, 96 - (k % 2) * 30, 6);
+        c.restore();
+    });
+    const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace;
+    const board = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.3, 0.1), [wood, wood, wood, wood, new THREE.MeshLambertMaterial({ map: tex }), wood]);
+    board.position.set(0, 1.55, 0.06); board.castShadow = true; g.add(board);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 0.45), lambert('#b91c1c')); roof.position.set(0, 2.28, 0.05); g.add(roof);
+    return g;
+};
+
+const pushOut = (player, c, R) => {
+    if (c.type === 'circle') {
+        const dx = player.x - c.x, dz = player.z - c.z, d = Math.hypot(dx, dz), min = c.r + R;
+        if (d < min && d > 0.0001) { player.x = c.x + dx / d * min; player.z = c.z + dz / d * min; }
+        return;
+    }
+    const minX = c.minX - R, maxX = c.maxX + R, minZ = c.minZ - R, maxZ = c.maxZ + R;
+    if (player.x > minX && player.x < maxX && player.z > minZ && player.z < maxZ) {
+        const pushes = [[player.x - minX, 'x', minX], [maxX - player.x, 'x', maxX], [player.z - minZ, 'z', minZ], [maxZ - player.z, 'z', maxZ]];
+        pushes.sort((a, b) => a[0] - b[0]);
+        player[pushes[0][1]] = pushes[0][2];
+    }
+};
+
+// ctx: { scene, lambert, groundMat, worldGet(pack, name), save, invCount, invAdd, persist, updateCoins, sfx, toast,
+//        escapeText, clockNow, progressOrder, makeInstanced, root (para os modais) }
+export function createVila(ctx) {
+    const { scene, lambert } = ctx;
+    const O = VILA_ORIGIN;
+    const group = new THREE.Group();
+    group.position.set(O.x, 0, O.z);
+    group.visible = false;
+    scene.add(group);
+    const colliders = [];
+    const glow = []; // materiais de janela (acendem à noite)
+    let fireLight = null;
+    const flames = [];
+    let built = false, loading = null;
+
+    // Portão do lado da fazenda (sempre presente).
+    const farmGate = makeGate(lambert, [VILA_NAME]);
+    farmGate.position.set(FARM_GATE.x + 0.9, 0, FARM_GATE.z);
+    farmGate.rotation.y = Math.PI / 2;
+    scene.add(farmGate);
+    const farmColliders = [
+        { type: 'circle', x: FARM_GATE.x + 0.9, z: FARM_GATE.z - 1.5, r: 0.3 },
+        { type: 'circle', x: FARM_GATE.x + 0.9, z: FARM_GATE.z + 1.5, r: 0.3 }
+    ];
+
+    const W = (x, z) => ({ x: O.x + x, z: O.z + z });
+    const addBox = (obj, shrink = 0.86) => {
+        obj.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(obj);
+        const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
+        const hx = (box.max.x - box.min.x) / 2 * shrink, hz = (box.max.z - box.min.z) / 2 * shrink;
+        colliders.push({ type: 'box', minX: cx - hx, maxX: cx + hx, minZ: cz - hz, maxZ: cz + hz });
+    };
+
+    const build = assets => {
+        const place = (name, x, z, { rot = 0, scale = S, solid = true, shrink } = {}) => {
+            const model = assets.get(name);
+            if (!model) return null;
+            const height = (model.box.max.y - model.box.min.y) * scale;
+            const prop = makeProp(model, { x, z, height, rotY: rot });
+            prop.traverse(o => {
+                if (!o.isMesh) return;
+                o.castShadow = o.receiveShadow = true;
+                if (/^Windows$/i.test(o.material.name) && !glow.includes(o.material)) glow.push(o.material);
+            });
+            group.add(prop);
+            if (solid) addBox(prop, shrink);
+            return prop;
+        };
+
+        // Chão: grama, praça de pedra, caminhos de terra e o lago.
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2 + 30, HALF * 2 + 30).rotateX(-Math.PI / 2), ctx.groundMat);
+        ground.receiveShadow = true;
+        group.add(ground);
+        const flat = (geo, color, y) => { const m = new THREE.Mesh(geo.rotateX(-Math.PI / 2), lambert(color)); m.position.y = y; m.receiveShadow = true; group.add(m); return m; };
+        flat(new THREE.CircleGeometry(6.6, 40), '#b9ae9c', 0.012).position.set(0, 0.012, 2);
+        flat(new THREE.RingGeometry(6.4, 6.9, 40), '#8f8473', 0.014).position.set(0, 0.014, 2);
+        // Caminho de terra de (x1, z1) até (x2, z2).
+        const road = (x1, z1, x2, z2, w) => {
+            const len = Math.hypot(x2 - x1, z2 - z1);
+            const m = flat(new THREE.PlaneGeometry(w, len), '#c9a46a', 0.008);
+            m.position.set((x1 + x2) / 2, 0.008, (z1 + z2) / 2);
+            m.rotation.y = Math.atan2(x2 - x1, z2 - z1);
+        };
+        road(0, 18.6, 0, 8, 2.4);            // portão → praça
+        road(0, -3.8, 0, -6.2, 2.4);         // praça → estalagem
+        road(7.2, -4.5, 7.2, 6.5, 3.4);      // chão da feira
+        road(-3.1, 7.6, -6.6, 14.4, 1.9);    // praça → píer
+        road(-5.8, 4.6, -10.4, 6.6, 1.8);    // praça → ferreiro
+        road(5.6, -3, 11, -9.4, 1.6);        // praça → torre do sino
+        flat(new THREE.CircleGeometry(4.9, 36), '#e5d3a1', 0.006).position.set(-11, 0.006, 15); // areia
+        const water = new THREE.Mesh(new THREE.CircleGeometry(4.2, 36).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#4fa3d9', transparent: true, opacity: 0.88 }));
+        water.position.set(-11, 0.03, 15);
+        group.add(water);
+        colliders.push({ type: 'circle', x: O.x - 11, z: O.z + 15, r: 3.9 });
+
+        // Prédios.
+        place('Inn', 0, -10, { scale: 2.2 });
+        place('BellTower', 11.5, -12, { rot: -0.35 });
+        place('House2', -11, -11, { rot: 0.35 });
+        place('House3', -15.2, -3, { rot: -Math.PI / 2 });
+        place('Blacksmith', -13, 6.6, { rot: Math.PI / 2 });
+        place('Mill', 15.6, -1.5, { rot: -Math.PI / 2 });
+        place('Stable', 14.2, 13, { rot: -Math.PI / 2 });
+
+        // Praça: fogueira, bancos, poço e gazebo.
+        place('Bonfire', 0, 2, { scale: 3.2, solid: false });
+        colliders.push({ type: 'circle', x: O.x, z: O.z + 2, r: 0.75 });
+        place('Bench', -2.7, 2, { rot: Math.PI / 2, scale: 2.4, shrink: 0.7 });
+        place('Bench', 2.7, 2, { rot: -Math.PI / 2, scale: 2.4, shrink: 0.7 });
+        place('Bench', 0, -0.9, { rot: 0, scale: 2.4, shrink: 0.7 });
+        place('Well', 4.6, -4, { rot: -0.5, scale: 2.1 });
+        place('Gazebo', -5.8, -3.2, { rot: 0.3, scale: 2.7 });
+
+        // Feira: três barracas viradas para a praça, carroça, barris e caixotes.
+        place('Stand2', 8.6, -2.8, { rot: -Math.PI / 2, scale: 2.3 });
+        place('Stand1', 8.6, 1, { rot: 0, scale: 2.3 });
+        place('Stand2', 8.6, 4.8, { rot: -Math.PI / 2, scale: 2.3 });
+        place('Cart', 10.6, 8, { rot: 0.4, scale: 2.3 });
+        [[10.2, -5.2], [10.8, -4.6], [10.1, 7.1]].forEach(([x, z]) => place('Barrel', x, z, { scale: 4.4 }));
+        [[10.4, 6.2], [10.9, 6.5], [10.6, 6.35, true]].forEach(([x, z]) => place('Crate', x, z, { scale: 4 }));
+        place('Bags', 7.4, 1.6, { scale: 3, solid: false });
+        place('Package', 7.4, -2.2, { scale: 3, solid: false });
+        place('Cauldron', 4.2, -7, { scale: 3 });
+        [[11.4, 9.5], [11.8, 10.2], [12.2, 9.4]].forEach(([x, z]) => place('Hay', x, z, { scale: 5 }));
+
+        // Lago: píer e barco (a pesca chega no E6).
+        place('Dock', -7.9, 15, { rot: -Math.PI / 2, scale: 0.26, solid: false });
+        place('Boat', -12.8, 16.4, { rot: 0.6, scale: 0.34, solid: false });
+
+        // Mural e portão de volta.
+        const board = makeBoard(lambert);
+        board.position.set(3.6, 0, 10.6); board.rotation.y = -Math.PI / 2;
+        group.add(board);
+        colliders.push({ type: 'box', minX: O.x + 3.45, maxX: O.x + 3.75, minZ: O.z + 9.6, maxZ: O.z + 11.6 });
+        const gate = makeGate(lambert, ['Fazenda']);
+        gate.position.set(0, 0, 18.4);
+        group.add(gate);
+
+        // Cerca no sul (dos dois lados do portão) e árvores em volta.
+        for (let x = -18; x <= 18; x += 2.4) if (Math.abs(x) > 2) place('Fence', x, 18.6, { scale: 3.2, solid: false });
+        const trees = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_4', 'CommonTree_5', 'Pine_1', 'Pine_2', 'Pine_3'];
+        let seed = 77;
+        const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+        const treeItems = new Map();
+        for (let k = 0; k < 70; k++) {
+            const a = rand() * Math.PI * 2, d = HALF + 2 + rand() * 8;
+            const x = Math.cos(a) * d, z = Math.sin(a) * d;
+            if (z > HALF && Math.abs(x) < 4) continue; // entrada
+            const name = trees[Math.floor(rand() * trees.length)];
+            if (!treeItems.has(name)) treeItems.set(name, []);
+            treeItems.get(name).push({ x: O.x + x, z: O.z + z, height: 3.6 + rand() * 2.4, rotY: rand() * 6 });
+        }
+        treeItems.forEach((items, name) => {
+            const model = ctx.worldGet?.('nature', name);
+            if (!model) return;
+            const inst = ctx.makeInstanced(model, items.length);
+            inst.setItems(items);
+            inst.meshes.forEach(m => { m.castShadow = true; });
+            scene.add(inst.group);
+            group.userData.trees = [...(group.userData.trees || []), inst.group];
+        });
+
+        // Fogo: luz e fumaça (só à noite a luz aparece de verdade).
+        fireLight = new THREE.PointLight('#ff9a3c', 0, 14, 1.6);
+        fireLight.position.set(0, 1.2, 2);
+        group.add(fireLight);
+        // Chamas: três cones que tremem (laranja por fora, amarelo por dentro).
+        [['#f97316', 0.34, 0.95, 0], ['#fb923c', 0.24, 0.75, 0.16], ['#fde047', 0.16, 0.55, -0.1]].forEach(([color, r, h, dx]) => {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7).translate(0, h / 2, 0), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 }));
+            cone.position.set(dx, 0.12, 2 + dx * 0.6);
+            cone.userData.h = h;
+            group.add(cone);
+            flames.push(cone);
+        });
+        built = true;
+    };
+
+    const ensure = () => {
+        if (built) return Promise.resolve();
+        if (!loading) loading = loadVilaAssets().then(build).catch(error => { loading = null; throw error; });
+        return loading;
+    };
+
+    // ---------- Estado e regras ----------
+    const vilaState = () => {
+        const week = recantoMuralWeek(ctx.clockNow());
+        const v = ctx.save.vila = cleanVila(ctx.save.vila);
+        if (v.w !== week) ctx.save.vila = emptyVila(week);
+        return ctx.save.vila;
+    };
+    const basePrice = key => (key.startsWith('prod:') ? productInfo(key)?.sellPrice : RECANTO_CROPS[key.slice(5)]?.sellPrice) || 0;
+
+    // ---------- Modais ----------
+    let open = '';
+    const modal = () => ctx.root.querySelector('[data-recanto="vila"]');
+    const render = () => {
+        const el = modal();
+        if (!el) return;
+        if (!open) { el.classList.add('is-hidden'); return; }
+        const esc = ctx.escapeText;
+        const day = recantoFeiraDay(ctx.clockNow());
+        if (open === 'feira') {
+            const deals = recantoFeiraDeals(day);
+            const keys = Object.keys(ctx.save.inv).filter(k => (k.startsWith('crop:') || k.startsWith('prod:')) && ctx.invCount(ctx.save, k) > 0 && basePrice(k) > 0)
+                .sort((a, b) => (deals[b.replace(/_gold$/, '')] || 1) - (deals[a.replace(/_gold$/, '')] || 1)); // ofertas do dia primeiro
+            const tag = k => { const m = deals[k.replace(/_gold$/, '')]; return m > 1 ? `<span class="recanto-deal is-up">+${Math.round((m - 1) * 100)}%</span>` : m < 1 ? '<span class="recanto-deal is-down">−20%</span>' : ''; };
+            const info = k => (k.startsWith('prod:') ? productInfo(k) : RECANTO_CROPS[k.slice(5)]);
+            const rows = keys.map(k => {
+                const it = info(k), n = ctx.invCount(ctx.save, k), price = recantoFeiraPrice(k, basePrice(k), day);
+                return `<div class="recanto-shop-row">
+                    <span class="recanto-shop-emoji">${it.emoji}</span>
+                    <div><b>${esc(it.name)} ${tag(k)}</b><small>você tem ${n} · 🪙 ${price} cada (caixa: ${basePrice(k)})</small></div>
+                    <button class="recanto-pill is-active" data-click="recantoFeiraSell('${k}')">Vender ${n} · 🪙 ${price * n}</button>
+                </div>`;
+            }).join('');
+            const today = Object.entries(deals).map(([k, m]) => { const it = info(k); return it ? `${it.emoji} ${m > 1 ? '+' : '−'}${Math.round(Math.abs(m - 1) * 100)}%` : ''; }).join(' · ');
+            el.innerHTML = `<div class="recanto-modal-card recanto-shop">
+                <div class="recanto-settings-head recanto-vila-head"><div><p class="recanto-eyebrow">Feira de ${esc(VILA_NAME)}</p><b>Preços de hoje</b><small class="recanto-muted">${esc(today)}</small></div>
+                <button class="recanto-btn is-small" data-click="recantoVilaClose()"><i class="ph-bold ph-x"></i></button></div>
+                <div class="recanto-shop-list">${rows || '<p class="recanto-muted">Nada para vender. Traga colheitas e produtos da fazenda!</p>'}</div>
+            </div>`;
+        } else {
+            const v = vilaState();
+            const orders = recantoMuralOrders(v.w);
+            const rows = orders.map((o, i) => {
+                const have = ctx.invCount(ctx.save, o.key), got = Math.min(o.goal, v.p[i]), done = got >= o.goal, claimed = v.c[i] === 1;
+                const btn = claimed ? '<span class="recanto-muted">Entregue ✓</span>'
+                    : done ? `<button class="recanto-pill is-active" data-click="recantoMuralClaim(${i})">Receber 🪙 ${o.reward}</button>`
+                        : `<button class="recanto-pill" ${have > 0 ? '' : 'disabled'} data-click="recantoMuralGive(${i})">Entregar${have > 0 ? ` ${Math.min(have, o.goal - got)}` : ''}</button>`;
+                return `<div class="recanto-shop-row">
+                    <span class="recanto-shop-emoji">${o.emoji}</span>
+                    <div><b>${o.goal} ${esc(o.name.toLowerCase())}</b><small>${got}/${o.goal} entregues · você tem ${have} · prêmio 🪙 ${o.reward}</small></div>
+                    ${btn}
+                </div>`;
+            }).join('');
+            el.innerHTML = `<div class="recanto-modal-card recanto-shop">
+                <div class="recanto-settings-head recanto-vila-head"><div><p class="recanto-eyebrow">Mural de ${esc(VILA_NAME)}</p><b>Encomendas da semana</b><small class="recanto-muted">Trocam na segunda. Dá para entregar aos poucos.</small></div>
+                <button class="recanto-btn is-small" data-click="recantoVilaClose()"><i class="ph-bold ph-x"></i></button></div>
+                <div class="recanto-shop-list">${rows}</div>
+            </div>`;
+        }
+        el.classList.remove('is-hidden');
+    };
+    const show = which => { open = which; ctx.sfx('open'); render(); };
+    const close = () => { if (!open) return; open = ''; ctx.sfx('close'); render(); };
+
+    const feiraSell = key => {
+        const n = ctx.invCount(ctx.save, key);
+        if (n <= 0) return;
+        const day = recantoFeiraDay(ctx.clockNow());
+        const total = recantoFeiraPrice(key, basePrice(key), day) * n;
+        ctx.invAdd(ctx.save, key, -n);
+        ctx.save.coins += total;
+        ctx.save.stats.earned += total;
+        ctx.progressOrder('sell', '', n);
+        ctx.sfx('sell');
+        ctx.toast(`+${total} 🪙 na feira`);
+        ctx.updateCoins(); ctx.persist(); render();
+    };
+    const muralGive = i => {
+        const v = vilaState();
+        const o = recantoMuralOrders(v.w)[i];
+        if (!o || v.c[i]) return;
+        const n = Math.min(ctx.invCount(ctx.save, o.key), o.goal - v.p[i]);
+        if (n <= 0) return;
+        ctx.invAdd(ctx.save, o.key, -n);
+        v.p[i] += n;
+        ctx.sfx(v.p[i] >= o.goal ? 'orderDone' : 'select');
+        ctx.persist(); render();
+    };
+    const muralClaim = i => {
+        const v = vilaState();
+        const o = recantoMuralOrders(v.w)[i];
+        if (!o || v.c[i] || v.p[i] < o.goal) return;
+        v.c[i] = 1;
+        ctx.save.coins += o.reward;
+        ctx.save.stats.earned += o.reward;
+        ctx.sfx('claim');
+        ctx.toast(`Encomenda entregue! +${o.reward} 🪙`);
+        ctx.updateCoins(); ctx.persist(); render();
+    };
+
+    // ---------- Ações (no lugar do que a fazenda oferece) ----------
+    const near = (player, s) => Math.hypot(player.x - (O.x + s.x), player.z - (O.z + s.z)) < s.r;
+    const action = (player, { leave }) => {
+        const at = s => W(s.x, s.z);
+        if (near(player, SPOTS.gate)) return { kind: 'vila', label: 'Voltar para a fazenda', icon: 'ph-house-line', at: at(SPOTS.gate), run: leave };
+        if (near(player, SPOTS.feira)) return { kind: 'vila', label: 'Feira 🧺', icon: 'ph-storefront', at: at(SPOTS.feira), run: () => show('feira') };
+        if (near(player, SPOTS.mural)) {
+            const v = vilaState(), orders = recantoMuralOrders(v.w);
+            const ready = orders.filter((o, i) => !v.c[i] && v.p[i] >= o.goal).length;
+            return { kind: 'vila', label: ready ? `Mural 📋 (${ready} pronta${ready > 1 ? 's' : ''})` : 'Mural da vila 📋', icon: 'ph-clipboard-text', at: at(SPOTS.mural), run: () => show('mural') };
+        }
+        if (near(player, SPOTS.inn)) return { kind: 'idle', label: 'Estalagem · em breve', icon: 'ph-beer-stein', at: at(SPOTS.inn), disabled: true };
+        return null;
+    };
+
+    const collide = (player, R) => {
+        player.x = Math.max(O.x - HALF, Math.min(O.x + HALF, player.x));
+        player.z = Math.max(O.z - HALF, Math.min(O.z + HALF - 0.6, player.z));
+        colliders.forEach(c => pushOut(player, c, R));
+    };
+
+    // ---------- Dia e noite, fogo, sino ----------
+    let lastHour = -1, flick = 0;
+    const update = (dt, { night, active, hour }) => {
+        if (!built) return;
+        const lit = night ? 1 : 0;
+        glow.forEach(m => { m.emissive.set('#ffc46b'); m.emissiveIntensity = lit * 0.9; });
+        if (fireLight) {
+            flick += dt * 9;
+            fireLight.intensity = active ? (night ? 26 : 4) * (0.85 + Math.sin(flick) * 0.08 + Math.sin(flick * 2.3) * 0.06) : 0;
+        }
+        flames.forEach((c, i) => {
+            c.scale.y = 0.8 + Math.sin(flick * (1.3 + i * 0.4) + i) * 0.14 + Math.sin(flick * 3.1 + i * 2) * 0.06;
+            c.scale.x = c.scale.z = 1 - (c.scale.y - 0.8) * 0.4;
+            c.rotation.y += dt * (0.8 + i * 0.5);
+        });
+        // O sino da torre toca às 6h, ao meio-dia e às 18h (hora do jogo).
+        if (active && hour !== lastHour) {
+            if (lastHour >= 0 && (hour === 6 || hour === 12 || hour === 18)) ctx.sfx('bell');
+            lastHour = hour;
+        }
+        if (!active) lastHour = -1;
+    };
+
+    return {
+        group, colliders, farmColliders, farmGate, SPOTS, ensure,
+        get built() { return built; },
+        setActive(on) { group.visible = on; (group.userData.trees || []).forEach(t => { t.visible = on; }); if (!on) close(); },
+        action, collide, update, render, close, feiraSell, muralGive, muralClaim,
+        get open() { return open; },
+        nearFarmGate: player => Math.hypot(player.x - FARM_GATE.x, player.z - FARM_GATE.z) < FARM_GATE.r,
+        dispose() { scene.remove(group, farmGate, ...(group.userData.trees || [])); }
+    };
+}

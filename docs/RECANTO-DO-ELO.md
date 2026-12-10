@@ -747,13 +747,14 @@ Plano combinado com o usuário (ordem de entrega):
 | **E1** | Animações melhores, andar/correr, câmera livre e "ver de frente" | feito (§28.1) |
 | **E2** | Qualidade **Ultra** | feito (§28.2) |
 | **E1.1** | Boneco com mais qualidade (normais suaves e luz própria) | feito (§28.4) |
-| **E3** | **Vila**: área separada, com transição (como a visita), feira, mural e praça | desenho para aprovar (§28.5) |
+| **E3** | **Akai Ville**: área separada, com transição curta, feira, mural e praça | feito (§28.5) |
+| **E3.0** | Rosto desenhado, enxada de verdade, culturas rápidas e fazenda já plantada | feito (§28.6, §28.7) |
 | **E4** | **NPCs**: 5–6 moradores originais com rotina, conversa, amizade, presentes e pedidos | desenho |
 | **E5** | **Trio da Colheita**: minigame de combinar 3 (peças e regras nossas, não é cópia de nenhum jogo) | desenho |
 | **E6** | Mais minigames: pesca, pegar galinhas, memória a dois | desenho |
 
 - Prêmio dos minigames: **moedas da fazenda**, com limite por dia, sem Worker (decisão do usuário).
-- A Vila é **área separada** (decisão do usuário): entra por uma estrada/portão e carrega outra cena.
+- A vila (**Akai Ville**) é **área separada** (decisão do usuário): entra pelo portão no fim da estrada, com uma tela curta.
 
 ### 28.1 E1: animações, andar/correr e câmera
 - **Animações da Universal Animation Library (Quaternius, CC0)** copiadas para o esqueleto do Ultimate Modular: `npm run recanto:anims` (`scripts/recanto-anims.mjs`, lê `../assets-work/ual/UAL1_Standard.glb` e `UAL2_Standard.glb` + `men/Farmer.gltf`/`women/Casual.gltf`) gera `public/recanto/models/{m,f}-anims-ual.glb` (~560 KB cada, 23 clipes). Os clipes básicos (`{m,f}-anims.glb`) continuam iguais; os da UAL chegam depois, em segundo plano.
@@ -795,37 +796,56 @@ Todos do Quaternius, licença CC0, em `Elo-NEW/assets-quaternius/`, cada um na s
 - A vitrine do ADM (outro renderer) usa Lambert liso, sem a luz própria.
 - Testes comparados lado a lado (dia, entardecer e noite; homem, mulher, rei e sci-fi): luz de contorno (fresnel) e ambiente mais forte (0,3–0,6) ficaram piores, porque a borda "brilha" e a cor da roupa desbota.
 
-### 28.5 E3, a Vila: desenho (para aprovar)
-**Ideia:** uma vila pequena e viva, a uma caminhada da fazenda. Vender a colheita na feira, pegar encomendas maiores e, nos próximos blocos, conversar com os moradores (E4), jogar o Trio da Colheita na estalagem (E5) e pescar no píer (E6).
+### 28.5 E3: Akai Ville (feito, 10/12/2026)
+O desenho foi aprovado com as recomendações (mapa + feira + mural, portão no fim da estrada). O nome em inglês foi pedido pelo usuário: **Akai Ville** ("akai" é vermelho em japonês, o fio vermelho do Elo; as placas têm o fio desenhado embaixo do nome).
 
-**Como chegar:** no fim da estrada principal da fazenda fica um **portão com placa "Vila"**. Chegando nele aparece "Ir para a Vila"; uma transição curta (1–2 s, estrada com a carroça) leva até a entrada da Vila. A volta é pelo mesmo portão, do lado da Vila.
+**Como chegar:** portão com placa no fim da estrada principal da fazenda (lado leste, `FARM_GATE` em x 21,6). Chegando nele aparece **"Ir para Akai Ville"**. Uma tela curta com o nome cobre a troca (0,45 s); na primeira ida os prédios carregam enquanto ela está fechada. A volta é pelo portão "Fazenda", na entrada da vila. Na visita à fazenda do parceiro o portão é só cenário.
 
-**Por baixo:** o mesmo jogo (renderer, HUD, controles, personagem); só o "mundo" troca: a fazenda fica escondida e a Vila aparece. Os modelos da Vila (Medieval Village Pack, CC0) viram um pacote `public/recanto/models/vila.glb` (`npm run recanto:vila`, meshopt, ~1,5–2 MB), carregado só na primeira ida. Código novo em `src/recanto/vila.js`.
+**Por baixo:** a vila fica na mesma cena, longe da fazenda (`VILA_ORIGIN`, z = 170, além da neblina e do alcance da câmera). Entrar troca a posição, os limites (±19 m) e as colisões, e esconde/mostra o grupo da vila. Renderer, HUD, controles e personagem são os mesmos.
+- Código: `src/recanto/vila.js` (mapa, portões, feira, mural, noite) e `shared/recanto-vila.js` (regras da feira e do mural, `cleanVila`).
+- Modelos: `public/recanto/models/vila.glb` (1,1 MB, 23 modelos), gerado por `npm run recanto:vila` (`scripts/recanto-vila.mjs`, lê `../assets-quaternius`): Medieval Village Pack + píer e barco do Animated Fish Bundle (Quaternius, CC0). Árvores em volta vêm de `nature.glb`.
 
-**Mapa (~40 × 40 m):**
+**Mapa (~38 × 38 m):**
 ```
-                 N
-   [lago + píer]          [estalagem]        [torre do sino]
-        (pesca, E6)    (Trio da Colheita, E5)
-   [casa 1]                                    [casa 2]
-              [gazebo]   ( PRAÇA )   [poço]
-   [ferreiro]          fogueira à noite        [feira: 3 barracas]
-   [estábulo]                                  [mural da vila]
-   [serraria/moinho]                           [casa 3]
-                     [portão → fazenda]
-                 S
+                         N
+   [casa]          [estalagem]          [torre do sino]
+ [casa]   [gazebo]  ( PRAÇA  )  [poço]       [moinho]
+          fogueira e 3 bancos    [feira: 3 barracas, carroça]
+ [ferreiro]                      [mural]      [estábulo]
+ [lago + píer + barco]
+                  [portão "Fazenda"]
+                         S
 ```
-- Casas de moradores, ferreiro, estábulo e serraria são cenário no E3 (portas fechadas, "em breve"); ganham moradores no E4.
-- À noite as janelas acendem e a fogueira da praça brilha (com o Ultra, ganham halo). A roda do moinho gira, e o sino toca nas horas cheias do relógio do jogo. A Vila tem música própria.
 
-**O que já funciona no E3:**
-1. **Feira:** vende colheitas e produtos com **preço do dia**. Todo dia, 2 itens sobem (+20% a +40%) e 1 cai (−20%); a placa da feira mostra quais. A venda da caixa da fazenda continua igual: a feira é a opção para quem quer ganhar mais.
-2. **Mural da Vila:** 3 **encomendas da semana**, maiores que os pedidos do dia (ex.: 12 milhos + 4 queijos), com prêmio maior em moedas da fazenda. Elas viram na segunda 00:00 de Brasília, junto com a loja semanal.
+**O que funciona:**
+1. **Feira:** vende colheitas e produtos com **preço do dia** (meia-noite de Brasília, igual para todo mundo). 2 itens pagam mais (+20% a +40%) e 1 paga menos (−20%); o resto paga o preço da caixa da fazenda. Entram as culturas (menos as rápidas do começo) e os produtos dos animais; o dourado segue o fator do item normal. As ofertas aparecem primeiro e a venda conta para os pedidos do dia ("vender").
+2. **Mural:** 3 **encomendas da semana** (viram na segunda 00:00 de Brasília, com a estação e a loja de skins): 2 culturas da estação e 1 produto dos animais (ovo, leite, maionese ou queijo). Quantidade pelo tempo de crescimento (até 2 h: 12–16; até 6 h: 8–12; mais: 4–6; produtos: 2–6). Prêmio = quantidade × preço × 1,6, de 10 em 10 moedas. Dá para entregar aos poucos; "Receber" aparece quando completa. O botão de ação mostra "Mural (1 pronta)".
+3. **Noite:** as janelas acendem (materiais `Windows` ganham brilho) e a fogueira tem chamas e luz que tremem. O sino toca às 6h, 12h e 18h do relógio do jogo (som sintetizado `bell` em `audio.js`).
+4. **Em breve:** a estalagem mostra "Estalagem · em breve" (Trio da Colheita, E5). Casas, ferreiro, estábulo e moinho são cenário até os moradores do E4; píer e barco esperam a pesca (E6).
 
-**Salvar:** campo novo `vila` no mesmo documento da fazenda (preços do dia vistos, encomendas da semana e, depois, amizade dos NPCs e limites diários dos minigames). As Rules aceitam só uma lista fechada de campos (`recantoStateIsHonest`, `hasOnly`), então:
-- é preciso **acrescentar `vila`** (mapa pequeno, até 16 chaves) e **publicar as Rules antes** de publicar o app que grava esse campo. Senão o salvamento na nuvem da fazenda inteira é recusado (o jogo cai para "salvo só neste aparelho");
-- e um teste novo no `npm run test:rules`.
+**Salvar:** campo novo `vila` no documento da fazenda: `{ w: semana do mural, p: entregues [3], c: recebido [3] }` (`emptyVila`/`cleanVila`; ao virar a semana, zera). As Rules aceitam `vila` na lista `hasOnly` de `recantoStateIsHonest`, com `w` inteiro e `p`/`c` listas de até 3. **Publicar as Rules antes do app**, senão o salvamento na nuvem da fazenda inteira é recusado. Teste novo em `database/tests/rules.test.mjs` (não rodado no notebook: falta o Firebase CLI para o emulador).
 
-**Fica para depois:** visita a dois na Vila (o portal continua levando só à fazenda do parceiro), interior da estalagem e das casas, NPCs (E4).
+**Fica para depois:** música própria da vila, roda do moinho girando, halo das janelas no Ultra, visita a dois na vila, interiores (estalagem e casas), NPCs (E4).
 
-**Para decidir:** o nome da Vila, se a feira e o mural já entram no E3 (ou só o mapa primeiro) e se o caminho é o portão no fim da estrada.
+### 28.6 Rosto desenhado e enxada de verdade (10/12/2026)
+- **Rosto** (`src/recanto/face.js`): o rosto do Ultimate Modular parecia "seco" (olhos pequenos e sobrancelhas duras). Agora é um decalque desenhado num canvas 512×512, colado na frente da cabeça (cópia dos triângulos da pele virados para a frente, presa ao osso da cabeça, um pouco à frente para não piscar).
+  - Olhos grandes com dois brilhos, cílios no corpo feminino, sobrancelhas na cor do cabelo, bochechas rosadas e boca com cor tirada da pele. Na pele bem escura, os olhos ganham um contorno claro e fino.
+  - Os olhos originais e as sobrancelhas de malha (fazendeiro, rei, bruxa, sci-fi) são escondidos: pedaços pequenos da malha de cabelo/chapéu na altura da testa são tirados (`stripBrows`).
+  - Expressões: piscar a cada 2–6 s, olhos felizes ao acenar/"sim"/colher (`express('happy')`), e ainda fechado, corações, piscadinha, surpreso e apertado para os próximos blocos.
+  - Testado em 15 cabeças (homem, mulher, coque, barba, chapéu, rei, bruxa, capacete, hijab, soldado, punk, pele clara e escura).
+- **Arar com enxada** (`src/recanto/hoe-anim.js`): nenhum clipe da biblioteca parecia alguém arando. A animação é feita no jogo (uma vez por corpo): as duas mãos seguram o cabo, levantam a enxada acima do ombro, batem no chão à frente com o tronco inclinado e puxam a terra. Braços por IK de dois ossos, pernas paradas na base do clipe "Chop", dedos fechados no cabo, encaixe da enxada na mão calculado junto.
+
+### 28.7 Começo mais rápido: culturas rápidas e fazenda já plantada (10/12/2026)
+Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e começar com sementes não ensinava o ciclo.
+- **Culturas rápidas** (todas as estações, `starter: true`, rendem pouco):
+
+| Cultura | Tempo | Semente | Venda | Energia | Modelo |
+|---|---|---|---|---|---|
+| 🌾 Trigo | 5 min | 3 | 5 | 2 | `Rice` |
+| 🫐 Amora | 10 min | 4 | 8 | 3 | `BushBerries` |
+| 🍚 Arroz | 20 min | 6 | 13 | 5 | `Wheat` em tufo de 5 (`cluster`) |
+
+  Não entram nos pedidos do dia, na feira nem no mural. `crops.glb` foi refeito (`npm run recanto:world -- crops` refaz só as culturas).
+- **Fazenda nova já plantada:** o 3×3 começa maduro (duas fileiras de trigo, uma de amora), com **20 moedas** (eram 150) e inventário vazio (`starterTiles` em `farm-state.js`).
+- **Primeiros passos:** um cartão no canto ensina **colher 9 → vender → comprar sementes → plantar → regar**, com a seta apontando o lugar de cada passo; no fim, "Você aprendeu o ciclo da fazenda! 🌱". Aparece só em fazenda nova (nada colhido nem ganho e com as culturas iniciais maduras); guardado em `elo-recanto-steps-v1:<uid>`. A apresentação (tour) foi atualizada.
+- **Worker:** presentes de visita com as culturas novas (`crop:wheat`, `crop:berries`, `crop:rice`) só passam depois de publicar o Worker de novo (`cleanVisitBatch` confere em `RECANTO_CROPS`).

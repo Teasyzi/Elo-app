@@ -161,6 +161,14 @@ export function createRecantoAudio() {
             arp([79, 84, 88, 91, 96], { step: 0.05, gain: 0.13, type: 'sine' });
             for (let i = 0; i < 5; i++) tone(hz(88 + (i % 2) * 5), { type: 'square', at: 0.28 + i * 0.07, dur: 0.07, gain: 0.035 });
         },
+        // Sino da torre de Akai Ville (bloco E3): duas batidas graves com harmônicos.
+        bell: () => {
+            [0, 1.1].forEach(at => {
+                tone(hz(55), { type: 'sine', at, dur: 2.2, gain: 0.14, attack: 0.004 });
+                tone(hz(67), { type: 'sine', at, dur: 1.6, gain: 0.06, attack: 0.004 });
+                tone(hz(74), { type: 'triangle', at, dur: 0.9, gain: 0.03, attack: 0.004 });
+            });
+        },
         portal: () => {
             tone(hz(60), { type: 'sine', to: hz(84), dur: 0.7, gain: 0.12, attack: 0.1 });
             noise({ dur: 0.7, filter: 'bandpass', freq: 600, to: 4000, q: 3, gain: 0.08, attack: 0.2 });

@@ -424,6 +424,11 @@ test('Recanto (bloco D1): o parceiro do mesmo Elo lê a fazenda para visitar, ma
   await assertFails(setDoc(anaFarm(ANA), { ...farm, mail: Array.from({ length: 31 }, () => mail[0]) }));
   await assertFails(setDoc(anaFarm(ANA), { ...farm, notes: Array.from({ length: 11 }, () => notes[0]) }));
   await assertFails(setDoc(anaFarm(ANA), { ...farm, mail: 'presentes' }));
+  // Bloco E3: Akai Ville guarda a semana do mural e o andamento das 3 encomendas.
+  await assertSucceeds(setDoc(anaFarm(ANA), { ...farm, vila: { w: 2971, p: [3, 0, 6], c: [0, 0, 1] } }));
+  await assertFails(setDoc(anaFarm(ANA), { ...farm, vila: { w: 2971, p: [0, 0, 0, 0], c: [0, 0, 0] } }));
+  await assertFails(setDoc(anaFarm(ANA), { ...farm, vila: { w: 2971, p: [], c: [], moedas: 999 } }));
+  await assertFails(setDoc(anaFarm(ANA), { ...farm, vila: 'cheia' }));
   await env.withSecurityRulesDisabled(async ctx => {
     const db = ctx.firestore();
     await deleteDoc(doc(db, 'userProfiles', BETO));

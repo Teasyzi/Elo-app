@@ -128,7 +128,7 @@ service cloud.firestore {
 
     function recantoStateIsHonest() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['v', 'coins', 'energy', 'energyAt', 'water', 'inv', 'tiles', 'sel', 'look', 'fast', 'shift', 'stats', 'daily', 'skins', 'house', 'field', 'plots', 'furn', 'builds', 'animals', 'tools', 'machines', 'visitSeq', 'mail', 'notes', 'updatedAt'])
+      return d.keys().hasOnly(['v', 'coins', 'energy', 'energyAt', 'water', 'inv', 'tiles', 'sel', 'look', 'fast', 'shift', 'stats', 'daily', 'skins', 'house', 'field', 'plots', 'furn', 'builds', 'animals', 'tools', 'machines', 'visitSeq', 'mail', 'notes', 'vila', 'updatedAt'])
         && d.v == 2
         && d.coins is int && d.coins >= 0 && d.coins <= 100000000
         && d.energy is number && d.energy >= 0 && d.energy <= 100
@@ -161,6 +161,9 @@ service cloud.firestore {
         && (!('tools' in d) || (d.tools is map && d.tools.size() <= 8))
         // Máquinas (bloco C6): uma entrada por máquina.
         && (!('machines' in d) || (d.machines is map && d.machines.size() <= 8))
+        // Akai Ville (bloco E3): semana do mural e o andamento das 3 encomendas.
+        && (!('vila' in d) || (d.vila is map && d.vila.keys().hasOnly(['w', 'p', 'c'])
+            && d.vila.w is int && d.vila.p is list && d.vila.p.size() <= 3 && d.vila.c is list && d.vila.c.size() <= 3))
         && d.updatedAt is number;
     }
 

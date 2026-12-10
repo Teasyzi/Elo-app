@@ -28,7 +28,7 @@ const wants = name => !ONLY || ONLY === name;
 const OUT = resolve('public/recanto/models');
 
 // Culturas do jogo (shared/recanto.js): estágios 1–4 crescendo, "Crop" (o produto) e "Harvested" (pé colhido, nem todas têm).
-const CROPS = ['Lettuce', 'Carrot', 'Tomato', 'Watermelon', 'Corn', 'Pumpkin', 'Beet', 'Mushroom'];
+const CROPS = ['Lettuce', 'Carrot', 'Tomato', 'Watermelon', 'Corn', 'Pumpkin', 'Beet', 'Mushroom', 'Wheat', 'BushBerries', 'Rice'];
 const CROP_PARTS = ['1', '2', '3', '4', 'Crop', 'Harvested'];
 const FARM = ['Well', 'Fence', 'Fence2', 'Silo', 'SmallBarn', 'Barn', 'Windmill', 'WaterTower', 'ChickenCoop', 'OpenBarn'];
 const NATURE = [
@@ -164,8 +164,9 @@ if (wants('interior')) await write(await buildFromObj(join(SRC, 'interior'), INT
 if (ONLY && ONLY !== 'crops' && ONLY !== 'farm' && ONLY !== 'nature') process.exit(0);
 
 const cropNames = CROPS.flatMap(c => CROP_PARTS.map(p => `${c}_${p}`)).filter(n => existsSync(join(SRC, 'crops', `${n}.obj`)));
-await write(await buildFromObj(join(SRC, 'crops'), cropNames), 'crops.glb');
-await write(await buildFromObj(join(SRC, 'farm'), FARM), 'farm.glb');
+if (wants('crops')) await write(await buildFromObj(join(SRC, 'crops'), cropNames), 'crops.glb');
+if (wants('farm')) await write(await buildFromObj(join(SRC, 'farm'), FARM), 'farm.glb');
+if (ONLY && ONLY !== 'nature') process.exit(0);
 
 // Normais e texturas de rugosidade não são usadas (material Lambert): saem antes de comprimir.
 const nature = await buildFromGltf(join(SRC, 'nature'), NATURE);

@@ -529,3 +529,13 @@ O candidato de Rules precisa permitir:
 - Luz própria dos personagens: material com mapa de ambiente suave, que dá volume de todos os lados (o rosto não fica escuro com o sol atrás). A força acompanha o dia e a noite. Coroa, armaduras e peças sci-fi agora parecem metal. O mundo continua igual.
 - Testado no ADM Sandbox: dia, entardecer e noite; homem, mulher, rei e sci-fi; Baixo/Alto/Ultra, com troca ida e volta. Sem erros novos no console. Detalhes em `docs/RECANTO-DO-ELO.md` §28.4.
 - Desenho da Vila (E3) para aprovar em `docs/RECANTO-DO-ELO.md` §28.5.
+
+## Recanto: rosto, enxada, começo mais rápido e Akai Ville (10/12/2026)
+- **Rosto desenhado:** olhos grandes com brilho, sobrancelhas na cor do cabelo, bochechas e boca; pisca sozinho e sorri ao acenar e colher. As sobrancelhas duras de alguns modelos (fazendeiro, rei, bruxa, sci-fi) foram tiradas. `src/recanto/face.js`.
+- **Arar de verdade:** animação nova feita no jogo, com as duas mãos no cabo, a enxada subindo acima do ombro e batendo no chão à frente. `src/recanto/hoe-anim.js`.
+- **Culturas rápidas** para quem está começando: Trigo (5 min), Amora (10 min) e Arroz (20 min), baratas e com pouco lucro. `crops.glb` refeito.
+- **Fazenda nova já plantada:** o 3×3 começa maduro (trigo e amora), com **20 moedas** (eram 150) e sem sementes. Um cartão de **primeiros passos** ensina colher → vender → comprar sementes → plantar → regar.
+- **Akai Ville (bloco E3):** vila nova no fim da estrada da fazenda (portão com placa e tela curta de viagem). Praça com fogueira, estalagem, torre do sino, casas, ferreiro, moinho, estábulo e lago com píer. **Feira** com preço do dia (2 itens +20–40%, 1 item −20%) e **mural** com 3 encomendas da semana, com prêmio em moedas da fazenda. À noite as janelas acendem e o sino toca às 6h, 12h e 18h. Modelos em `public/recanto/models/vila.glb` (`npm run recanto:vila`).
+- **Rules:** campo novo `vila` no documento da fazenda (semana do mural e entregas). **Publicar as Rules antes do app.** Teste novo em `rules.test.mjs` (não rodado no notebook, sem o Firebase CLI).
+- **Worker:** publicar de novo para aceitar presentes de visita com as culturas novas.
+- Testado no ADM Sandbox (1100×650): rostos em 15 cabeças, enxada nos dois corpos, fazenda nova do zero até o fim dos primeiros passos, ida e volta da vila, feira vendendo com bônus, mural entregando aos poucos e recebendo o prêmio, vila de dia e de noite, salvar e recarregar. Sem erros no console. Detalhes em `docs/RECANTO-DO-ELO.md` §28.5–§28.7.

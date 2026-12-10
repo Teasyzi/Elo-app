@@ -27,10 +27,18 @@ export const recantoExchangeableCoins = (state, exchangedFarmCoins = 0) =>
     Math.max(0, Math.min(Math.floor(Number(state?.coins) || 0), Math.floor(Number(state?.stats?.earned) || 0) - Math.floor(Number(exchangedFarmCoins) || 0)));
 
 // ---------- Culturas ----------
-// Crescem em horas reais, contadas a partir da rega. `seasons`: em que estações a loja vende a semente
+// Crescem em tempo real, contado a partir da rega. `seasons`: em que estações a loja vende a semente
 // (o que já está plantado continua crescendo quando a estação muda). `model`: prefixo no crops.glb.
 // `energy`: quanto recupera ao comer.
+// `starter`: culturas rápidas do começo (5 a 20 min, todas as estações), que rendem pouco por colheita,
+// para quem está começando ver a fazenda andar logo. Não entram nos pedidos do dia.
+// Modelos: a touceira com espigas do pacote ("Rice") parece trigo; o talo fino ("Wheat") vira arroz,
+// com várias mudas por quadrado (`cluster`).
+const MIN = 60 * 1000;
 export const RECANTO_CROPS = {
+    wheat: { id: 'wheat', name: 'Trigo', emoji: '🌾', model: 'Rice', seasons: [0, 1, 2, 3], growMs: 5 * MIN, seedPrice: 3, sellPrice: 5, energy: 2, starter: true },
+    berries: { id: 'berries', name: 'Amora', emoji: '🫐', model: 'BushBerries', seasons: [0, 1, 2, 3], growMs: 10 * MIN, seedPrice: 4, sellPrice: 8, energy: 3, starter: true },
+    rice: { id: 'rice', name: 'Arroz', emoji: '🍚', model: 'Wheat', cluster: 5, seasons: [0, 1, 2, 3], growMs: 20 * MIN, seedPrice: 6, sellPrice: 13, energy: 5, starter: true },
     lettuce: { id: 'lettuce', name: 'Alface', emoji: '🥬', model: 'Lettuce', seasons: [0, 3], growMs: 1 * HOUR, seedPrice: 10, sellPrice: 25, energy: 8 },
     carrot: { id: 'carrot', name: 'Cenoura', emoji: '🥕', model: 'Carrot', seasons: [0, 2], growMs: 2 * HOUR, seedPrice: 15, sellPrice: 40, energy: 12 },
     tomato: { id: 'tomato', name: 'Tomate', emoji: '🍅', model: 'Tomato', seasons: [1], growMs: 4 * HOUR, seedPrice: 25, sellPrice: 70, energy: 15 },
@@ -53,13 +61,10 @@ export const RECANTO_WATER_MAX = 20;
 export const RECANTO_FIELD = { x0: -2, z0: 0, cols: 12, rows: 8 };
 
 // ---------- Estado inicial ----------
-export const recantoStartingInventory = (now = Date.now()) => {
-    const season = recantoSeasonIndex(now);
-    const cheapest = RECANTO_CROP_IDS.filter(id => RECANTO_CROPS[id].seasons.includes(season))
-        .sort((a, b) => RECANTO_CROPS[a].seedPrice - RECANTO_CROPS[b].seedPrice)[0];
-    return { [`seed:${cheapest}`]: 6 };
-};
-export const RECANTO_STARTING_COINS = 150;
+// Desde a V37 a fazenda nova não traz sementes: a plantação já vem pronta para colher (farm-state.js,
+// starterTiles), e o que a colheita rende compra as primeiras sementes. As moedas do começo são poucas.
+export const recantoStartingInventory = () => ({});
+export const RECANTO_STARTING_COINS = 20;
 
 // ---------- Pedidos do dia (Fase 2, A3) ----------
 // 3 pedidos por dia real, iguais para todo mundo (o casal recebe os mesmos), virando à meia-noite de Brasília.
@@ -87,7 +92,7 @@ const seeded = seed => () => {
 export const recantoDailyOrders = day => {
     const rand = seeded(day * 7919 + 17);
     const season = recantoSeasonIndex(day * DAY - RECANTO_ORDER_TZ_MS + 12 * HOUR);
-    const quick = recantoSeedsForSeason(season).filter(id => RECANTO_CROPS[id].growMs <= 5 * HOUR);
+    const quick = recantoSeedsForSeason(season).filter(id => !RECANTO_CROPS[id].starter && RECANTO_CROPS[id].growMs <= 5 * HOUR);
     const cropId = quick[Math.floor(rand() * quick.length)] || 'lettuce';
     const crop = RECANTO_CROPS[cropId];
     const goal = crop.growMs <= 1 * HOUR ? 6 : crop.growMs <= 2 * HOUR ? 5 : crop.growMs <= 3 * HOUR ? 4 : 3;

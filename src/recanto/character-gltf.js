@@ -11,6 +11,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { fillCrate, makeProp } from './props.js';
+import { addFace } from './face.js';
+import { bakeHoe } from './hoe-anim.js';
 
 const MODELS_URL = `${import.meta.env.BASE_URL || '/'}recanto/models/`;
 const TARGET_HEIGHT = 1.55;
@@ -47,6 +49,8 @@ const headFor = (body, look) => (body === 'm' && /^beard/.test(look.facialHair |
     ? 'adventurer' : (HEAD_OUTFIT[body][look.hair] || HEAD_OUTFIT[body].short);
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+// Animação da enxada (feita pelo jogo, hoe-anim.js): uma por corpo, com as pernas da "Chop".
+const hoeBaked = new Map();
 const cache = new Map();
 const loadGltf = file => {
     if (!cache.has(file)) {
@@ -278,7 +282,11 @@ export async function loadCharacter(look) {
     // As animações da UAL (<corpo>-anims-ual.glb) chegam depois, em segundo plano; até lá vale o "Interact".
     const mixer = new THREE.AnimationMixer(model);
     const clips = new Map(animsGltf.animations.map(c => [c.name, c]));
-    loadGltf(`${body}-anims-ual`).then(g => g.animations.forEach(c => { if (!clips.has(c.name)) clips.set(c.name, c); }))
+    loadGltf(`${body}-anims-ual`).then(g => {
+        g.animations.forEach(c => { if (!clips.has(c.name)) clips.set(c.name, c); });
+        // A enxada feita antes das animações extras usou as pernas do "Idle": refaz com as da "Chop".
+        if (hoeFrom === 'Idle') { const old = actions.get('Hoe'); if (old) { old.stop(); mixer.uncacheAction(old.getClip()); } actions.delete('Hoe'); clips.delete('Hoe'); hoeFrom = ''; }
+    })
         .catch(error => console.warn('Recanto: animações extras indisponíveis', error));
     const actions = new Map();
     const boneOf = track => track.name.slice(0, track.name.lastIndexOf('.'));
@@ -300,6 +308,21 @@ export async function loadCharacter(look) {
         return a;
     };
     const has = name => clips.has(name);
+    let hoeFrom = '';
+    const grips = new Map(); // pegadas calculadas (enxada)
+    const ensureHoe = () => {
+        if (clips.has('Hoe')) return;
+        const legsName = clips.has('Chop') ? 'Chop' : 'Idle';
+        let baked = legsName === 'Chop' ? hoeBaked.get(body) : null;
+        if (!baked) {
+            try { baked = bakeHoe(model, bones, clips.get(legsName)); } catch (error) { console.warn('Recanto: enxada indisponível', error); }
+            if (baked && legsName === 'Chop') hoeBaked.set(body, baked);
+        }
+        if (!baked) return;
+        clips.set('Hoe', baked.clip);
+        grips.set('hoe', baked.grip);
+        hoeFrom = legsName;
+    };
 
     const st = { base: null, baseName: '', shot: null, shotLeft: 0, shotKeep: false, carry: null, carryAct: null, sit: false, air: false, idle: 0, prop: null };
     const FADE = 0.2;
@@ -322,6 +345,7 @@ export async function loadCharacter(look) {
     // direito. A pegada de cada objeto (PROP_GRIP) foi acertada olhando as animações da UAL.
     const bones = new Map();
     model.traverse(o => { if (o.isBone) bones.set(o.name, o); });
+    model.userData.restPose = new Map([...bones].map(([n, b]) => [n, { p: b.position.clone(), q: b.quaternion.clone() }]));
     const skinned = skinnedIn(model).find(m => m.skeleton.bones.some(b => b.name === 'WristR'));
     const handFrame = (() => {
         const bone = bones.get('WristR');
@@ -335,6 +359,15 @@ export async function loadCharacter(look) {
         const boneScale = bone.getWorldScale(new THREE.Vector3()).x;
         return { bone, q, boneScale };
     })();
+    // Rosto desenhado (olhos, sobrancelhas, boca e bochechas), preso ao osso da cabeça.
+    let face = null;
+    try {
+        const faceMat = new THREE.MeshStandardMaterial({ name: 'Face', roughness: 0.55, metalness: 0, envMap: charLight.envMap, envMapIntensity: charLight.intensity });
+        faceMat.userData.envBoost = 1;
+        face = addFace(model, parts.head, look, bones, faceMat);
+        if (face) { lit.add(faceMat); materials.push(faceMat); } else faceMat.dispose();
+    } catch (error) { console.warn('Recanto: rosto indisponível', error); }
+
     const holdProp = id => {
         if (st.prop?.userData.id === id) return;
         if (st.prop) { st.prop.parent?.remove(st.prop); st.prop = null; }
@@ -342,11 +375,17 @@ export async function loadCharacter(look) {
         const prop = makeProp(id);
         if (!prop) return;
         prop.userData.id = id;
-        const grip = PROP_GRIP[id] || PROP_GRIP.default;
-        const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(...grip.rot));
-        prop.quaternion.copy(handFrame.q).multiply(turn);
-        // Posição da pegada: medida em metros nos eixos da T-pose, levada para o espaço do punho.
-        prop.position.fromArray(grip.at).applyQuaternion(handFrame.q).multiplyScalar(1 / handFrame.boneScale);
+        const custom = grips.get(id);
+        if (custom) {
+            prop.quaternion.copy(custom.q);
+            prop.position.copy(custom.p);
+        } else {
+            const grip = PROP_GRIP[id] || PROP_GRIP.default;
+            const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(...grip.rot));
+            prop.quaternion.copy(handFrame.q).multiply(turn);
+            // Posição da pegada: medida em metros nos eixos da T-pose, levada para o espaço do punho.
+            prop.position.fromArray(grip.at).applyQuaternion(handFrame.q).multiplyScalar(1 / handFrame.boneScale);
+        }
         prop.scale.setScalar(1 / handFrame.boneScale); // o objeto é medido em metros
         handFrame.bone.add(prop);
         st.prop = prop;
@@ -367,6 +406,7 @@ export async function loadCharacter(look) {
     // ---------- Ações ----------
     // act('Water', { speed, prop, from, upTo, keep }): toca uma vez por cima da base. Andar cancela, a não ser com keep.
     const act = (name, { speed = 1, prop = null, from = 0, upTo = 0, keep = false } = {}) => {
+        if (name === 'Hoe') ensureHoe();
         const real = has(name) ? name : 'Interact';
         const a = action(real);
         if (!a) return 0;
@@ -432,6 +472,7 @@ export async function loadCharacter(look) {
         if (crate) crate.visible = showCarry;
 
         mixer.update(dt);
+        face?.update(dt);
         placeCrate();
     };
 
@@ -443,6 +484,7 @@ export async function loadCharacter(look) {
         // Compatível com o personagem provisório.
         swing: () => act('Interact', { speed: 1.4 }),
         setMood: mood => {
+            if (mood === 'happy' || mood === 'wave' || mood === 'yes') face?.express('happy', mood === 'happy' ? 1.4 : 1.8);
             if (mood === 'wave') act('Wave');
             else if (mood === 'no') act('No', { speed: 1.5, upTo: 1.9 });
             else if (mood === 'yes') act('Yes', { speed: 1.4, upTo: 1.8 });
@@ -463,7 +505,8 @@ export async function loadCharacter(look) {
         },
         get sitting() { return st.sit; },
         jumped: () => { if (has('JumpStart') && !st.sit) act('JumpStart', { speed: 1.6, from: 0.55, upTo: 0.95, keep: true }); },
-        debug: { clips, actions, st, holdProp, bones, LOCO, PROP_GRIP, act, mixer, model, handFrame },
-        dispose: () => { mixer.stopAllAction(); mixer.uncacheRoot(model); materials.forEach(m => { lit.delete(m); m.dispose(); }); }
+        face,
+        debug: { clips, actions, st, holdProp, bones, LOCO, PROP_GRIP, act, mixer, model, handFrame, face },
+        dispose: () => { mixer.stopAllAction(); mixer.uncacheRoot(model); face?.dispose(); materials.forEach(m => { lit.delete(m); m.dispose(); }); }
     };
 }
