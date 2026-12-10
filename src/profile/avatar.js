@@ -218,28 +218,47 @@ let avataaarsSchemaMemory = null;
 const getAvataaarsSchema = async () => {
     if (avataaarsSchemaMemory) return avataaarsSchemaMemory;
 
+    let staleSchema = null;
     try {
         const cached = JSON.parse(localStorage.getItem(AVATAARS_SCHEMA_CACHE_KEY) || 'null');
-        if (cached?.data && Date.now() - Number(cached.savedAt || 0) < AVATAARS_SCHEMA_CACHE_TTL) {
-            avataaarsSchemaMemory = cached.data;
-            return avataaarsSchemaMemory;
+        if (cached?.data && typeof cached.data === 'object') {
+            staleSchema = cached.data;
+            if (Date.now() - Number(cached.savedAt || 0) < AVATAARS_SCHEMA_CACHE_TTL) {
+                avataaarsSchemaMemory = staleSchema;
+                return avataaarsSchemaMemory;
+            }
         }
     } catch (_) {}
 
-    const response = await fetch(
-        'https://api.dicebear.com/10.x/avataaars/options.json',
-        { cache: 'force-cache' }
-    );
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-    avataaarsSchemaMemory = await response.json();
     try {
-        localStorage.setItem(AVATAARS_SCHEMA_CACHE_KEY, JSON.stringify({
-            savedAt: Date.now(),
-            data: avataaarsSchemaMemory
-        }));
-    } catch (_) {}
-    return avataaarsSchemaMemory;
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 6000);
+        let response;
+        try {
+            response = await fetch(
+                'https://api.dicebear.com/10.x/avataaars/options.json',
+                { cache: 'force-cache', signal: controller.signal }
+            );
+        } finally { clearTimeout(timeout); }
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        avataaarsSchemaMemory = await response.json();
+        try {
+            localStorage.setItem(AVATAARS_SCHEMA_CACHE_KEY, JSON.stringify({
+                savedAt: Date.now(),
+                data: avataaarsSchemaMemory
+            }));
+        } catch (_) {}
+        return avataaarsSchemaMemory;
+    } catch (error) {
+        // A API pode falhar ou ficar indisponível quando o perfil é aberto.
+        // Se já temos o esquema salvo, ele continua permitindo editar o avatar.
+        if (staleSchema) {
+            avataaarsSchemaMemory = staleSchema;
+            return avataaarsSchemaMemory;
+        }
+        throw error;
+    }
 };
 
 window.updateAvatarFields = async (savedOptions = null) => {
@@ -543,6 +562,7 @@ window.handleAccessoriesChange = () => {
 
 // V36.11.7: a prévia do avatar redesenha no máximo uma vez por quadro (vários inputs disparam juntos).
 let characterPreviewRaf = 0;
+let characterPreviewRequest = 0;
 window.updateCharacterPreview = () => {
     if (characterPreviewRaf) return;
     characterPreviewRaf = requestAnimationFrame(() => {
@@ -551,6 +571,7 @@ window.updateCharacterPreview = () => {
     });
 };
 const renderCharacterPreviewNow = () => {
+    const request = ++characterPreviewRequest;
     const container =
         document.getElementById('character-preview');
 
@@ -653,10 +674,12 @@ const renderCharacterPreviewNow = () => {
     img.decoding = 'async';
 
     img.onload = () => {
+        if (request !== characterPreviewRequest || !container.isConnected) return;
         container.replaceChildren(img);
     };
 
     img.onerror = () => {
+        if (request !== characterPreviewRequest) return;
         console.error(
             'Erro ao carregar avatar DiceBear:',
             img.src

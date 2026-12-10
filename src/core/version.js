@@ -4,12 +4,11 @@
 const appId = "elo-app-v2";
 // V36.7 · Chat Messenger: seleção múltipla, mídia em tela cheia, fixadas, favoritos, links e informações de mensagem.
 export const ELO_WEB_VERSION = '37.0-rc1';
-// V37 · Notas novas: o modal reaparece uma vez para quem já tinha visto as do V36.12.
-// (As antigas falavam do Celestial, que está suspenso.)
-export const ELO_WHATSNEW_VERSION = '37.0';
+// Atualize a versão e as notas a cada novidade que for publicada. A versão faz parte
+// da chave local, então cada pessoa verá cada resumo uma única vez.
+export const ELO_WHATSNEW_VERSION = '37.1';
 export const ELO_RELEASE_NOTES = [
-    '🎨 Temas comprados agora ficam salvos na sua conta: trocar de aparelho ou reinstalar não apaga mais o que você comprou.',
-    '💭 125 perguntas do dia e muito mais rodadas no Jogo rápido, sem repetir até acabar.',
-    '📅 Pergunta do dia, humor e cápsulas viram o dia à meia-noite do seu horário (antes viravam às 21h).',
-    '⚡ App mais leve e mais rápido para abrir, com várias correções nos temas.',
+    '🏘️ Akai Ville abriu com feira, praça e encomendas semanais.',
+    '🌱 O Recanto ganhou novas animações, câmera ajustável e qualidade Ultra.',
+    '🧑‍🌾 Chegaram o rosto desenhado, a enxada e as culturas rápidas.',
 ];

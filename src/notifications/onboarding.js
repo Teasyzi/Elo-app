@@ -18,6 +18,15 @@ const whatsNewRuntime = () => isNativeApp
     ? 'android'
     : (isIOSWebRuntime() ? (isStandaloneWebRuntime() ? 'ios-pwa' : 'ios-safari') : 'web');
 const whatsNewKey = () => `elo_whatsnew_seen_${currentUser?.uid || 'device'}_${whatsNewRuntime()}_${ELO_WHATSNEW_VERSION}`;
+const whatsNewSeenInSession = new Set();
+const hasSeenWhatsNew = key => {
+    if (whatsNewSeenInSession.has(key)) return true;
+    try { return localStorage.getItem(key) === '1'; } catch (_) { return false; }
+};
+const markWhatsNewSeen = key => {
+    whatsNewSeenInSession.add(key);
+    try { localStorage.setItem(key, '1'); } catch (_) {}
+};
 
 const getNotificationPermissionState = async () => {
     if (isNativeApp) {
@@ -108,22 +117,22 @@ window.openNotificationPermissionPrompt = async ({manual=false}={}) => {
 };
 
 window.confirmWhatsNew = () => {
-    try { localStorage.setItem(whatsNewKey(), '1'); } catch (_) {}
+    markWhatsNewSeen(whatsNewKey());
     closeGenericModal();
     // Permissões são tratadas diretamente pelos prompts do sistema; não abrimos outro modal interno.
 };
 
 window.showWhatsNew = ({force=false}={}) => {
     const key = whatsNewKey();
-    if (!force && localStorage.getItem(key) === '1') return false;
-    // Só registramos como visualizada depois que a pessoa toca em Continuar.
-    // Assim, se outro modal disputar a tela no carregamento web, a atualização
-    // não é perdida silenciosamente.
-    openGenericModal(`<div class="space-y-5 elo-whatsnew-themes">
-                <div class="elo-whatsnew-theme-hero"><div class="elo-thread-mark">∞</div><p class="elo-kicker">✨ O Elo é seu</p><h3>TEMAS chegaram</h3><p>Akai Ito é a nova identidade do Elo. Escolha outro estilo ou crie o seu com Elo Coins.</p><div class="elo-theme-orbs"><span>🧵</span><span>🌸</span><span>🌙</span><span>🧸</span><span>🎨</span></div></div>
-                <div class="space-y-2">${ELO_RELEASE_NOTES.map((note,i)=>`<div class="flex gap-3 rounded-2xl bg-slate-900 border border-slate-800 p-3"><div class="w-7 h-7 rounded-xl bg-pink-500/10 text-pink-400 grid place-items-center text-xs font-black shrink-0">${i+1}</div><p class="text-xs text-slate-300 leading-relaxed">${escapeHTML(note)}</p></div>`).join('')}</div>
-                <div class="grid grid-cols-2 gap-2"><button data-click="confirmWhatsNew()" class="elo-secondary-action">Continuar</button><button data-click="confirmWhatsNew();setTimeout(openThemeStudio,100)" class="elo-primary-action">Conhecer temas</button></div>
+    if (!force && hasSeenWhatsNew(key)) return false;
+    openGenericModal(`<div class="space-y-3">
+                <div><p class="text-[10px] uppercase tracking-widest font-black text-pink-400">Atualização ${escapeHTML(ELO_WHATSNEW_VERSION)}</p><h3 class="text-xl font-black text-white mt-1">Novidades do Elo</h3></div>
+                <div class="space-y-2">${ELO_RELEASE_NOTES.map(note=>`<p class="rounded-xl bg-slate-900 px-3 py-2 text-xs text-slate-300 leading-relaxed">${escapeHTML(note)}</p>`).join('')}</div>
+                <button data-click="confirmWhatsNew()" class="elo-primary-action w-full">Entendi</button>
             </div>`);
+    // A janela também pode ser fechada tocando no fundo ou saindo do app. Marcar
+    // ao exibir evita que esses caminhos façam o mesmo aviso reaparecer na entrada.
+    markWhatsNewSeen(key);
     return true;
 };
 
