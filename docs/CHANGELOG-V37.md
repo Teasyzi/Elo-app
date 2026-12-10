@@ -544,3 +544,5 @@ O candidato de Rules precisa permitir:
 ## Android em React Native — 10/12/2026
 
 Primeiro fluxo em `mobile/`, com telas de entrada, início e conta. O app usa Google Sign-In nativo e a autenticação do projeto Firebase do ELO. Para desenvolver, execute `npm ci` e `npx expo run:android` em `mobile/`, com o SDK Android e JDK configurados. A assinatura de desenvolvimento precisa estar cadastrada para o pacote br.com.eloapp no Firebase. Esta etapa ainda não inclui os dados do casal nem o Recanto.
+
+A tela Nosso Elo do Android lê o vínculo, nomes, data e sinergia pelo Firestore nativo. As assinaturas são encerradas em segundo plano; dados em cache são identificados na tela.

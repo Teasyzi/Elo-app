@@ -5,6 +5,8 @@ import { StatusBar } from 'expo-status-bar';
 import { GoogleSignin, isSuccessResponse } from '@react-native-google-signin/google-signin';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithCredential, signOut } from '@react-native-firebase/auth';
 
+import CoupleHome from './CoupleHome';
+
 GoogleSignin.configure({
   webClientId: '107299510923-k9mf02b6fgnm992t2c9jh8fr9hrlokcs.apps.googleusercontent.com',
 });
@@ -50,6 +52,8 @@ function Account() {
     finally { setBusy(false); }
   }
 
+  if (user && !profile) return <CoupleHome key={user.uid} uid={user.uid} onProfile={() => setProfile(true)} />;
+
   return <SafeAreaView style={styles.page}>
     <ScrollView contentContainerStyle={styles.content}>
       <Image accessible={false} source={require('./assets/elo.png')} style={styles.logo} />
@@ -76,3 +80,4 @@ const styles = StyleSheet.create({
   button: { backgroundColor: '#f4b5c0', minHeight: 50, justifyContent: 'center', alignItems: 'center', borderRadius: 14, padding: 12 },
   buttonText: { color: '#321d28', fontWeight: '700', fontSize: 16 },
 });
+
