@@ -19,6 +19,7 @@ import { createHudFx } from './hud-fx.js';
 import { closeRecantoShowcase, openRecantoShowcase } from './showcase.js';
 import { defaultRecantoLook, lookFromAvatar } from './appearance.js';
 import { isRecantoFullscreen, toggleRecantoFullscreen } from './immersive.js';
+import { openFarm } from './farm-gate.js';
 import { cleanWear, createFarmSaver, emptyDaily, invAdd, invCount, loadExchangeLedger, loadFarm, migrateFarmState, newFarmState } from './farm-state.js';
 import { callRecanto } from '../core/worker-client.js';
 import { RECANTO_WORKSHOP } from '../../shared/recanto-machines.js';
@@ -100,8 +101,10 @@ const hours = ms => { const h = ms / 3600000; return h < 1 ? `${Math.round(h * 6
 // visit (bloco D1): { ownerName, state, visitorLook, test } → abre a fazenda de outra pessoa só para olhar, sem salvar nada.
 async function createGame({ uid, avatarCharacter, onClose, partner = null, visit = null, viaPortal = false }) {
     const visiting = !!visit;
-    const { state: save, cloud: initialCloud } = visiting ? { state: migrateFarmState(visit.state), cloud: 'visit' } : await loadFarm(uid);
-    let cloudStatus = initialCloud;
+    const opened = visiting ? { state: migrateFarmState(visit.state), cloud: 'visit' } : await openFarm(uid);
+    if (!opened) return null; // saiu antes de abrir (sem internet ou sem escolher a fazenda)
+    const save = opened.state;
+    let cloudStatus = opened.cloud;
     let saveFailing = false; // a última gravação na conta falhou: aviso no HUD até voltar
     const saver = visiting
         ? { touch() {}, flush: async () => 'visit', stop() {} }
@@ -110,16 +113,16 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             const changed = failing !== saveFailing;
             cloudStatus = status;
             saveFailing = failing;
-            if (changed) {
-                syncCloud();
-                toast(failing ? '📱 Salvando só neste aparelho por enquanto' : '☁️ Voltou a salvar na sua conta');
-            }
+            syncCloud();
+            if (changed) toast(failing ? '📱 Salvando só neste aparelho por enquanto' : '☁️ Voltou a salvar na sua conta');
             if (settingsOpen) renderSettings();
             if (!failing && exchangeOpen && !ex.saved && !ex.loading && !ex.busy) openExchange(); // o câmbio estava esperando o save
-        });
+        }, { read: opened.read });
     // Na visita, o inventário de quem visita (para dar presentes, bloco D3). Na fazenda de teste nada é salvo.
-    const mine = visiting ? (await loadFarm(uid)).state : save;
-    const mySaver = visiting && !visit.test ? createFarmSaver(uid, () => mine) : null;
+    const myFarm = visiting ? await loadFarm(uid) : opened;
+    const mine = myFarm.state;
+    // pick = 'ask': a escolha fica para quando voltar para casa; até lá, nada vai para a conta.
+    const mySaver = visiting && !visit.test && myFarm.pick !== 'unread' ? createFarmSaver(uid, () => mine, undefined, { read: myFarm.read && myFarm.pick !== 'ask' }) : null;
 
     const root = document.createElement('div');
     root.className = `recanto-root${visiting ? ' is-visiting' : ''}`;
@@ -723,7 +726,12 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
 
     // Aviso de que a fazenda não está salvando na conta (só no aparelho). Tocar tenta de novo.
-    const syncCloud = () => $('cloud').classList.toggle('is-hidden', !saveFailing);
+    const syncCloud = () => {
+        const el = $('cloud'), conflict = cloudStatus === 'conflict';
+        el.classList.toggle('is-hidden', !saveFailing);
+        el.querySelector('span').textContent = conflict ? 'Outra fazenda na conta' : 'Não salvou na conta';
+        el.title = conflict ? 'Sua conta tem uma fazenda que este aparelho ainda não viu. Toque para escolher.' : 'Sua fazenda não está salvando na sua conta. Toque para tentar de novo.';
+    };
 
     // Tremidinha num elemento do HUD (ação bloqueada, falta de moedas…).
     const nudge = el => { if (!el) return; el.classList.remove('is-nudge'); void el.offsetWidth; el.classList.add('is-nudge'); };
@@ -867,7 +875,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     let wardrobeTab = 'shop';
     const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobeOpen || !!house?.panelOpen || !!farmDecor?.active || !!photoMode || !!estate?.open || !!animals?.open || !!toolBench?.open || !!workshop?.open || !!mailbox?.open || !!vila?.open;
     let fps = 0;
-    const cloudLabel = () => (cloudStatus === 'on' ? '☁️ Salvo na sua conta' : cloudStatus === 'denied' ? '📱 Salvo só neste aparelho (sua conta recusou a gravação)' : '📱 Salvo neste aparelho (sem conexão com a nuvem)');
+    const cloudLabel = () => (cloudStatus === 'on' ? '☁️ Salvo na sua conta' : cloudStatus === 'denied' ? '📱 Salvo só neste aparelho (sua conta recusou a gravação)' : cloudStatus === 'conflict' ? '📱 Salvo só neste aparelho (sua conta tem outra fazenda)' : '📱 Salvo neste aparelho (sem conexão com a nuvem)');
     const renderSettings = () => {
         const el = $('settings');
         if (!settingsOpen) { el.classList.add('is-hidden'); return; }
@@ -883,7 +891,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             <label class="recanto-volume"><span>🎵 Música</span><input type="range" min="0" max="100" step="5" value="${Math.round(audio.settings.music * 100)}" data-input="recantoSetVolume('music', this.value)"></label>
             <label class="recanto-volume"><span>🔔 Efeitos</span><input type="range" min="0" max="100" step="5" value="${Math.round(audio.settings.sfx * 100)}" data-input="recantoSetVolume('sfx', this.value)"></label>
             <p class="recanto-settings-note">${escapeText(cloudLabel())}</p>
-            ${saveFailing ? '<div class="recanto-pills"><button class="recanto-pill" data-click="recantoRetrySave()">☁️ Tentar salvar agora</button></div>' : ''}
+            ${saveFailing ? `<div class="recanto-pills"><button class="recanto-pill" data-click="recantoRetrySave()">☁️ ${cloudStatus === 'conflict' ? 'Escolher a fazenda' : 'Tentar salvar agora'}</button></div>` : ''}
             ${visiting ? '' : '<div class="recanto-pills"><button class="recanto-pill" data-click="recantoStartTour()">📖 Ver tutorial de novo</button></div>'}
             ${recantoTestTools() ? `<p class="recanto-settings-label">Testes (Sandbox ADM)</p>
             <div class="recanto-pills">
@@ -1115,7 +1123,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         } else if (ex.loading) {
             body = '<p class="recanto-exchange-note"><i class="ph-bold ph-spinner recanto-spin"></i> Conferindo seu limite de hoje…</p>';
         } else if (!ex.saved) {
-            body = `<p class="recanto-exchange-note">📱 ${cloudStatus === 'denied' ? 'Sua conta recusou a gravação da fazenda' : 'Sem conexão com a sua conta'}. O câmbio usa a fazenda salva na conta, então não dá para trocar agora. Suas moedas continuam guardadas neste aparelho.</p>
+            body = `<p class="recanto-exchange-note">📱 ${cloudStatus === 'denied' ? 'Sua conta recusou a gravação da fazenda' : cloudStatus === 'conflict' ? 'Sua conta tem outra fazenda, que este aparelho ainda não viu' : 'Sem conexão com a sua conta'}. O câmbio usa a fazenda salva na conta, então não dá para trocar agora. Suas moedas continuam guardadas neste aparelho.</p>
                 <button class="recanto-exchange-go" data-click="recantoExchangeRetry()">Tentar de novo</button>`;
         } else {
             const why = left <= 0 ? 'Você já trocou o máximo de hoje. Volte amanhã! 🌙'
@@ -2561,10 +2569,14 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         },
         wearAll(id) { applyWear(Object.fromEntries(RECANTO_WEAR_PARTS.map(p => [p, id || '']))); sfx('select'); },
         wearPart(part, id) { if (!RECANTO_WEAR_PARTS.includes(part)) return; applyWear({ ...wearNow(), [part]: id || '' }); sfx('select'); },
-        exchangeRetry() { if (exchangeOpen && !ex.loading && !ex.busy) openExchange(); },
+        exchangeRetry() {
+            if (!exchangeOpen || ex.loading || ex.busy) return;
+            if (cloudStatus === 'conflict') reopenFarm(); else openExchange();
+        },
         async retrySave() {
             if (visiting || !saveFailing) return;
             sfx('select');
+            if (cloudStatus === 'conflict') { reopenFarm(); return; }
             if ((await saver.flush()) !== 'on' && root.isConnected) { nudge($('cloud')); toast('Ainda não deu. Vou continuar tentando.'); }
         },
         closeExchange() { if (ex.busy) return; exchangeOpen = false; renderExchange(); sfx('close'); },
@@ -2945,10 +2957,18 @@ async function switchWorld(target, overlay) {
     if (!next) base.onClose?.();
 }
 
+// Fecha e abre a própria fazenda de novo: a tela de abertura (farm-gate.js) resolve qual vale.
+async function reopenFarm() {
+    const base = baseOptions;
+    if (!G || !base) return;
+    G.close({ travel: true });
+    await startRecanto(base).catch(error => { console.error('Recanto: não deu para reabrir', error); base.onClose?.(); });
+}
+
 let starting = null;
 export function startRecanto(options) {
     baseOptions = options;
     if (G) return Promise.resolve(G);
-    if (!starting) starting = createGame(options).finally(() => { starting = null; });
+    if (!starting) starting = createGame(options).then(game => { if (!game) options.onClose?.(); return game; }).finally(() => { starting = null; });
     return starting;
 }

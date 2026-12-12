@@ -638,3 +638,12 @@ Android — A tela Nosso Elo ganha a contagem regressiva do casal: criar, editar
 - **Organização:** o formato da fazenda saiu de `farm-state.js` para `farm-model.js` (sem Firebase) e as novas tentativas ficam em `cloud-save.js`. Novo comando `npm run test:unit` (7 testes, sem emulador), que também entra no `npm test`.
 - **Testes:** Rules 29/29, Worker 41/41, unitários 7/7, sintaxe e build.
 - **Pendente:** publicar as Rules (elas continuam aceitando o save da versão publicada, então podem ir antes do app) e repetir a troca no Sandbox de ADM.
+
+## Recanto — o jogo não grava mais por cima da fazenda da conta (12/12/2026)
+- **O bug:** num aparelho sem cópia local (novo, reinstalado ou com dados limpos), se a conta não respondesse em 3,5 s o jogo criava uma fazenda nova e, segundos depois, gravava por cima da antiga. Num aparelho com cópia velha, a internet ruim na abertura fazia o mesmo com o que foi jogado em outro aparelho. A versão publicada (`8490c15`) tem esse problema.
+- **Sem ler a conta, não começa do zero:** sem cópia no aparelho, o jogo espera até 12 s e, se não der, mostra "Não deu para abrir sua fazenda" com "Tentar de novo". Com cópia, espera até 5 s e abre com ela, mas confere a conta antes da primeira gravação. A espera ganhou a tela "Abrindo sua fazenda…".
+- **Cada aparelho sabe quais versões da conta já viu ou enviou** (`src/recanto/farm-sync.js`, guardado em `elo_recanto_sync_v1_<uid>`). Se a conta tem uma versão desconhecida, nada é gravado: o HUD mostra "Outra fazenda na conta" e, ao tocar ou reabrir, a pessoa escolhe entre as duas (`src/recanto/farm-gate.js`). "Decidir depois" não apaga nada.
+- **Uso normal não muda:** um aparelho só, pessoa nova com internet, visita pelo portal, câmbio e aparelhos de antes deste controle abrem sem pergunta.
+- **Testes:** 10 novos sem emulador (17 no total). No navegador, com o emulador: aparelho novo sem internet, dois aparelhos (as três respostas), pessoa nova, ida e volta pelo portal, câmbio e internet lenta.
+- **Limite conhecido:** com o jogo aberto ao mesmo tempo em dois aparelhos, ambos com internet, ainda vale a última gravação.
+- **Pendente:** conferir num celular de verdade e publicar.

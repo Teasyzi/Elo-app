@@ -46,6 +46,15 @@ test('com nova tentativa marcada, jogar não dispara uma gravação a cada mudan
   saver.stop();
 });
 
+test('conflito com a conta segura as gravações até alguém decidir', async () => {
+  const { saver, log } = setup([async () => { throw Object.assign(new Error('outra fazenda'), { code: 'conflict' }); }]);
+  assert.equal(await saver.save(), 'conflict');
+  saver.touch(); saver.wake();
+  await wait(150);
+  assert.equal(log.writes, 1);
+  assert.deepEqual(log.status, ['conflict']);
+});
+
 test('sem resposta do servidor, devolve "off" em vez de esperar para sempre', async () => {
   const { saver, log } = setup([silent]);
   assert.equal(await saver.save(), 'off');
