@@ -647,3 +647,13 @@ Android — A tela Nosso Elo ganha a contagem regressiva do casal: criar, editar
 - **Testes:** 10 novos sem emulador (17 no total). No navegador, com o emulador: aparelho novo sem internet, dois aparelhos (as três respostas), pessoa nova, ida e volta pelo portal, câmbio e internet lenta.
 - **Limite conhecido:** com o jogo aberto ao mesmo tempo em dois aparelhos, ambos com internet, ainda vale a última gravação.
 - **Pendente:** conferir num celular de verdade e publicar.
+
+## Correção do save do Recanto (0.9.2-rc6)
+Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de lá. Não muda as Rules nem o Worker.
+- **A fazenda da conta não é mais apagada:** num aparelho sem cópia local (novo, reinstalado ou com dados limpos), se a conta não respondesse em 3,5 s o jogo criava uma fazenda nova e gravava por cima da antiga. Agora ele espera até 12 s e, se não der, mostra "Não deu para abrir sua fazenda" com "Tentar de novo".
+- **Dois aparelhos:** com cópia no aparelho o jogo abre sem internet, mas confere a conta antes da primeira gravação. Se ela tiver uma fazenda que o aparelho não conhece, nada é gravado e a pessoa escolhe entre as duas.
+- **O save não trava mais:** uma gravação recusada desligava o save na conta até fechar o jogo. Agora ele tenta de novo (15, 30 e 60 s, e quando a internet volta) e o HUD avisa enquanto a fazenda estiver só no aparelho.
+- **Câmbio:** só troca se a fazenda acabou de ser salva na conta.
+- **Arquivos:** `farm-model.js` (formato da fazenda, que saiu de `farm-state.js` sem mudança), `cloud-save.js`, `farm-sync.js` e `farm-gate.js`, em `src/recanto/`.
+- **Testes:** unitários 17/17 (`npm run test:unit`, novo), Worker 41/41, Rules 28/28 com as Rules publicadas.
+- **Limite conhecido:** com o jogo aberto ao mesmo tempo em dois aparelhos com internet, ainda vale a última gravação.
