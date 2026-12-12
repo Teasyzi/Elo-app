@@ -20,14 +20,13 @@ const TARGET_HEIGHT = 1.55;
 
 // Ossos da parte de cima do corpo (nomes como o three.js deixa: "UpperArm.L" → "UpperArmL").
 const UPPER_BONES = /^(Torso|Chest|Neck|Head|Shoulder|UpperArm|LowerArm|Wrist|Index|Middle|Ring|Pinky|Thumb)/;
-// Sentar: neste esqueleto as pernas são presas no "Body", não no quadril. A conversão da UAL desce só o
-// quadril, e as pernas ficavam na altura de quem está em pé. Aqui a descida passa para o "Body" (e para os
-// pés, que são presos na raiz), e o corpo inteiro senta junto.
-const SIT_CLIPS = new Set(['SitDown', 'Sit', 'SitTalk', 'StandUp']);
+// Animações da UAL: neste esqueleto as pernas são presas no "Body", não no quadril. A conversão desce só o
+// quadril, e as pernas ficavam na altura de quem está em pé (ao sentar, plantar, colher, cair do pulo…). Aqui a
+// descida passa para o "Body" (e para os pés, que são presos na raiz), e o corpo inteiro abaixa junto.
 const THIGH_RADIUS = 0.08; // do osso da coxa até a parte de baixo dela, já na escala do jogo
-const seatedClips = new WeakMap(); // o mesmo arquivo serve a vários personagens
+const fixedClips = new WeakMap(); // o mesmo arquivo serve a vários personagens
 const legsFollowHips = (clip, rest) => {
-    if (seatedClips.has(clip)) return seatedClips.get(clip);
+    if (fixedClips.has(clip)) return fixedClips.get(clip);
     const track = name => clip.tracks.find(t => t.name === `${name}.position`);
     const hips = track('Hips');
     if (!hips) return clip;
@@ -44,7 +43,7 @@ const legsFollowHips = (clip, rest) => {
     if (follow.some(t => !t)) return clip;
     const tracks = clip.tracks.map(t => (t === hips ? new THREE.VectorKeyframeTrack(t.name, [0], rest.toArray()) : follow.includes(t) ? moved(t) : t));
     const out = new THREE.AnimationClip(clip.name, clip.duration, tracks);
-    seatedClips.set(clip, out);
+    fixedClips.set(clip, out);
     return out;
 };
 // Pegada de cada objeto na mão direita: rotação (Euler, eixos da T-pose) e ponto da pegada (metros, a partir do punho).
@@ -350,7 +349,7 @@ export async function loadCharacter(look) {
     const clips = new Map(animsGltf.animations.map(c => [c.name, c]));
     loadGltf(`${body}-anims-ual`).then(g => {
         const hips = model.userData.restPose.get('Hips')?.p;
-        g.animations.forEach(c => { if (!clips.has(c.name)) clips.set(c.name, hips && SIT_CLIPS.has(c.name) ? legsFollowHips(c, hips) : c); });
+        g.animations.forEach(c => { if (!clips.has(c.name)) clips.set(c.name, hips ? legsFollowHips(c, hips) : c); });
         // A enxada feita antes das animações extras usou as pernas do "Idle": refaz com as da "Chop".
         if (hoeFrom === 'Idle') { const old = actions.get('Hoe'); if (old) { old.stop(); mixer.uncacheAction(old.getClip()); } actions.delete('Hoe'); clips.delete('Hoe'); hoeFrom = ''; }
     })

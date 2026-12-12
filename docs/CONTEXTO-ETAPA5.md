@@ -123,7 +123,7 @@ Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 20
 - ✅ **Publicação de 12/12/2026 (só essa correção, sem as novidades da `feat/etapa5`):** `main` em `b961150`, web pelo GitHub Actions e APK 0.9.2-rc6 (Release `v0.9.2-rc6`, `versionCode 46`, SHA-256 `AC6DA1F0…EE49`, 13.778.051 bytes). Rules e Worker não mudaram. Publicado sem teste em celular de verdade, por decisão do usuário: conferir quando der.
 - **A atualização do APK não é obrigatória de verdade:** o `minimumVersionCode` (hoje 46) não é lido por `src/android/android-distribution-v36-12.js`, que sempre mostra "Agora não". Quem recusar continua na versão antiga, com o bug da fazenda.
 - **`main` juntada na `feat/etapa5` em 12/12 (`bf30768`).** O próximo APK precisa de `versionCode` 47 ou maior.
-- **Bugs do PC e da vila (12/12, PC de casa):** issues #3, #6, #8 e #9 corrigidas na `feat/etapa5`, ainda não publicadas (detalhes no fim do `docs/CHANGELOG-V37.md`). Achados que esperam decisão: pernas no ar ao plantar e colher, e o enquadramento do cantinho de fotos.
+- **Bugs do PC e da vila (12/12, PC de casa):** issues #3, #6, #8 e #9 corrigidas na `feat/etapa5`, ainda não publicadas (detalhes no fim do `docs/CHANGELOG-V37.md`). As pernas no ar ao plantar e colher também foram corrigidas. Espera decisão: o enquadramento do cantinho de fotos.
 
 ### Desempenho medido (10/12/2026, notebook, sem celular no cabo)
 Pedido do usuário ("o app parece pesado", "piscadas na tela", "React Native seria melhor?"). Recomendação: corrigir o que foi medido no app atual (Capacitor). Em paralelo, um app Android em React Native começou em `mobile/` (commits `72af662`, `dc36b4f`, `9c4b3c7`).

@@ -665,9 +665,12 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
   - Os pontos antigos ficavam dentro de prédios (estalagem, ferraria, gazebo, água) e o caminho atravessava paredes. Os novos são livres e em linha reta sem obstáculo. Num dia inteiro simulado, 20 mil posições conferidas: nenhuma dentro de prédio, nenhuma invisível.
   - Lina e Nami não tomam mais o lugar das ações "Cantinho de fotos" e "Pescar no píer".
   - Ao entrar na vila, cada um já está no lugar do horário.
-- **Banco do lago (issue #9):** ao sentar, a animação descia só o quadril e as pernas ficavam na altura de quem está em pé (neste esqueleto elas são presas no "Body"). As pernas agora descem junto (`legsFollowHips`, só nas animações de sentar), o quadril vai para o meio do assento e as coxas apoiam nele, nos dois corpos. Entrada e saída deslizam, e levantar deixa a pessoa na frente do banco, fora da colisão. A posição do banco fica num lugar só (`LAKE_BENCH`).
+- **Banco do lago (issue #9):** ao sentar, a animação descia só o quadril e as pernas ficavam na altura de quem está em pé (neste esqueleto elas são presas no "Body"). As pernas agora descem junto (`legsFollowHips`), o quadril vai para o meio do assento e as coxas apoiam nele, nos dois corpos. Entrada e saída deslizam, e levantar deixa a pessoa na frente do banco, fora da colisão. A posição do banco fica num lugar só (`LAKE_BENCH`).
 - **Testes:** unitários 20/20 (3 novos da vila), Worker 41/41, Rules 29/29, sintaxe e build. No navegador: mouse, teclado, toque, vila nos quatro turnos e banco com os dois corpos.
 - **Vistos no caminho e não corrigidos:**
-  - as outras animações que abaixam o corpo (plantar, colher, jogar, cair do pulo) têm o mesmo defeito das pernas: os pés saem do chão, até 0,5 m ao plantar;
   - o "Cantinho de fotos" enquadra só o rosto mesmo em "Corpo todo", porque o estábulo fica entre a câmera e a pessoa; e a pose "Sentado" não tem assento.
 - **Pendente:** conferir num celular de verdade e a câmera livre num navegador comum (o painel embutido não prende o mouse).
+
+## Recanto — pernas no chão em todas as ações (12/12/2026)
+- A correção das pernas do banco vale agora para todas as animações da UAL: plantar, colher, arar, jogar, abrir, cair do pulo. Ao plantar, o pé subia até 0,56 m; agora a sola fica no chão (sobra de até 8 cm por um instante ao colher e ao cair).
+- **Testes:** posição da sola medida pelos vértices em 11 animações e conferência visual; unitários 20/20, sintaxe e build. Worker e Rules não mudaram.
