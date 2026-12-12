@@ -5,6 +5,8 @@ import test, { before, after, beforeEach } from 'node:test';
 import fs from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, increment, deleteField, arrayUnion, query, orderBy, limit, writeBatch } from 'firebase/firestore';
+// O mesmo código que o app usa para montar a fazenda: se ele passar a gravar um campo que as Rules não aceitam, o teste quebra.
+import { migrateFarmState, newFarmState } from '../../src/recanto/farm-model.js';
 
 const RULES = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080').split(':');
@@ -389,6 +391,20 @@ test('Recanto: só o dono lê e grava a própria fazenda, com formato válido', 
   await assertSucceeds(getDoc(ledger));
   await assertFails(setDoc(ledger, { day: 1, today: 0, totalEloCoins: 0, totalFarmCoins: 0 }));
   await assertSucceeds(deleteDoc(mine));
+});
+
+test('Recanto: a fazenda que o app monta (nova, antiga e cheia) é aceita', async () => {
+  const mine = doc(as(ANA), 'userProfiles', ANA, 'recanto', 'state');
+  const sent = state => JSON.parse(JSON.stringify(state)); // como o app envia (src/recanto/farm-state.js)
+  await assertSucceeds(setDoc(mine, sent(newFarmState())));
+  // Save de antes da vila, completado pelo app ao abrir.
+  const old = sent(newFarmState());
+  delete old.vila;
+  await assertSucceeds(setDoc(mine, old));
+  await assertSucceeds(setDoc(mine, sent(migrateFarmState(old))));
+  // Mural da vila com a semana cheia.
+  const full = migrateFarmState({ ...newFarmState(), vila: { w: 2971, p: [999, 999, 999], c: [1, 1, 1] } });
+  await assertSucceeds(setDoc(mine, sent(full)));
 });
 
 test('Recanto (bloco D1): o parceiro do mesmo Elo lê a fazenda para visitar, mas não grava', async () => {
