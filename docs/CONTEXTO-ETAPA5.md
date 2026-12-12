@@ -124,6 +124,7 @@ Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 20
 - **A atualização do APK não é obrigatória de verdade:** o `minimumVersionCode` (hoje 46) não é lido por `src/android/android-distribution-v36-12.js`, que sempre mostra "Agora não". Quem recusar continua na versão antiga, com o bug da fazenda.
 - **`main` juntada na `feat/etapa5` em 12/12 (`bf30768`).** O próximo APK precisa de `versionCode` 47 ou maior.
 - **Bugs do PC e da vila (12/12, PC de casa):** issues #3, #6, #8 e #9 corrigidas na `feat/etapa5`, ainda não publicadas (detalhes no fim do `docs/CHANGELOG-V37.md`). As pernas no ar ao plantar e colher também foram corrigidas. Espera decisão: o enquadramento do cantinho de fotos.
+- **Personagens novos (12/12, PC de casa):** o boneco próprio do jogo (proporção "jovem", escolhida pelo usuário, issue #10) está na `feat/etapa5`, não publicado. Cobre todo o guarda-roupa do avatar e os moradores; **as 19 skins da loja ainda usam o modelo antigo** e são o próximo passo. Falta ver num celular de verdade. Detalhes em `docs/RECANTO-DO-ELO.md` §28.16.
 
 ### Desempenho medido (10/12/2026, notebook, sem celular no cabo)
 Pedido do usuário ("o app parece pesado", "piscadas na tela", "React Native seria melhor?"). Recomendação: corrigir o que foi medido no app atual (Capacitor). Em paralelo, um app Android em React Native começou em `mobile/` (commits `72af662`, `dc36b4f`, `9c4b3c7`).

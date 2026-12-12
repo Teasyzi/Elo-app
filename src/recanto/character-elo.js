@@ -1,0 +1,205 @@
+// Recanto do Elo: boneco próprio do jogo (proporção de anime, modelado por código; scripts/recanto-characters.mjs).
+//
+// O personagem é montado com até quatro arquivos: cabeça com o cabelo, roupa, barba e óculos. As peças viram
+// uma malha só, pintada com as cores do avatar, com três desenhos por quadro: corpo, rosto e contorno (que some
+// de longe). O esqueleto e as animações vêm de elo/<m|f>-anims.glb, já na proporção deste boneco.
+
+import * as THREE from 'three';
+import { createEloFace } from './face-elo.js';
+import { ELO_BEARDS, ELO_GLASSES, ELO_HEADS, ELO_HEADS_BY_BODY, ELO_OUTFITS } from './elo-catalog.js';
+
+const OUTLINE = 0.0042;       // espessura do contorno (m)
+const OUTLINE_UNTIL = 13;     // distância da câmera em que o contorno some (m)
+const THIGH = 0.072;          // do osso da coxa até a parte de baixo dela (m)
+// Ponto da pegada dos objetos a partir do punho direito (m, eixos da T-pose) e tamanho dos objetos na mão.
+export const ELO_GRIP = [-0.065, -0.004, 0.004];
+export const ELO_PROP_SCALE = 0.82;
+
+// ---------- Peças ----------
+const pieces = new Map(); // arquivo → { tones, parts: [{ name, position, normal, ... }] }
+const readPiece = (file, loadGltf) => {
+    if (!pieces.has(file)) {
+        const promise = loadGltf(`elo/${file}`).then(gltf => {
+            const parts = [];
+            gltf.scene.updateMatrixWorld(true);
+            gltf.scene.traverse(o => {
+                if (!o.isMesh) return;
+                const g = o.geometry, n = g.attributes.position.count, v = new THREE.Vector3();
+                // As posições vêm compactadas (o nó guarda a escala): volta para metros.
+                const position = new Float32Array(n * 3), normal = new Float32Array(n * 3), skinIndex = new Uint8Array(n * 4), skinWeight = new Float32Array(n * 4);
+                const { normal: nor, skinIndex: si, skinWeight: sw } = g.attributes;
+                for (let i = 0; i < n; i++) {
+                    v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(o.matrixWorld).toArray(position, i * 3);
+                    v.fromBufferAttribute(nor, i).normalize().toArray(normal, i * 3);
+                    for (let q = 0; q < 4; q++) { skinIndex[i * 4 + q] = si.getComponent(i, q); skinWeight[i * 4 + q] = sw.getComponent(i, q); }
+                }
+                const uv = g.attributes.uv ? Float32Array.from({ length: n * 2 }, (_, i) => g.attributes.uv.getComponent(i >> 1, i & 1)) : null;
+                const tone = Uint8Array.from({ length: n }, (_, i) => g.attributes._tone.getX(i));
+                parts.push({ name: o.name, position, normal, skinIndex, skinWeight, uv, tone, index: Uint32Array.from(g.index.array) });
+                g.dispose();
+            });
+            return { tones: gltf.scene.userData.tones, parts };
+        });
+        promise.catch(() => pieces.delete(file));
+        pieces.set(file, promise);
+    }
+    return pieces.get(file);
+};
+
+const eloFiles = look => {
+    const body = look.body === 'f' ? 'f' : 'm';
+    const hair = ELO_HEADS.has(look.hair) ? look.hair : 'short', top = ELO_OUTFITS[body].includes(look.top) ? look.top : 'tshirt';
+    const files = [`head-${hair}${ELO_HEADS_BY_BODY.has(hair) ? `-${body}` : ''}`, `${body}-${top}`];
+    if (body === 'm' && ELO_BEARDS.has(look.facialHair)) files.push(`beard-${look.facialHair}`);
+    if (ELO_GLASSES.has(look.glasses)) files.push(`glasses-${look.glasses}`);
+    return files;
+};
+
+const toneColor = (tone, look) => {
+    const c = new THREE.Color(tone.hex || (tone.slot === 'skin' ? look.skin : tone.slot === 'hair' ? look.hairColor : tone.slot === 'beard' ? (look.facialHairColor || look.hairColor)
+        : tone.slot === 'glasses' ? look.glassesColor : tone.slot === 'pants' ? (look.pantsCustom ? look.pantsColor : tone.base) : look.topColor));
+    return tone.shift ? c.offsetHSL(0, 0, tone.shift) : c;
+};
+
+// Junta as peças numa geometria: primeiro o corpo, depois a frente da cabeça (grupo 1, com o rosto pintado).
+const assemble = (list, look) => {
+    const all = list.flatMap(({ tones, parts }) => parts.map(part => ({ part, colors: tones.map(t => ({ tone: t, color: toneColor(t, look) })) })));
+    all.sort((a, b) => (a.part.name === 'face') - (b.part.name === 'face'));
+    const count = all.reduce((s, { part }) => s + part.tone.length, 0), total = all.reduce((s, { part }) => s + part.index.length, 0);
+    const position = new Float32Array(count * 3), normal = new Float32Array(count * 3), color = new Float32Array(count * 3), uv = new Float32Array(count * 2);
+    const skinIndex = new Uint8Array(count * 4), skinWeight = new Float32Array(count * 4), fx = new Float32Array(count * 2), index = new Uint16Array(total);
+    let v0 = 0, i0 = 0, bodyEnd = 0;
+    const c = new THREE.Color();
+    for (const { part, colors } of all) {
+        position.set(part.position, v0 * 3); normal.set(part.normal, v0 * 3); skinIndex.set(part.skinIndex, v0 * 4); skinWeight.set(part.skinWeight, v0 * 4);
+        if (part.uv) uv.set(part.uv, v0 * 2);
+        for (let i = 0; i < part.tone.length; i++) {
+            const { tone, color: base } = colors[part.tone[i]], y = part.position[i * 3 + 1], hair = tone.slot === 'hair';
+            c.copy(base);
+            // Cabelo mais escuro na ponta; o brilho e o balanço (cabelo solto e saia) ficam no shader.
+            if (hair) c.multiplyScalar(THREE.MathUtils.clamp(0.78 + (y - 1.05) * 0.75, 0.72, 1.12));
+            c.toArray(color, (v0 + i) * 3);
+            fx[(v0 + i) * 2] = hair ? 1 : 0;
+            fx[(v0 + i) * 2 + 1] = hair ? THREE.MathUtils.clamp((1.12 - y) * 2.4, 0, 1) : tone.sway ? THREE.MathUtils.clamp((0.74 - y) * 2.8, 0, 1) : 0;
+        }
+        for (let i = 0; i < part.index.length; i++) index[i0 + i] = part.index[i] + v0;
+        v0 += part.tone.length; i0 += part.index.length;
+        if (part.name !== 'face') bodyEnd = i0;
+    }
+    const g = new THREE.BufferGeometry(), set = (name, array, size) => g.setAttribute(name, new THREE.BufferAttribute(array, size));
+    set('position', position, 3); set('normal', normal, 3); set('color', color, 3); set('uv', uv, 2); set('skinIndex', skinIndex, 4); set('skinWeight', skinWeight, 4); set('fx', fx, 2);
+    g.setIndex(new THREE.BufferAttribute(index, 1));
+    g.addGroup(0, bodyEnd, 0); g.addGroup(bodyEnd, total - bodyEnd, 1);
+    return g;
+};
+
+// ---------- Materiais ----------
+// Claridade do dia para o que não recebe a luz da cena (contorno, brilho do cabelo, luz de borda).
+const daylight = { value: 1 };
+export const setEloDaylight = value => { daylight.value = value; };
+
+let ramp = null; // sombra de desenho: dois tons com passagem macia
+const toonRamp = () => {
+    if (ramp) return ramp;
+    const n = 64, data = new Uint8Array(n * 4);
+    for (let i = 0; i < n; i++) data.set([0, 1, 2].map(() => Math.round(THREE.MathUtils.lerp(0.7, 1, THREE.MathUtils.smoothstep(i / (n - 1), 0.4, 0.58)) * 255)).concat(255), i * 4);
+    ramp = new THREE.DataTexture(data, n, 1);
+    ramp.magFilter = ramp.minFilter = THREE.LinearFilter;
+    ramp.needsUpdate = true;
+    return ramp;
+};
+
+const SWAY_HEAD = 'attribute vec2 fx;\nuniform float eloTime;\nuniform float eloMotion;';
+const SWAY = `
+    float eloSway = fx.y * eloMotion;
+    transformed.x += sin(eloTime * 5.0 + position.x * 8.0 + position.y * 5.0) * eloSway * 0.016;
+    transformed.z += cos(eloTime * 3.8 + position.z * 7.0 + position.y * 6.0) * eloSway * 0.02;`;
+const shade = (material, motion) => {
+    material.onBeforeCompile = shader => {
+        Object.assign(shader.uniforms, motion, { eloDaylight: daylight });
+        shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', `#include <common>\n${SWAY_HEAD}\nvarying vec4 vFx;`)
+            .replace('#include <begin_vertex>', `#include <begin_vertex>\nvFx = vec4(fx.x, position);${SWAY}`);
+        shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\nuniform float eloDaylight;\nvarying vec4 vFx;')
+            .replace('#include <opaque_fragment>', `
+                float eloRim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
+                float eloShine = smoothstep(0.028, 0.0, abs(vFx.z - 1.433 - sin(atan(vFx.y, vFx.w) * 14.0) * 0.007)) * vFx.x;
+                // Luz forte de perto (fogueira, lampião): tinge menos e não passa do ponto.
+                vec3 eloLight = outgoingLight / max(diffuseColor.rgb, vec3(0.004));
+                eloLight = mix(eloLight, vec3(dot(eloLight, vec3(0.3333))), 0.45 * smoothstep(0.5, 1.6, max(eloLight.r, eloLight.b) - min(eloLight.r, eloLight.b)));
+                float eloPeak = max(eloLight.r, max(eloLight.g, eloLight.b));
+                if (eloPeak > 1.0) eloLight *= (1.0 + 0.22 * (1.0 - exp(-(eloPeak - 1.0) / 0.22))) / eloPeak;
+                outgoingLight = eloLight * diffuseColor.rgb;
+                outgoingLight += (diffuseColor.rgb * eloRim * 0.3 + (diffuseColor.rgb * 0.8 + 0.05) * eloShine * 0.4) * eloDaylight;
+                #include <opaque_fragment>`);
+    };
+    material.customProgramCacheKey = () => 'elo-character-v2';
+};
+const outlineMaterial = motion => {
+    const material = new THREE.MeshBasicMaterial({ name: 'Outline', vertexColors: true, side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 60 });
+    material.onBeforeCompile = shader => {
+        Object.assign(shader.uniforms, motion, { eloDaylight: daylight });
+        shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', `#include <common>\n${SWAY_HEAD}`)
+            .replace('#include <begin_vertex>', `vec3 transformed = position + normal * ${OUTLINE};${SWAY}`);
+        shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\nuniform float eloDaylight;')
+            .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vec3(0.34, 0.24, 0.28) * eloDaylight;');
+    };
+    material.customProgramCacheKey = () => 'elo-outline-v1';
+    return material;
+};
+
+// ---------- Personagem ----------
+const cloneBones = (node, bones) => {
+    const bone = new THREE.Bone();
+    bone.name = node.name; bone.position.copy(node.position); bone.quaternion.copy(node.quaternion);
+    bones.set(bone.name, bone);
+    node.children.forEach(child => bone.add(cloneBones(child, bones)));
+    return bone;
+};
+
+// Devolve o que o controlador de animações (character-gltf.js) precisa: modelo, ossos, animações e rosto.
+export async function buildEloCharacter(look, loadGltf) {
+    const body = look.body === 'f' ? 'f' : 'm';
+    const [anims, ...list] = await Promise.all([loadGltf(`elo/${body}-anims`), ...eloFiles(look).map(file => readPiece(file, loadGltf))]);
+    const { bones: order, grips, sit } = anims.scene.userData;
+    const bones = new Map(), model = new THREE.Group();
+    model.add(cloneBones(anims.scene.getObjectByName('Root'), bones));
+    model.updateMatrixWorld(true);
+    const skeleton = new THREE.Skeleton(order.map(name => bones.get(name)));
+
+    const geometry = assemble(list, look), motion = { eloTime: { value: 0 }, eloMotion: { value: 0 } };
+    const toon = { gradientMap: toonRamp() };
+    const bodyMaterial = new THREE.MeshToonMaterial({ name: 'Elo', vertexColors: true, ...toon }), faceMaterial = new THREE.MeshToonMaterial({ name: 'Face', ...toon });
+    shade(bodyMaterial, motion); shade(faceMaterial, motion);
+    const face = createEloFace(look, faceMaterial);
+
+    const skin = (g, material) => {
+        const mesh = new THREE.SkinnedMesh(g, material);
+        mesh.bind(skeleton, new THREE.Matrix4());
+        mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 1.5); // fixa: serve a todas as poses
+        return mesh;
+    };
+    const mesh = skin(geometry, [bodyMaterial, faceMaterial]);
+    mesh.name = 'EloBody'; mesh.castShadow = true; mesh.userData.character = true;
+    model.add(mesh);
+    // O contorno é a mesma malha, um pouco inflada e vista por dentro; de longe ele não aparece e nem é desenhado.
+    const shell = new THREE.BufferGeometry();
+    for (const name of ['position', 'normal', 'color', 'skinIndex', 'skinWeight', 'fx']) shell.setAttribute(name, geometry.attributes[name]);
+    shell.setIndex(geometry.index);
+    const outline = outlineMaterial(motion), lod = new THREE.LOD();
+    lod.name = 'EloOutline';
+    lod.addLevel(skin(shell, outline), 0); lod.addLevel(new THREE.Object3D(), OUTLINE_UNTIL);
+    model.add(lod);
+
+    return {
+        elo: true, body, model, bones, skeleton, face,
+        clips: new Map(anims.animations.map(c => [c.name, c])),
+        grips: new Map(Object.entries(grips).map(([id, g]) => [id, { q: new THREE.Quaternion(...g.q), p: new THREE.Vector3(...g.p) }])),
+        sitPose: { height: sit.y - THIGH, back: -sit.z },
+        setMotion: (time, amount) => { motion.eloTime.value = time; motion.eloMotion.value = amount; },
+        dispose: () => { face.dispose(); geometry.dispose(); shell.dispose(); skeleton.dispose(); [bodyMaterial, faceMaterial, outline].forEach(m => m.dispose()); }
+    };
+}

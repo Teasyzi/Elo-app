@@ -57,7 +57,9 @@ const hoeQ = h => {
 };
 
 // bones: Map nome → osso; model: o personagem (sem pai durante o cálculo); legs: clip de onde vêm as pernas.
-export function bakeHoe(model, bones, legs, legsAt = 0) {
+// fit: medidas de outro corpo (o boneco do Elo é mais baixo e tem braços mais curtos): `scale` multiplica as
+// posições das mãos, `spread` é a distância entre elas e `at`/`palm` o ponto da pegada a partir do punho.
+export function bakeHoe(model, bones, legs, legsAt = 0, { scale: size = 1, spread = SPREAD, at = AT, palm = PALM } = {}) {
     const need = ['Hips', 'Chest', 'Neck', 'Head', 'UpperArmR', 'LowerArmR', 'WristR', 'UpperArmL', 'LowerArmL', 'WristL'];
     if (need.some(n => !bones.has(n))) return null;
     const parent = model.parent;
@@ -83,7 +85,7 @@ export function bakeHoe(model, bones, legs, legsAt = 0) {
     // Pegada: com a mão em repouso (palma para baixo, polegar para +Z), o cabo passa pelo punho fechado ao
     // longo do polegar. O giro do cabo em volta desse eixo (roll) é escolhido abaixo.
     const turnFor = (side, roll) => new THREE.Quaternion().setFromAxisAngle(Z, roll);
-    const atOf = side => new THREE.Vector3(arms[side].sign * AT, -PALM, 0);
+    const atOf = side => new THREE.Vector3(arms[side].sign * at, -palm, 0);
 
     const setWorld = (bone, q) => {
         const pq = wq(bone.parent);
@@ -129,8 +131,9 @@ export function bakeHoe(model, bones, legs, legsAt = 0) {
         SPINE.forEach(([n, part]) => { const b = bones.get(n); if (b) setWorld(b, new THREE.Quaternion().setFromAxisAngle(X, s.pitch * part).multiply(restQ.get(n))); });
         setWorld(bones.get('Neck'), new THREE.Quaternion().setFromAxisAngle(X, s.pitch + s.head * 0.4).multiply(restQ.get('Neck')));
         setWorld(bones.get('Head'), new THREE.Quaternion().setFromAxisAngle(X, s.pitch + s.head).multiply(restQ.get('Head')));
+        s.R.multiplyScalar(size);
         const P = hoeQ(s.h);
-        const L = s.R.clone().addScaledVector(s.h, SPREAD);
+        const L = s.R.clone().addScaledVector(s.h, spread);
         const bend = { R: 0, L: 0 };
         for (const [side, target, pole] of [['R', s.R, new THREE.Vector3(-0.8, -1, -0.5)], ['L', L, new THREE.Vector3(0.9, -1, -0.3)]]) {
             const a = arms[side];

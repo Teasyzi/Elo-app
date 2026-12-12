@@ -674,3 +674,14 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 ## Recanto — pernas no chão em todas as ações (12/12/2026)
 - A correção das pernas do banco vale agora para todas as animações da UAL: plantar, colher, arar, jogar, abrir, cair do pulo. Ao plantar, o pé subia até 0,56 m; agora a sola fica no chão (sobra de até 8 cm por um instante ao colher e ao cair).
 - **Testes:** posição da sola medida pelos vértices em 11 animações e conferência visual; unitários 20/20, sintaxe e build. Worker e Rules não mudaram.
+
+## Recanto — personagens novos, proporção "jovem" (12/12/2026)
+- **Boneco próprio do jogo (issue #10):** cabeça grande, olhos de anime, sombra de desenho em dois tons e contorno fino. Entre as duas proporções mostradas, o usuário escolheu a "jovem". Vale para o jogador, o dono da fazenda visitada e os cinco moradores da vila.
+- **Guarda-roupa do avatar inteiro refeito**, para homem e mulher: 11 cabelos e acessórios de cabeça, 6 roupas, 3 barbas e 3 óculos, todos seguindo as cores do avatar. O rosto usa os mesmos olhos, bocas, sobrancelhas, sardas e bochechas do criador.
+- **As 19 skins da loja continuam com o modelo antigo.** Quem veste qualquer parte de skin aparece no corpo antigo até elas serem refeitas.
+- **Animações:** as 30 (incluindo a enxada) foram refeitas para o corpo novo, com a sola no chão e o quadril no assento do banco.
+- **Luz forte de perto:** a fogueira tinge o boneco sem estourar a cor da pele.
+- **Peso:** cerca de 7 a 13 mil triângulos por personagem, mais a mesma malha de novo para o contorno, que some a 13 m da câmera (o modelo antigo tinha cerca de 6,6 mil). São 3 desenhos por personagem em vez de 9 ou 10. Os arquivos somam 1,8 MB.
+- **Arquivos:** `src/recanto/character-elo.js`, `face-elo.js` e `elo-catalog.js`; geradores em `scripts/characters/`, `npm run recanto:characters` e `npm run recanto:characters-anims`.
+- **Testes:** sintaxe, build e unitários 20/20. No navegador: guarda-roupa completo nos dois corpos, expressões, colher, plantar e regar pelo botão do jogo, arar e caixote em pose, banco do lago, vila de dia e de noite, troca para uma skin e de volta, e qualidades Baixo, Médio e Ultra. Worker e Rules não mudaram.
+- **Pendente:** conferir num celular de verdade (fps na vila) e refazer as 19 skins no estilo novo.

@@ -1,9 +1,10 @@
-// Recanto do Elo: personagem com os modelos Ultimate Modular Men/Women (Quaternius, CC0).
-// Arquivos gerados por scripts/recanto-assets.mjs em public/recanto/models/.
-// Mesma interface do personagem provisório (character.js):
+// Recanto do Elo: carrega o personagem e cuida das animações dele.
 //   loadCharacter(look) → Promise<{ group, update(dt, moving, intensity), setMood(mood), swing(), dispose() }>
+// (mesma interface do personagem provisório, character.js)
 //
-// Cada roupa tem 4 partes (cabeça, corpo, pernas, pés) com o mesmo esqueleto, então dá para usar a
+// Há dois modelos. O boneco próprio do jogo (character-elo.js) é o padrão. Quem veste alguma skin da loja usa
+// ainda o Ultimate Modular Men/Women (Quaternius, CC0; scripts/recanto-assets.mjs), até as skins ganharem a
+// versão nova. No modular, cada roupa tem 4 partes (cabeça, corpo, pernas, pés) com o mesmo esqueleto, então dá para usar a
 // cabeça (cabelo) de uma roupa no corpo de outra. As cores vêm do avatar, pelos nomes dos materiais.
 
 import * as THREE from 'three';
@@ -13,6 +14,7 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { fillCrate, makeProp } from './props.js';
 import { addFace } from './face.js';
 import { bakeHoe } from './hoe-anim.js';
+import { ELO_GRIP, ELO_PROP_SCALE, buildEloCharacter, setEloDaylight } from './character-elo.js';
 import { RECANTO_SKINS } from '../../shared/recanto.js';
 
 const MODELS_URL = `${import.meta.env.BASE_URL || '/'}recanto/models/`;
@@ -196,6 +198,7 @@ export const setCharacterLight = ({ envMap = charLight.envMap, intensity = charL
     if (!newMap && Math.abs(intensity - charLight.intensity) < 0.003) return;
     charLight.envMap = envMap;
     charLight.intensity = intensity;
+    setEloDaylight(THREE.MathUtils.clamp(0.3 + (intensity - 0.08) * 5.9, 0.3, 1)); // noite … dia
     lit.forEach(m => {
         m.envMap = envMap;
         m.envMapIntensity = intensity * m.userData.envBoost;
@@ -287,7 +290,18 @@ export async function loadOutfitModel(file) {
 // look.wear (Fase 2, bloco C): cada parte pode vir de uma skin comprada ('m-king' → arquivo m-king).
 const skinFile = (body, id) => RECANTO_SKINS[id]?.body === body ? `${body}-${RECANTO_SKINS[id].file}` : '';
 
+const wearsSkin = look => ['head', 'body', 'legs', 'feet'].some(part => skinFile(look.body === 'f' ? 'f' : 'm', look.wear?.[part]));
+
 export async function loadCharacter(look) {
+    if (wearsSkin(look)) return controlCharacter(await buildModular(look));
+    try { return controlCharacter(await buildEloCharacter(look, loadGltf)); } catch (error) {
+        console.warn('Recanto: boneco do Elo indisponível, usando o modelo antigo', error);
+        return controlCharacter(await buildModular(look));
+    }
+}
+
+// Modelo modular (skins da loja): junta as partes, pinta e devolve o mesmo que buildEloCharacter.
+async function buildModular(look) {
     const body = look.body === 'f' ? 'f' : 'm';
     const baseFile = `${body}-${BODY_OUTFIT[body][look.top] || BODY_OUTFIT[body].tshirt}`;
     const wear = look.wear || {};
@@ -338,18 +352,49 @@ export async function loadCharacter(look) {
     model.scale.multiplyScalar(TARGET_HEIGHT / height);
     model.position.y -= box.min.y * (TARGET_HEIGHT / height);
 
+    const bones = new Map();
+    model.traverse(o => { if (o.isBone) bones.set(o.name, o); });
+    model.userData.restPose = new Map([...bones].map(([n, b]) => [n, { p: b.position.clone(), q: b.quaternion.clone() }]));
+    const skinned = skinnedIn(model).find(m => m.skeleton.bones.some(b => b.name === 'WristR'));
+    // Rosto desenhado (olhos, sobrancelhas, boca e bochechas), preso ao osso da cabeça.
+    let face = null;
+    try {
+        const faceMat = new THREE.MeshStandardMaterial({ name: 'Face', roughness: 0.55, metalness: 0, envMap: charLight.envMap, envMapIntensity: charLight.intensity });
+        faceMat.userData.envBoost = 1;
+        face = addFace(model, parts.head, look, bones, faceMat);
+        if (face) { lit.add(faceMat); materials.push(faceMat); } else faceMat.dispose();
+    } catch (error) { console.warn('Recanto: rosto indisponível', error); }
+
+    const restHips = bones.get('Hips')?.position.clone();
+    let clothTime = -1;
+    return {
+        elo: false, body, model, bones, face, skeleton: skinned?.skeleton,
+        clips: new Map(animsGltf.animations.map(c => [c.name, c])),
+        // As animações da UAL (<corpo>-anims-ual.glb) chegam depois, em segundo plano; até lá vale o "Interact".
+        moreClips: loadGltf(`${body}-anims-ual`).then(g => g.animations.map(c => (restHips ? legsFollowHips(c, restHips) : c))),
+        grips: new Map(), // pegadas calculadas (enxada)
+        sitPose: null,
+        setMotion: (time, amount) => {
+            if (time === clothTime) return;
+            clothTime = time;
+            clothStates.forEach(({ shader }) => { if (shader) { shader.uniforms.eloClothTime.value = time; shader.uniforms.eloClothMotion.value = amount; } });
+        },
+        dispose: () => { face?.dispose(); materials.forEach(m => { lit.delete(m); m.dispose(); }); }
+    };
+}
+
+// Controla um personagem já montado (modular ou do Elo): animações, objetos na mão, sentar, carregar e rosto.
+function controlCharacter(rig) {
+    const { body, model, bones, clips, grips, face } = rig;
     const group = new THREE.Group();
     group.add(model);
 
     // ---------- Animações (Bloco E1) ----------
     // Camadas: base (parado, andar, correr, no ar, sentado), uma ação por vez por cima (regar, plantar…)
     // e "carregar", que troca só a parte de cima do corpo (as pernas continuam andando/correndo).
-    // As animações da UAL (<corpo>-anims-ual.glb) chegam depois, em segundo plano; até lá vale o "Interact".
     const mixer = new THREE.AnimationMixer(model);
-    const clips = new Map(animsGltf.animations.map(c => [c.name, c]));
-    loadGltf(`${body}-anims-ual`).then(g => {
-        const hips = model.userData.restPose.get('Hips')?.p;
-        g.animations.forEach(c => { if (!clips.has(c.name)) clips.set(c.name, hips ? legsFollowHips(c, hips) : c); });
+    rig.moreClips?.then(list => {
+        list.forEach(c => { if (!clips.has(c.name)) clips.set(c.name, c); });
         // A enxada feita antes das animações extras usou as pernas do "Idle": refaz com as da "Chop".
         if (hoeFrom === 'Idle') { const old = actions.get('Hoe'); if (old) { old.stop(); mixer.uncacheAction(old.getClip()); } actions.delete('Hoe'); clips.delete('Hoe'); hoeFrom = ''; }
     })
@@ -375,7 +420,6 @@ export async function loadCharacter(look) {
     };
     const has = name => clips.has(name);
     let hoeFrom = '';
-    const grips = new Map(); // pegadas calculadas (enxada)
     const ensureHoe = () => {
         if (clips.has('Hoe')) return;
         const legsName = clips.has('Chop') ? 'Chop' : 'Idle';
@@ -409,31 +453,18 @@ export async function loadCharacter(look) {
     // ---------- Objetos na mão ----------
     // O objeto é montado nos eixos do mundo da pose de ligação (T-pose) e levado para o espaço do punho
     // direito. A pegada de cada objeto (PROP_GRIP) foi acertada olhando as animações da UAL.
-    const bones = new Map();
-    model.traverse(o => { if (o.isBone) bones.set(o.name, o); });
-    model.userData.restPose = new Map([...bones].map(([n, b]) => [n, { p: b.position.clone(), q: b.quaternion.clone() }]));
-    const skinned = skinnedIn(model).find(m => m.skeleton.bones.some(b => b.name === 'WristR'));
     const handFrame = (() => {
         const bone = bones.get('WristR');
-        if (!bone || !skinned) return null;
-        const i = skinned.skeleton.bones.findIndex(b => b.name === 'WristR');
+        if (!bone || !rig.skeleton) return null;
+        const i = rig.skeleton.bones.findIndex(b => b.name === 'WristR');
         // A matriz de ligação tem a escala da compressão (quantização) da malha: decompõe para ter só a rotação.
         const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
-        skinned.skeleton.boneInverses[i].clone().invert().decompose(p, q, s);
+        rig.skeleton.boneInverses[i].clone().invert().decompose(p, q, s);
         q.invert();
         model.updateMatrixWorld(true);
         const boneScale = bone.getWorldScale(new THREE.Vector3()).x;
         return { bone, q, boneScale };
     })();
-    // Rosto desenhado (olhos, sobrancelhas, boca e bochechas), preso ao osso da cabeça.
-    let face = null;
-    try {
-        const faceMat = new THREE.MeshStandardMaterial({ name: 'Face', roughness: 0.55, metalness: 0, envMap: charLight.envMap, envMapIntensity: charLight.intensity });
-        faceMat.userData.envBoost = 1;
-        face = addFace(model, parts.head, look, bones, faceMat);
-        if (face) { lit.add(faceMat); materials.push(faceMat); } else faceMat.dispose();
-    } catch (error) { console.warn('Recanto: rosto indisponível', error); }
-
     const holdProp = id => {
         if (st.prop?.userData.id === id) return;
         if (st.prop) { st.prop.parent?.remove(st.prop); st.prop = null; }
@@ -450,9 +481,9 @@ export async function loadCharacter(look) {
             const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(...grip.rot));
             prop.quaternion.copy(handFrame.q).multiply(turn);
             // Posição da pegada: medida em metros nos eixos da T-pose, levada para o espaço do punho.
-            prop.position.fromArray(grip.at).applyQuaternion(handFrame.q).multiplyScalar(1 / handFrame.boneScale);
+            prop.position.fromArray(rig.elo ? ELO_GRIP : grip.at).applyQuaternion(handFrame.q).multiplyScalar(1 / handFrame.boneScale);
         }
-        prop.scale.setScalar(1 / handFrame.boneScale); // o objeto é medido em metros
+        prop.scale.setScalar((rig.elo ? ELO_PROP_SCALE : 1) / handFrame.boneScale); // o objeto é medido em metros
         handFrame.bone.add(prop);
         st.prop = prop;
     };
@@ -544,11 +575,7 @@ export async function loadCharacter(look) {
         clothVelocity += ((targetClothMotion - clothMotion) * 24 - clothVelocity * 8) * dt;
         clothMotion = THREE.MathUtils.clamp(clothMotion + clothVelocity * dt, 0, 1);
         clothTime += dt;
-        clothStates.forEach(state => {
-            if (!state.shader) return;
-            state.shader.uniforms.eloClothTime.value = clothTime;
-            state.shader.uniforms.eloClothMotion.value = clothMotion;
-        });
+        rig.setMotion(clothTime, clothMotion);
         face?.update(dt);
         placeCrate();
     };
@@ -584,6 +611,7 @@ export async function loadCharacter(look) {
         // Pose sentada, em relação à origem do personagem (os pés): altura de baixo das coxas e quanto o
         // quadril fica para trás. null enquanto as animações de sentar não chegaram.
         get sitPose() {
+            if (rig.sitPose) return rig.sitPose;
             const clip = clips.get('Sit'), thigh = model.userData.restPose.get('UpperLegL')?.p;
             if (!clip || !thigh) return null;
             const first = name => clip.tracks.find(t => t.name === `${name}.position`)?.values || [0, 0, 0];
@@ -592,7 +620,7 @@ export async function loadCharacter(look) {
         },
         jumped: () => { if (has('JumpStart') && !st.sit) act('JumpStart', { speed: 1.6, from: 0.55, upTo: 0.95, keep: true }); },
         face,
-        debug: { clips, actions, st, holdProp, bones, LOCO, PROP_GRIP, act, mixer, model, handFrame, face },
-        dispose: () => { mixer.stopAllAction(); mixer.uncacheRoot(model); face?.dispose(); materials.forEach(m => { lit.delete(m); m.dispose(); }); }
+        debug: { rig, clips, actions, st, holdProp, bones, LOCO, PROP_GRIP, act, mixer, model, handFrame, face },
+        dispose: () => { mixer.stopAllAction(); mixer.uncacheRoot(model); rig.dispose(); }
     };
 }

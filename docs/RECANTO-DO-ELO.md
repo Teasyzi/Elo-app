@@ -905,3 +905,10 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 - Um tabuleiro de 4×4 tem oito pares. Duas pessoas revezam os turnos no mesmo aparelho; um par certo soma ponto e mantém a vez, enquanto uma tentativa errada vira a vez depois de as cartas ficarem visíveis por um instante.
 - Quem vence ganha 40 moedas; empate ganha 20. O pagamento usa o teto diário compartilhado de 200 moedas em `vila.td/tc`; fechar a partida antes do fim cancela sem prêmio.
 - **Estado local:** falta validar toque, alternância, empate e prêmio no Sandbox e em aparelho. Nenhum teste nem build foi executado nesta etapa.
+
+### 28.16 Boneco próprio do jogo (12/12/2026)
+- **Dois modelos convivem.** `loadCharacter` (`character-gltf.js`) monta o boneco do Elo (`character-elo.js`), a não ser que `look.wear` tenha alguma parte de skin: aí usa o Ultimate Modular. Os dois devolvem a mesma interface (`rig`) e passam pelo mesmo controlador de animações.
+- **Os modelos são gerados por código**, sem arquivos de terceiros nas malhas: formas por campo de distância (`scripts/characters/sdf.mjs`), cabeça (`head.mjs`), roupas (`outfits.mjs`) e proporção e pesos (`rig.mjs`). Para mudar o tamanho da cabeça ou das pernas, mexa nas constantes de `rig.mjs` e rode os dois geradores.
+- **Ordem:** `npm run recanto:characters` e depois `npm run recanto:characters-anims`. O segundo lê as animações antigas (`<m|f>-anims.glb` e `-anims-ual.glb`, CC0), que precisam continuar no projeto.
+- **Roupa ou cabelo novo:** acrescente a peça em `outfits.mjs` ou `head.mjs` e o nome em `src/recanto/elo-catalog.js`.
+- **Cuidados aprendidos:** a pose em T dos modelos antigos só existe nas matrizes de ligação (a pose dos nós é a do "Idle"); o `AnimationMixer` não reescreve osso parado, então deslocamento feito à mão se acumula; as pernas da calça não podem se encostar abaixo do gancho; e o redutor de triângulos precisa levar em conta os pesos dos ossos.
