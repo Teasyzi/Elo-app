@@ -3,18 +3,18 @@
 
 import { ellipsoid, mirror, mix, ringY, ringZ, smax, smin, smoothstep, strand, union } from './sdf.mjs';
 
-const C = [0, 1.145, 0.005], R = [0.262, 0.25, 0.245]; // centro e raios da cabeça
-const skull = union(0.06, ellipsoid(C, R), ellipsoid([0, 1.075, 0.02], [0.222, 0.185, 0.212]), mirror(ellipsoid([0.135, 1.045, 0.085], [0.1, 0.085, 0.11])));
+export const C = [0, 1.145, 0.005], R = [0.262, 0.25, 0.245]; // centro e raios da cabeça
+export const skull = union(0.06, ellipsoid(C, R), ellipsoid([0, 1.075, 0.02], [0.222, 0.185, 0.212]), mirror(ellipsoid([0.135, 1.045, 0.085], [0.1, 0.085, 0.11])));
 const headShape = union(0.018, skull, ellipsoid([0, 1.056, 0.247], [0.014, 0.011, 0.016]), mirror(ellipsoid([0.262, 1.105, -0.005], [0.026, 0.044, 0.03])));
 
 // Ponto sobre a cabeça: az em graus (0 = frente, + = esquerda dele), el = altura em graus, k = quanto afasta.
-const on = (az, el, k = 1.08) => {
+export const on = (az, el, k = 1.08) => {
     const a = az * Math.PI / 180, e = el * Math.PI / 180;
     return [C[0] + Math.sin(a) * Math.cos(e) * R[0] * k, C[1] + Math.sin(e) * R[1] * k, C[2] + Math.cos(a) * Math.cos(e) * R[2] * k];
 };
 // Profundidade (z) da pele em (x, y), para colar barba e óculos no rosto.
-const frontAt = (x, y) => { let a = 0, b = 0.4; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (skull(x, y, m) < 0) a = m; else b = m; } return a; };
-const near = (c, r) => ({ min: c.map(v => v - r), max: c.map(v => v + r) });
+export const frontAt = (x, y) => { let a = 0, b = 0.4; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (skull(x, y, m) < 0) a = m; else b = m; } return a; };
+export const near = (c, r) => ({ min: c.map(v => v - r), max: c.map(v => v + r) });
 const FULL = { min: [-0.46, 0.5, -0.46], max: [0.46, 1.68, 0.44] };
 
 export const headPiece = () => ({ shape: headShape, min: [-0.31, 0.84, -0.27], max: [0.31, 1.42, 0.29], color: 'skin', cell: 0.0135, face: true });
@@ -40,7 +40,7 @@ const curls = (count, k, size, skip, seed = 7) => {
 };
 const sides = fn => [-1, 1].flatMap(fn);
 
-const HAIR = {
+export const HAIR = {
     short: () => union(0.012, cap(1.215, 1.04),
         ...[[-8, 62, -30, 34, -44, 6], [-2, 60, -14, 34, -27, 12], [4, 60, 3, 36, -9, 15], [10, 60, 20, 36, 10, 14], [16, 62, 36, 34, 30, 10], [24, 62, 52, 30, 50, 2]].map(v => lock(v, 0.062, 0.007)),
         ...sides(s => [
@@ -89,13 +89,13 @@ const HAIR = {
     }
 };
 // Corta o cabelo na altura da aba ou da barra do gorro.
-const under = (hair, y0, tilt = 0) => (x, y, z) => smax(hair(x, y, z), y + z * tilt - y0, 0.02);
+export const under = (hair, y0, tilt = 0) => (x, y, z) => smax(hair(x, y, z), y + z * tilt - y0, 0.02);
 
-const bow = c => [
-    ...[-1, 1].map(k => { const p = [c[0] + k * 0.045, c[1] - k * 0.018 + 0.012, c[2] - k * 0.012]; return { shape: ellipsoid(p, [0.046, 0.034, 0.024]), ...near(p, 0.07), color: '#ff6f95', cell: 0.009 }; }),
-    { shape: ellipsoid([c[0], c[1] + 0.01, c[2] + 0.014], [0.018, 0.02, 0.02]), ...near([c[0], c[1] + 0.01, c[2] + 0.014], 0.04), color: '#ffd3de', cell: 0.007 }
+export const bow = (c, color = '#ff6f95', knot = '#ffd3de') => [
+    ...[-1, 1].map(k => { const p = [c[0] + k * 0.045, c[1] - k * 0.018 + 0.012, c[2] - k * 0.012]; return { shape: ellipsoid(p, [0.046, 0.034, 0.024]), ...near(p, 0.07), color, cell: 0.009 }; }),
+    { shape: ellipsoid([c[0], c[1] + 0.01, c[2] + 0.014], [0.018, 0.02, 0.02]), ...near([c[0], c[1] + 0.01, c[2] + 0.014], 0.04), color: knot, cell: 0.007 }
 ];
-const hairPiece = (shape, extra = {}) => ({ shape, ...FULL, color: 'hair', cell: 0.0125, error: 0.004, ...extra });
+export const hairPiece = (shape, extra = {}) => ({ shape, ...FULL, color: 'hair', cell: 0.0125, error: 0.004, ...extra });
 
 // Cabelos do avatar. Alguns têm versão de homem e de mulher (ELO_HEADS_BY_BODY, src/recanto/elo-catalog.js).
 export const HEADS = {
@@ -104,7 +104,8 @@ export const HEADS = {
     curly: () => [hairPiece(HAIR.curly())],
     afro: () => [hairPiece(HAIR.afro())],
     dreads: () => [hairPiece(HAIR.dreads(), { cell: 0.012, error: 0.0055 })],
-    long: body => [hairPiece(HAIR.long()), ...(body === 'f' ? bow(on(34, 50, 1.2)) : [])],
+    // O laço é uma parte separada: some quando uma skin põe outra coisa na cabeça.
+    long: body => [hairPiece(HAIR.long()), ...(body === 'f' ? bow(on(34, 50, 1.2)).map(p => ({ ...p, part: 'bow' })) : [])],
     bun: body => [hairPiece(HAIR.bun()), { shape: ringY([0, 1.362, -0.085], 0.072, 0.017), min: [-0.12, 1.32, -0.2], max: [0.12, 1.4, 0.03], color: body === 'f' ? '#e0567a' : '#3a3440', cell: 0.01 }],
     // Chapéu de palha, com a aba mole e a fita.
     hat: body => {

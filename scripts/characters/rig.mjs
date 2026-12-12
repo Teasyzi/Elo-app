@@ -54,7 +54,7 @@ const blend = stops => v => {
     return [[stops[stops.length - 1][0], 1]];
 };
 const scale = (list, k) => list.map(([bone, w]) => [bone, w * k]);
-const spine = blend([['Hips', 0.49], ['Abdomen', 0.56], ['Torso', 0.64], ['Chest', 0.72]]);
+const spine = blend([['Hips', 0.47], ['Abdomen', 0.56], ['Torso', 0.65], ['Chest', 0.74]]);
 const neck = blend([['Chest', 0.79], ['Neck', 0.83], ['Head', 0.89]]);
 const veil = blend([['Chest', 0.85], ['Head', 0.96]]);
 const armOf = {}, legOf = {};
@@ -80,6 +80,9 @@ export const WEIGHTS = {
         return k >= 1 ? arm(x) : k <= 0 ? spine(y) : [...scale(spine(y), 1 - k), ...scale(arm(x), k)];
     },
     leg,
+    hips: () => [['Hips', 1]],
+    // Capa: presa no peito, solta para baixo; na barra acompanha um pouco as pernas.
+    cape: (x, y) => { const k = smoothstep(0.42, 0.2, y) * 0.4, left = smoothstep(-0.09, 0.09, x); return [...scale(spine(y), 1 - k), ['UpperLegL', k * left], ['UpperLegR', k * (1 - left)]]; },
     foot: x => [[`Foot${x > 0 ? 'L' : 'R'}`, 1]],
     boot: (x, y) => (y > 0.11 ? leg(x, y) : [[`Foot${x > 0 ? 'L' : 'R'}`, 1]]),
     // Saia: segue o quadril em cima e as coxas na barra, mais na frente (cobre os joelhos ao sentar) que atrás.

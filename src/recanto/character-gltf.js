@@ -15,7 +15,6 @@ import { fillCrate, makeProp } from './props.js';
 import { addFace } from './face.js';
 import { bakeHoe } from './hoe-anim.js';
 import { ELO_GRIP, ELO_PROP_SCALE, buildEloCharacter, setEloDaylight } from './character-elo.js';
-import { RECANTO_SKINS } from '../../shared/recanto.js';
 
 const MODELS_URL = `${import.meta.env.BASE_URL || '/'}recanto/models/`;
 const TARGET_HEIGHT = 1.55;
@@ -266,50 +265,22 @@ const ownMaterials = (root, { lighted = false } = {}) => {
     return [...bySource.values()];
 };
 
-// Todos os arquivos de roupa (os últimos de cada lista são as skins temáticas, compráveis na Fase 2).
-export const RECANTO_OUTFITS = {
-    m: ['farmer', 'casual-2', 'casual-hoodie', 'suit', 'worker', 'beach', 'adventurer', 'punk', 'king', 'swat', 'spacesuit'],
-    f: ['casual', 'formal', 'suit', 'worker', 'adventurer', 'punk', 'medieval', 'witch', 'scifi', 'soldier']
-};
-export const RECANTO_THEMED_SKINS = new Set(Object.keys(RECANTO_SKINS));
-
-// Modelo de uma roupa com as cores originais e altura padronizada (vitrine do ADM).
-export async function loadOutfitModel(file) {
-    const gltf = await loadGltf(file);
-    const model = cloneSkinned(gltf.scene);
-    ownMaterials(model);
-    const box = new THREE.Box3().setFromObject(model);
-    const height = Math.max(0.01, box.max.y - box.min.y);
-    model.scale.multiplyScalar(TARGET_HEIGHT / height);
-    model.position.y -= box.min.y * (TARGET_HEIGHT / height);
-    const group = new THREE.Group();
-    group.add(model);
-    return group;
-}
-
-// look.wear (Fase 2, bloco C): cada parte pode vir de uma skin comprada ('m-king' → arquivo m-king).
-const skinFile = (body, id) => RECANTO_SKINS[id]?.body === body ? `${body}-${RECANTO_SKINS[id].file}` : '';
-
-const wearsSkin = look => ['head', 'body', 'legs', 'feet'].some(part => skinFile(look.body === 'f' ? 'f' : 'm', look.wear?.[part]));
-
 export async function loadCharacter(look) {
-    if (wearsSkin(look)) return controlCharacter(await buildModular(look));
     try { return controlCharacter(await buildEloCharacter(look, loadGltf)); } catch (error) {
         console.warn('Recanto: boneco do Elo indisponível, usando o modelo antigo', error);
         return controlCharacter(await buildModular(look));
     }
 }
 
-// Modelo modular (skins da loja): junta as partes, pinta e devolve o mesmo que buildEloCharacter.
+// Modelo modular antigo, só para quando o boneco do Elo não carrega: sem skins, devolve o mesmo que buildEloCharacter.
 async function buildModular(look) {
     const body = look.body === 'f' ? 'f' : 'm';
     const baseFile = `${body}-${BODY_OUTFIT[body][look.top] || BODY_OUTFIT[body].tshirt}`;
-    const wear = look.wear || {};
     const files = {
-        head: skinFile(body, wear.head) || `${body}-${headFor(body, look)}`,
-        body: skinFile(body, wear.body) || baseFile,
-        legs: skinFile(body, wear.legs) || baseFile,
-        feet: skinFile(body, wear.feet) || baseFile
+        head: `${body}-${headFor(body, look)}`,
+        body: baseFile,
+        legs: baseFile,
+        feet: baseFile
     };
     const uniq = [...new Set([baseFile, ...Object.values(files)])];
     const [gltfs, animsGltf] = await Promise.all([Promise.all(uniq.map(loadGltf)), loadGltf(`${body}-anims`)]);

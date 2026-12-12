@@ -1,0 +1,55 @@
+// Miniaturas das skins para a loja: public/recanto/skins/<id>.webp (192 × 256, fundo transparente).
+// Roda no navegador, com o servidor de desenvolvimento aberto (`npm run dev`), porque usa o personagem do jogo:
+//
+//   const { skinPhoto, SKIN_IDS } = await import('/scripts/characters/photos.js');
+//   const blob = await skinPhoto('m-king');
+//
+// Skin nova: gere a miniatura dela e salve com o nome do id. Sem miniatura, a loja mostra o emoji.
+
+import * as THREE from 'three';
+import { loadCharacter } from '/src/recanto/character-gltf.js';
+import { defaultRecantoLook } from '/src/recanto/appearance.js';
+import { RECANTO_SKINS, RECANTO_SKIN_IDS, RECANTO_WEAR_PARTS } from '/shared/recanto-skins.js';
+
+export const SKIN_IDS = RECANTO_SKIN_IDS;
+const W = 192, H = 256, SS = 3;
+let studio = null;
+
+const openStudio = () => {
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setSize(W * SS, H * SS, false);
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.3;
+    const scene = new THREE.Scene(), sun = new THREE.DirectionalLight('#fff4e0', 2.4);
+    sun.position.set(-2.4, 5, 4.5);
+    scene.add(new THREE.HemisphereLight('#ffffff', '#b9c6a8', 1.5), sun);
+    return { renderer, scene };
+};
+
+// Cada tema com um rosto diferente, sempre o mesmo para o casal de skins.
+const FACES = [['#edb98a', '#4a312c'], ['#f7d8c0', '#2a1d18'], ['#9b5e3c', '#2a1d18'], ['#c9875b', '#6b3f2a']];
+
+export async function skinPhoto(id) {
+    studio ||= openStudio();
+    const { renderer, scene } = studio, skin = RECANTO_SKINS[id];
+    const n = [...skin.theme].reduce((sum, c) => sum + c.charCodeAt(0), 0), [tone, hairColor] = FACES[n % FACES.length];
+    const hair = skin.body === 'f' ? ['long', 'bob', 'bun'][n % 3] : ['short', 'curly'][n % 2];
+    const char = await loadCharacter({ ...defaultRecantoLook(), body: skin.body, hair, hairColor, skin: tone, wear: Object.fromEntries(RECANTO_WEAR_PARTS.map(part => [part, id])) });
+    scene.add(char.group);
+    char.group.rotation.y = 0.32;
+    for (let i = 0; i < 6; i++) char.update(1 / 30, false);
+    // Enquadra pela altura da skin (chapéu, penas e auréola entram na foto).
+    char.group.updateMatrixWorld(true);
+    let top = 1.6;
+    char.group.traverse(o => { if (o.isSkinnedMesh && o.geometry.attributes.fx) { o.geometry.computeBoundingBox(); top = Math.max(top, o.geometry.boundingBox.max.y * o.getWorldScale(new THREE.Vector3()).y); } });
+    const height = top + 0.2, cam = new THREE.PerspectiveCamera(18, W / H, 0.1, 40), dist = Math.max(height, 1.75) / 2 / Math.tan(THREE.MathUtils.degToRad(9));
+    cam.position.set(0, height / 2 + 0.42, dist);
+    cam.lookAt(0, height / 2 - 0.09, 0);
+    renderer.render(scene, cam);
+    const out = new OffscreenCanvas(W, H), ctx = out.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(renderer.domElement, 0, 0, W, H);
+    scene.remove(char.group);
+    char.dispose();
+    return out.convertToBlob({ type: 'image/webp', quality: 0.82 });
+}

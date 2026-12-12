@@ -7,6 +7,8 @@
 // e as mesmas animações, quadro a quadro:
 //   - cada osso fica com a mesma direção (no espaço do corpo) que tinha no esqueleto original;
 //   - a altura do corpo é corrigida para a sola encostar no chão como no original, com as pernas novas;
+//   - o giro entre o quadril e o peito é repartido pela coluna (no original ele fica todo numa junta só e
+//     repuxa botões, gravatas e estampas);
 //   - os braços abrem um pouco, porque o tronco é mais largo em relação a eles (ARMS);
 //   - a enxada é calculada de novo com as medidas deste corpo (src/recanto/hoe-anim.js).
 
@@ -95,6 +97,10 @@ for (const body of ['m', 'f']) {
             src.updateMatrixWorld(true);
 
             const pose = new Map(BONES.map(n => [n, worldQ(from.get(n))]));
+            // Giro em volta do eixo do corpo: um terço em cada junta, sem mexer na posição de quadril e peito.
+            const delta = n => pose.get(n).clone().multiply(rest.get(n).q.clone().invert()), turnOf = n => { const r = delta('Hips').invert().multiply(delta(n)); return 2 * Math.atan2(r.y * Math.sign(r.w || 1), Math.abs(r.w)); };
+            const full = turnOf('Chest'), hipsTurn = delta('Hips'), axis = new V(0, 1, 0).applyQuaternion(hipsTurn);
+            for (const [n, part] of [['Abdomen', 1 / 3], ['Torso', 2 / 3]]) pose.get(n).premultiply(new Q().setFromAxisAngle(axis, full * part - turnOf(n)));
             const forward = new V(0, 0, 1).applyQuaternion(pose.get('Chest').clone().multiply(rest.get('Chest').q.clone().invert()));
             for (const s of ['L', 'R']) { const turn = new Q().setFromAxisAngle(forward, (s === 'L' ? 1 : -1) * open); for (const part of ['UpperArm', 'LowerArm', 'Wrist']) pose.get(part + s).premultiply(turn); }
 

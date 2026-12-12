@@ -1259,7 +1259,7 @@ body[data-elo-tab="chat"] .elo-chat-voucher p { font-size:12px!important; }
 
 /* ===== Recanto · guarda-roupa e loja semanal de skins (Fase 2, bloco C) ===== */
 .recanto-modal.is-side{place-items:center end;background:linear-gradient(90deg,transparent 40%,rgba(15,23,42,.35));padding:.8rem max(.8rem,env(safe-area-inset-right))}
-.recanto-wardrobe{width:min(21rem,56vw);max-height:calc(100% - .4rem);display:flex;flex-direction:column;text-align:left;padding:1rem}
+.recanto-wardrobe{width:min(23rem,56vw);max-height:calc(100% - .4rem);display:flex;flex-direction:column;text-align:left;padding:1rem}
 .recanto-wardrobe .recanto-pills.is-center{justify-content:center;margin:.5rem 0 .1rem}
 .recanto-wardrobe-body{overflow-y:auto;min-height:0;padding-right:.15rem}
 .recanto-skin{display:flex;align-items:center;gap:.6rem;padding:.55rem .65rem;border-radius:.9rem;border:1px solid #e2e8f0;background:#f8fafc;margin-bottom:.4rem}
@@ -1271,12 +1271,25 @@ body[data-elo-tab="chat"] .elo-chat-voucher p { font-size:12px!important; }
 .recanto-skin.is-offer .recanto-skin-emoji{background:#fce7f3}
 .recanto-skin-owned{font-size:.62rem;font-weight:900;color:#16a34a;white-space:nowrap}
 .recanto-skin-soon{font-size:.6rem;font-weight:800;color:#94a3b8;white-space:nowrap}
-.recanto-looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.6rem,1fr));gap:.4rem}
-.recanto-look{display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.5rem .3rem;border-radius:.8rem;border:1px solid #e2e8f0;background:#f8fafc}
-.recanto-look span{font-size:1.3rem}.recanto-look b{font-size:.6rem;font-weight:800;color:#334155}
+.recanto-skin-photo{position:relative;display:block;width:100%;aspect-ratio:3/4;border-radius:.7rem;overflow:hidden;background:linear-gradient(180deg,#eef6ff,#fdf2f8)}
+.recanto-skin-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}
+.recanto-skin-photo img.is-ready{opacity:1}
+.recanto-skin-photo img.is-ready+i{display:none}
+.recanto-skin-photo i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:1.7rem;animation:recanto-skin-wait .2s .3s both}
+.recanto-skin-photo i:only-child{animation:none}
+@keyframes recanto-skin-wait{from{opacity:0}to{opacity:1}}
+.recanto-skin-photo.is-head img{transform:scale(1.9);transform-origin:50% 12%}
+.recanto-skin-photo.is-body img{transform:scale(2);transform-origin:50% 54%}
+.recanto-skin-photo.is-legs img{transform:scale(2);transform-origin:50% 84%}
+.recanto-skin-photo.is-feet img{transform:scale(2.6);transform-origin:50% 100%}
+.recanto-skin-grid,.recanto-looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.4rem,1fr));gap:.4rem}
+.recanto-skin-card,.recanto-look{display:flex;flex-direction:column;align-items:center;gap:.18rem;min-width:0;padding:.3rem .3rem .4rem;border-radius:.9rem;border:1px solid #e2e8f0;background:#f8fafc;text-align:center}
+.recanto-skin-card.is-offer{border-color:#f9a8d4;background:linear-gradient(160deg,#fdf2f8,#fff)}
+.recanto-skin-card b,.recanto-look b{width:100%;font-size:.64rem;line-height:1.15;font-weight:900;color:#0f172a;overflow-wrap:anywhere}
+.recanto-skin-card small{font-size:.58rem;font-weight:700;color:#64748b}
+.recanto-skin-card .recanto-pill{padding:.3rem .5rem;font-size:.64rem;white-space:nowrap}
 .recanto-look.is-active{border-color:#db2777;background:#fdf2f8;box-shadow:0 0 0 1px #db2777}
-.recanto-wear-row{margin-bottom:.45rem}
-.recanto-wear-row>small{display:block;font-size:.62rem;font-weight:800;color:#475569;margin-bottom:.2rem}
+.recanto-skin-groups{margin-bottom:.45rem}
 @media (orientation:portrait){.recanto-wardrobe{width:min(21rem,100%)}.recanto-modal.is-side{place-items:end center;background:linear-gradient(180deg,transparent 35%,rgba(15,23,42,.35))}.recanto-wardrobe{max-height:58%}}
 
 /* Recanto · casa por dentro (bloco C2): botão Decorar, barra do modo decorar e catálogo */

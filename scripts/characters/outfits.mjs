@@ -7,18 +7,18 @@
 import { box, clamp, cone, ellipsoid, flatten, mirror, mix, ringY, smax, smoothstep, strand, union } from './sdf.mjs';
 
 const ARM_Y = 0.765, CREAM = '#fff7ea', GOLD = '#f2c14e';
-const near = (c, r) => ({ min: c.map(v => v - r), max: c.map(v => v + r) });
-const band = (x0, y0, y1, z0) => ({ min: [-x0, y0, -z0], max: [x0, y1, z0] });
+export const near = (c, r) => ({ min: c.map(v => v - r), max: c.map(v => v + r) });
+export const band = (x0, y0, y1, z0) => ({ min: [-x0, y0, -z0], max: [x0, y1, z0] });
 
 // Coração de frente: largura ≈ size, centro em (cx, cy).
-const heart = (cx, cy, size) => (x, y) => {
+export const heart = (cx, cy, size) => (x, y) => {
     const px = Math.abs(x - cx) / size, py = (y - cy) / size + 0.55;
     if (py + px > 1) return (Math.hypot(px - 0.25, py - 0.75) - Math.SQRT2 / 4) * size;
     const m = 0.5 * Math.max(px + py, 0);
     return Math.sqrt(Math.min(px * px + (py - 1) ** 2, (px - m) ** 2 + (py - m) ** 2)) * Math.sign(px - py) * size;
 };
 
-const kit = body => {
+export const kit = body => {
     const f = body === 'f', list = [];
     const add = (part, shape, bounds, color, weight, cell = 0.012, extra = {}) => { list.push({ part, shape, ...bounds, color, weight, cell, ...extra }); };
     // Tronco inflado em g metros: é a base de toda roupa de cima.
@@ -43,7 +43,7 @@ const kit = body => {
         // Desenho colado no peito: `flat(x, y)` é a forma de frente.
         print: (flat, g, color, c, r) => { const t = torso(g); add('body', (x, y, z) => smax(smax(t(x, y, z), flat(x, y), 0.004), 0.02 - z, 0.01), { min: [c[0] - r, c[1] - r, 0.04], max: [c[0] + r, c[1] + r, 0.2] }, color, 'torso', 0.006, { error: 0.0016 }); },
         cuffs: (x, color, R = 0.05) => {
-            for (const s of [-1, 1]) add('body', (a, y, z) => smax(Math.hypot(y - ARM_Y, z) - R, Math.abs(Math.abs(a) - x) - 0.014, 0.01), { min: [s * x - 0.04, 0.68, -0.09], max: [s * x + 0.04, 0.85, 0.09] }, color, 'arm', 0.01);
+            for (const s of [-1, 1]) add('body', (a, y, z) => smax(Math.hypot(y - ARM_Y, z) - R, Math.abs(Math.abs(a) - x) - 0.014, 0.01), { min: [s * x - 0.04, ARM_Y - R - 0.025, -R - 0.025], max: [s * x + 0.04, ARM_Y + R + 0.025, R + 0.025] }, color, 'arm', 0.01);
         },
         button: (x, y, z, color = GOLD, r = 0.0105) => add('body', ellipsoid([x, y, z], [r, r, 0.007]), near([x, y, z], 0.03), color, 'torso', 0.005),
         pants: (color, { hem = 0.105, r1 = f ? 0.061 : 0.066, cuff = null } = {}) => {
@@ -144,7 +144,7 @@ export const OUTFITS = {
         k.skirt('top', full); k.skirt(trim, { ...full, g: 0.009, from: 0.312 }); k.stripe(0.575, 0.014, 0.019, trim);
         for (const s of [-1, 1]) k.add('body', ellipsoid([s * 0.034, 0.578, 0.137], [0.032, 0.022, 0.015]), near([s * 0.034, 0.578, 0.137], 0.05), trim, 'torso', 0.008); // laço do cinto
         k.button(0, 0.578, 0.151, GOLD, 0.013); k.collar(trim, 0.068, 0.017);
-        k.legs('skin', { low: 0.125 }); k.legs(trim, { r0: 0.0645, r1: 0.046, top: 0.15 }); k.sneakers('#c2505a', '#8a3238', GOLD);
+        k.pants('top', { hem: 0.365 }); k.legs('skin', { low: 0.125 }); k.legs(trim, { r0: 0.0645, r1: 0.046, top: 0.15 }); k.sneakers('#c2505a', '#8a3238', GOLD);
     }
 };
 export const outfitPieces = (body, name) => { const { k, list } = kit(body); OUTFITS[name](k); return list; };

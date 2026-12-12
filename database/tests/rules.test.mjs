@@ -355,7 +355,8 @@ test('Recanto: só o dono lê e grava a própria fazenda, com formato válido', 
   // Skins (Fase 2, bloco C): lista de ids e o que está vestindo dentro do look.
   await assertSucceeds(setDoc(mine, { ...farm, skins: ['f-scifi'], look: { body: 'f', wear: { head: '', body: 'f-scifi', legs: 'f-scifi', feet: '' } } }));
   await assertFails(setDoc(mine, { ...farm, skins: 'f-scifi' }));
-  await assertFails(setDoc(mine, { ...farm, skins: Array.from({ length: 21 }, (_, i) => `s${i}`) }));
+  await assertSucceeds(setDoc(mine, { ...farm, skins: Array.from({ length: 300 }, (_, i) => `s${i}`) }));
+  await assertFails(setDoc(mine, { ...farm, skins: Array.from({ length: 301 }, (_, i) => `s${i}`) }));
   // Casa por dentro: modelo, casas compradas, móveis colocados e guardados.
   const house = { m: 'chale', hs: ['casinha', 'chale'], it: [{ i: 'wardrobe', x: 2, z: 1, r: 0 }], st: { plant: 2 } };
   await assertSucceeds(setDoc(mine, { ...farm, house }));

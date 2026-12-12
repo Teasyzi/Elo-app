@@ -139,7 +139,7 @@ service cloud.firestore {
         && (!('daily' in d) || (d.daily is map && d.daily.keys().hasOnly(['d', 'p', 'c'])
             && d.daily.d is int && d.daily.p is list && d.daily.p.size() <= 3 && d.daily.c is list && d.daily.c.size() <= 3))
         // Skins temáticas compradas com moeda da fazenda (Fase 2, bloco C): lista de ids.
-        && (!('skins' in d) || (d.skins is list && d.skins.size() <= 20))
+        && (!('skins' in d) || (d.skins is list && d.skins.size() <= 300))
         // Casa por dentro (bloco C2): modelo atual, casas compradas, móveis colocados (até 80) e guardados.
         && (!('house' in d) || (d.house is map && d.house.keys().hasOnly(['m', 'hs', 'it', 'st'])
             && d.house.m is string && d.house.m.size() <= 20

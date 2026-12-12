@@ -3,8 +3,9 @@
 // (database/tests/rules.test.mjs). Campo novo aqui precisa entrar em `recantoStateIsHonest` nas Rules.
 
 import {
-    RECANTO_CROPS, RECANTO_ENERGY_MAX, RECANTO_ORDER_COUNT, RECANTO_SKINS, RECANTO_STARTING_COINS, RECANTO_WATER_MAX, RECANTO_WEAR_PARTS, recantoStartingInventory
+    RECANTO_CROPS, RECANTO_ENERGY_MAX, RECANTO_ORDER_COUNT, RECANTO_STARTING_COINS, RECANTO_WATER_MAX, recantoStartingInventory
 } from '../../shared/recanto.js';
+import { RECANTO_SKINS, RECANTO_WEAR_PARTS } from '../../shared/recanto-skins.js';
 import { cleanFurn, cleanHouseOnPlot, newHouseOnPlot } from '../../shared/recanto-house.js';
 import { FIELD_LEVELS, FIELD_MAX_LEVEL, RECANTO_BUILDINGS, RECANTO_PLOTS } from '../../shared/recanto-farm.js';
 import { cleanAnimals } from '../../shared/recanto-animals.js';
@@ -82,7 +83,9 @@ export const cleanWear = (wear, skins, body) => {
     });
     return out;
 };
-const cleanSkins = raw => Array.isArray(raw) ? [...new Set(raw.filter(id => RECANTO_SKINS[id]))] : [];
+// Id desconhecido fica guardado: pode ser uma skin comprada numa versão mais nova do app, em outro aparelho.
+export const SKINS_MAX = 300; // o mesmo limite das Rules
+const cleanSkins = raw => Array.isArray(raw) ? [...new Set(raw.filter(id => typeof id === 'string' && /^[mf]-[a-z0-9-]{2,32}$/.test(id)))].slice(0, SKINS_MAX) : [];
 
 export const emptyDaily = day => ({ d: day, p: Array(RECANTO_ORDER_COUNT).fill(0), c: Array(RECANTO_ORDER_COUNT).fill(0) });
 const migrateDaily = raw => {

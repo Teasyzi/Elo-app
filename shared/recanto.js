@@ -9,10 +9,10 @@ export const RECANTO_DAYLIGHT_FRACTION = 0.75;
 
 // Estação = 1 semana real (segunda a domingo), em ciclo de 4.
 export const RECANTO_SEASONS = ['Primavera', 'Verão', 'Outono', 'Inverno'];
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+export const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 // A semana (estação e loja de skins) vira na segunda 00:00 de Brasília: 1/1/1970 foi quinta,
 // então +3 dias cai no domingo/segunda UTC, e -3 h acerta o fuso. (Antes: +4 dias, que virava sábado 21h.)
-const MONDAY_OFFSET_MS = 3 * 24 * 60 * 60 * 1000 - 3 * 60 * 60 * 1000;
+export const RECANTO_WEEK_OFFSET_MS = 3 * 24 * 60 * 60 * 1000 - 3 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
 
 // ---------- Economia (Fase 2) ----------
@@ -71,6 +71,7 @@ export const RECANTO_STARTING_COINS = 20;
 // O primeiro é sempre colher uma cultura rápida da estação; os outros dois saem de arar, regar, vender e comer.
 // Pagam moeda da fazenda ao serem entregues.
 const DAY = 24 * HOUR;
+export const DAY_MS = DAY;
 export const RECANTO_ORDER_TZ_MS = -3 * HOUR;
 export const RECANTO_ORDER_COUNT = 3;
 export const recantoOrderDay = (now = Date.now()) => Math.floor((now + RECANTO_ORDER_TZ_MS) / DAY);
@@ -128,7 +129,7 @@ export const recantoClockLabel = (now = Date.now()) => {
     return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(Math.floor(total % 60 / 10) * 10).padStart(2, '0')}`;
 };
 
-export const recantoSeasonIndex = (now = Date.now()) => Math.floor((now + MONDAY_OFFSET_MS) / WEEK_MS) % 4;
+export const recantoSeasonIndex = (now = Date.now()) => Math.floor((now + RECANTO_WEEK_OFFSET_MS) / WEEK_MS) % 4;
 export const recantoSeasonName = (now = Date.now()) => RECANTO_SEASONS[recantoSeasonIndex(now)];
 export const recantoSeedsForSeason = (season) => RECANTO_CROP_IDS.filter(id => RECANTO_CROPS[id].seasons.includes(season));
 
@@ -146,54 +147,5 @@ export const recantoEnergyNow = (energy, energyAt, now = Date.now(), speed = 1) 
     return Math.min(RECANTO_ENERGY_MAX, Math.max(0, (Number(energy) || 0) + regen));
 };
 
-// ---------- Skins temáticas (Fase 2, bloco C) ----------
-// Compradas com moedas da fazenda numa loja semanal: toda semana (segunda, horário de Brasília)
-// entra 1 skin para cada corpo, igual para todo mundo. Quem compra usa a skin inteira ou só
-// algumas partes (cabeça, corpo, pernas, pés) no guarda-roupa da casa.
-export const RECANTO_SKINS = {
-    'm-king': { body: 'm', file: 'king', name: 'Rei', emoji: '👑', price: 3000 },
-    'm-spacesuit': { body: 'm', file: 'spacesuit', name: 'Astronauta', emoji: '🚀', price: 2500 },
-    'm-swat': { body: 'm', file: 'swat', name: 'Tático', emoji: '🛡️', price: 2000 },
-    'm-farmer': { body: 'm', file: 'farmer', name: 'Fazendeiro', emoji: '🌾', price: 1800 },
-    'm-casual-hoodie': { body: 'm', file: 'casual-hoodie', name: 'Moletom', emoji: '🧥', price: 1700 },
-    'm-suit': { body: 'm', file: 'suit', name: 'Elegante', emoji: '🤵', price: 2600 },
-    'm-worker': { body: 'm', file: 'worker', name: 'Construtor', emoji: '🧰', price: 2000 },
-    'm-beach': { body: 'm', file: 'beach', name: 'Praiano', emoji: '🏖️', price: 1600 },
-    'm-adventurer': { body: 'm', file: 'adventurer', name: 'Aventureiro', emoji: '🧭', price: 2400 },
-    'm-punk': { body: 'm', file: 'punk', name: 'Roqueiro', emoji: '🎸', price: 2100 },
-    'f-formal': { body: 'f', file: 'formal', name: 'Festa', emoji: '👗', price: 2200 },
-    'f-suit': { body: 'f', file: 'suit', name: 'Elegante', emoji: '👔', price: 2600 },
-    'f-worker': { body: 'f', file: 'worker', name: 'Construtora', emoji: '🧰', price: 2000 },
-    'f-adventurer': { body: 'f', file: 'adventurer', name: 'Aventureira', emoji: '🧭', price: 2400 },
-    'f-punk': { body: 'f', file: 'punk', name: 'Roqueira', emoji: '🎸', price: 2100 },
-    'f-medieval': { body: 'f', file: 'medieval', name: 'Medieval', emoji: '🏰', price: 2500 },
-    'f-witch': { body: 'f', file: 'witch', name: 'Bruxa', emoji: '🧙‍♀️', price: 2300 },
-    'f-scifi': { body: 'f', file: 'scifi', name: 'Galáctica', emoji: '🛸', price: 2500 },
-    'f-soldier': { body: 'f', file: 'soldier', name: 'Soldado', emoji: '🎖️', price: 2000 }
-};
-export const RECANTO_SKIN_IDS = Object.keys(RECANTO_SKINS);
-export const RECANTO_WEAR_PARTS = ['head', 'body', 'legs', 'feet'];
-export const recantoSkinsFor = body => RECANTO_SKIN_IDS.filter(id => RECANTO_SKINS[id].body === body);
-// Semana da loja: a mesma das estações (segunda 00:00 de Brasília).
-const SHOP_WEEK_OFFSET_MS = MONDAY_OFFSET_MS;
-export const recantoWeekIndex = (now = Date.now()) => Math.floor((now + SHOP_WEEK_OFFSET_MS) / WEEK_MS);
-// Skin à venda nesta semana para um corpo.
-export const recantoSkinOffer = (body, now = Date.now()) => {
-    const list = recantoSkinsFor(body);
-    return list.length ? list[recantoWeekIndex(now) % list.length] : null;
-};
-// Em quantos dias a semana atual acaba (a loja troca).
-export const recantoShopDaysLeft = (now = Date.now()) => {
-    const week = recantoWeekIndex(now);
-    const end = (week + 1) * WEEK_MS - SHOP_WEEK_OFFSET_MS;
-    return Math.max(1, Math.ceil((end - now) / DAY));
-};
-// Em quantos dias uma skin volta à loja (0 = está à venda agora).
-export const recantoSkinBackInDays = (id, now = Date.now()) => {
-    const skin = RECANTO_SKINS[id]; if (!skin) return null;
-    const list = recantoSkinsFor(skin.body);
-    const week = recantoWeekIndex(now);
-    const idx = list.indexOf(id);
-    const ahead = (idx - (week % list.length) + list.length) % list.length;
-    return ahead === 0 ? 0 : recantoShopDaysLeft(now) + (ahead - 1) * 7;
-};
+// Semana do jogo (loja de skins em shared/recanto-skins.js, encomendas da vila): segunda 00:00 de Brasília.
+export const recantoWeekIndex = (now = Date.now()) => Math.floor((now + RECANTO_WEEK_OFFSET_MS) / WEEK_MS);
