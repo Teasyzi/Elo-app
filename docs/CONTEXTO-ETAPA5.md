@@ -55,7 +55,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `ab3ebe1` | **Recanto bloco D3**: caixa de correio, placa de recados, presentes, bilhetes e notificação da visita |
 | 10/12 | **Recanto bloco E1 + E2**: animações da UAL, ferramenta na mão, caixote, andar/correr, câmera livre, ver de frente, sentar e qualidade Ultra (§28 do RECANTO-DO-ELO.md) |
 
-Testes no emulador: **Worker 41/41, Rules 27/27**. O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
+Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 7/7** (`npm run test:unit`). O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
 ## 3. Backlog
 - 🟢 **Amizades (primeira leva feita, parte 19 no changelog).** Ideias da próxima leva, ainda não aprovadas:
@@ -118,6 +118,9 @@ Testes no emulador: **Worker 41/41, Rules 27/27**. O teste do Recanto (`userProf
 - **Atualização atual — E7, construção da fazenda (10/12):** a construção cobre o mapa jogável inteiro, com grade visível e encaixe de 0,5 m; a seleção tem uma célula mínima para as flores pequenas. Objetos colocados mantêm contorno e podem ser arrastados. **R** ou **Girar** rotaciona em 90°. Build conferido; falta validar visualmente no Sandbox/aparelho. Detalhes em `docs/RECANTO-DO-ELO.md` §28.8. Código e documentação ficam na branch `feat/etapa5`; **não publicar na `main`** sem pedir.
 - **Android React Native (10/12, piloto pausado a pedido do usuário):** o APK 0.1.1/código 46 (`ELO-React-Native-contagem.apk`, 67,6 MiB) foi instalado e testado pelo usuário, funcionando corretamente. O piloto permanece em `mobile/`; a migração do app inteiro volta a ser PWA/Capacitor. O commit `cf1ed47` está somente no branch local `feat/etapa5`.
 
+- **Save e câmbio (12/12, PC de casa):** o save na conta não trava mais e o câmbio avisa quando a fazenda não chegou à conta (detalhes no fim do `docs/CHANGELOG-V37.md`). **As Rules novas ainda não foram publicadas:** até lá, a `feat/etapa5` no dev mostra "Não salvou na conta". Elas continuam aceitando o save da versão publicada, então podem ser publicadas antes do app.
+- ⚠️ **Perda de fazenda, ainda sem correção (12/12):** em `loadFarm` (`src/recanto/farm-state.js`), se a leitura da conta falhar ou passar de 3,5 s num aparelho sem cópia local (novo, reinstalado ou com dados limpos), o jogo cria uma fazenda nova e, segundos depois, grava por cima da que estava na conta. Reproduzido no emulador; o `main` tem a mesma lógica.
+
 ### Desempenho medido (10/12/2026, notebook, sem celular no cabo)
 Pedido do usuário ("o app parece pesado", "piscadas na tela", "React Native seria melhor?"). Recomendação: corrigir o que foi medido no app atual (Capacitor). Em paralelo, um app Android em React Native começou em `mobile/` (commits `72af662`, `dc36b4f`, `9c4b3c7`).
 - **Recanto** (o mais pesado): triângulos por quadro na fazenda: Baixo 552 mil, Médio 560 mil, Alto 1,1 milhão (sombra de ~360 peças). No notebook: Baixo ~10 ms, Alto 38 ms por quadro.
@@ -166,6 +169,7 @@ Na pasta que você abrir no Claude Code, crie `.claude/launch.json` ajustando os
 |---|---|
 | `npm run check` | Sintaxe. Não use `node --check`. |
 | `npm run build` | Build. |
+| `npm run test:unit` | Testes sem emulador (save do Recanto na conta). |
 | `npm run test:worker` / `npm run test:rules` | Testes no emulador; precisam do emulador no ar. |
 | `npm test` | Roda tudo. |
 | `npm run recanto:assets` | Regera os modelos 3D. |

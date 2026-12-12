@@ -628,3 +628,13 @@ Android — A tela Nosso Elo ganha a contagem regressiva do casal: criar, editar
 - O gazebo abre um jogo da memória para duas pessoas revezarem no mesmo aparelho, com oito pares e pontuação individual.
 - Quem vence recebe 40 moedas; empate paga 20. A recompensa usa o limite diário compartilhado entre Trio, pesca e pega-pega.
 - **Pendente:** validar turnos, cartas, empate e recompensa no Sandbox e em aparelho; código permanece local, sem build ou testes nesta etapa.
+
+## Recanto — save na conta e câmbio destravados (12/12/2026)
+- **Causa do câmbio quebrado (issues #2, #11 e #12):** a fazenda da `feat/etapa5` grava `garden` e os campos novos de `vila`, que as Rules publicadas (`bca31eb`) recusam. O jogo parava de salvar em silêncio e o Worker conferia a fazenda antiga da conta. Reproduzido no emulador com as Rules publicadas; com as Rules novas, a troca de 2 Elo Coins funcionou de ponta a ponta (jogo, emulador e código do Worker).
+- **Save:** uma recusa ou erro não desliga mais a gravação. O jogo tenta de novo em 15 s, 30 s e depois a cada 60 s, e assim que a internet volta. Sem resposta em 8 s, o save conta como fora do ar (antes ficava esperando para sempre). O motivo vai para o console.
+- **Aviso no HUD:** "Não salvou na conta" aparece no topo enquanto o save falha; tocar tenta na hora. Configurações ganhou "Tentar salvar agora".
+- **Câmbio:** só chama o Worker se a fazenda chegou à conta; se não chegou, explica o motivo e volta sozinho quando o save voltar. A tela mostra quantas moedas não entram na troca e por quê.
+- **Testes das Rules** usam a fazenda que o app monta (`newFarmState` e `migrateFarmState`): um campo novo sem Rule agora quebra o teste. Com as Rules publicadas, os 2 testes novos falham; com as da branch, passam.
+- **Organização:** o formato da fazenda saiu de `farm-state.js` para `farm-model.js` (sem Firebase) e as novas tentativas ficam em `cloud-save.js`. Novo comando `npm run test:unit` (7 testes, sem emulador), que também entra no `npm test`.
+- **Testes:** Rules 29/29, Worker 41/41, unitários 7/7, sintaxe e build.
+- **Pendente:** publicar as Rules (elas continuam aceitando o save da versão publicada, então podem ir antes do app) e repetir a troca no Sandbox de ADM.

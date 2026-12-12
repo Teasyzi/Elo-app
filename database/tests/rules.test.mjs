@@ -5,6 +5,10 @@ import test, { before, after, beforeEach } from 'node:test';
 import fs from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, increment, deleteField, arrayUnion, query, orderBy, limit, writeBatch } from 'firebase/firestore';
+// O mesmo código que o app usa para montar a fazenda: se ele passar a gravar um campo que as Rules não aceitam, o teste quebra.
+import { migrateFarmState, newFarmState } from '../../src/recanto/farm-model.js';
+import { RECANTO_GARDEN_DECOR_IDS } from '../../shared/recanto-garden.js';
+import { RECANTO_VILLAGER_IDS } from '../../shared/recanto-vila.js';
 
 const RULES = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080').split(':');
@@ -389,6 +393,53 @@ test('Recanto: só o dono lê e grava a própria fazenda, com formato válido', 
   await assertSucceeds(getDoc(ledger));
   await assertFails(setDoc(ledger, { day: 1, today: 0, totalEloCoins: 0, totalFarmCoins: 0 }));
   await assertSucceeds(deleteDoc(mine));
+});
+
+test('Recanto: a fazenda que o app monta (nova, antiga e cheia) é aceita', async () => {
+  const mine = doc(as(ANA), 'userProfiles', ANA, 'recanto', 'state');
+  const sent = state => JSON.parse(JSON.stringify(state)); // como o app envia (src/recanto/farm-state.js)
+  await assertSucceeds(setDoc(mine, sent(newFarmState())));
+  // Save de antes da vila e do quintal, completado pelo app ao abrir.
+  const old = sent(newFarmState());
+  delete old.vila; delete old.garden;
+  await assertSucceeds(setDoc(mine, old));
+  await assertSucceeds(setDoc(mine, sent(migrateFarmState(old))));
+  // Quintal e vila no limite do jogo.
+  const people = value => Object.fromEntries(RECANTO_VILLAGER_IDS.map(id => [id, value]));
+  const full = migrateFarmState({
+    ...newFarmState(),
+    garden: {
+      items: Array.from({ length: 140 }, (_, i) => ({ i: RECANTO_GARDEN_DECOR_IDS[i % RECANTO_GARDEN_DECOR_IDS.length], x: i % 46, z: -(i % 46), r: i % 4 })),
+      stock: Object.fromEntries(RECANTO_GARDEN_DECOR_IDS.map(id => [id, 99]))
+    },
+    vila: { w: 2971, p: [999, 999, 999], c: [1, 1, 1], f: people(5), t: people(20797), g: people(20797), r: people(2971), td: 20797, tc: 5000 }
+  });
+  await assertSucceeds(setDoc(mine, sent(full)));
+});
+
+test('Recanto (E4 a E7): quintal, moradores e limite dos minijogos com formato válido', async () => {
+  const farm = JSON.parse(JSON.stringify(newFarmState()));
+  const mine = doc(as(ANA), 'userProfiles', ANA, 'recanto', 'state');
+  const item = { i: 'rock', x: 4, z: -6, r: 1 };
+  // Quintal (E7): só itens (até 100) e estoque (até 20 tipos).
+  await assertSucceeds(setDoc(mine, { ...farm, garden: { items: [item], stock: { rock: 2 } } }));
+  await assertSucceeds(setDoc(mine, { ...farm, garden: { items: Array.from({ length: 100 }, () => item), stock: {} } }));
+  await assertFails(setDoc(mine, { ...farm, garden: { items: Array.from({ length: 101 }, () => item), stock: {} } }));
+  await assertFails(setDoc(mine, { ...farm, garden: { items: [], stock: Object.fromEntries(Array.from({ length: 21 }, (_, i) => ['d' + i, 1])) } }));
+  await assertFails(setDoc(mine, { ...farm, garden: { items: [], stock: {}, moedas: 999 } }));
+  await assertFails(setDoc(mine, { ...farm, garden: { items: [] } }));
+  await assertFails(setDoc(mine, { ...farm, garden: { items: 'muitos', stock: {} } }));
+  await assertFails(setDoc(mine, { ...farm, garden: 'florido' }));
+  // Moradores (E4): f = amizade, t = conversa, g = presente, r = pedido da semana, um valor por morador.
+  for (const field of ['f', 't', 'g', 'r']) {
+    await assertSucceeds(setDoc(mine, { ...farm, vila: { ...farm.vila, [field]: { lina: 3 } } }));
+    await assertFails(setDoc(mine, { ...farm, vila: { ...farm.vila, [field]: { ...farm.vila[field], intruso: 1 } } }));
+    await assertFails(setDoc(mine, { ...farm, vila: { ...farm.vila, [field]: [1, 2, 3] } }));
+  }
+  // Minijogos (E5/E6): td = dia, tc = moedas ganhas no dia (de 0 a 200).
+  await assertSucceeds(setDoc(mine, { ...farm, vila: { ...farm.vila, td: 20797, tc: 200 } }));
+  for (const tc of [201, -1, 10.5, '50']) await assertFails(setDoc(mine, { ...farm, vila: { ...farm.vila, td: 20797, tc } }));
+  await assertFails(setDoc(mine, { ...farm, vila: { ...farm.vila, td: 'hoje' } }));
 });
 
 test('Recanto (bloco D1): o parceiro do mesmo Elo lê a fazenda para visitar, mas não grava', async () => {

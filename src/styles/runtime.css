@@ -1454,3 +1454,8 @@ body.elo-kb-open .recanto-modal-card{max-height:calc(var(--elo-kb-h,100%) - .8re
  #profile-modal #character-preview{width:134px!important;height:168px!important}
  #profile-modal .avatar-option-list{max-height:42vh;max-height:min(42dvh,360px)}
 }
+/* Recanto: aviso de que a fazenda não está salvando na conta */
+.recanto-cloud{display:flex;align-items:center;gap:.35rem;margin-right:auto;padding:.4rem .7rem;border:1.5px solid #fdba74;border-radius:999px;background:#fff7ed;color:#9a3412;font-size:.68rem;font-weight:800;white-space:nowrap;box-shadow:0 4px 14px rgba(15,23,42,.15);touch-action:manipulation}
+.recanto-cloud i{font-size:.95rem}
+.recanto-cloud.is-hidden,.recanto-root.is-photo-mode .recanto-cloud{display:none}
+@media (max-width:640px){.recanto-cloud span{display:none}}
