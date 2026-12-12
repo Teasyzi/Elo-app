@@ -2382,7 +2382,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         const dt = Math.min(0.1, (now - last) / 1000);
         if (benchmarking && now - bench.start > 800 && now - last < 200) bench.samples.push(now - last);
         last = now;
-        if (menuOpen() && !benchmarking) return; // menus abertos: o jogo para de desenhar
+        // Construção bloqueia as ações do personagem, mas precisa desenhar a grade,
+        // a prévia e os objetos enquanto a pessoa coloca, move ou gira as peças.
+        if (menuOpen() && !farmDecor.active && !benchmarking) return;
         update(dt, now / 1000);
         grassTime.value = now / 1000;
         draw();
