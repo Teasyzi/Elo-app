@@ -7,6 +7,8 @@ import * as THREE from 'three';
 export const WORLD_HALF = 23; // metade do lado andável (era 17)
 
 const POND = { x: -15, z: 14, rx: 3.6, rz: 2.8 };
+// Banco do lago: meio do assento, altura do topo do assento, para onde se olha (o lago) e onde se fica de pé ao levantar.
+export const LAKE_BENCH = { x: -11.4, z: 13.6, rot: Math.PI, seatY: 0.46, exit: 0.75 };
 const LAMPS = [-19, -12.5, -3, 4.2, 15, 20.5].map(x => ({ x, z: -2.65 }));
 
 // Caminhos novos (x, z, largura, profundidade) e o trecho que substitui a estrada principal.
@@ -19,7 +21,7 @@ export const SCENERY_PATHS = [
 ];
 export const SCENERY_RESERVED = [
     { x: POND.x, z: POND.z, r: 4.8 },
-    { x: -11.4, z: 13.6, r: 1.2 },
+    { x: LAKE_BENCH.x, z: LAKE_BENCH.z, r: 1.2 },
     ...LAMPS.map(l => ({ ...l, r: 0.6 }))
 ];
 
@@ -45,10 +47,11 @@ export function buildScenery({ scene, lambert, colliders, staticMeshes }) {
     const wood = '#a8754a';
     box(2.4, 0.08, 0.9, wood, POND.x + POND.rx - 0.2, 0.1, POND.z - 0.3);                     // píer
     [[-0.9, -0.35], [-0.9, 0.35], [0.9, -0.35], [0.9, 0.35]].forEach(([dx, dz]) => box(0.1, 0.3, 0.1, '#7c4f2c', POND.x + POND.rx - 0.2 + dx, 0.0, POND.z - 0.3 + dz));
-    box(1.4, 0.08, 0.45, wood, -11.4, 0.42, 13.6);                                             // banco
-    box(1.4, 0.4, 0.08, wood, -11.4, 0.66, 13.85);
-    [[-0.6, -0.15], [0.6, -0.15], [-0.6, 0.15], [0.6, 0.15]].forEach(([dx, dz]) => box(0.08, 0.42, 0.08, '#7c4f2c', -11.4 + dx, 0.21, 13.6 + dz));
-    colliders.push({ type: 'box', minX: -12.15, maxX: -10.65, minZ: 13.35, maxZ: 13.95 });
+    const B = LAKE_BENCH;
+    box(1.4, 0.08, 0.45, wood, B.x, B.seatY - 0.04, B.z);                                      // banco
+    box(1.4, 0.4, 0.08, wood, B.x, B.seatY + 0.2, B.z + 0.25);
+    [[-0.6, -0.15], [0.6, -0.15], [-0.6, 0.15], [0.6, 0.15]].forEach(([dx, dz]) => box(0.08, 0.42, 0.08, '#7c4f2c', B.x + dx, 0.21, B.z + dz));
+    colliders.push({ type: 'box', minX: B.x - 0.75, maxX: B.x + 0.75, minZ: B.z - 0.25, maxZ: B.z + 0.35 });
 
     // Postes: luz quente à noite.
     const lampMat = new THREE.MeshLambertMaterial({ color: '#fef3c7', emissive: '#f59e0b', emissiveIntensity: 0 });

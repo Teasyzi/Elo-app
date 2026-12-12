@@ -657,3 +657,17 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - **Arquivos:** `farm-model.js` (formato da fazenda, que saiu de `farm-state.js` sem mudança), `cloud-save.js`, `farm-sync.js` e `farm-gate.js`, em `src/recanto/`.
 - **Testes:** unitários 17/17 (`npm run test:unit`, novo), Worker 41/41, Rules 28/28 com as Rules publicadas.
 - **Limite conhecido:** com o jogo aberto ao mesmo tempo em dois aparelhos com internet, ainda vale a última gravação.
+
+## Recanto — controles do PC, HUD, moradores da vila e banco do lago (12/12/2026)
+- **PC, mouse (issue #3):** clicar no chão não anda mais. O **botão direito usa a ação** de onde a pessoa está, como o Enter, também na câmera livre e com o botão esquerdo segurado. Girar a câmera é arrastar com o esquerdo; segurar o direito não prende mais o mouse. Tutorial e cursor ajustados. O celular não muda.
+- **HUD (issue #6):** a barra branca no canto era o painel "Primeiros passos" vazio: a classe `is-hidden` não tinha regra no CSS, e ele cobria o botão de voltar e a energia em todas as larguras. O fps encostava na engrenagem e ficava embaixo do "Decorar"; "Correr" invadia o joystick; e o painel de passos, quando aberto, cobria a energia. Conferido sem nenhuma sobreposição em 1920×950, 1280×720, 1024×600, 800×450, 915×412 e 667×340, na fazenda, com o botão da casa e com os passos abertos.
+- **Moradores (issue #8):** eles eram escondidos das 22h às 6h, e o diálogo fazia outra conta do horário. Agora a conta é uma só (`recantoVillagerSlot`) e ninguém some: **das 22h às 6h os cinco ficam em volta da fogueira da praça**, virados para o fogo, e dá para conversar, presentear e entregar pedidos a qualquer hora.
+  - Os pontos antigos ficavam dentro de prédios (estalagem, ferraria, gazebo, água) e o caminho atravessava paredes. Os novos são livres e em linha reta sem obstáculo. Num dia inteiro simulado, 20 mil posições conferidas: nenhuma dentro de prédio, nenhuma invisível.
+  - Lina e Nami não tomam mais o lugar das ações "Cantinho de fotos" e "Pescar no píer".
+  - Ao entrar na vila, cada um já está no lugar do horário.
+- **Banco do lago (issue #9):** ao sentar, a animação descia só o quadril e as pernas ficavam na altura de quem está em pé (neste esqueleto elas são presas no "Body"). As pernas agora descem junto (`legsFollowHips`, só nas animações de sentar), o quadril vai para o meio do assento e as coxas apoiam nele, nos dois corpos. Entrada e saída deslizam, e levantar deixa a pessoa na frente do banco, fora da colisão. A posição do banco fica num lugar só (`LAKE_BENCH`).
+- **Testes:** unitários 20/20 (3 novos da vila), Worker 41/41, Rules 29/29, sintaxe e build. No navegador: mouse, teclado, toque, vila nos quatro turnos e banco com os dois corpos.
+- **Vistos no caminho e não corrigidos:**
+  - as outras animações que abaixam o corpo (plantar, colher, jogar, cair do pulo) têm o mesmo defeito das pernas: os pés saem do chão, até 0,5 m ao plantar;
+  - o "Cantinho de fotos" enquadra só o rosto mesmo em "Corpo todo", porque o estábulo fica entre a câmera e a pessoa; e a pose "Sentado" não tem assento.
+- **Pendente:** conferir num celular de verdade e a câmera livre num navegador comum (o painel embutido não prende o mouse).

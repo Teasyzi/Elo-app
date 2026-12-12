@@ -16,7 +16,7 @@ import { defaultRecantoLook } from './appearance.js';
 import { RECANTO_CROPS, recantoClockLabel } from '../../shared/recanto.js';
 import { productInfo } from '../../shared/recanto-animals.js';
 import {
-    RECANTO_VILLAGERS, VILA_NAME, cleanVila, recantoFeiraDay, recantoFeiraDeals, recantoFeiraPrice, recantoMuralOrders, recantoMuralWeek, recantoVillagerRequest
+    RECANTO_VILLAGERS, RECANTO_VILLAGER_NIGHT, VILA_NAME, cleanVila, recantoFeiraDay, recantoFeiraDeals, recantoFeiraPrice, recantoMuralOrders, recantoMuralWeek, recantoVillagerRequest, recantoVillagerSlot
 } from '../../shared/recanto-vila.js';
 import {
     createRecantoTrio, playRecantoTrio, recantoTrioReward,
@@ -37,6 +37,7 @@ const SPOTS = {
     memory: { x: -9, z: -3.2, r: 2.2 },
     photo: { x: 13.6, z: 5.2, r: 2.1 }
 };
+const FIRE = { x: 0, z: 2 }; // fogueira da praça
 export const VILA_SPAWN = { x: VILA_ORIGIN.x, z: VILA_ORIGIN.z + 15.6 };
 
 // Portão da fazenda: no fim da estrada principal (lado leste).
@@ -168,7 +169,7 @@ export function createVila(ctx) {
     let fireLight = null;
     const flames = [];
     const villagers = RECANTO_VILLAGERS.map(person => ({
-        person, character: null, x: person.spots[0][0], z: person.spots[0][1], yaw: 0,
+        person, character: null, placed: false, x: person.spots[0][0], z: person.spots[0][1], yaw: 0,
         idleFor: 0, nextGesture: 6 + Math.random() * 10
     }));
     let villagersLoading = false, disposed = false;
@@ -521,10 +522,9 @@ export function createVila(ctx) {
             const id = open.slice(4);
             const person = RECANTO_VILLAGERS.find(npc => npc.id === id);
             if (!person) { el.classList.add('is-hidden'); return; }
-            const v = vilaState(), today = recantoFeiraDay(ctx.clockNow()), hour = Number(recantoClockLabel(ctx.clockNow()).slice(0, 2));
+            const v = vilaState(), today = recantoFeiraDay(ctx.clockNow()), slot = recantoVillagerSlot(Number(recantoClockLabel(ctx.clockNow()).slice(0, 2)));
             const hearts = v.f[id] || 0;
             const heartBar = '♥'.repeat(hearts) + '♡'.repeat(5 - hearts);
-            const slot = hour < 6 ? 2 : hour < 12 ? 0 : hour < 18 ? 1 : 2;
             const request = recantoVillagerRequest(id, v.w), have = ctx.invCount(ctx.save, request.key);
             const requestDone = v.r[id] === v.w;
             const requestButton = requestDone ? '<span class="recanto-muted">Feito nesta semana ✓</span>'
@@ -544,7 +544,7 @@ export function createVila(ctx) {
             el.innerHTML = `<div class="recanto-modal-card recanto-shop recanto-villager-card">
                 <div class="recanto-settings-head recanto-vila-head"><div><p class="recanto-eyebrow">${person.emoji} ${esc(person.role)} da vila</p><b>${esc(person.name)}</b><small class="recanto-muted">Amizade <span class="recanto-villager-hearts">${heartBar}</span></small></div>
                 <button class="recanto-btn is-small" data-click="recantoVilaClose()"><i class="ph-bold ph-x"></i></button></div>
-                <p class="recanto-villager-dialogue">“${esc(person.greetings[slot])}”</p>
+                <p class="recanto-villager-dialogue">“${esc(person.greetings[Math.min(slot, 2)])}”</p>
                 <button class="recanto-pill ${talked ? '' : 'is-active'}" ${talked ? 'disabled' : ''} data-click="recantoNpcTalk('${id}')">${talked ? 'Já conversaram hoje' : hearts >= 5 ? 'Conversar' : 'Conversar · +1 amizade'}</button>
                 <p class="recanto-settings-label">Pedido desta semana</p>
                 <div class="recanto-shop-row"><span class="recanto-shop-emoji">${request.emoji}</span><div><b>${request.goal} ${esc(request.name.toLowerCase())}</b><small>Você tem ${have} · recompensa 🪙 ${request.reward} · amizade +2</small></div>${requestButton}</div>
@@ -751,7 +751,9 @@ export function createVila(ctx) {
     const action = (player, { leave }) => {
         const at = s => W(s.x, s.z);
         if (near(player, SPOTS.gate)) return { kind: 'vila', label: 'Voltar para a fazenda', icon: 'ph-house-line', at: at(SPOTS.gate), run: leave };
-        const person = villagers.find(npc => npc.character?.group.visible && Math.hypot(player.x - (O.x + npc.x), player.z - (O.z + npc.z)) < 1.45);
+        // O mais perto: na fogueira eles ficam lado a lado.
+        const far = npc => Math.hypot(player.x - (O.x + npc.x), player.z - (O.z + npc.z));
+        const person = villagers.filter(npc => npc.character?.group.visible && far(npc) < 1.45).sort((a, b) => far(a) - far(b))[0];
         if (person) return { kind: 'vila', label: `${person.person.emoji} Falar com ${person.person.name}`, icon: 'ph-chat-circle-dots', at: W(person.x, person.z), run: () => show(`npc:${person.person.id}`) };
         if (near(player, SPOTS.feira)) return { kind: 'vila', label: 'Feira 🧺', icon: 'ph-storefront', at: at(SPOTS.feira), run: () => show('feira') };
         if (near(player, SPOTS.mural)) {
@@ -777,14 +779,17 @@ export function createVila(ctx) {
     let lastHour = -1, flick = 0;
     const update = (dt, { night, active, hour }) => {
         if (!built) return;
-        const slot = hour >= 6 && hour < 12 ? 0 : hour >= 12 && hour < 18 ? 1 : hour >= 18 && hour < 22 ? 2 : -1;
+        const slot = recantoVillagerSlot(hour);
         villagers.forEach(npc => {
             const character = npc.character;
             if (!character) return;
-            const visible = active && slot >= 0;
-            character.group.visible = visible;
-            if (!visible) return;
+            character.group.visible = active;
+            if (!active) return;
             const [tx, tz] = npc.person.spots[slot];
+            const gathered = slot === RECANTO_VILLAGER_NIGHT;
+            const faceFire = Math.atan2(FIRE.x - tx, FIRE.z - tz);
+            // Chegou na vila agora: cada um já está no lugar do horário (não vem andando de onde parou).
+            if (!npc.placed) { npc.placed = true; npc.x = tx; npc.z = tz; if (gathered) npc.yaw = faceFire; }
             const dx = tx - npc.x, dz = tz - npc.z, distance = Math.hypot(dx, dz);
             const speed = npc.person.walkSpeed || 1.05;
             const moving = distance > 0.08;
@@ -797,6 +802,8 @@ export function createVila(ctx) {
                 npc.yaw += yawDiff * Math.min(1, dt * 5.5);
                 npc.idleFor = 0;
             } else {
+                // Na fogueira, todos viram para o fogo.
+                if (gathered) npc.yaw += Math.atan2(Math.sin(faceFire - npc.yaw), Math.cos(faceFire - npc.yaw)) * Math.min(1, dt * 4);
                 npc.idleFor += dt;
                 if (npc.idleFor >= npc.nextGesture) {
                     character.setMood?.(Math.random() < 0.22 ? 'wave' : 'yes');
@@ -830,7 +837,7 @@ export function createVila(ctx) {
     return {
         group, colliders, farmColliders, farmGate, SPOTS, ensure,
         get built() { return built; },
-        setActive(on) { group.visible = on; (group.userData.trees || []).forEach(t => { t.visible = on; }); if (!on) close(); },
+        setActive(on) { group.visible = on; if (on) villagers.forEach(npc => { npc.placed = false; }); (group.userData.trees || []).forEach(t => { t.visible = on; }); if (!on) close(); },
         action, collide, update, render, close, feiraSell, muralGive, muralClaim, villagerTalk, villagerGift, villagerRequest,
         trioStart, trioTap, trioFinish,
         fishStart, fishReel, fishFinish,

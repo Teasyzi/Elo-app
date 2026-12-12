@@ -20,6 +20,33 @@ const TARGET_HEIGHT = 1.55;
 
 // Ossos da parte de cima do corpo (nomes como o three.js deixa: "UpperArm.L" → "UpperArmL").
 const UPPER_BONES = /^(Torso|Chest|Neck|Head|Shoulder|UpperArm|LowerArm|Wrist|Index|Middle|Ring|Pinky|Thumb)/;
+// Sentar: neste esqueleto as pernas são presas no "Body", não no quadril. A conversão da UAL desce só o
+// quadril, e as pernas ficavam na altura de quem está em pé. Aqui a descida passa para o "Body" (e para os
+// pés, que são presos na raiz), e o corpo inteiro senta junto.
+const SIT_CLIPS = new Set(['SitDown', 'Sit', 'SitTalk', 'StandUp']);
+const THIGH_RADIUS = 0.08; // do osso da coxa até a parte de baixo dela, já na escala do jogo
+const seatedClips = new WeakMap(); // o mesmo arquivo serve a vários personagens
+const legsFollowHips = (clip, rest) => {
+    if (seatedClips.has(clip)) return seatedClips.get(clip);
+    const track = name => clip.tracks.find(t => t.name === `${name}.position`);
+    const hips = track('Hips');
+    if (!hips) return clip;
+    const sample = (t, time) => [...t.createInterpolant().evaluate(time)];
+    const moved = t => {
+        const times = [...new Set([...t.times, ...hips.times])].sort((a, b) => a - b);
+        const values = times.flatMap(time => {
+            const v = sample(t, time), h = sample(hips, time);
+            return [v[0] + h[0] - rest.x, v[1] + h[1] - rest.y, v[2] + h[2] - rest.z];
+        });
+        return new THREE.VectorKeyframeTrack(t.name, times, values);
+    };
+    const follow = ['Body', 'FootL', 'FootR'].map(track);
+    if (follow.some(t => !t)) return clip;
+    const tracks = clip.tracks.map(t => (t === hips ? new THREE.VectorKeyframeTrack(t.name, [0], rest.toArray()) : follow.includes(t) ? moved(t) : t));
+    const out = new THREE.AnimationClip(clip.name, clip.duration, tracks);
+    seatedClips.set(clip, out);
+    return out;
+};
 // Pegada de cada objeto na mão direita: rotação (Euler, eixos da T-pose) e ponto da pegada (metros, a partir do punho).
 const PROP_GRIP = {
     default: { rot: [0, 0, 0], at: [-0.075, -0.02, 0] },
@@ -322,7 +349,8 @@ export async function loadCharacter(look) {
     const mixer = new THREE.AnimationMixer(model);
     const clips = new Map(animsGltf.animations.map(c => [c.name, c]));
     loadGltf(`${body}-anims-ual`).then(g => {
-        g.animations.forEach(c => { if (!clips.has(c.name)) clips.set(c.name, c); });
+        const hips = model.userData.restPose.get('Hips')?.p;
+        g.animations.forEach(c => { if (!clips.has(c.name)) clips.set(c.name, hips && SIT_CLIPS.has(c.name) ? legsFollowHips(c, hips) : c); });
         // A enxada feita antes das animações extras usou as pernas do "Idle": refaz com as da "Chop".
         if (hoeFrom === 'Idle') { const old = actions.get('Hoe'); if (old) { old.stop(); mixer.uncacheAction(old.getClip()); } actions.delete('Hoe'); clips.delete('Hoe'); hoeFrom = ''; }
     })
@@ -554,6 +582,15 @@ export async function loadCharacter(look) {
             return on ? act('SitDown', { keep: true, upTo: 1.2 }) : act('StandUp', { keep: true, speed: 1.3 });
         },
         get sitting() { return st.sit; },
+        // Pose sentada, em relação à origem do personagem (os pés): altura de baixo das coxas e quanto o
+        // quadril fica para trás. null enquanto as animações de sentar não chegaram.
+        get sitPose() {
+            const clip = clips.get('Sit'), thigh = model.userData.restPose.get('UpperLegL')?.p;
+            if (!clip || !thigh) return null;
+            const first = name => clip.tracks.find(t => t.name === `${name}.position`)?.values || [0, 0, 0];
+            const k = bones.get('Root').getWorldScale(new THREE.Vector3()).y, root = first('Root'), body = first('Body');
+            return { height: (root[1] + body[1] + thigh.y) * k - THIGH_RADIUS, back: -(root[2] + body[2] + thigh.z) * k };
+        },
         jumped: () => { if (has('JumpStart') && !st.sit) act('JumpStart', { speed: 1.6, from: 0.55, upTo: 0.95, keep: true }); },
         face,
         debug: { clips, actions, st, holdProp, bones, LOCO, PROP_GRIP, act, mixer, model, handFrame, face },

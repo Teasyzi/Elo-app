@@ -731,6 +731,7 @@ Escolhido pelo usuário depois do D2 ("Sim, D3").
 - **Correções (08/12, PC de casa):** bilhete limitado a 120 caracteres contando o emoji como um (antes, um emoji na 120ª posição ficava cortado ao meio); o painel do correio e da placa (`data-recanto="mailbox"`) fica acima da faixa da visita (`z-index` 6). Conferido no Sandbox na fazenda de teste.
 
 ## Computador e rótulos (V37, 09/12/2026)
+- **Mudou em 12/12/2026:** clicar não anda mais e o botão direito usa a ação (issue #3); as duas linhas abaixo ficam como histórico.
 - **Clique do mouse:** clicar no chão faz o personagem andar até lá; clicar num objeto (quadrado da plantação, caixa de correio, placa, loja, poço, caixa de venda, câmbio, portal, animais, máquinas, placas de terreno) anda até ele e faz a ação ao chegar. No quadrado da plantação só age no quadrado clicado. Teclado/joystick cancelam a caminhada. Só para mouse (`pointerType === 'mouse'`); no celular o toque continua girando a câmera.
 - **Câmera:** segurar o botão direito prende o mouse (Pointer Lock) e mexer gira a câmera; se o navegador não deixar prender, arrastar com o botão direito gira do mesmo jeito. Arrastar com o esquerdo e a rodinha continuam como antes.
 - **Rótulo em cima do objeto:** o texto que ficava embaixo do botão de ação agora flutua pequeno em cima do objeto, só quando o personagem está perto (na plantação, só parado). Cada ação leva o ponto do objeto em `at` (módulos `mailbox`, `animals`, `tools`, `machines`, `estate`; lugares fixos via `withSpot` em `game.js`).

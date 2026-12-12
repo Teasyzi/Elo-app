@@ -42,7 +42,7 @@ import { createPartnerNotification } from '../notifications/center.js';
 import { toolCells, toolNow, waterMax } from '../../shared/recanto-tools.js';
 import { RECANTO_FEED, productInfo } from '../../shared/recanto-animals.js';
 import { FIELD_LEVELS, RECANTO_ADUBO, cellInRects, unlockedFieldRects } from '../../shared/recanto-farm.js';
-import { MAIN_ROAD, SCENERY_PATHS, SCENERY_RESERVED, WORLD_HALF, buildScenery } from './scenery.js';
+import { LAKE_BENCH, MAIN_ROAD, SCENERY_PATHS, SCENERY_RESERVED, WORLD_HALF, buildScenery } from './scenery.js';
 import {
     QUALITY_PRESETS, lowerQuality, pixelRatioFor, qualityFromFrameTime, readQualitySetting, saveQualitySetting
 } from './quality.js';
@@ -79,8 +79,8 @@ const ACTION_ANIM = {
 };
 // Cor do monte no caixote de carregar (o emoji vai em cima).
 const CARRY_COLOR = { lettuce: '#86c95a', carrot: '#f97316', tomato: '#ef4444', corn: '#facc15', watermelon: '#22a35a', beet: '#9d174d', pumpkin: '#ea7a1a', mushroom: '#e7d5c0' };
-// Bancos onde dá para sentar: posição do personagem sentado e para onde ele olha.
-const SEATS = [{ id: 'lake-bench', x: -11.4, z: 13.42, rot: Math.PI, label: 'Sentar no banco' }];
+// Bancos onde dá para sentar (x, z = meio do assento).
+const SEATS = [{ ...LAKE_BENCH, id: 'lake-bench', label: 'Sentar no banco' }];
 const CURSOR_COLORS = { till: '#b45309', plant: '#22c55e', water: '#0ea5e9', harvest: '#f59e0b', wait: '#e2e8f0', blocked: '#ef4444' };
 
 // Pontos de interação.
@@ -1278,10 +1278,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
     const onCamDown = e => {
         if (freeLook && e.pointerType === 'mouse') { if (e.button === 0) G?.doAction(); return; }
-        if (e.pointerType === 'mouse' && e.button === 2) {
-            // Prende o mouse; se o navegador não deixar, arrastar com o botão direito gira do mesmo jeito.
-            try { const p = host.requestPointerLock?.(); p?.catch?.(() => {}); } catch (_) { /* sem suporte */ }
-        } else if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
         cam.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         try { host.setPointerCapture?.(e.pointerId); } catch (_) { /* ponteiro já solto */ }
         if (cam.pointers.size === 1) {
@@ -1319,7 +1316,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             cam.pinch = d;
         }
     };
-    // Computador (V37): botão direito segura → o mouse fica preso e mexer gira a câmera.
+    // Computador: o botão direito faz a ação de onde você está, como o Enter. É "mousedown" (e não
+    // "pointerdown") para valer também com o botão esquerdo segurado, girando a câmera.
+    const onRightClick = e => { if (e.button === 2) window.recantoAction(); };
     const onContextMenu = e => e.preventDefault();
     const onLockedMove = e => {
         if (document.pointerLockElement !== host) return;
@@ -1327,9 +1326,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         cam.tPitch += (e.movementY || 0) * 0.003;
     };
     const releaseLock = () => { if (document.pointerLockElement === host) document.exitPointerLock?.(); };
-    const onMouseUpAnywhere = e => { if (e.button === 2 && !freeLook) releaseLock(); };
     // Câmera livre (V37): liga com o botão 🖱️ ou a tecla C; o mouse fica preso e só de mexer a câmera gira.
-    // Clique esquerdo faz a ação de onde você está (como o Enter). Esc solta o mouse.
+    // Os dois botões fazem a ação de onde você está (como o Enter). Esc solta o mouse.
     let freeLook = false, lockReleasedAt = 0;
     const setFreeLook = on => {
         if (on === freeLook) return;
@@ -1354,7 +1352,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     document.addEventListener('pointerlockchange', onLockChange);
     host.addEventListener('contextmenu', onContextMenu);
     document.addEventListener('mousemove', onLockedMove);
-    document.addEventListener('mouseup', onMouseUpAnywhere);
+    host.addEventListener('mousedown', onRightClick);
     const onCamUp = e => {
         const wasSingle = cam.pointers.size === 1 && cam.pointers.has(e.pointerId);
         cam.pointers.delete(e.pointerId); if (cam.pointers.size < 2) cam.pinch = 0;
@@ -1365,10 +1363,6 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             && Math.hypot(e.clientX - cam.down.x, e.clientY - cam.down.y) < 12 && performance.now() - cam.down.t < 450) {
             if (farmDecor.decorating) farmDecor.tap(pointFromScreen(e.clientX, e.clientY));
             else house.tap(pointFromScreen(e.clientX, e.clientY));
-        } else if (wasSingle && !house.decorating && !farmDecor.decorating && e.pointerType === 'mouse' && e.button === 0 && e.type === 'pointerup' && cam.down
-            && Math.hypot(e.clientX - cam.down.x, e.clientY - cam.down.y) < 8 && performance.now() - cam.down.t < 450) {
-            pointFromScreen(e.clientX, e.clientY);
-            clickWorld(ndc);
         }
     };
     const onWheel = e => { e.preventDefault(); zoomTo(cam.tZoom * (e.deltaY > 0 ? 1.08 : 0.92)); };
@@ -1390,52 +1384,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const onVisibility = () => { if (document.hidden) saver.flush(); };
     document.addEventListener('visibilitychange', onVisibility);
 
-    // ---------- Clique do mouse (computador): anda até o ponto e age no que foi clicado ----------
-    const clickRay = new THREE.Raycaster();
-    const clickPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-    const clickHit = new THREE.Vector3();
-    let autoWalk = null;
-    const clickWorld = point => {
-        if (!player.char || menuOpen() || traveling || tour) return;
-        clickRay.setFromCamera(point, camera);
-        const skip = o => { for (let p = o; p; p = p.parent) if (p === player.char.group || p === blob || p === cursor) return true; return false; };
-        const hit = clickRay.intersectObjects(scene.children, true).find(h => !skip(h.object) && h.point.y < 6 && h.distance < 60);
-        let x, z;
-        if (hit) { x = hit.point.x; z = hit.point.z; }
-        else if (clickRay.ray.intersectPlane(clickPlane, clickHit)) { x = clickHit.x; z = clickHit.z; }
-        else return;
-        autoWalk = { x, z, still: 0, lastD: Infinity, act: true };
-        clickMarker(x, z);
-    };
     // Onde a ação acontece: o objeto (at) ou o quadrado da plantação.
     const actionSpot = a => a?.at || (a?.tile ? tilePos(a.tile) : null);
-    const tryClickAction = () => {
-        const a = currentAction();
-        const at = actionSpot(a);
-        if (!a || a.disabled || !a.run || !at) return false;
-        // Plantação: só age no quadrado clicado (não no vizinho); objetos têm uma margem maior.
-        if (Math.hypot(at.x - autoWalk.x, at.z - autoWalk.z) > (a.tile ? 0.55 : 1.3)) return false;
-        autoWalk = null;
-        G.doAction();
-        return true;
-    };
-    // Passo do "andar sozinho": devolve a direção (ou null para parar).
-    const autoWalkStep = dt => {
-        if (!autoWalk) return null;
-        const dx = autoWalk.x - player.x, dz = autoWalk.z - player.z, d = Math.hypot(dx, dz);
-        if (d < 1.15 && autoWalk.act) {
-            if (d > 0.05) player.dir.set(dx / d, 0, dz / d);
-            sticky = null;
-            if (tryClickAction()) return null;
-        }
-        if (d < 0.3) { autoWalk = null; return null; }
-        // Preso num obstáculo: desiste depois de meio segundo sem chegar mais perto.
-        autoWalk.still = autoWalk.lastD - d < 0.01 ? autoWalk.still + dt : 0;
-        autoWalk.lastD = d;
-        if (autoWalk.still > 0.5) { autoWalk = null; return null; }
-        return { x: dx / d, z: dz / d };
-    };
-    const clickMarker = (x, z) => fx.float({ x, z }, '•', 'info', { y: 0.15 });
 
     // ---------- Tutorial (V37): passeio guiado na primeira vez ----------
     // A câmera desliza até cada lugar, um ⬇ marca o ponto e um cartão explica. Nada é gravado no jogo;
@@ -1450,7 +1400,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         return [
             { title: 'Bem-vindo ao Recanto! 🌱', text: 'Esta é a fazenda de vocês dois: plante, colha, cuide dos animais e visite a fazenda do seu amor. Está em BETA: pode ter falhas, mas seu progresso fica salvo.' },
             { title: 'Como andar', text: fine
-                ? 'Ande com WASD (ou as setas) ou clicando no chão. Clique num objeto para ir até ele e usar. Arraste ou segure o botão direito para girar a câmera; a rodinha aproxima. O botão 🖱️ lá em cima (ou a tecla C) liga a câmera livre: é só mexer o mouse, e o Esc sai.'
+                ? 'Ande com WASD (ou as setas). Chegando perto de algo, um rótulo aparece em cima dele: use com o botão direito do mouse ou Enter. Arraste com o botão esquerdo para girar a câmera; a rodinha aproxima. O botão 🖱️ lá em cima (ou a tecla C) liga a câmera livre: é só mexer o mouse, e o Esc sai.'
                 : 'Ande com o joystick no canto. Arraste a tela para girar a câmera e use dois dedos para aproximar. Chegando perto de algo, um rótulo aparece em cima dele: toque no botão grande para usar.' },
             { title: 'Plantação', at: FIELD_START, text: 'O ciclo é: arar a terra, plantar, regar e colher quando estiver pronto. A sua primeira plantação já está pronta para colher! Cada ação gasta energia ⚡ (a barra lá em cima), que volta com o tempo ou comendo o que você colheu.' },
             { title: 'Loja de sementes', at: SPOTS.shop, text: 'Compre sementes com moedas 🪙. Trigo, amora e arroz crescem em minutos e servem para começar; as outras levam horas e rendem mais. Cada estação tem as suas.' },
@@ -1598,13 +1548,15 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const rawAction = () => {
         if (!player.char) return { label: '', disabled: true };
         if (farmDecor.active) return { label: '', disabled: true };
-        if (seat) return { kind: 'house', label: 'Levantar', icon: 'ph-person-simple', visitOk: true, anim: null, run: () => standUp() };
+        if (seat) return { kind: 'house', label: 'Levantar', icon: 'ph-person-simple', visitOk: true, anim: null, at: { x: seat.x, z: seat.z }, run: () => standUp() };
         if (inVila) return vila.action(player, { leave: () => goVila(false) }) || { kind: 'idle', label: '', disabled: true };
         if (!visiting && !house.inside && vila.nearFarmGate(player)) {
             return { kind: 'vila', label: `Ir para ${VILA_NAME}`, icon: 'ph-signpost', at: FARM_GATE, run: () => goVila(true) };
         }
-        const bench = !house.inside && player.char.sit && SEATS.find(b => Math.hypot(player.x - b.x, player.z - b.z) < 1.2);
-        if (bench) return { kind: 'house', label: bench.label, icon: 'ph-armchair', visitOk: true, anim: null, at: { x: bench.x, z: bench.z + 0.2 }, run: () => sitOn(bench) };
+        // Pela frente ou pelos lados: quem está atrás do encosto dá a volta.
+        const bench = !house.inside && player.char.sitPose && SEATS.find(b => Math.hypot(player.x - b.x, player.z - b.z) < 1.4
+            && (player.x - b.x) * Math.sin(b.rot) + (player.z - b.z) * Math.cos(b.rot) > -0.2);
+        if (bench) return { kind: 'house', label: bench.label, icon: 'ph-armchair', visitOk: true, anim: null, at: { x: bench.x, z: bench.z }, run: () => sitOn(bench) };
         if (house.inside) {
             if (house.decorating) return { label: '', disabled: true };
             if (house.nearWardrobe(player)) return { kind: 'house', label: 'Guarda-roupa', icon: 'ph-t-shirt', run: () => { if (save.look) openWardrobe(); } };
@@ -1925,21 +1877,35 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
 
     // ---------- Sentar, carregar e ver de frente (Bloco E1) ----------
     let seat = null, moveLock = 0;
+    let seatMove = null, seatLift = 0; // ida e volta entre o chão e o assento
+    const slideTo = (x, z, lift, dur) => { seatMove = { x0: player.x, z0: player.z, y0: seatLift, x, z, y: lift, t: 0, dur }; };
+    const seatStep = dt => {
+        if (!seatMove) return;
+        const m = seatMove;
+        m.t = Math.min(1, m.t + dt / m.dur);
+        const k = smooth(m.t);
+        player.x = m.x0 + (m.x - m.x0) * k; player.z = m.z0 + (m.z - m.z0) * k; seatLift = m.y0 + (m.y - m.y0) * k;
+        if (m.t >= 1) seatMove = null;
+    };
     const sitOn = b => {
-        if (!player.char?.sit) return;
-        autoWalk = null;
-        seat = { ...b, y: 0 };
-        player.x = b.x; player.z = b.z;
-        player.dir.set(Math.sin(b.rot), 0, Math.cos(b.rot));
-        player.char.group.rotation.y = b.rot;
+        const pose = player.char?.sitPose;
+        if (!player.char?.sit || !pose) return;
+        seat = b;
+        const fx = Math.sin(b.rot), fz = Math.cos(b.rot);
+        player.dir.set(fx, 0, fz);
+        // O quadril fica atrás da origem do personagem (os pés): é ele que vai para o meio do assento.
+        slideTo(b.x + fx * pose.back, b.z + fz * pose.back, b.seatY - pose.height, 0.55);
         player.char.sit(true);
         sfx('select');
     };
     const standUp = () => {
         if (!seat) return;
+        const b = seat;
         seat = null;
         const t = player.char?.sit?.(false) || 0;
         moveLock = Math.min(0.9, t * 0.75);
+        // Sai pela frente, já fora do banco.
+        slideTo(b.x + Math.sin(b.rot) * b.exit, b.z + Math.cos(b.rot) * b.exit, 0, Math.max(0.3, moveLock));
     };
     let carryKey = '';
     const updateCarry = () => {
@@ -1992,8 +1958,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             mx = mz = 0; len = 0;
         }
         if (moveLock > 0) { moveLock -= dt; mx = mz = 0; len = 0; }
-        if (len > 0.15 || menuOpen() || traveling || tour) autoWalk = null;
-        else if (autoWalk) { const step = autoWalkStep(dt); if (step) { mx = step.x; mz = step.z; len = 1; } }
+        seatStep(dt);
         if (traveling && !leaving && !traveling.step(dt) && !leaving) traveling = null;
         if (visiting && (helpTimer += dt) > 10) { helpTimer = 0; flushHelp(); }
         const moving = len > 0.15 && !!player.char && !menuOpen() && !traveling;
@@ -2027,7 +1992,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             const stretch = airborne ? 1 + Math.max(0, player.vy) * 0.025 * soft : 1 - Math.sin(squash * Math.PI) * 0.14 * soft;
             const base = g.userData.baseScale || (g.userData.baseScale = g.scale.x);
             g.scale.set(base / Math.sqrt(stretch), base * stretch, base / Math.sqrt(stretch));
-            g.position.set(player.x, player.y + (seat?.y || 0), player.z);
+            g.position.set(player.x, player.y + seatLift, player.z);
             const targetRot = Math.atan2(player.dir.x, player.dir.z);
             let diff = targetRot - g.rotation.y;
             diff = Math.atan2(Math.sin(diff), Math.cos(diff));
@@ -2282,7 +2247,6 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const goVila = on => {
         if (vilaBusy || visiting || traveling || on === inVila) return;
         vilaBusy = true;
-        autoWalk = null;
         const fade = $('fade');
         fade.querySelector('b').textContent = on ? VILA_NAME : 'Sua fazenda';
         fade.classList.add('is-on');
@@ -2333,7 +2297,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         player.x = back.x; player.z = back.z; player.y = back.y; player.vy = back.vy; player.dir.copy(back.dir);
         cam.yaw = back.cam.yaw; cam.tYaw = back.cam.tYaw; cam.pitch = back.cam.pitch; cam.tPitch = back.cam.tPitch;
         cam.zoom = back.cam.zoom; cam.tZoom = back.cam.tZoom; cam.face = back.cam.face;
-        focus.copy(back.focus); input.x = input.z = 0; input.keys.clear(); autoWalk = null;
+        focus.copy(back.focus); input.x = input.z = 0; input.keys.clear();
         syncFaceBtn(); sfx('close');
     };
     startPhotoMode = playerAt => {
@@ -2344,7 +2308,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         };
         const spot = vila.SPOTS.photo;
         player.x = VILA_ORIGIN.x + spot.x; player.z = VILA_ORIGIN.z + spot.z + 0.95; player.y = 0; player.vy = 0;
-        player.dir.set(0, 0, 1); input.x = input.z = 0; input.keys.clear(); autoWalk = null;
+        player.dir.set(0, 0, 1); input.x = input.z = 0; input.keys.clear();
         if (player.char.sitting) player.char.sit(false);
         cam.face = null; cam.yaw = cam.tYaw = 0; cam.pitch = cam.tPitch = 0; cam.zoom = cam.tZoom = 0.42;
         focus.set(player.x, 0, player.z); photoMode = { pose: 'smile', frame: 'full', poseTimer: 1.5 };
@@ -2767,7 +2731,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             host.removeEventListener('wheel', onWheel);
             host.removeEventListener('contextmenu', onContextMenu);
             document.removeEventListener('mousemove', onLockedMove);
-            document.removeEventListener('mouseup', onMouseUpAnywhere);
+            host.removeEventListener('mousedown', onRightClick);
             document.removeEventListener('pointerlockchange', onLockChange);
             releaseLock();
             document.removeEventListener('fullscreenchange', onFullscreenChange);
@@ -2795,6 +2759,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         G.debugChar = () => player.char;
         G.debugCam = () => cam;
         G.debugSeat = () => seat;
+        G.debugVila = () => vila;
         G.debugVisits = onVisits; // simula o documento recanto/visits chegando (bloco D2)
         // Avança o jogo n quadros sem esperar a tela (o navegador quase não desenha com a aba escondida).
         G.debugTick = (n = 1, dt = 1 / 30) => { const me = G; for (let i = 0; i < n && G === me; i++) update(dt, performance.now() / 1000 + i * dt); return G?.action && { kind: G.action.kind, label: G.action.label }; };
