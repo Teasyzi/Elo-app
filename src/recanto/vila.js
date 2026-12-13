@@ -18,6 +18,7 @@ import { productInfo } from '../../shared/recanto-animals.js';
 import {
     RECANTO_VILLAGERS, RECANTO_VILLAGER_NIGHT, VILA_NAME, cleanVila, recantoFeiraDay, recantoFeiraDeals, recantoFeiraPrice, recantoMuralOrders, recantoMuralWeek, recantoVillagerRequest, recantoVillagerSlot
 } from '../../shared/recanto-vila.js';
+import { feiraBoost } from '../../shared/recanto-perks.js';
 import {
     createRecantoTrio, playRecantoTrio, recantoTrioReward,
     RECANTO_TRIO_DAILY_CAP, RECANTO_TRIO_MOVES, RECANTO_TRIO_TILES
@@ -391,6 +392,8 @@ export function createVila(ctx) {
     };
     const basePrice = key => (key.startsWith('prod:') ? productInfo(key)?.sellPrice : RECANTO_CROPS[key.slice(5)]?.sellPrice) || 0;
 
+    const feiraPrice = (key, day) => recantoFeiraPrice(key, basePrice(key) * feiraBoost(ctx.save), day); // com a melhoria Boa de conversa
+
     // ---------- Modais ----------
     let open = '';
     let trioRun = null, trioMessage = '';
@@ -448,7 +451,7 @@ export function createVila(ctx) {
             const tag = k => { const m = deals[k.replace(/_gold$/, '')]; return m > 1 ? `<span class="recanto-deal is-up">+${Math.round((m - 1) * 100)}%</span>` : m < 1 ? '<span class="recanto-deal is-down">−20%</span>' : ''; };
             const info = k => (k.startsWith('prod:') ? productInfo(k) : RECANTO_CROPS[k.slice(5)]);
             const rows = keys.map(k => {
-                const it = info(k), n = ctx.invCount(ctx.save, k), price = recantoFeiraPrice(k, basePrice(k), day);
+                const it = info(k), n = ctx.invCount(ctx.save, k), price = feiraPrice(k, day);
                 return `<div class="recanto-shop-row">
                     <span class="recanto-shop-emoji">${it.emoji}</span>
                     <div><b>${esc(it.name)} ${tag(k)}</b><small>você tem ${n} · 🪙 ${price} cada (caixa: ${basePrice(k)})</small></div>
@@ -692,7 +695,7 @@ export function createVila(ctx) {
         const n = ctx.invCount(ctx.save, key);
         if (n <= 0) return;
         const day = recantoFeiraDay(ctx.clockNow());
-        const total = recantoFeiraPrice(key, basePrice(key), day) * n;
+        const total = feiraPrice(key, day) * n;
         ctx.invAdd(ctx.save, key, -n);
         ctx.save.coins += total;
         ctx.save.stats.earned += total;

@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import {
-    RECANTO_CROPS, RECANTO_DAILY_ELO_COIN_CAP, RECANTO_DAYLIGHT_FRACTION, RECANTO_ENERGY_COST, RECANTO_ENERGY_MAX, RECANTO_FARM_COINS_PER_ELO_COIN,
+    RECANTO_CROPS, RECANTO_DAILY_ELO_COIN_CAP, RECANTO_DAYLIGHT_FRACTION, RECANTO_ENERGY_COST, RECANTO_FARM_COINS_PER_ELO_COIN,
     RECANTO_FIELD, RECANTO_WATER_MAX, recantoExchangeDay, recantoExchangeableCoins,
     recantoClockLabel, recantoCropProgress, recantoCropStage, recantoDailyOrders, recantoDayFraction, recantoEnergyNow,
     recantoOrderDay, recantoOrderMatches, recantoSeasonIndex, recantoSeasonName, recantoSeedsForSeason
@@ -30,6 +30,8 @@ import { cleanLook } from './look.js';
 import { createFarmDecor } from './farm-decor.js';
 import { ESTATE_RESERVED, createEstate, inAnyPlot } from './estate.js';
 import { createAnimals } from './animals.js';
+import { createShop } from './shop.js';
+import { GREENHOUSE_BOX, createEquipment, inEquipmentArea, treeBox } from './equipment.js';
 import { createToolBench } from './tools.js';
 import { WORKSHOP_RESERVED, createMachines } from './machines.js';
 import { createPortal, heartShape } from './portal.js';
@@ -41,7 +43,10 @@ import { FARM_GATE, PHOTO_STAGE, VILA_ORIGIN, VILA_SPAWN, createVila } from './v
 import { VILA_NAME } from '../../shared/recanto-vila.js';
 import { createPartnerNotification } from '../notifications/center.js';
 import { toolCells, toolNow, waterMax } from '../../shared/recanto-tools.js';
-import { RECANTO_FEED, productInfo } from '../../shared/recanto-animals.js';
+import { productInfo } from '../../shared/recanto-animals.js';
+import {
+    COMPANY_RANGE, RECANTO_LUCKY, RECANTO_SPRINKLER, companyShift, companyStep, doubleChance, energyMax, perkValue, soilBoost, sprinklerLeft, walkBoost
+} from '../../shared/recanto-perks.js';
 import { FIELD_LEVELS, RECANTO_ADUBO, cellInRects, unlockedFieldRects } from '../../shared/recanto-farm.js';
 import { LAKE_BENCH, MAIN_ROAD, SCENERY_PATHS, SCENERY_RESERVED, WORLD_HALF, buildScenery } from './scenery.js';
 import {
@@ -141,13 +146,14 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             <div class="recanto-hud-stack">
                 <div class="recanto-chip" data-recanto="clock">☀️ --:--</div>
                 <div class="recanto-energy" data-recanto="energy" title="Energia"><i class="ph-fill ph-lightning"></i><span><b></b></span></div>
+                <div class="recanto-company is-hidden" data-recanto="company"></div>
             </div>
             <button class="recanto-cloud is-hidden" data-click="recantoRetrySave()" data-recanto="cloud" title="Sua fazenda não está salvando na sua conta. Toque para tentar de novo."><i class="ph-bold ph-cloud-slash"></i><span>Não salvou na conta</span></button>
             <button class="recanto-btn recanto-orders-btn" data-click="recantoToggleOrders()" data-recanto="ordersBtn" aria-label="Pedidos do dia"><i class="ph-bold ph-clipboard-text"></i><span class="recanto-badge" data-recanto="ordersBadge"></span></button>
             <div class="recanto-chip" data-recanto="coins">🪙 0</div>
-            <button class="recanto-btn recanto-desktop-only" data-click="recantoToggleFreeLook()" data-recanto="freeLook" aria-label="Câmera livre (C)" title="Câmera livre (C): é só mexer o mouse · Esc sai"><i class="ph-bold ph-mouse-simple"></i></button>
+            <button class="recanto-btn recanto-desktop-only" data-click="recantoToggleFreeLook()" data-recanto="freeLook" aria-label="Câmera livre (C)" title="Câmera livre (C): é só mexer o mouse · Esc solta"><i class="ph-bold ph-mouse-simple"></i></button>
             <button class="recanto-btn" data-click="recantoToggleMute()" data-recanto="mute" aria-label="Som"><i class="ph-bold ph-speaker-high"></i></button>
-            <button class="recanto-btn" data-click="recantoToggleFullscreen()" data-recanto="fullscreen" aria-label="Tela cheia"><i class="ph-bold ph-corners-out"></i></button>
+            <button class="recanto-btn" data-click="recantoToggleFullscreen()" data-recanto="fullscreen" aria-label="Tela cheia (F11)" title="Tela cheia (F11)"><i class="ph-bold ph-corners-out"></i></button>
             <button class="recanto-btn" data-click="recantoToggleSettings()" aria-label="Configurações"><i class="ph-bold ph-gear-six"></i></button>
         </div>
         <div class="recanto-chip recanto-fps" data-recanto="fps">-- fps</div>
@@ -313,6 +319,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     for (let i = 0, tries = 0; i < GRASS_MAX && tries < 5000; tries++) {
         const x = (rand() - 0.5) * 2 * HALF_WORLD, z = (rand() - 0.5) * 2 * HALF_WORLD;
         if (!isFree(x, z)) continue;
+        if (inEquipmentArea(x, z)) { rand(); rand(); continue; } // pomar e estufa: o resto do cenário fica onde estava
         grass.setMatrixAt(i++, m4.compose(new THREE.Vector3(x, 0.13, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rand() * 3, 0)), new THREE.Vector3(1, 0.7 + rand() * 0.6, 1)));
     }
     scene.add(grass);
@@ -458,7 +465,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 const x = (rand() - 0.5) * 2 * (HALF_WORLD + 2), z = (rand() - 0.5) * 2 * (HALF_WORLD + 2);
                 if (!test(x, z)) continue;
                 const name = names[Math.floor(rand() * names.length)];
-                byName.get(name).push({ x, z, height: heightRange[0] + rand() * (heightRange[1] - heightRange[0]), rotY: rand() * Math.PI * 2 });
+                const at = { x, z, height: heightRange[0] + rand() * (heightRange[1] - heightRange[0]), rotY: rand() * Math.PI * 2 };
+                if (inEquipmentArea(x, z, 0.4 + collideR)) { i++; continue; } // lugar do pomar e da estufa
+                byName.get(name).push(at);
                 if (collideR) colliders.push({ type: 'circle', x, z, r: collideR });
                 i++;
             }
@@ -563,7 +572,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             if (o.userData.character) o.castShadow = mode !== 'blob';
             if (o.userData.crop) o.castShadow = mode === 'all';
         });
-        staticMeshes.forEach(obj => obj.traverse(o => { if (o.isMesh) { o.castShadow = mode === 'all'; o.receiveShadow = mode !== 'blob'; } }));
+        staticMeshes.forEach(obj => obj.traverse(o => { if (o.isMesh) { o.castShadow = mode === 'all' && !o.userData.glass; o.receiveShadow = mode !== 'blob' && !o.userData.ownLight; } }));
         blob.visible = mode === 'blob';
         scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); });
     };
@@ -571,14 +580,16 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     // Pós-processamento (só Ultra): módulo carregado sob demanda; até chegar, desenha direto.
     let post = null, charEnv = null;
     const draw = () => { if (post) post.render(); else renderer.render(scene, camera); };
+    let closeUp = false; // guarda-roupa aberto: só um boneco na tela, então ele é desenhado maior em qualquer nível
     const viewportPixelRatio = (w, h, targetRenderer = renderer) => {
         const gl = targetRenderer?.getContext?.();
         const maxBuffer = gl?.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 8192;
         // O Ultra mantém três buffers de pós-processamento em alta resolução; um teto menor
         // evita que abrir o quintal ou o editor de decoração derrube o contexto WebGL.
-        const pixelBudget = preset.post ? 5_500_000 : 24_000_000;
+        const pixelBudget = closeUp ? 6_500_000 : preset.post ? 5_500_000 : 24_000_000;
+        const wanted = closeUp ? Math.max(2, (window.devicePixelRatio || 1) * (preset.antialias ? 1 : 1.5)) : pixelRatioFor(preset);
         return Math.max(0.5, Math.min(
-            pixelRatioFor(preset), maxBuffer / w, maxBuffer / h, Math.sqrt(pixelBudget / (w * h))
+            wanted, maxBuffer / w, maxBuffer / h, Math.sqrt(pixelBudget / (w * h))
         ));
     };
     const makeRenderer = () => {
@@ -661,7 +672,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         lastResizeWidth = w; lastResizeHeight = h; lastResizeRatio = ratio;
         renderer.setPixelRatio(ratio);
         renderer.setSize(w, h, false);
-        post?.setSize(w, h);
+        if (!closeUp) post?.setSize(w, h);
         camera.aspect = w / h;
         camera.fov = w < h ? 46 : 38;
         camera.updateProjectionMatrix();
@@ -714,12 +725,12 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const speed = () => (save.fast && recantoTestTools() ? PROTO_SPEED : 1);
     const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
     let testWeekShift = 0;
-    const energyNow = () => recantoEnergyNow(save.energy, save.energyAt, Date.now(), speed());
+    const energyNow = () => recantoEnergyNow(save.energy, save.energyAt, Date.now(), speed(), energyMax(save));
     const spendEnergy = n => { save.energy = Math.max(0, energyNow() - n); save.energyAt = Date.now(); };
-    const gainEnergy = n => { save.energy = Math.min(RECANTO_ENERGY_MAX, energyNow() + n); save.energyAt = Date.now(); };
+    const gainEnergy = n => { save.energy = Math.min(energyMax(save), energyNow() + n); save.energyAt = Date.now(); };
     const tileKey = (i, j) => `${i},${j}`;
     const tileAt = (i, j) => save.tiles[tileKey(i, j)];
-    const growSpeed = t => speed() * (t?.f ? RECANTO_ADUBO.boost : 1) * (t?.h ? RECANTO_CARE_BOOST : 1);
+    const growSpeed = t => speed() * (t?.f === 1 ? RECANTO_ADUBO.boost : 1) * (t?.h ? RECANTO_CARE_BOOST : 1) * soilBoost(save);
     const tileProgress = t => (t?.c && t.w ? recantoCropProgress(RECANTO_CROPS[t.c], t.w, Date.now(), growSpeed(t)) : 0);
     const persist = () => saver.touch();
 
@@ -770,7 +781,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         getSave: () => save,
         onCoins: () => { coinHold = 0; },
         onBuilt: () => { if (renderer) applyShadowFlags(); },
-        onChange: () => { fieldRects = unlockedFieldRects(save); cropsDirty = true; house.sync(); animals?.sync(); toolBench?.sync(); workshop?.sync(); renderShop(); }
+        onChange: () => { fieldRects = unlockedFieldRects(save); cropsDirty = true; house.sync(); animals?.sync(); toolBench?.sync(); workshop?.sync(); shop?.render(); }
     });
     // Bancada de ferramentas (bloco C4), no Celeiro aberto.
     const toolBench = createToolBench({
@@ -789,6 +800,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     // Animais (bloco C5): galinheiro e celeiro.
     const animals = createAnimals({
         scene, lambert, root, toast, sfx, persist, fx, burst, invAdd, invCount, slotFor,
+        voice: audio.animal, isNight: () => lastNight, away: () => inVila || house.inside,
         getSave: () => save,
         onCoins: () => { coinHold = 0; },
         speed: () => speed(),
@@ -796,6 +808,16 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     });
     staticMeshes.push(...estate.groups);
     estate.rebuild();
+    // Equipamentos da loja: aspersores, estufa e pomar.
+    const equipment = createEquipment({
+        scene, lambert, sfx, fx, burst, invAdd, slotFor, speed: () => speed(),
+        getSave: () => save,
+        today: () => recantoOrderDay(clockNow()),
+        onBuilt: () => { if (renderer) applyShadowFlags(); },
+        openShop: tab => shop.open(tab)
+    });
+    staticMeshes.push(...equipment.groups);
+    equipment.sync();
     // Caixa de correio e placa de recados (bloco D3), ao lado da porta da casa principal.
     const mailbox = createMailbox({
         scene, lambert, root, sfx, toast, house, visiting, invAdd, fx, slotFor, persist,
@@ -828,7 +850,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     farmDecor = createFarmDecor({
         scene, root, getSave: () => save, persist, toast, sfx, makeProp, staticMeshes,
         worldGet: (pack, name) => worldAssets?.get(pack, name) || null,
-        getColliders: () => colliders.concat(estate.colliders, animals.colliders, toolBench.colliders, workshop.colliders, mailbox.colliders, vila.farmColliders),
+        getColliders: () => colliders.concat(estate.colliders, animals.colliders, toolBench.colliders, workshop.colliders, equipment.colliders, mailbox.colliders, vila.farmColliders),
         getFieldRects: () => fieldRects,
         getPlayer: () => player,
         canEdit: () => !visiting && !inVila && !house.inside && !!player.char,
@@ -838,13 +860,13 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     if (worldAssets) farmDecor.setWorld();
     let lastEnergyPct = -1;
     const updateEnergy = () => {
-        const pct = Math.round(energyNow() / RECANTO_ENERGY_MAX * 100);
+        const pct = Math.round(energyNow() / energyMax(save) * 100);
         if (pct === lastEnergyPct) return;
         lastEnergyPct = pct;
         const el = $('energy');
         el.querySelector('b').style.width = `${pct}%`;
         el.classList.toggle('is-low', pct < 20);
-        el.title = `Energia ${pct}%`;
+        el.title = `Energia ${Math.round(energyNow())} de ${energyMax(save)}`;
     };
 
     // Barra de itens: regador, sementes e colheita. Tocar escolhe o item (semente para plantar, comida para comer).
@@ -852,11 +874,14 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         const seeds = Object.keys(save.inv).filter(k => k.startsWith('seed:')).sort();
         const crops = Object.keys(save.inv).filter(k => k.startsWith('crop:')).sort();
         const prods = Object.keys(save.inv).filter(k => k.startsWith('prod:') && productInfo(k)).sort();
-        return ['water', ...seeds, ...crops, ...prods];
+        const items = [RECANTO_ADUBO, RECANTO_LUCKY, RECANTO_SPRINKLER].map(it => it.key).filter(k => invCount(save, k) > 0);
+        return ['water', ...seeds, ...items, ...crops, ...prods];
     };
     const itemInfo = key => {
         if (key === 'water') return { emoji: '💧', label: 'Regador', count: `${save.water}/${waterMax(save)}` };
         if (key.startsWith('prod:')) { const p = productInfo(key); return { emoji: p?.emoji || '❔', label: p?.name || key, count: invCount(save, key), gold: p?.gold }; }
+        const tool = [RECANTO_ADUBO, RECANTO_LUCKY, RECANTO_SPRINKLER].find(it => it.key === key);
+        if (tool) return { emoji: tool.emoji, label: tool.name, count: invCount(save, key) };
         const [kind, id] = key.split(':');
         const crop = RECANTO_CROPS[id];
         return { emoji: crop?.emoji || '❔', label: `${kind === 'seed' ? 'Semente de ' : ''}${crop?.name || id}`, count: invCount(save, key), seed: kind === 'seed' };
@@ -876,10 +901,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
 
     let settingsOpen = false;
-    let shopOpen = false;
     let ordersOpen = false;
     let exchangeOpen = false;
-    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobe.isOpen || !!house?.panelOpen || !!farmDecor?.active || !!photoMode || !!estate?.open || !!animals?.open || !!toolBench?.open || !!workshop?.open || !!mailbox?.open || !!vila?.open;
+    const menuOpen = () => settingsOpen || !!shop?.isOpen || ordersOpen || exchangeOpen || wardrobe.isOpen || !!house?.panelOpen || !!farmDecor?.active || !!photoMode || !!estate?.open || !!animals?.open || !!toolBench?.open || !!workshop?.open || !!mailbox?.open || !!vila?.open;
     let fps = 0;
     const cloudLabel = () => (cloudStatus === 'on' ? '☁️ Salvo na sua conta' : cloudStatus === 'denied' ? '📱 Salvo só neste aparelho (sua conta recusou a gravação)' : cloudStatus === 'conflict' ? '📱 Salvo só neste aparelho (sua conta tem outra fazenda)' : '📱 Salvo neste aparelho (sem conexão com a nuvem)');
     const renderSettings = () => {
@@ -898,7 +922,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             <label class="recanto-volume"><span>🔔 Efeitos</span><input type="range" min="0" max="100" step="5" value="${Math.round(audio.settings.sfx * 100)}" data-input="recantoSetVolume('sfx', this.value)"></label>
             <p class="recanto-settings-note">${escapeText(cloudLabel())}</p>
             ${saveFailing ? `<div class="recanto-pills"><button class="recanto-pill" data-click="recantoRetrySave()">☁️ ${cloudStatus === 'conflict' ? 'Escolher a fazenda' : 'Tentar salvar agora'}</button></div>` : ''}
-            ${visiting ? '' : '<div class="recanto-pills"><button class="recanto-pill" data-click="recantoStartTour()">📖 Ver tutorial de novo</button></div>'}
+            <div class="recanto-pills">${visiting ? '' : '<button class="recanto-pill" data-click="recantoStartTour()">📖 Ver tutorial de novo</button>'}<button class="recanto-pill" data-click="recantoClose()"><i class="ph-bold ph-sign-out"></i> Sair do Recanto</button></div>
             ${recantoTestTools() ? `<p class="recanto-settings-label">Testes (Sandbox ADM)</p>
             <div class="recanto-pills">
                 <button class="recanto-pill ${save.fast ? 'is-active' : ''}" data-click="recantoToggleFast()">Tempo ×${PROTO_SPEED}</button>
@@ -915,51 +939,29 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         el.classList.remove('is-hidden');
     };
 
-    // Loja de sementes: só as da estação atual.
-    const renderShop = () => {
-        const el = $('shop');
-        if (!shopOpen) { el.classList.add('is-hidden'); return; }
-        const season = recantoSeasonIndex(clockNow());
-        const rows = recantoSeedsForSeason(season).map(id => {
-            const c = RECANTO_CROPS[id];
-            const can1 = save.coins >= c.seedPrice, can5 = save.coins >= c.seedPrice * 5;
-            return `<div class="recanto-shop-row">
-                <span class="recanto-shop-emoji">${c.emoji}</span>
-                <div><b>${escapeText(c.name)}</b><small>cresce em ${hours(c.growMs)} · vende por 🪙 ${c.sellPrice} · você tem ${invCount(save, `seed:${id}`)}</small></div>
-                <button class="recanto-pill" ${can1 ? '' : 'disabled'} data-click="recantoBuy('${id}', 1)">🪙 ${c.seedPrice}</button>
-                <button class="recanto-pill" ${can5 ? '' : 'disabled'} data-click="recantoBuy('${id}', 5)">5× 🪙 ${c.seedPrice * 5}</button>
-            </div>`;
-        }).join('');
-        el.innerHTML = `
-            <div class="recanto-modal-card recanto-shop">
-                <div class="recanto-settings-head"><div><p class="recanto-eyebrow">Loja de sementes · ${escapeText(recantoSeasonName(clockNow()))}</p><b>Você tem 🪙 ${save.coins}</b></div>
-                <button class="recanto-btn is-small" data-click="recantoCloseShop()"><i class="ph-bold ph-x"></i></button></div>
-                <div class="recanto-shop-list">${rows}
-                    <div class="recanto-shop-row">
-                        <span class="recanto-shop-emoji">${RECANTO_ADUBO.emoji}</span>
-                        <div><b>${RECANTO_ADUBO.name}</b><small>num pé já regado, cresce 2× mais rápido · você tem ${invCount(save, RECANTO_ADUBO.key)}</small></div>
-                        <button class="recanto-pill" ${save.coins >= RECANTO_ADUBO.price ? '' : 'disabled'} data-click="recantoBuyAdubo(1)">🪙 ${RECANTO_ADUBO.price}</button>
-                        <button class="recanto-pill" ${save.coins >= RECANTO_ADUBO.price * 5 ? '' : 'disabled'} data-click="recantoBuyAdubo(5)">5× 🪙 ${RECANTO_ADUBO.price * 5}</button>
-                    </div>
-                    ${(save.builds || []).some(id => id === 'galinheiro' || id === 'celeiro') ? `<div class="recanto-shop-row">
-                        <span class="recanto-shop-emoji">${RECANTO_FEED.emoji}</span>
-                        <div><b>${RECANTO_FEED.name}</b><small>para os animais · você tem ${invCount(save, RECANTO_FEED.key)}</small></div>
-                        <button class="recanto-pill" ${save.coins >= RECANTO_FEED.price ? '' : 'disabled'} data-click="recantoBuyFeed(1)">🪙 ${RECANTO_FEED.price}</button>
-                        <button class="recanto-pill" ${save.coins >= RECANTO_FEED.price * 10 ? '' : 'disabled'} data-click="recantoBuyFeed(10)">10× 🪙 ${RECANTO_FEED.price * 10}</button>
-                    </div>` : ''}
-                </div>
-                <p class="recanto-settings-note">Cada estação dura uma semana e tem sementes próprias. O que já está plantado continua crescendo.</p>
-            </div>`;
-        el.classList.remove('is-hidden');
-    };
+    // ---------- Loja da fazenda (shop.js) ----------
+    const shop = createShop({
+        el: $('shop'), getSave: () => save, persist, sfx, toast, invAdd, invCount,
+        clockNow: () => clockNow(),
+        today: () => recantoOrderDay(clockNow()),
+        onCoins: () => updateCoins(),
+        onSeeds: () => stepMark('buy'),
+        onGear: what => {
+            farmDecor.clearArea(what === 'greenhouse' ? GREENHOUSE_BOX : treeBox(what)); // enfeites que estavam no lugar voltam para os guardados
+            fieldRects = unlockedFieldRects(save);
+            equipment.sync();
+            cropsDirty = true;
+        },
+        onPerk: id => { if (id === 'breath') gainEnergy(10); lastEnergyPct = -1; },
+        onAnimal: id => animals.offer(id)
+    });
 
     // ---------- Guarda-roupa: tela de skins (wardrobe.js) ----------
     const wardrobe = createWardrobe({
         el: $('wardrobe'), root, host, getSave: () => save, persist: () => persist(), sfx, toast, now: () => clockNow(),
         onCoins: () => updateCoins(), setCharacter: look => setCharacter(look), keys: () => input.keys,
         avatarLook: body => cleanLook(lookFromAvatar(avatarCharacter, body)),
-        // No Ultra quem suaviza as bordas é o pós-processamento, que esta tela não usa: desenha maior enquanto está aberta.
-        onToggle: open => { if (preset.post) renderer.setPixelRatio(Math.max(open ? 2 : 0, viewportPixelRatio(host.clientWidth || 1, host.clientHeight || 1))); }
+        onToggle: open => { closeUp = open; applyResize(); }
     });
     const openWardrobe = () => {
         player.dir.set(0, 0, 1); // na fazenda, fica de frente para quando a tela fechar
@@ -1149,31 +1151,42 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     joystick.addEventListener('pointercancel', onJoyUp);
 
     const KEY_DIRS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+    // Esc: fecha a tela aberta ou volta um passo nela. Sem nada aberto, mostra as Configurações (a pausa do jogo).
+    // Não sai do Recanto nem da tela cheia (immersive.js): para isso há o botão de voltar e o F11.
+    const onEscape = () => {
+        if (freeLook || performance.now() - lockReleasedAt < 400) { setFreeLook(false); return; } // o Esc só soltou o mouse
+        if (closeRecantoShowcase() || !player.char || traveling) return;
+        if (tour) { endTour(); return; }
+        if (photoMode) { closePhotoMode(); return; }
+        if (house.back() || farmDecor.back()) return;
+        const screens = [
+            [wardrobe.isOpen, () => window.recantoCloseWardrobe()],
+            [animals.open, () => animals.back()], // escolhendo o nome volta para a lista
+            [estate.open, () => estate.close()],
+            [toolBench.open, () => toolBench.close()],
+            [workshop.open, () => workshop.close()],
+            [mailbox.open, () => mailbox.close()],
+            [vila.open, () => vila.close()],
+            [shop.isOpen, () => shop.close()],
+            [ordersOpen, () => window.recantoToggleOrders()],
+            [exchangeOpen, () => window.recantoCloseExchange()]
+        ];
+        (screens.find(([open]) => open)?.[1] || (() => window.recantoToggleSettings()))();
+    };
     const onKeyDown = e => {
+        if (e.code === 'F11' && isRecantoFullscreen()) { e.preventDefault(); toggleRecantoFullscreen(); return; }
+        if (e.code === 'Escape') {
+            e.preventDefault();
+            if (!e.repeat) { if (e.target?.closest?.('input, textarea')) e.target.blur(); onEscape(); }
+            return;
+        }
         if (e.target?.closest?.('input, textarea')) return;
         unlockAudio();
         if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { input.shift = true; return; }
         if (e.code === 'KeyC' && !e.repeat) { setFreeLook(!freeLook); return; }
         if (e.code === 'KeyV' && !e.repeat) { G?.faceView(); return; }
         if (e.code === 'KeyR' && !e.repeat && farmDecor.active) { e.preventDefault(); farmDecor.rotate(); return; }
-        if (e.code === 'Escape') {
-            e.preventDefault();
-            if (freeLook || performance.now() - lockReleasedAt < 400) { setFreeLook(false); return; } // o Esc só soltou o mouse
-            if (tour) { endTour(); return; }
-            if (photoMode) { closePhotoMode(); return; }
-            if (farmDecor.active) { farmDecor.done(); return; }
-            if (isRecantoFullscreen()) toggleRecantoFullscreen();
-            else if (wardrobe.isOpen) window.recantoCloseWardrobe();
-            else if (mailbox.open) mailbox.close();
-            else if (vila.open) vila.close();
-            else if (shopOpen) window.recantoCloseShop();
-            else if (ordersOpen) window.recantoToggleOrders();
-            else if (exchangeOpen) window.recantoCloseExchange();
-            else if (settingsOpen) window.recantoToggleSettings();
-            else window.recantoClose();
-            return;
-        }
-        if (wardrobe.isOpen && (e.code === 'Space' || e.code === 'Enter')) return; // aperta o botão em foco
+        if ((wardrobe.isOpen || shop.isOpen) && (e.code === 'Space' || e.code === 'Enter')) return; // aperta o botão em foco
         if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) window.recantoJump(); return; }
         if (e.code === 'KeyE' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) window.recantoAction(); return; }
         const digit = /^Digit([1-9])$/.exec(e.code);
@@ -1507,6 +1520,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
 
     // ---------- Ações ----------
+    let sprinklerAsk = { key: '', at: 0 };
     const rawAction = () => {
         if (!player.char) return { label: '', disabled: true };
         if (farmDecor.active) return { label: '', disabled: true };
@@ -1536,8 +1550,10 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             if (mach) return mach;
             const est = estate.actionAt(player);
             if (est) return est;
+            const eq = equipment.actionAt(player);
+            if (eq) return eq;
         }
-        if (near(SPOTS.shop)) return { kind: 'shop', label: 'Loja de sementes', icon: 'ph-storefront', run: () => { shopOpen = true; renderShop(); sfx('open'); } };
+        if (near(SPOTS.shop)) return { kind: 'shop', label: 'Loja da fazenda', icon: 'ph-storefront', run: () => shop.open() };
         if (near(SPOTS.well)) {
             const wMax = waterMax(save);
             return save.water < wMax
@@ -1578,6 +1594,23 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             const reach = (toolId, ok) => toolCells(toolNow(save, toolId).area, tile.i, tile.j, player.dir.x, player.dir.z)
                 .filter(c => c.i >= 0 && c.j >= 0 && cellInRects(fieldRects, c.i, c.j) && ok(save.tiles[tileKey(c.i, c.j)]));
             const times = n => (n > 1 ? ` ×${n}` : '');
+            if (t?.s) {
+                // Dois toques para guardar: quem está plantando em volta não tira o aspersor sem querer.
+                const sure = sprinklerAsk.key === key && performance.now() - sprinklerAsk.at < 3000;
+                return { kind: 'house', label: sure ? `Guardar mesmo? ${RECANTO_SPRINKLER.emoji}` : `Guardar aspersor (${sprinklerLeft(t, recantoOrderDay(clockNow()))} regas hoje)`, icon: 'ph-drop-half-bottom', tile, anim: sure ? { name: 'PickUp', speed: 1.1 } : null, run: () => {
+                    if (!sure) { sprinklerAsk = { key, at: performance.now() }; sfx('select'); return; }
+                    save.tiles[key] = { c: '', w: 0 };
+                    invAdd(save, RECANTO_SPRINKLER.key, 1); save.sel = RECANTO_SPRINKLER.key;
+                    equipment.syncSprinklers(); sfx('close'); cropsDirty = true;
+                } };
+            }
+            if (!t?.c && save.sel === RECANTO_SPRINKLER.key && invCount(save, RECANTO_SPRINKLER.key) > 0) {
+                return { kind: 'water', label: `Colocar aspersor ${RECANTO_SPRINKLER.emoji}`, icon: 'ph-drop-half-bottom', tile, anim: { name: 'PickUp', speed: 1.1 }, run: () => {
+                    save.tiles[key] = { c: '', w: 0, s: 1, d: 0, n: 0 };
+                    invAdd(save, RECANTO_SPRINKLER.key, -1);
+                    equipment.syncSprinklers(); burst(at, 'till'); sfx('plant'); cropsDirty = true;
+                } };
+            }
             if (!t) {
                 const cost = toolNow(save, 'hoe').cost;
                 if (energyNow() < cost) return { kind: 'blocked', label: 'Sem energia', icon: 'ph-battery-empty', tile, disabled: true };
@@ -1592,7 +1625,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 const id = seedToPlant();
                 if (!id) return { kind: 'blocked', label: 'Sem sementes (loja)', icon: 'ph-storefront', tile, disabled: true };
                 const crop = RECANTO_CROPS[id];
-                const cells = reach('seeder', x => x && !x.c).slice(0, invCount(save, `seed:${id}`));
+                const cells = reach('seeder', x => x && !x.c && !x.s).slice(0, invCount(save, `seed:${id}`));
                 return { kind: 'plant', label: `Plantar ${crop.emoji}${times(cells.length)}`, icon: 'ph-plant', tile, tiles: cells, run: () => {
                     cells.forEach(c => { const x = save.tiles[tileKey(c.i, c.j)]; x.c = id; x.w = 0; burst(tilePos(c), 'plant'); });
                     invAdd(save, `seed:${id}`, -cells.length); stepMark('plant'); sfx('plant'); fx.float(at, cells.length > 1 ? `🌱 ×${cells.length}` : '🌱', 'crop', { y: 0.8 }); cropsDirty = true;
@@ -1611,9 +1644,13 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             }
             const p = tileProgress(t);
             const crop = RECANTO_CROPS[t.c];
-            if (p < 1 && !t.f && invCount(save, RECANTO_ADUBO.key) > 0) {
-                return { kind: 'plant', label: `Adubar ${RECANTO_ADUBO.emoji} (${invCount(save, RECANTO_ADUBO.key)})`, icon: 'ph-flask', tile, run: () => {
-                    t.f = 1; invAdd(save, RECANTO_ADUBO.key, -1); burst(at, 'plant'); sfx('plant'); fx.float(at, `${RECANTO_ADUBO.emoji} 2× mais rápido`, 'crop', { y: 1 }); cropsDirty = true;
+            // O fertilizante escolhido na barra; sem escolha, o comum primeiro.
+            const doses = [RECANTO_ADUBO, RECANTO_LUCKY].filter(it => invCount(save, it.key) > 0);
+            const dose = doses.find(it => it.key === save.sel) || doses[0];
+            if (p < 1 && !t.f && dose) {
+                const lucky = dose === RECANTO_LUCKY;
+                return { kind: 'plant', label: `${lucky ? 'Adubo da sorte' : 'Adubar'} ${dose.emoji} (${invCount(save, dose.key)})`, icon: 'ph-flask', tile, run: () => {
+                    t.f = lucky ? 2 : 1; invAdd(save, dose.key, -1); burst(at, 'plant'); sfx('plant'); fx.float(at, `${dose.emoji} ${lucky ? 'chance de vir em dobro' : '2× mais rápido'}`, 'crop', { y: 1 }); cropsDirty = true;
                 } };
             }
             if (p < 1) {
@@ -1623,25 +1660,29 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             const ripe = reach('sickle', x => x && x.c && x.w && tileProgress(x) >= 1);
             return { kind: 'harvest', label: `Colher ${crop.emoji}${times(ripe.length)}`, icon: 'ph-basket', tile, tiles: ripe, run: () => {
                 if (!t.c) return;
+                let total = 0, doubles = 0;
                 ripe.forEach((c, k) => {
                     const x = save.tiles[tileKey(c.i, c.j)];
                     if (!x?.c) return;
                     const cr = RECANTO_CROPS[x.c], pos = tilePos(c);
-                    invAdd(save, `crop:${x.c}`, 1); save.stats.harvested += 1;
+                    const n = Math.random() < doubleChance(save, x) ? 2 : 1;
+                    total += n; doubles += n - 1;
+                    invAdd(save, `crop:${x.c}`, n); save.stats.harvested += n;
                     x.c = ''; x.w = 0; delete x.f; delete x.h;
                     burst(pos, 'harvest');
                     if (k < 4) fx.fly(pos, cr.emoji, () => slotFor(`crop:${cr.id}`), { delay: k * 0.06 });
-                    progressOrder('harvest', cr.id);
+                    progressOrder('harvest', cr.id, n);
                 });
                 cropsDirty = true; sfx('harvest'); player.char.setMood('happy'); stepMark('harvest', ripe.length);
-                fx.float(at, `+${ripe.length} ${crop.emoji}`, 'crop', { y: 1.2 });
+                fx.float(at, `+${total} ${crop.emoji}`, 'crop', { y: 1.2 });
+                if (doubles) fx.float(at, `✨ ${doubles > 1 ? `${doubles} em dobro` : 'em dobro'}!`, 'coin', { y: 1.7, delay: 0.25 });
             } };
         }
 
         // Ovo e leite também dão energia.
         if (save.sel.startsWith('prod:') && invCount(save, save.sel) > 0 && productInfo(save.sel)?.energy > 0) {
             const p = productInfo(save.sel);
-            if (energyNow() >= RECANTO_ENERGY_MAX - 0.5) return { kind: 'idle', label: 'Energia cheia', icon: 'ph-lightning', disabled: true };
+            if (energyNow() >= energyMax(save) - 0.5) return { kind: 'idle', label: 'Energia cheia', icon: 'ph-lightning', disabled: true };
             return { kind: 'eat', label: `Comer ${p.emoji} (+${p.energy})`, icon: 'ph-fork-knife', run: () => {
                 invAdd(save, save.sel, -1); gainEnergy(p.energy);
                 burst({ x: player.x, z: player.z }, 'eat', 1.2); sfx('eat');
@@ -1651,7 +1692,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         // Fora do campo, com comida escolhida: comer.
         if (save.sel.startsWith('crop:') && invCount(save, save.sel) > 0) {
             const crop = RECANTO_CROPS[save.sel.slice(5)];
-            if (energyNow() >= RECANTO_ENERGY_MAX - 0.5) return { kind: 'idle', label: 'Energia cheia', icon: 'ph-lightning', disabled: true };
+            if (energyNow() >= energyMax(save) - 0.5) return { kind: 'idle', label: 'Energia cheia', icon: 'ph-lightning', disabled: true };
             return { kind: 'eat', label: `Comer ${crop.emoji} (+${crop.energy})`, icon: 'ph-fork-knife', run: () => {
                 invAdd(save, save.sel, -1); gainEnergy(crop.energy);
                 burst({ x: player.x, z: player.z }, 'eat', 1.2); sfx('eat');
@@ -1787,7 +1828,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (inVila) { vila.collide(player, PLAYER_RADIUS); return; }
         player.x = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.x));
         player.z = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.z));
-        colliders.concat(estate.colliders, animals.colliders, toolBench.colliders, workshop.colliders, mailbox.colliders, vila.farmColliders, farmDecor.colliders).forEach(c => {
+        colliders.concat(estate.colliders, animals.colliders, toolBench.colliders, workshop.colliders, equipment.colliders, mailbox.colliders, vila.farmColliders, farmDecor.colliders).forEach(c => {
             if (c.type === 'circle') {
                 const dx = player.x - c.x, dz = player.z - c.z, d = Math.hypot(dx, dz), min = c.r + PLAYER_RADIUS;
                 if (d < min && d > 0.0001) { player.x = c.x + dx / d * min; player.z = c.z + dz / d * min; }
@@ -1814,7 +1855,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const refreshOccluders = () => {
         occluders = [];
         scene.traverse(o => {
-            if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.userData.character || o.userData.crop || o.isSprite) return;
+            if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.userData.character || o.userData.crop || o.userData.glass || o.isSprite) return;
             occBox.setFromObject(o);
             const tall = occBox.max.y - occBox.min.y >= 1.1 && occBox.max.y >= 1.5;
             const wide = Math.max(occBox.max.x - occBox.min.x, occBox.max.z - occBox.min.z) >= 0.8;
@@ -1899,6 +1940,37 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (!seat) setTimeout(() => { if (cam.face) player.char?.setMood('wave'); }, 450);
     };
 
+    // ---------- Companhia e aspersores ----------
+    // Companhia: o bônus cresce enquanto a pessoa está perto de uma plantação e vale só para ela. A cada poucos segundos
+    // a hora da rega é adiantada um pouco; isso vai para a conta junto com a próxima ação, sem gravação própria.
+    let company = 0, companyWait = 0, companyText = '', sprinkleWait = 0;
+    const fieldNearby = () => (inVila || house.inside ? null : fieldRects
+        .map(r => ({ r, d: Math.hypot(Math.max(FIELD.x0 + r.i0 - 0.5 - player.x, 0, player.x - FIELD.x0 - r.i1 - 0.5), Math.max(FIELD.z0 + r.j0 - 0.5 - player.z, 0, player.z - FIELD.z0 - r.j1 - 0.5)) }))
+        .filter(f => f.d < COMPANY_RANGE).sort((a, b) => a.d - b.d)[0]?.r || null);
+    const tendFields = dt => {
+        if (visiting) return;
+        if ((sprinkleWait += dt) > 0.6) {
+            sprinkleWait = 0;
+            const n = equipment.sprinkle();
+            if (n) { progressOrder('water', '', n); cropsDirty = true; persist(); }
+        }
+        const cap = perkValue(save, 'company'), field = cap ? fieldNearby() : null;
+        company = companyStep(company, cap, !!field, dt * speed());
+        companyWait += dt;
+        if (companyWait >= 5) {
+            if (field && company > 0) {
+                const shift = companyShift(companyWait * 1000, company, save);
+                Object.entries(save.tiles).forEach(([key, t]) => { if (t.c && t.w && cellInRects([field], ...key.split(',').map(Number))) t.w -= shift; });
+            }
+            companyWait = 0;
+        }
+        const text = cap && company >= 0.1 ? `Companhia +${company.toFixed(1).replace('.', ',')}%` : '';
+        if (text === companyText) return;
+        companyText = text;
+        $('company').innerHTML = `<i class="ph-fill ph-hand-heart"></i> ${text}`;
+        $('company').classList.toggle('is-hidden', !text);
+    };
+
     // Pulo "de desenho animado": estica ao subir e achata ao pousar (o pacote não tem animação de pulo).
     let squash = 0, wasAirborne = false, stepDist = 0;
     const focus = new THREE.Vector3(player.x, 0, player.z);
@@ -1927,7 +1999,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         // Só a direção do joystick importa (um toquinho na borda anda devagar); a velocidade vem do modo.
         const gait = running() ? 'run' : 'walk';
         const k = len >= 0.35 ? 1 : 0.6;
-        const speedNow = (gait === 'run' ? RUN_SPEED : WALK_SPEED) * k;
+        const speedNow = (gait === 'run' ? RUN_SPEED : WALK_SPEED) * k * (visiting ? 1 : walkBoost(save));
         if (moving) {
             if (cam.face) leaveFaceView();
             mx /= len; mz /= len;
@@ -2037,6 +2109,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         scenery.update(time, night);
         vila.update(dt, { night, active: inVila, hour: Number(recantoClockLabel(clockNow()).slice(0, 2)) });
         animals.update(dt, time);
+        equipment.update(dt, time);
+        tendFields(dt);
         mailbox.update(dt, time);
         updateOwner(dt);
         workshop.update(dt, time);
@@ -2427,21 +2501,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             persist();
             if (key !== 'water' && save.sel) toast(itemInfo(key).label);
         },
-        buy(id, n) {
-            const crop = RECANTO_CROPS[id];
-            const cost = crop ? crop.seedPrice * n : Infinity;
-            if (!crop || save.coins < cost) { sfx('error'); toast('Moedas insuficientes'); return; }
-            save.coins -= cost;
-            invAdd(save, `seed:${id}`, n);
-            save.sel = `seed:${id}`;
-            stepMark('buy');
-            sfx('buy');
-            updateCoins();
-            persist();
-            renderShop();
-            toast(`+${n} ${crop.emoji} sementes`);
-        },
-        closeShop() { shopOpen = false; renderShop(); sfx('close'); },
+        shop,
         openWardrobe() { if (!house.inside || !house.nearWardrobe(player)) return; if (save.look) openWardrobe(); },
         house,
         farmDecor,
@@ -2457,7 +2517,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         machineBuy(id) { workshop.buy(id); },
         machinesClose() { workshop.close(); },
         animalBuy(id) { animals.buy(id); },
-        buyFeed(n) { animals.buyFeed(n); renderShop(); },
+        buyFeed(n) { animals.buyFeed(n); },
         animalsClose() { animals.close(); },
         animalRename(i) { animals.rename(i); },
         animalNameDice() { animals.dice(); },
@@ -2465,12 +2525,6 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         animalNameBack() { animals.back(); },
         chickenChaseStart() { animals.startChickenChase(); },
         chickenChaseFinish() { animals.finishChickenChase(); },
-        buyAdubo(n) {
-            const cost = RECANTO_ADUBO.price * n;
-            if (save.coins < cost) { sfx('error'); toast('Moedas insuficientes'); return; }
-            save.coins -= cost; invAdd(save, RECANTO_ADUBO.key, n); sfx('buy'); updateCoins(); persist(); renderShop();
-            toast(`+${n} ${RECANTO_ADUBO.emoji} adubo`);
-        },
         houseBuy(id) { house.buy(id, player); },
         housePlace(id) { house.place(id, player); },
         houseSwitch(id) { house.switchHouse(id, player); },
@@ -2530,7 +2584,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             }
         },
         toggleOrders() {
-            if (!ordersOpen && (settingsOpen || shopOpen)) return;
+            if (!ordersOpen && (settingsOpen || shop.isOpen)) return;
             ordersOpen = !ordersOpen;
             renderOrders();
             sfx(ordersOpen ? 'open' : 'close');
@@ -2612,7 +2666,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             if (house.inside) house.walkOut(player);
             cropsDirty = true; lastHotbar = ''; lastEnergyPct = -1; ordersDay = -1;
             fieldRects = unlockedFieldRects(save);
-            house.rebuildAll(); estate.rebuild(); animals.sync(); toolBench.sync(); workshop.sync(); farmDecor.sync();
+            house.rebuildAll(); estate.rebuild(); animals.sync(); toolBench.sync(); workshop.sync(); equipment.sync(); farmDecor.sync();
             updateCoins(); persist();
             settingsOpen = false; renderSettings();
             if (save.look) setCharacter(save.look);
@@ -2749,8 +2803,15 @@ window.recantoJump = () => G?.jump();
 window.recantoToggleRun = () => G?.toggleRun();
 window.recantoFaceView = () => G?.faceView();
 window.recantoSelect = key => G?.select(key);
-window.recantoBuy = (id, n) => G?.buy(id, n);
-window.recantoCloseShop = () => G?.closeShop();
+window.recantoBuy = (id, n) => G?.shop.buySeed(id, n);
+window.recantoBuySurprise = () => G?.shop.buySurprise();
+window.recantoBuyItem = (id, n) => G?.shop.buyItem(id, n);
+window.recantoBuyGreenhouse = () => G?.shop.buyGreenhouse();
+window.recantoBuyTree = id => G?.shop.buyTree(id);
+window.recantoBuyPerk = id => G?.shop.buyPerk(id);
+window.recantoShopAnimal = id => G?.shop.animal(id);
+window.recantoShopTab = id => G?.shop.setTab(id);
+window.recantoCloseShop = () => G?.shop.close();
 window.recantoToggleSettings = () => G?.toggleSettings();
 window.recantoSetQuality = id => G?.setQuality(id);
 window.recantoToggleClothMotion = () => G?.toggleClothMotion();
@@ -2837,7 +2898,6 @@ window.recantoChickenChaseStart = () => G?.chickenChaseStart();
 window.recantoChickenChaseFinish = () => G?.chickenChaseFinish();
 window.recantoEstateBuild = what => G?.estateBuild(what);
 window.recantoEstateClose = () => G?.estateClose();
-window.recantoBuyAdubo = n => G?.buyAdubo(n);
 window.recantoHouseDecor = () => G?.house.decor(true);
 window.recantoHouseDecorDone = () => G?.house.decor(false);
 window.recantoHousePanel = tab => G?.house.openPanel(tab);

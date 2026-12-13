@@ -1,4 +1,4 @@
-// Miniaturas das skins para a loja: public/recanto/skins/<id>.webp (192 × 256, fundo transparente).
+// Miniaturas das skins para a loja: public/recanto/skins/<id>.webp (384 × 512, fundo transparente).
 // Roda no navegador, com o servidor de desenvolvimento aberto (`npm run dev`), porque usa o personagem do jogo:
 //
 //   const { skinPhoto, SKIN_IDS } = await import('/scripts/characters/photos.js');
@@ -6,7 +6,7 @@
 //
 // Skin nova: gere a miniatura dela e salve com o nome do id. Sem miniatura, a loja mostra o emoji.
 //
-// Aba "Personagem": public/recanto/looks/<campo>-<valor>-<corpo>.webp (160 × 160), uma por opção com foto:
+// Aba "Personagem": public/recanto/looks/<campo>-<valor>-<corpo>.webp (288 × 288), uma por opção com foto:
 //
 //   const { lookPhoto, LOOK_PHOTOS } = await import('/scripts/characters/photos.js');
 //   for (const [key, value, body] of LOOK_PHOTOS) await lookPhoto(key, value, body);
@@ -18,7 +18,7 @@ import { LOOK_SECTIONS, lookOptions } from '/src/recanto/look.js';
 import { RECANTO_SKINS, RECANTO_SKIN_IDS, RECANTO_WEAR_PARTS } from '/shared/recanto-skins.js';
 
 export const SKIN_IDS = RECANTO_SKIN_IDS;
-const W = 192, H = 256, SS = 3;
+const W = 384, H = 512, SS = 2;
 let studio = null;
 
 const openStudio = () => {
@@ -62,11 +62,11 @@ export async function skinPhoto(id) {
 
 export const LOOK_PHOTOS = LOOK_SECTIONS.flatMap(section => ['m', 'f'].filter(body => !section.only || section.only({ body }))
     .flatMap(body => section.fields.filter(f => f.as === 'cards').flatMap(f => lookOptions(f, { body }).map(([value]) => [f.key, value, body]))));
-const CROP = { hair: [1.31, 0.94], facialHair: [1.2, 0.66], glasses: [1.29, 0.6], top: [0.54, 1.14] }; // altura do meio e tamanho (m)
+const CROP = { hair: [1.3, 0.92], facialHair: [1.2, 0.66], glasses: [1.29, 0.6], top: [0.54, 1.14] }; // altura do meio e tamanho (m)
 
 export async function lookPhoto(key, value, body) {
     studio ||= openStudio();
-    const { renderer, scene } = studio, side = 160, [y, span] = CROP[key];
+    const { renderer, scene } = studio, side = 288, [y, span] = CROP[key];
     renderer.setSize(side * SS, side * SS, false);
     const base = { ...defaultRecantoLook(), body, hair: body === 'f' ? 'long' : 'short', hairColor: '#6b3f2a', facialHairColor: '#6b3f2a', topColor: '#3aa0e8', glassesColor: '#2a1052' };
     const char = await loadCharacter({ ...base, [key]: value });

@@ -27,7 +27,12 @@ export const RECANTO_PRODUCTS = {
     // Feitos nas máquinas da oficina (bloco C6).
     mayo: { id: 'mayo', name: 'Maionese', emoji: '🫙', sellPrice: 140, energy: 10 },
     cheese: { id: 'cheese', name: 'Queijo', emoji: '🧀', sellPrice: 380, energy: 25 },
-    cloth: { id: 'cloth', name: 'Tecido', emoji: '🧣', sellPrice: 620, energy: 0 }
+    cloth: { id: 'cloth', name: 'Tecido', emoji: '🧣', sellPrice: 620, energy: 0 },
+    // Do pomar (recanto-perks.js).
+    apple: { id: 'apple', name: 'Maçã', emoji: '🍎', sellPrice: 40, energy: 10 },
+    orange: { id: 'orange', name: 'Laranja', emoji: '🍊', sellPrice: 40, energy: 10 },
+    cherry: { id: 'cherry', name: 'Cereja', emoji: '🍒', sellPrice: 40, energy: 10 },
+    pear: { id: 'pear', name: 'Pera', emoji: '🍐', sellPrice: 40, energy: 10 }
 };
 export const productInfo = key => {
     const raw = String(key || '').replace(/^prod:/, '');

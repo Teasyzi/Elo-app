@@ -458,6 +458,14 @@ export function createFarmDecor(ctx) {
         decor.selected = -1;
         persist(); rebuild(); renderHud(); renderPanel(); sfx('select'); toast(`${RECANTO_GARDEN_DECOR[item.i].emoji} Guardado`);
     };
+    // Algo novo vai ocupar esse pedaço do quintal (estufa, árvore): o que estava lá volta para os guardados.
+    const clearArea = area => {
+        const kept = state().items.filter(it => !intersects(boxOf(it, 0), area)), out = state().items.filter(it => !kept.includes(it));
+        if (!out.length) return;
+        state().items = kept;
+        out.forEach(it => { state().stock[it.i] = Math.min(99, stockFor(it.i) + 1); });
+        rebuild();
+    };
     const buy = id => {
         const def = RECANTO_GARDEN_DECOR[id];
         if (!decor.active || !def || !itemModel(id)) return;
@@ -493,9 +501,17 @@ export function createFarmDecor(ctx) {
         get panelOpen() { return panel.open; },
         get colliders() { return colliders; },
         open: enter, done: finish, closePanel: () => { panel.open = false; renderPanel(); renderHud(); },
+        // Esc: volta um passo, como na casa (house.js).
+        back: () => {
+            if (!decor.active) return false;
+            if (panel.open) { panel.open = false; renderPanel(); renderHud(); }
+            else if (decor.mode === 'place' || decor.selected >= 0) cancel();
+            else finish();
+            return true;
+        },
         setPanel, setCategory: id => { if (RECANTO_GARDEN_CATEGORIES.some(([key]) => key === id)) { panel.cat = id; renderPanel(); } },
         buy, place: id => startPlace(id, ctx.getPlayer()), rotate, confirm, cancel, moveSel, storeSel,
-        moveTo, beginDrag,
+        moveTo, beginDrag, clearArea,
         tap, floorPoint, update, sync, setWorld, dispose
     };
 }

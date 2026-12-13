@@ -17,14 +17,17 @@ const SHADOWS = [['', 'Sem sombra'], ['#e58bb0', 'Rosa'], ['#a77be0', 'Lilás'],
 const FEMALE = look => look.body === 'f';
 
 // Cada campo: id no visual, título, opções e como mostrar: 'cards' (com foto), 'color' (bolinhas e cor livre) ou nada (botões).
-// `only` esconde o campo quando ele não faz diferença.
+// `only` esconde o campo quando ele não faz diferença. Numa lista grande, o terceiro valor da opção abre um grupo.
 export const LOOK_SECTIONS = [
     { id: 'hair', label: 'Cabelo', view: 'face', fields: [
         { key: 'hairColor', title: 'Cor do cabelo', as: 'color', options: HAIR_COLORS, only: look => !['bald', 'hijab'].includes(look.hair) },
         { key: 'hair', title: 'Cabelo', as: 'cards', options: [
-            ['bald', 'Careca'], ['buzz', 'Raspado'], ['short', 'Curto'], ['side', 'Franja de lado'], ['quiff', 'Topete'], ['spiky', 'Espetado'], ['mohawk', 'Moicano'], ['curly', 'Cacheado'], ['afro', 'Black power'], ['dreads', 'Dreads'],
-            ['bob', 'Chanel'], ['long', 'Comprido'], ['wavy', 'Ondulado'], ['bun', 'Coque'], ['ponytail', 'Rabo de cavalo'], ['pigtails', 'Maria-chiquinha'], ['braids', 'Tranças'],
-            ['hat', 'Chapéu de palha'], ['beanie', 'Gorro'], ['hijab', 'Véu'], ['turban', 'Turbante']
+            ['fade', 'Degradê', 'Curtos'], ['fadeCurls', 'Cachos com degradê'], ['slick', 'Para trás'], ['combed', 'Social'], ['short', 'Curto'], ['messy', 'Bagunçado'], ['side', 'Franja de lado'], ['middle', 'Risca no meio'], ['pixie', 'Joãozinho'],
+            ['quiff', 'Topete'], ['spiky', 'Espetado'], ['mohawk', 'Moicano'], ['buzz', 'Raspado'], ['balding', 'Calvo em cima'], ['bald', 'Careca'],
+            ['curly', 'Cacheado', 'Cacheados, crespos e trançados'], ['longCurls', 'Cacheado comprido'], ['afroShort', 'Black baixo'], ['afro', 'Black power'], ['flattop', 'Topo reto'], ['cornrows', 'Nagô'], ['boxBraids', 'Box braids'], ['dreads', 'Dreads'], ['braids', 'Duas tranças'],
+            ['bob', 'Chanel', 'Médios e compridos'], ['mullet', 'Mullet'], ['shag', 'Ondulado médio'], ['straight', 'Liso repartido'], ['bangs', 'Franja reta'], ['long', 'Comprido'], ['wavy', 'Ondulado'],
+            ['samurai', 'Coque samurai', 'Presos'], ['bun', 'Coque'], ['halfUp', 'Meio preso'], ['ponytail', 'Rabo de cavalo'], ['pigtails', 'Maria-chiquinha'],
+            ['hat', 'Chapéu de palha', 'Com chapéu, gorro ou véu'], ['beanie', 'Gorro'], ['hijab', 'Véu'], ['turban', 'Turbante']
         ] }
     ] },
     { id: 'face', label: 'Rosto', view: 'face', fields: [
@@ -50,7 +53,7 @@ export const LOOK_SECTIONS = [
         { key: 'shoesColor', title: 'Cor do calçado', as: 'color', options: [['', 'Da roupa'], ...CLOTHES_COLORS] }
     ] },
     { id: 'glasses', label: 'Óculos', view: 'face', fields: [
-        { key: 'glasses', title: 'Óculos', as: 'cards', options: [['none', 'Sem óculos'], ['glasses', 'Redondo'], ['square', 'Quadrado'], ['sunglasses', 'Escuro'], ['heart', 'Coração'], ['eyepatch', 'Tapa-olho']] },
+        { key: 'glasses', title: 'Óculos', as: 'cards', options: [['none', 'Sem óculos'], ['glasses', 'Redondo'], ['wire', 'Aro fino'], ['square', 'Quadrado'], ['cat', 'Gatinho'], ['sunglasses', 'Escuro'], ['aviator', 'Aviador'], ['heart', 'Coração'], ['star', 'Estrela'], ['eyepatch', 'Tapa-olho']] },
         { key: 'glassesColor', title: 'Cor da armação', as: 'color', options: CLOTHES_COLORS, only: look => !['none', 'eyepatch'].includes(look.glasses) }
     ] },
     { id: 'body', label: 'Corpo', view: 'body', fields: [
@@ -105,7 +108,7 @@ export const cleanLook = raw => {
 export const shuffleLook = (look, random = Math.random) => {
     const pick = list => list[Math.floor(random() * list.length)], odds = p => random() < p;
     const of = key => pick(lookOptions(FIELDS[key], look).filter(([id]) => id && id !== 'none'))[0];
-    const natural = HAIR_COLORS.slice(0, 8), hairs = FIELDS.hair.options.map(([id]) => id).filter(id => !['hijab', 'turban', ...(look.body === 'f' ? ['bald', 'buzz'] : ['pigtails', 'braids'])].includes(id));
+    const natural = HAIR_COLORS.slice(0, 8), hairs = FIELDS.hair.options.map(([id]) => id).filter(id => !['hijab', 'turban', ...(look.body === 'f' ? ['bald', 'buzz', 'balding'] : ['pigtails', 'braids'])].includes(id));
     return {
         ...look,
         hair: pick(hairs), hairColor: (odds(0.7) ? pick(natural) : pick(HAIR_COLORS))[0],

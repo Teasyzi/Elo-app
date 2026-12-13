@@ -30,7 +30,6 @@ export const box = (c, half, r) => (x, y, z) => {
 };
 // Anel deitado (eixo Y) ou em pé, de frente (eixo Z).
 export const ringY = (c, R, r, kz = 1) => (x, y, z) => Math.hypot(Math.hypot(x - c[0], (z - c[2]) / kz) - R, y - c[1]) - r;
-export const ringZ = (c, R, r) => (x, y, z) => Math.hypot(Math.hypot(x - c[0], y - c[1]) - R, z - c[2]) - r;
 // Cone arredondado entre a (raio ra) e b (raio rb).
 export const cone = (a, b, ra, rb) => {
     const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2];

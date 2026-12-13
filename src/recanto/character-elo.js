@@ -2,7 +2,7 @@
 //
 // O personagem é montado com até quatro arquivos: cabeça com o cabelo, roupa, barba e óculos. As peças viram
 // uma malha só, pintada com as cores do avatar, com três desenhos por quadro: corpo, rosto e contorno (que some
-// de longe). O esqueleto e as animações vêm de elo/<m|f>-anims.glb, já na proporção deste boneco.
+// de longe). Óculos somam dois: armação e lente, com material próprio e sem contorno. O esqueleto e as animações vêm de elo/<m|f>-anims.glb, já na proporção deste boneco.
 
 import * as THREE from 'three';
 import { createEloFace } from './face-elo.js';
@@ -52,7 +52,8 @@ const readPiece = (file, loadGltf) => {
 const skinOf = (look, part) => { const skin = RECANTO_SKINS[look.wear?.[part]]; return skin?.body === (look.body === 'f' ? 'f' : 'm') ? `skin-${skin.file}` : ''; };
 
 // Enfeites de cabeça por cima de cabelos mais altos: quanto a peça cresce para não afundar neles.
-const HAIR_FIT = { spiky: 1.2, quiff: 1.22, side: 1.17, wavy: 1.16, ponytail: 1.08, pigtails: 1.08, braids: 1.08, short: 1.14, bob: 1.15, long: 1.16, bun: 1.08, curly: 1.2, afro: 1.38, dreads: 1.05, hijab: 1.04, turban: 1.22 };
+const HAIR_FIT = { spiky: 1.2, quiff: 1.22, side: 1.17, wavy: 1.16, ponytail: 1.08, pigtails: 1.08, braids: 1.08, short: 1.14, bob: 1.15, long: 1.16, bun: 1.08, curly: 1.2, afro: 1.38, dreads: 1.05, hijab: 1.04, turban: 1.22,
+    fade: 1.03, fadeCurls: 1.12, flattop: 1.06, combed: 1.07, slick: 1.07, messy: 1.14, pixie: 1.09, afroShort: 1.06, middle: 1.13, mullet: 1.13, shag: 1.15, straight: 1.14, bangs: 1.15, longCurls: 1.17, samurai: 1.03, halfUp: 1.13, cornrows: 1.02, boxBraids: 1.04 };
 const HEAD_CENTRE = [0, 1.308, 0.008]; // m, na proporção do jogo
 
 // Lista do que montar: { piece, only(parte), scale }.
@@ -71,8 +72,8 @@ export const choosePieces = async (look, loadGltf) => {
     const gearFile = skinOf(look, 'head'), gear = gearFile ? await read(gearFile).catch(() => null) : null, base = gear?.base || '', hides = gear?.hides || [];
     // Quem usa véu continua de véu com qualquer skin: a peça vai por cima dele.
     const veil = hair === 'hijab', under = gear && (hair === 'hat' || hair === 'beanie') ? (body === 'f' ? 'bob' : 'short') : hair;
-    // Careca e cabelo raspado cabem embaixo de qualquer chapéu ou capuz, sem franja aparecendo.
-    if (gear && base && !veil) add(under === 'bald' || under === 'buzz' ? headFile(under) : base === 'hat' ? `base-hat-${body}` : `base-${base}`);
+    // Careca, calvo, nagô e cabelo raspado cabem embaixo de qualquer chapéu ou capuz, sem franja aparecendo.
+    if (gear && base && !veil) add(['bald', 'buzz', 'balding', 'cornrows'].includes(under) ? headFile(under) : base === 'hat' ? `base-hat-${body}` : `base-${base}`);
     else add(headFile(under), gear && (name => name !== 'bow'));
     if (gear?.parts.some(p => p.name === 'over')) add(gearFile, name => name === 'over', base ? (veil ? 1.07 : 1) : HAIR_FIT[under] || 1);
     if (body === 'm' && ELO_BEARDS.has(look.facialHair) && !hides.includes('beard')) add(`beard-${look.facialHair}`);
@@ -87,14 +88,17 @@ const toneColor = (tone, look) => {
     return tone.shift ? c.offsetHSL(0, 0, tone.shift) : c;
 };
 
-// Junta as peças numa geometria: primeiro o corpo, depois a frente da cabeça (grupo 1, com o rosto pintado).
+// Junta as peças numa geometria, um grupo por material: corpo, frente da cabeça (com o rosto pintado), armação e lente.
+const GROUP = { face: 1, frame: 2, lens: 3 };
+const groupOf = part => GROUP[part.name] || 0;
 const assemble = (list, look) => {
     const all = list.flatMap(({ piece, only, scale }) => piece.parts.filter(part => !only || only(part.name)).map(part => ({ part, scale, colors: piece.tones.map(t => ({ tone: t, color: toneColor(t, look) })) })));
-    all.sort((a, b) => (a.part.name === 'face') - (b.part.name === 'face'));
+    all.sort((a, b) => groupOf(a.part) - groupOf(b.part));
     const count = all.reduce((s, { part }) => s + part.tone.length, 0), total = all.reduce((s, { part }) => s + part.index.length, 0);
     const position = new Float32Array(count * 3), normal = new Float32Array(count * 3), color = new Float32Array(count * 3), uv = new Float32Array(count * 2);
     const skinIndex = new Uint8Array(count * 4), skinWeight = new Float32Array(count * 4), fx = new Float32Array(count * 3), index = new Uint16Array(total);
-    let v0 = 0, i0 = 0, bodyEnd = 0;
+    let v0 = 0, i0 = 0;
+    const ends = [0, 0, 0, 0];
     const c = new THREE.Color();
     for (const { part, colors, scale } of all) {
         position.set(scale && scale !== 1 ? part.position.map((v, i) => HEAD_CENTRE[i % 3] + (v - HEAD_CENTRE[i % 3]) * scale) : part.position, v0 * 3); normal.set(part.normal, v0 * 3); skinIndex.set(part.skinIndex, v0 * 4); skinWeight.set(part.skinWeight, v0 * 4);
@@ -106,17 +110,19 @@ const assemble = (list, look) => {
             if (hair) c.multiplyScalar(THREE.MathUtils.clamp(0.78 + (y - 1.05) * 0.75, 0.72, 1.12));
             c.toArray(color, (v0 + i) * 3);
             fx[(v0 + i) * 3 + 2] = tone.fx === 'metal' ? 1 : tone.fx === 'glow' ? -1 : 0;
+            if (tone.lens) { fx[(v0 + i) * 3] = THREE.MathUtils.lerp(...tone.lens, part.uv[i * 2 + 1]); continue; } // na lente: quanto ela cobre
             fx[(v0 + i) * 3] = hair ? 1 : 0;
             fx[(v0 + i) * 3 + 1] = hair ? THREE.MathUtils.clamp((1.12 - y) * 2.4, 0, 1) : tone.sway ? THREE.MathUtils.clamp((0.74 - y) * 2.8, 0, 1) : 0;
         }
         for (let i = 0; i < part.index.length; i++) index[i0 + i] = part.index[i] + v0;
         v0 += part.tone.length; i0 += part.index.length;
-        if (part.name !== 'face') bodyEnd = i0;
+        ends.fill(i0, groupOf(part));
     }
     const g = new THREE.BufferGeometry(), set = (name, array, size) => g.setAttribute(name, new THREE.BufferAttribute(array, size));
     set('position', position, 3); set('normal', normal, 3); set('color', color, 3); set('uv', uv, 2); set('skinIndex', skinIndex, 4); set('skinWeight', skinWeight, 4); set('fx', fx, 3);
     g.setIndex(new THREE.BufferAttribute(index, 1));
-    g.addGroup(0, bodyEnd, 0); g.addGroup(bodyEnd, total - bodyEnd, 1);
+    ends.forEach((end, k) => { const start = k ? ends[k - 1] : 0; if (end > start) g.addGroup(start, end - start, k); });
+    g.userData.outlined = ends[1]; // só corpo e rosto têm contorno
     return g;
 };
 
@@ -152,6 +158,11 @@ const shade = (material, motion) => {
             .replace('#include <opaque_fragment>', `
                 float eloRim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
                 float eloShine = smoothstep(0.028, 0.0, abs(vFx.z - 1.433 - sin(atan(vFx.y, vFx.w) * 14.0) * 0.007)) * vFx.x;
+                // Fios: riscos finos que descem do alto da cabeça.
+                float eloAround = atan(vFx.y, vFx.w);
+                float eloStrand = sin(eloAround * 38.0 + sin(vFx.z * 11.0) * 1.8) * 0.55 + sin(eloAround * 83.0 - vFx.z * 9.0) * 0.45;
+                diffuseColor.rgb *= 1.0 + eloStrand * 0.1 * vFx.x;
+                outgoingLight *= 1.0 + eloStrand * 0.1 * vFx.x;
                 // Luz forte de perto (fogueira, lampião): tinge menos e não passa do ponto.
                 vec3 eloLight = outgoingLight / max(diffuseColor.rgb, vec3(0.004));
                 eloLight = mix(eloLight, vec3(dot(eloLight, vec3(0.3333))), 0.45 * smoothstep(0.5, 1.6, max(eloLight.r, eloLight.b) - min(eloLight.r, eloLight.b)));
@@ -165,7 +176,45 @@ const shade = (material, motion) => {
                 outgoingLight = mix(outgoingLight, diffuseColor.rgb * 1.3 + 0.06, max(-vMatter, 0.0));
                 #include <opaque_fragment>`);
     };
-    material.customProgramCacheKey = () => 'elo-character-v3';
+    material.customProgramCacheKey = () => 'elo-character-v4';
+};
+// Armação: acetato ou metal, com um reflexo do céu que não depende da posição do sol.
+const frameMaterial = () => {
+    const material = new THREE.MeshPhongMaterial({ name: 'Frame', vertexColors: true, shininess: 70, specular: '#8a8a8a' });
+    material.onBeforeCompile = shader => {
+        shader.uniforms.eloDaylight = daylight;
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fx;\nvarying float vMatter;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMatter = fx.z;');
+        shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\nuniform float eloDaylight;\nvarying float vMatter;')
+            .replace('#include <opaque_fragment>', `
+                float eloSky = dot(normalize(normal), normalize(vec3(-0.25, 0.8, 0.55)));
+                float eloGloss = smoothstep(0.86, 0.97, eloSky) * mix(0.3, 0.6, vMatter) + pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0) * 0.22;
+                outgoingLight = outgoingLight * mix(1.0, 1.0 + 0.9 * smoothstep(0.1, 0.8, eloSky), vMatter) + (diffuseColor.rgb * 0.35 + 0.65) * eloGloss * eloDaylight;
+                #include <opaque_fragment>`);
+    };
+    material.customProgramCacheKey = () => 'elo-frame-v1';
+    return material;
+};
+// Lente: deixa ver o olho e tem dois riscos de luz que correm quando a cabeça vira. fx.x diz quanto ela cobre.
+const lensMaterial = () => {
+    const material = new THREE.MeshPhongMaterial({ name: 'Lens', vertexColors: true, transparent: true, depthWrite: false, shininess: 120, specular: '#555555' });
+    material.onBeforeCompile = shader => {
+        shader.uniforms.eloDaylight = daylight;
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fx;\nvarying vec3 vLens;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLens = vec3(uv, fx.x);');
+        shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\nuniform float eloDaylight;\nvarying vec3 vLens;')
+            .replace('#include <opaque_fragment>', `
+                float eloAt = (vLens.x - 0.5) * 0.86 + (vLens.y - 0.5) * 0.5 - normalize(normal).x * 0.22;
+                float eloStreak = smoothstep(0.018, 0.0, abs(eloAt + 0.02) - 0.055) + 0.7 * smoothstep(0.014, 0.0, abs(eloAt - 0.095) - 0.014);
+                float eloEdge = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.5);
+                float eloShine = clamp(eloStreak * (0.2 + 0.1 * smoothstep(0.35, 0.65, vLens.y)) + eloEdge * 0.35, 0.0, 0.6) * (0.25 + 0.75 * eloDaylight);
+                diffuseColor.a = vLens.z + (1.0 - vLens.z) * eloShine;
+                outgoingLight = mix(outgoingLight, vec3(0.92, 0.97, 1.0) * (0.3 + 0.7 * eloDaylight), eloShine / max(diffuseColor.a, 0.001) * mix(1.0, 0.62, vLens.z));
+                #include <opaque_fragment>`);
+    };
+    material.defines = { USE_UV: '' };
+    material.customProgramCacheKey = () => 'elo-lens-v1';
+    return material;
 };
 const outlineMaterial = motion => {
     const material = new THREE.MeshBasicMaterial({ name: 'Outline', vertexColors: true, side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 60 });
@@ -213,13 +262,15 @@ export async function buildEloCharacter(look, loadGltf) {
         mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 1.5); // fixa: serve a todas as poses
         return mesh;
     };
-    const mesh = skin(geometry, [bodyMaterial, faceMaterial]);
+    const worn = geometry.groups.some(g => g.materialIndex > 1) ? [frameMaterial(), lensMaterial()] : [];
+    const mesh = skin(geometry, [bodyMaterial, faceMaterial, ...worn]);
     mesh.name = 'EloBody'; mesh.castShadow = true; mesh.userData.character = true;
     model.add(mesh);
     // O contorno é a mesma malha, um pouco inflada e vista por dentro; de longe ele não aparece e nem é desenhado.
     const shell = new THREE.BufferGeometry();
     for (const name of ['position', 'normal', 'color', 'skinIndex', 'skinWeight', 'fx']) shell.setAttribute(name, geometry.attributes[name]);
     shell.setIndex(geometry.index);
+    shell.setDrawRange(0, geometry.userData.outlined);
     const outline = outlineMaterial(motion), lod = new THREE.LOD();
     lod.name = 'EloOutline';
     lod.addLevel(skin(shell, outline), 0); lod.addLevel(new THREE.Object3D(), OUTLINE_UNTIL);
@@ -231,6 +282,6 @@ export async function buildEloCharacter(look, loadGltf) {
         grips: new Map(Object.entries(grips).map(([id, g]) => [id, { q: new THREE.Quaternion(...g.q), p: new THREE.Vector3(...g.p) }])),
         sitPose: { height: sit.y - THIGH, back: -sit.z },
         setMotion: (time, amount) => { motion.eloTime.value = time; motion.eloMotion.value = amount; },
-        dispose: () => { face.dispose(); geometry.dispose(); shell.dispose(); skeleton.dispose(); [bodyMaterial, faceMaterial, outline].forEach(m => m.dispose()); }
+        dispose: () => { face.dispose(); geometry.dispose(); shell.dispose(); skeleton.dispose(); [bodyMaterial, faceMaterial, outline, ...worn].forEach(m => m.dispose()); }
     };
 }

@@ -141,10 +141,11 @@ export const recantoCropProgress = (crop, wateredAt, now = Date.now(), speed = 1
 // Estágio do modelo 3D (1..4) a partir do progresso.
 export const recantoCropStage = progress => (progress >= 1 ? 4 : progress >= 0.6 ? 3 : progress >= 0.25 ? 2 : 1);
 
-// Energia atual a partir do último valor gravado (recarrega com o tempo).
-export const recantoEnergyNow = (energy, energyAt, now = Date.now(), speed = 1) => {
-    const regen = Math.max(0, now - (energyAt || now)) * speed * (RECANTO_ENERGY_MAX / RECANTO_ENERGY_FULL_MS);
-    return Math.min(RECANTO_ENERGY_MAX, Math.max(0, (Number(energy) || 0) + regen));
+// Energia atual a partir do último valor gravado (recarrega com o tempo). `max` cresce com a melhoria Fôlego
+// (recanto-perks.js); a barra enche no mesmo tempo, qualquer que seja o tamanho dela.
+export const recantoEnergyNow = (energy, energyAt, now = Date.now(), speed = 1, max = RECANTO_ENERGY_MAX) => {
+    const regen = Math.max(0, now - (energyAt || now)) * speed * (max / RECANTO_ENERGY_FULL_MS);
+    return Math.min(max, Math.max(0, (Number(energy) || 0) + regen));
 };
 
 // Semana do jogo (loja de skins em shared/recanto-skins.js, encomendas da vila): segunda 00:00 de Brasília.

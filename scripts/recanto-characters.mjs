@@ -20,7 +20,9 @@ import { quantize, reorder } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { polygonize } from './characters/sdf.mjs';
 import { BONES, JOINTS, NECK_DROP, WEIGHTS, bodyToWorld, headToWorld } from './characters/rig.mjs';
-import { BEARDS, GLASSES, HEADS, headPiece, skull } from './characters/head.mjs';
+import { BEARDS, HEADS, headPiece, skull } from './characters/head.mjs';
+import { MORE } from './characters/hair-more.mjs';
+import { GLASSES } from './characters/glasses.mjs';
 import { outfitPieces } from './characters/outfits.mjs';
 import { BASES, skinKit } from './characters/skin-kit.mjs';
 import { SKINS } from './characters/skins.mjs';
@@ -53,18 +55,20 @@ const toWorld = (mesh, piece, weights) => {
 
 // Peça → malha final: tira o que fica escondido dentro das outras, leva para a proporção e reduz.
 const buildPiece = (piece, others, ease) => {
-    const mesh = polygonize(piece.shape, piece.min, piece.max, piece.cell), P = mesh.position, count = P.length / 3;
+    // A maioria é volume (shape); os óculos já trazem a malha pronta.
+    const mesh = piece.mesh ? piece.mesh() : polygonize(piece.shape, piece.min, piece.max, piece.cell), P = mesh.position, count = P.length / 3;
     const hidden = new Uint8Array(count), front = new Uint8Array(count), weights = new Array(count), uv = new Float32Array(count * 2);
     const weigh = WEIGHTS[piece.weight || 'head'];
     for (let v = 0; v < count; v++) {
         const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
-        hidden[v] = others.some(o => o.shape(x, y, z) < -HIDDEN) ? 1 : 0;
+        hidden[v] = !piece.mesh && others.some(o => o.shape?.(x, y, z) < -HIDDEN) ? 1 : 0;
         front[v] = piece.face && z > FACE_FRONT ? 1 : 0;
-        uv.set([(x - ELO_FACE.x) / ELO_FACE.size, (y - ELO_FACE.y) / ELO_FACE.size].map(k => Math.max(0, Math.min(1, k))), v * 2);
+        uv.set(mesh.uv ? mesh.uv.subarray(v * 2, v * 2 + 2) : [(x - ELO_FACE.x) / ELO_FACE.size, (y - ELO_FACE.y) / ELO_FACE.size].map(k => Math.max(0, Math.min(1, k))), v * 2);
         const list = weigh(x, y, z).filter(([, w]) => w > 0.002).sort((a, b) => b[1] - a[1]).slice(0, 4), sum = list.reduce((s, [, w]) => s + w, 0);
         weights[v] = list.map(([b, w]) => [b, w / sum]);
     }
     toWorld(mesh, piece, weights);
+    if (piece.mesh) return { mesh, weights, uv, face: new Uint32Array(), rest: mesh.index };
     // O rosto e o resto da cabeça são reduzidos separados, com a costura entre eles travada.
     const split = { face: [], rest: [] }, side = new Uint8Array(count);
     for (let t = 0; t < mesh.index.length; t += 3) {
@@ -86,10 +90,11 @@ const buildPiece = (piece, others, ease) => {
 };
 
 const tones = [];
-const toneOf = ({ color, weight, fx }) => {
+const toneOf = ({ color, weight, fx, lens }) => {
     const [slot, shift = 0, base] = Array.isArray(color) ? color : [color];
     const tone = slot.startsWith('#') ? { hex: slot } : { slot, ...(shift ? { shift } : {}), ...(base ? { base } : {}) };
     if (weight === 'skirt' || weight === 'cape') tone.sway = 1; // a barra da saia e a capa balançam
+    if (lens) tone.lens = lens; // quanto a lente cobre embaixo e em cima
     if (fx) tone.fx = fx; // 'metal' ou 'glow' (aceso até de noite)
     const key = JSON.stringify(tone), found = tones.findIndex(t => JSON.stringify(t) === key);
     return found >= 0 ? found : tones.push(tone) - 1;
@@ -133,7 +138,7 @@ const write = async (file, make, extras = {}) => {
             .setAttribute('POSITION', accessor('VEC3', new Float32Array(g.position))).setAttribute('NORMAL', accessor('VEC3', new Float32Array(g.normal)))
             .setAttribute('JOINTS_0', accessor('VEC4', new Uint8Array(g.joints))).setAttribute('WEIGHTS_0', accessor('VEC4', new Float32Array(g.weights)))
             .setAttribute('_TONE', accessor('SCALAR', new Uint8Array(g.tone)));
-        if (name === 'face') prim.setAttribute('TEXCOORD_0', accessor('VEC2', new Float32Array(g.uv)));
+        if (name === 'face' || name === 'lens') prim.setAttribute('TEXCOORD_0', accessor('VEC2', new Float32Array(g.uv)));
         scene.addChild(doc.createNode(name).setMesh(doc.createMesh(name).addPrimitive(prim)));
     }
     scene.setExtras({ tones: [...tones], ...extras });
@@ -150,7 +155,7 @@ if (!filter && !shard) {
     const codes = await Promise.all(Array.from({ length: n }, (_, i) => new Promise(done => spawn(process.execPath, ['--no-warnings', process.argv[1]], { env: { ...process.env, ELO_SHARD: `${i}/${n}` }, stdio: 'inherit' }).on('close', done))));
     process.exit(codes.some(Boolean) ? 1 : 0);
 }
-for (const [name, make] of Object.entries(HEADS)) {
+for (const [name, make] of Object.entries({ ...HEADS, ...MORE })) {
     for (const body of ELO_HEADS_BY_BODY.has(name) ? ['m', 'f'] : ['']) await write(`head-${name}${body && `-${body}`}`, () => [headPiece(), ...make(body)]);
 }
 for (const [name, make] of Object.entries(BEARDS)) await write(`beard-${name}`, make);

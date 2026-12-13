@@ -641,6 +641,14 @@ export function createHouses(ctx) {
         decor: on => setDecor(on),
         openPanel: tabId => { if (!cur) return; decor.on = true; panel = { ...panel, open: true, tab: tabId || panel.tab }; renderPanel(); renderHud(); refreshMarks(); },
         closePanel: () => { panel.open = false; renderPanel(); renderHud(); },
+        // Esc: volta um passo (catálogo → móvel na mão ou escolhido → fim da decoração). false = não havia o que fechar.
+        back: () => {
+            if (!cur || !decor.on) return false;
+            if (panel.open) { panel.open = false; renderPanel(); renderHud(); }
+            else if (decor.mode === 'place' || decor.sel >= 0) cancel();
+            else setDecor(false);
+            return true;
+        },
         setCat: id => { panel.cat = id; renderPanel(); },
         buy: (id, player) => buyFurniture(id, player),
         place: (id, player) => startPlace(id, player),

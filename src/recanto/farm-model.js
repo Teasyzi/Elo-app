@@ -14,6 +14,7 @@ import { cleanMachines } from '../../shared/recanto-machines.js';
 import { cleanMail, cleanNotes } from '../../shared/recanto-visits.js';
 import { cleanVila, emptyVila } from '../../shared/recanto-vila.js';
 import { cleanGarden, emptyGarden } from '../../shared/recanto-garden.js';
+import { cleanGear, cleanPerks, energyMax } from '../../shared/recanto-perks.js';
 import { cleanLook } from './look.js';
 
 export const FARM_VERSION = 2;
@@ -59,6 +60,7 @@ export const newFarmState = (now = Date.now(), look = null) => ({
     notes: [],           // bilhetes da placa de recados, o mais novo primeiro (bloco D3): { f, t, at }
     vila: emptyVila(0),  // Akai Ville (bloco E3): encomendas do mural da semana { w: semana, p: entregues, c: recebido }
     garden: emptyGarden(), // quintal externo (bloco E7): itens colocados e itens guardados
+    // perks (melhorias) e gear (estufa e pomar) só existem depois da primeira compra na loja: shared/recanto-perks.js
     updatedAt: now
 });
 
@@ -101,6 +103,15 @@ const cleanEstate = raw => {
     return { field, plots, furn, builds, animals: cleanAnimals(raw.animals), machines: cleanMachines(raw.machines, builds), garden: cleanGarden(raw.garden) };
 };
 
+// Quadrado da plantação. f = adubo (1 comum, 2 da sorte) e h = regada com carinho numa visita (bloco D2): valem até a
+// colheita. s = aspersor (no lugar da planta), com o dia e as regas já usadas nele.
+const cleanTile = t => {
+    if (t.s) return { c: '', w: 0, s: 1, d: Math.max(0, Math.floor(Number(t.d) || 0)), n: Math.max(0, Math.floor(Number(t.n) || 0)) };
+    const c = RECANTO_CROPS[t.c] ? t.c : '', w = Number(t.w) || 0;
+    return { c, w, ...(t.f && t.c ? { f: t.f === 2 ? 2 : 1 } : {}), ...(t.h && t.c && t.w ? { h: 1 } : {}) };
+};
+const ifAny = (key, value) => (Object.keys(value).length ? { [key]: value } : {});
+
 // Aceita qualquer coisa salva antes e devolve um estado válido.
 export const migrateFarmState = (raw, now = Date.now()) => {
     if (!raw || typeof raw !== 'object') return newFarmState(now);
@@ -110,15 +121,17 @@ export const migrateFarmState = (raw, now = Date.now()) => {
     if (base.look) base.look = { ...base.look, wear: cleanWear(base.look.wear, skins, base.look.body === 'f' ? 'f' : 'm') };
     const tiles = {};
     Object.entries(raw.tiles || {}).forEach(([k, t]) => {
-        // f = adubo; h = regada com carinho numa visita (bloco D2): as duas valem até a colheita.
-        if (/^\d+,\d+$/.test(k) && t && typeof t === 'object') tiles[k] = { c: RECANTO_CROPS[t.c] ? t.c : '', w: Number(t.w) || 0, ...(t.f && t.c ? { f: 1 } : {}), ...(t.h && t.c && t.w ? { h: 1 } : {}) };
+        if (/^\d+,\d+$/.test(k) && t && typeof t === 'object') tiles[k] = cleanTile(t);
     });
     const inv = {};
     Object.entries(raw.inv || {}).forEach(([k, n]) => { if (/^(seed|crop|item|prod):[a-z_]+$/.test(k) && Number(n) > 0) inv[k] = Math.floor(Number(n)); });
+    const perks = cleanPerks(raw.perks);
     return {
         ...base,
+        ...ifAny('perks', perks),
+        ...ifAny('gear', cleanGear(raw.gear)),
         coins: Math.max(0, Math.floor(Number(raw.coins) || 0)),
-        energy: Math.max(0, Math.min(RECANTO_ENERGY_MAX, Number(raw.energy) || 0)),
+        energy: Math.max(0, Math.min(energyMax({ perks }), Number(raw.energy) || 0)),
         energyAt: Number(raw.energyAt) || now,
         water: Math.max(0, Math.min(waterMax({ tools: cleanTools(raw.tools) }), Math.floor(Number(raw.water) || 0))),
         tools: cleanTools(raw.tools),

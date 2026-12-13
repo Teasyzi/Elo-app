@@ -21,9 +21,9 @@ export function createWardrobeStage({ host, slot }) {
     const calm = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 40);
-    const key = new THREE.DirectionalLight('#fff4e0', 2.4), rim = new THREE.DirectionalLight('#ffd1ec', 0.9);
-    key.position.set(2.2, 3.4, 4.6); rim.position.set(-3, 2.4, -3);
-    scene.add(new THREE.HemisphereLight('#ffffff', '#c7b3dc', 1.5), key, rim);
+    const key = new THREE.DirectionalLight('#fff4e0', 2.4), rim = new THREE.DirectionalLight('#ffe3f2', 2.2);
+    key.position.set(-2.4, 4.6, 4.5); rim.position.set(3.2, 2.2, -2.6);
+    scene.add(new THREE.HemisphereLight('#ffffff', '#cdbfe0', 1.35), key, rim);
 
     // ---------- Fundo com raios ----------
     const uniforms = { inner: { value: raw(BACKDROPS[''][0]) }, outer: { value: raw(BACKDROPS[''][1]) }, center: { value: new THREE.Vector2(0.5, 0.5) }, aspect: { value: 1 }, time: { value: 0 } };
@@ -81,7 +81,7 @@ export function createWardrobeStage({ host, slot }) {
 
     // ---------- Retrato ----------
     // Foto do visual do avatar para o cartão "Meu visual", no mesmo enquadramento das skins (scripts/characters/photos.js).
-    const SHOT = { w: 192, h: 256 };
+    const SHOT = { w: 384, h: 512 };
     let waiting = null; // o renderer só chega no próximo quadro
     const portrait = look => loadCharacter(look).then(model => new Promise(resolve => {
         if (gone) { model.dispose(); resolve(''); return; }
@@ -185,8 +185,13 @@ export function createWardrobeStage({ host, slot }) {
         setCharacterLight({ intensity: 0.2 }); // sempre de dia aqui; a fazenda acerta a luz dela ao voltar
         frame(dt);
         if (waiting) shoot(renderer);
+        // As mesmas cores das fotos dos cartões, em qualquer nível de qualidade.
+        const { toneMapping, toneMappingExposure } = renderer;
+        renderer.toneMapping = THREE.NeutralToneMapping;
+        renderer.toneMappingExposure = 1.16;
         renderer.setRenderTarget(null);
         renderer.render(scene, camera);
+        Object.assign(renderer, { toneMapping, toneMappingExposure });
     };
 
     return {

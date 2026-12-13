@@ -1,11 +1,13 @@
 # Recanto que prende (plano, 13/12/2026)
 
-> **Situação:** desenho para o usuário aprovar. Nada daqui está programado. A parte da vila está em `AKAI-VILLE-PROPOSTA.md`.
+> **Situação:** o bloco 1 (loja, melhorias e sons dos animais) está feito na `feat/etapa5`, sem publicar. O resto é desenho para o usuário aprovar. A parte da vila está em `AKAI-VILLE-PROPOSTA.md`.
 
 ## Por que fica entediante
 Hoje tudo termina em "ganhar moeda", e a moeda só compra mais do mesmo. Faltam três coisas: **algo para completar**, **algo que só dá para fazer a dois** e **surpresa de um dia para o outro**. Cada bloco abaixo ataca pelo menos uma delas.
 
-## 1. Loja por categorias e melhorias
+## 1. Loja por categorias e melhorias (feito em 13/12/2026)
+> Como ficou: `RECANTO-DO-ELO.md` §28.21. Duas diferenças do desenho: o aspersor faz até 24 regas por dia (uma por dia não dava para uma colheita) e a aba Pesca só entra com o bloco 3.
+
 **Abas da loja:** Sementes, Fertilizantes, Animais, Pesca e Melhorias.
 
 **Itens novos:**
@@ -35,6 +37,14 @@ Hoje tudo termina em "ganhar moeda", e a moeda só compra mais do mesmo. Faltam 
 
 ## 2. Casas
 **Por fora:** fachadas próprias para as quatro casas, no estilo dos personagens: telhado com telhas, varanda, chaminé com fumaça, floreiras, caixinhas de luz e janelas acesas à noite. **Cores escolhidas pelo casal** (parede, telhado e porta).
+
+**Partes que o casal muda** (pedido de 13/12/2026):
+- **Porta de entrada:** desliza pela parede da frente; o caminho e o capacho acompanham.
+- **Passagens entre os cômodos:** deslizam pela parede interna, com largura de porta ou de arco aberto.
+- **Janelas:** mudam de lugar, entram e saem (até um limite por parede).
+- **Piso e papel de parede por cômodo**, além das cores de fora.
+- **Como se mexe:** no modo Decorar, um botão **Paredes**. Tocar numa porta ou janela acende os lugares onde ela cabe; arrastar leva de um para o outro. Ninguém fica preso: o jogo não deixa tirar a única passagem de um cômodo nem pôr porta atrás de móvel (avisa qual móvel atrapalha).
+- **No save:** a posição de cada peça por parede, em passos de meio metro. Precisa de Rules novas. A colisão e a visita do parceiro usam a mesma planta.
 
 **Por dentro, a "Casa dos Sonhos":**
 - Os 44 móveis de hoje viram **coleções** por cômodo (Quarto aconchegante, Cozinha de vó, Sala de jogos…). Completar uma coleção dá um móvel que não está à venda.
@@ -66,14 +76,36 @@ Um palco na praça da vila e um rádio na casa. Notas descem por 3 ou 4 faixas e
   3. **A música de vocês:** a pessoa escolhe um arquivo do próprio aparelho e o jogo cria as notas pela batida. O arquivo nunca sai do aparelho.
 
 ## 6. Sons
-- **Animais:** galinha, vaca e alpaca com sons próprios (parado, feliz, com fome), mais altos de perto.
+- ✅ **Animais:** galinha, vaca e alpaca com sons próprios (parado, feliz, com fome), mais altos de perto.
 - **Ambiente:** vento, folhas, água do lago e do poço, passos diferentes na grama, na madeira e na pedra.
 - **Música:** um tema por lugar (fazenda, casa, vila, noite) e por estação, no lugar da caixinha de música de hoje.
+- Os animais já têm voz (13/12/2026), gerada por código. O resto continua no plano.
 - Hoje todo som é gerado por código. Para soar natural, o melhor é usar gravações de licença livre (CC0), cerca de 2 MB. A lista com nome, origem e tamanho vem antes de qualquer download.
 
+## 7. Skins que parecem feitas no Paint (pedido de 13/12/2026)
+Olhei as 160 fotos, 24 delas de perto. São três causas, todas no jeito de gerar o modelo:
+
+**A. Estampa serrilhada.** Estrela, flor, listra e número são relevos de 1 a 2 cm numa malha de cerca de 1 cm. Não há ponto suficiente para desenhar a borda, e ela sai torta ou quebrada.
+- Mais visíveis: Oceano (escamas), Galáxia e Mago (estrelas viram risquinhos na saia), Yukata e Akai (flores e bolas tortas), Bombeiro (suspensórios tremidos), Abelha (listras cortadas), Vaca (manchas cortadas na lateral), Ficção científica (o "Y" e as faixas), Operário (colete), Pintor (avental), Praia, Futebol (número), Junina e Detetive (xadrez), Morango, Esqueleto.
+
+**B. Roupa de uma cor só.** Sem costura, dobra nem sombra, o corpo vira um recorte.
+- Mais visíveis: todos os macacões de bichinho (urso, coelho, gato, pintinho, dinossauro, raposa, sapo, porco, pinguim, panda, tubarão, unicórnio, dragão), Abóbora, Girassol, Bruxa, Mago, Terno, Casamento, Gala, Detetive, Pijama, Ninja.
+
+**C. Peça chapada.** Asa, pena e lapela são uma placa com a borda picotada.
+- Asas do Diabinho, do Anjo e do Dragão, pena da Akai, lapela do Casamento, faixa do Oceano, penas do Carnaval.
+
+**Conserto:**
+1. **Estampa vira textura:** desenho em alta resolução projetado sobre a roupa, no lugar do relevo. A borda fica lisa em qualquer tamanho. Resolve A.
+2. **Tecido com vida no material:** sombra nas dobras e debaixo dos braços, costura, barra e brilho conforme o pano (algodão, couro, metal, pelúcia). É o que já foi feito nos fios do cabelo. Vale para as 160 de uma vez e resolve B.
+3. **Asas, penas e lapelas refeitas** com espessura e curva, como os óculos novos. Resolve C.
+4. Fotos novas e comparação antes e depois das 160.
+
+Ordem: 2 (melhora todas), 1 (as da lista A) e 3. Nada muda no save nem nos preços.
+
 ## Ordem sugerida
-1. **Loja por categorias, melhorias e sons dos animais.** Rápido e já muda o dia a dia.
-2. **Casas por fora**, com cores.
+1. ✅ **Loja por categorias, melhorias e sons dos animais.**
+   - Em seguida, **skins com cara de Paint** (seção 7): não mexe no save nem precisa de Rules.
+2. **Casas por fora**, com cores, e as **partes da casa que mudam de lugar**.
 3. **Pesca de verdade**, no lago e no píer, com peixes para vender.
 4. **Akai Ville viva** (`AKAI-VILLE-PROPOSTA.md`).
 5. **Casa dos Sonhos:** coleções, estrelas e mercador.

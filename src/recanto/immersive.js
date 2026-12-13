@@ -10,6 +10,12 @@ const fullscreenElement = () => document.fullscreenElement || document.webkitFul
 
 export const isRecantoFullscreen = () => !!fullscreenElement();
 
+// Na tela cheia o navegador usa o Esc para sair dela. Com a trava de teclado (Chrome e Edge) o Esc chega ao jogo e
+// só fecha a tela aberta (game.js); quem sai da tela cheia é o F11. Na primeira vez o navegador pode pedir permissão,
+// e segurar o Esc por 2 segundos sempre sai (regra dele). Sem suporte, o Esc continua saindo da tela cheia.
+const holdEscape = () => { try { navigator.keyboard?.lock?.(['Escape'])?.catch?.(() => {}); } catch (_) {} };
+const freeEscape = () => { try { navigator.keyboard?.unlock?.(); } catch (_) {} };
+
 const lockLandscape = async () => {
     try {
         if (screen.orientation?.lock) { await screen.orientation.lock('landscape'); locked = true; }
@@ -19,12 +25,14 @@ const lockLandscape = async () => {
 export const enterRecantoImmersive = () => {
     const el = document.documentElement;
     const request = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (fullscreenElement()) holdEscape();
     if (fullscreenElement() || !request) { lockLandscape(); return; }
     try {
         const result = request.call(el, { navigationUI: 'hide' });
         entered = true;
-        if (result?.then) result.then(lockLandscape).catch(() => { entered = false; });
-        else lockLandscape();
+        const ready = () => { holdEscape(); return lockLandscape(); };
+        if (result?.then) result.then(ready).catch(() => { entered = false; });
+        else ready();
     } catch (_) { entered = false; }
 };
 
@@ -37,6 +45,7 @@ export const toggleRecantoFullscreen = () => {
 };
 
 export const exitRecantoImmersive = () => {
+    freeEscape();
     if (locked) { try { screen.orientation.unlock(); } catch (_) {} locked = false; }
     if (entered && fullscreenElement()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
     entered = false;

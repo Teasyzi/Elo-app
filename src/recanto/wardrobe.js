@@ -92,7 +92,7 @@ export function createWardrobe(ctx) {
         return `<div class="recanto-dress-tools">${tool('recantoLookShuffle()', 'ph-shuffle', 'Sortear')}${tool('recantoLookAvatar()', 'ph-user-circle', 'Igual ao avatar')}${tool('recantoLookBack()', 'ph-arrow-counter-clockwise', 'Desfazer', !past.length)}</div>
             <div class="recanto-dress-chips">${sections().map(s => chip(s === current(), `recantoLookSection('${s.id}')`, s.label)).join('')}</div>
             ${skin ? `<p class="recanto-dress-note is-top">Você está usando uma skin. Aqui o personagem aparece sem ela, para você ver as mudanças.</p>` : ''}
-            ${current().fields.filter(f => !f.only || f.only(now)).map(f => `<p class="recanto-dress-line"><b>${f.title}</b></p>${f.as === 'cards' ? `<div class="recanto-dress-grid is-looks">${lookOptions(f, now).map(([value, label]) => lookCard(f, value, label)).join('')}</div>`
+            ${current().fields.filter(f => !f.only || f.only(now)).map(f => `<p class="recanto-dress-line"><b>${f.title}</b></p>${f.as === 'cards' ? `<div class="recanto-dress-grid is-looks">${lookOptions(f, now).map(([value, label, group]) => (group ? `<p class="recanto-dress-group">${group}</p>` : '') + lookCard(f, value, label)).join('')}</div>`
                 : f.as === 'color' ? swatches(f)
                     : `<div class="recanto-dress-chips is-wrap">${f.options.map(([value, label]) => chip(lookValue(now, f.key) === value, `recantoLook('${f.key}','${value}')`, label)).join('')}</div>`}`).join('')}
             ${current().id === 'body' ? '<p class="recanto-dress-note">Cada corpo tem as suas skins. As que você já comprou ficam guardadas.</p>' : ''}`;

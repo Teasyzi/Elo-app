@@ -1,7 +1,7 @@
-// Cabeça, cabelos, barba e óculos do boneco do Elo (espaço de desenho de rig.mjs).
+// Cabeça, cabelos e barba do boneco do Elo (espaço de desenho de rig.mjs). Mais cabelos em hair-more.mjs; óculos em glasses.mjs.
 // Cada função devolve peças { shape, min, max, color, ... } para o gerador (scripts/recanto-characters.mjs).
 
-import { ellipsoid, mirror, mix, ringY, ringZ, smax, smin, smoothstep, strand, union } from './sdf.mjs';
+import { ellipsoid, mirror, mix, ringY, smax, smin, smoothstep, strand, union } from './sdf.mjs';
 
 export const C = [0, 1.145, 0.005], R = [0.262, 0.25, 0.245]; // centro e raios da cabeça
 export const skull = union(0.06, ellipsoid(C, R), ellipsoid([0, 1.075, 0.02], [0.222, 0.185, 0.212]), mirror(ellipsoid([0.135, 1.045, 0.085], [0.1, 0.085, 0.11])));
@@ -21,15 +21,15 @@ export const headPiece = () => ({ shape: headShape, min: [-0.31, 0.84, -0.27], m
 
 // ---------- Cabelos ----------
 // Casca do cabelo: a cabeça um pouco inflada, com a abertura do rosto e o corte na nuca.
-const cap = (hairline, nape, k = 1.075) => {
+export const cap = (hairline, nape, k = 1.075) => {
     const outer = ellipsoid([C[0], C[1] + 0.012, C[2] - 0.012], R.map(r => r * k));
     const opening = ellipsoid([0, hairline - 0.165, 0.24], [0.222, 0.19, 0.24]);
     return (x, y, z) => smax(smax(outer(x, y, z), -opening(x, y, z), 0.02), nape + z * 0.55 - y, 0.03);
 };
-const taper = t => t * t * 0.95 + t * 0.05;
-const lock = ([a, b, c, d, e, f], r0, r1, k = [1.06, 1.14, 1.08]) => strand([on(a, b, k[0]), on(c, d, k[1]), on(e, f, k[2])], r0, r1, 7, taper);
-const random = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const curls = (count, k, size, skip, seed = 7) => {
+export const taper = t => t * t * 0.95 + t * 0.05;
+export const lock = ([a, b, c, d, e, f], r0, r1, k = [1.06, 1.14, 1.08]) => strand([on(a, b, k[0]), on(c, d, k[1]), on(e, f, k[2])], r0, r1, 7, taper);
+export const random = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+export const curls = (count, k, size, skip, seed = 7) => {
     const next = random(seed), list = [];
     for (let i = 0; i < count; i++) {
         const el = Math.asin(1 - 1.35 * (i + 0.5) / count) * 180 / Math.PI, az = (i * 137.5) % 360 - 180;
@@ -38,14 +38,14 @@ const curls = (count, k, size, skip, seed = 7) => {
     }
     return list;
 };
-const sides = fn => [-1, 1].flatMap(fn);
+export const sides = fn => [-1, 1].flatMap(fn);
 // Cabelo raspado: a própria cabeça um pouco maior, só onde nasce cabelo.
-const shaved = (grow = 0.008, hairline = 1.222, nape = 1.04) => {
+export const shaved = (grow = 0.008, hairline = 1.222, nape = 1.04) => {
     const opening = ellipsoid([0, hairline - 0.165, 0.24], [0.222, 0.19, 0.24]);
     return (x, y, z) => smax(smax(skull(x, y, z) - grow, -opening(x, y, z), 0.012), nape + z * 0.55 - y, 0.016);
 };
 // Lados e nuca curtos, iguais aos do cabelo curto.
-const shortSides = () => [
+export const shortSides = () => [
     ...sides(s => [
         lock([s * 62, 40, s * 74, 12, s * 76, -16], 0.056, 0.008),
         lock([s * 100, 36, s * 112, 4, s * 112, -26], 0.062, 0.01, [1.07, 1.13, 1.12]),
@@ -54,7 +54,7 @@ const shortSides = () => [
     lock([180, 30, 180, -8, 180, -40], 0.064, 0.01, [1.07, 1.13, 1.15])
 ];
 // Franja aberta e mechas finas na frente das orelhas (cabelo preso).
-const tiedFront = () => [
+export const tiedFront = () => [
     ...[[0, 66, -26, 36, -46, 10], [0, 64, -12, 38, -24, 20], [4, 64, 16, 38, 22, 20], [6, 66, 32, 36, 46, 10]].map(v => lock(v, 0.052, 0.008, [1.05, 1.12, 1.08])),
     ...sides(s => lock([s * 60, 40, s * 72, 5, s * 70, -28], 0.034, 0.006, [1.05, 1.1, 1.12]))
 ];
@@ -68,8 +68,7 @@ export const HAIR = {
             lock([s * 140, 30, s * 148, -6, s * 146, -36], 0.064, 0.01, [1.07, 1.13, 1.14])
         ]),
         lock([180, 30, 180, -8, 180, -40], 0.064, 0.01, [1.07, 1.13, 1.15]),
-        strand([on(150, 70, 1.05), on(-30, 82, 1.22), on(-20, 58, 1.24)], 0.06, 0.008, 7, taper), // topete
-        strand([on(170, 72, 1.05), on(160, 80, 1.26), on(172, 64, 1.34)], 0.03, 0.005, 6, taper)), // pontinha rebelde
+        ...[[150, 62, -50, 84, -26, 56], [165, 58, 70, 80, 30, 58], [-160, 56, -110, 74, -70, 50], [150, 46, 110, 66, 74, 46]].map(v => lock(v, 0.056, 0.008, [1.05, 1.13, 1.15]))), // redemoinho no alto
     bob: () => union(0.012, cap(1.205, 0.985, 1.085),
         ...[-42, -28, -14, 0, 14, 28, 42].map(a => lock([a * 0.5, 62, a * 0.95, 36, a, 13], 0.056, 0.02, [1.06, 1.13, 1.08])),
         ...sides(s => [
@@ -252,42 +251,5 @@ export const BEARDS = {
     beardLong: () => {
         const tips = union(0.014, ...[-0.12, -0.075, -0.025, 0.025, 0.075, 0.12].map((x, i) => strand([[x, 0.96, 0.16], [x * 0.95, 0.86, 0.195], [x * 0.62, 0.725 + Math.abs(x) * 0.6 + (i % 2) * 0.012, 0.185]], 0.056, 0.01, 7, taper)));
         return [{ shape: union(0.01, beard(1.06, 0.982, 1.13, tips), moustache()), ...BEARD_BOX, min: [-0.31, 0.64, -0.06], cell: 0.0115 }];
-    }
-};
-
-// ---------- Óculos ----------
-const EYE = [0.108, 1.105];
-const turned = (shape, c, angle) => { const s = Math.sin(angle), k = Math.cos(angle); return (x, y, z) => { const px = x - c[0], pz = z - c[2]; return shape(c[0] + px * k - pz * s, y, c[2] + px * s + pz * k); }; };
-const lensAt = () => [EYE[0], EYE[1] - 0.004, frontAt(...EYE) + 0.026];
-// Aro de qualquer desenho: `flat(x, y)` é a distância até o contorno da lente, no plano dela.
-const rimOf = (flat, r = 0.0075) => c => (x, y, z) => Math.hypot(flat(x - c[0], y - c[1]), z - c[2]) - r;
-const lensOf = (flat, half = 0.0045) => c => (x, y, z) => smax(flat(x - c[0], y - c[1]), Math.abs(z - c[2]) - half, 0.004);
-const squareLens = (x, y) => { const px = Math.abs(x) - 0.046, py = Math.abs(y) - 0.034; return Math.hypot(Math.max(px, 0), Math.max(py, 0)) + Math.min(Math.max(px, py), 0) - 0.02; };
-const heartLens = (x, y) => { // coração de pé, com 0,15 m de largura
-    const k = 0.128, px = Math.abs(x) / k, py = (y + 0.073) / k;
-    return k * (px + py > 1 ? Math.hypot(px - 0.25, py - 0.75) - Math.SQRT2 / 4 : Math.sqrt(Math.min(px * px + (py - 1) ** 2, (px - 0.5 * Math.max(px + py, 0)) ** 2 + (py - 0.5 * Math.max(px + py, 0)) ** 2)) * Math.sign(px - py));
-};
-const frame = (rimAt = c => ringZ(c, 0.07, 0.0075)) => {
-    const c = lensAt(), rim = turned(rimAt(c), c, 0.36);
-    const temple = strand([[c[0] + 0.066, c[1] + 0.008, c[2] - 0.026], [0.262, 1.118, 0.08], [0.288, 1.118, -0.02]], 0.0075, 0.0065, 6);
-    const bridge = strand([[0.044, c[1] + 0.012, c[2] + 0.02], [0, c[1] + 0.026, c[2] + 0.028], [-0.044, c[1] + 0.012, c[2] + 0.02]], 0.007, 0.007, 6);
-    return union(0.004, mirror(rim), mirror(temple), bridge);
-};
-const GLASSES_BOX = { min: [-0.32, 1.0, -0.05], max: [0.32, 1.21, 0.34], cell: 0.007, color: 'glasses', error: 0.0018 };
-export const GLASSES = {
-    glasses: () => [{ shape: frame(), ...GLASSES_BOX }],
-    sunglasses: () => {
-        const c = lensAt();
-        return [{ shape: frame(), ...GLASSES_BOX }, { shape: mirror(turned(ellipsoid(c, [0.067, 0.067, 0.009]), c, 0.36)), ...GLASSES_BOX, color: '#1b2230' }];
-    },
-    square: () => [{ shape: frame(rimOf(squareLens, 0.0085)), ...GLASSES_BOX }],
-    heart: () => {
-        const c = lensAt();
-        return [{ shape: frame(rimOf(heartLens, 0.008)), ...GLASSES_BOX }, { shape: mirror(turned(lensOf(heartLens)(c), c, 0.36)), ...GLASSES_BOX, color: '#ff5f95' }];
-    },
-    eyepatch: () => {
-        const p = [EYE[0], EYE[1], frontAt(...EYE) + 0.002], band = ellipsoid(C, R.map(r => r * 1.018));
-        const strap = (x, y, z) => smax(band(x, y, z), Math.abs(y - 1.112 - (x - EYE[0]) * -0.45) - 0.011, 0.005);
-        return [{ shape: union(0.004, turned(ellipsoid(p, [0.066, 0.062, 0.02]), p, 0.36), strap), min: [-0.31, 0.95, -0.28], max: [0.31, 1.33, 0.32], cell: 0.0095, color: '#20242f', error: 0.003 }];
     }
 };

@@ -144,4 +144,4 @@ window.recantoShowcaseZoom = () => S?.zoom();
 window.recantoShowcaseClose = () => S?.close();
 
 export const openRecantoShowcase = open;
-export const closeRecantoShowcase = () => S?.close();
+export const closeRecantoShowcase = () => { const was = !!S; S?.close(); return was; };

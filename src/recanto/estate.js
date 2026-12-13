@@ -91,7 +91,7 @@ export function createEstate(ctx) {
         disposeGroup(fences);
         colliders.length = 0;
         const rail = '#c89a6a';
-        unlockedFieldRects(save()).forEach(r => {
+        unlockedFieldRects(save()).filter(r => !r.glass).forEach(r => { // a estufa tem paredes de vidro (equipment.js)
             const b = rectBounds(r);
             const gx = gateX(r), gz = r.gate === 'north' ? b.z0 : b.z1;
             const tint = new THREE.Mesh(new THREE.PlaneGeometry(b.x1 - b.x0 - 0.4, b.z1 - b.z0 - 0.4).rotateX(-Math.PI / 2),

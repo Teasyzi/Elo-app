@@ -67,7 +67,7 @@ export const bubbleTexture = emoji => {
 };
 
 export function createAnimals(ctx) {
-    const { scene, lambert, getSave, persist, toast, sfx, root, onCoins, speed, today, fx, burst, invAdd, invCount, slotFor } = ctx;
+    const { scene, lambert, getSave, persist, toast, sfx, root, onCoins, speed, today, fx, burst, invAdd, invCount, slotFor, voice = () => {}, isNight = () => false, away = () => false } = ctx;
     const save = () => getSave();
     const list = () => save().animals || (save().animals = []);
     const has = id => (save().builds || []).includes(id);
@@ -206,9 +206,22 @@ export function createAnimals(ctx) {
 
     // ---------- A cada quadro ----------
     let lastPlayer = null;
+    // Vozes: cada bicho tem o seu tom (sai do nome), fala de vez em quando e mais alto de perto. Nunca dois ao mesmo tempo.
+    const EARSHOT = 13;
+    let hush = 2;
+    const pitchOf = e => { let n = 0; for (const c of e.key) n = (n * 31 + c.charCodeAt(0)) % 997; return 0.88 + n / 997 * 0.26; };
+    const say = (e, mood, least = 0) => {
+        if (away() || !lastPlayer) return;
+        const d = Math.hypot(lastPlayer.x - e.group.position.x, lastPlayer.z - e.group.position.z), near = Math.max(least, Math.pow(Math.max(0, 1 - d / EARSHOT), 1.6));
+        if (near <= 0.02) return;
+        voice(e.a.s, mood, { pitch: e.pitch ||= pitchOf(e), volume: near * (isNight() && !least ? 0.5 : 1) });
+        e.talk = (e.trait === 'calm' ? 22 : e.trait === 'playful' ? 9 : 14) * (0.6 + Math.random() * 0.9) * (isNight() ? 2.5 : 1) * (mood === 'hungry' ? 0.8 : 1);
+        hush = 1.6 + Math.random() * 2;
+    };
     const update = (dt, time) => {
         const now = Date.now(), sp = speed();
         colliders.length = 0;
+        hush -= dt;
         if (chickenChase) {
             chickenChase.remaining = Math.max(0, chickenChase.remaining - dt);
             const second = Math.ceil(chickenChase.remaining), timer = chaseEl?.querySelector('[data-chase-time]');
@@ -232,6 +245,7 @@ export function createAnimals(ctx) {
                 let tz = Math.max(area.z0 + 0.35, Math.min(area.z1 - 0.35, g.position.z + dz / length * 2.8));
                 if (inAvoid(area, tx, tz)) ({ x: tx, z: tz } = randomSpot(area));
                 e.tx = tx; e.tz = tz; e.t = 1; e.fast = true; e.state = 'walk'; e.chasing = true;
+                if (hush <= 1.4) say(e, 'flee', 0.5);
             }
             if (!fleeing) e.chasing = false;
             const greetingDistance = e.trait === 'curious' || e.trait === 'affectionate' ? 2.1 : 1.5;
@@ -286,6 +300,8 @@ export function createAnimals(ctx) {
             const emoji = p >= 1 ? productInfo(def.product).emoji : p < 0 ? RECANTO_FEED.emoji : '';
             if (emoji !== e.bubbleEmoji) { e.bubbleEmoji = emoji; if (emoji) e.bubble.material.map = bubbleTexture(emoji); e.bubble.material.needsUpdate = true; }
             e.bubble.visible = !!emoji;
+            e.talk = (e.talk ?? 2 + Math.random() * 12) - dt;
+            if (e.talk <= 0 && hush <= 0 && !chickenChase) say(e, p >= 1 ? 'ready' : p < 0 ? 'hungry' : 'idle');
             e.bubble.material.opacity = p >= 1 ? 1 : 0.7;
             if (p >= 1) e.bubble.position.y = (e.a.s === 'chicken' ? 0.95 : def.height + 0.45) + Math.abs(Math.sin(time * 4)) * 0.12;
             if (e.a.s !== 'chicken') colliders.push({ type: 'circle', x: g.position.x, z: g.position.z, r: 0.5 });
@@ -311,7 +327,7 @@ export function createAnimals(ctx) {
         const joy = ent.actions?.[preferred] ? preferred : ent.actions?.Jump_toIdle ? 'Jump_toIdle' : ent.actions?.Idle_HitReact1 ? 'Idle_HitReact1' : '';
         if (joy) { ent.cur = ''; play(ent, joy); setTimeout(() => { if (ent.cur === joy) play(ent, 'Idle'); }, 1100); }
         burst(at, 'eat', 0.9);
-        sfx('claim');
+        sfx('claim'); say(ent, 'happy', 0.8);
         fx.float(at, `💗 ${hearts(a.h)}`, 'energy', { y: 1.5 });
     };
     const nearest = player => {
@@ -322,6 +338,7 @@ export function createAnimals(ctx) {
     };
     // Visita (bloco D2): só o carinho, que vai para o dono pelo Worker (onPet manda para a fila).
     const visitActionAt = (player, onPet, canMore) => {
+        lastPlayer = player;
         const best = nearest(player);
         if (!best) return null;
         const a = best.a, def = RECANTO_ANIMALS[a.s], day = today();
@@ -385,7 +402,7 @@ export function createAnimals(ctx) {
                 invAdd(s, RECANTO_FEED.key, -def.feed);
                 a.f = Date.now();
                 best.state = 'idle'; best.t = 3; best.eating = true; play(best, 'Eating');
-                burst(at, 'plant', 0.3); sfx('plant');
+                burst(at, 'plant', 0.3); sfx('plant'); say(best, 'happy', 0.7);
                 fx.float(at, `${RECANTO_FEED.emoji} ${def.name} comendo`, 'crop', { y: 1.4 });
             } };
         }
@@ -530,6 +547,8 @@ export function createAnimals(ctx) {
         return true;
     };
     const buy = id => { if (!canBuy(id)) return; naming = { s: id }; render(); sfx('select'); }; // primeiro o nome
+    // Compra vinda da loja: abre a janela da casa do animal já na escolha do nome.
+    const offer = id => { if (!canBuy(id)) return; openHome = RECANTO_ANIMALS[id].home; buy(id); };
     const buyNamed = (id, name) => {
         if (!canBuy(id)) { render(); return; }
         const s = save(), d = RECANTO_ANIMALS[id];
@@ -546,7 +565,7 @@ export function createAnimals(ctx) {
 
     sync();
     return {
-        colliders, sync, update, actionAt, visitActionAt, buy, buyFeed, rename, dice, saveName, back, close, render, startChickenChase, finishChickenChase,
+        colliders, sync, update, actionAt, visitActionAt, buy, offer, buyFeed, rename, dice, saveName, back, close, render, startChickenChase, finishChickenChase,
         get open() { return !!openHome; },
         get count() { return ents.length; },
         preload: () => Promise.all(['cow', 'alpaca'].map(loadModel)).catch(() => {})

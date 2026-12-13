@@ -55,7 +55,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `ab3ebe1` | **Recanto bloco D3**: caixa de correio, placa de recados, presentes, bilhetes e notificação da visita |
 | 10/12 | **Recanto bloco E1 + E2**: animações da UAL, ferramenta na mão, caixote, andar/correr, câmera livre, ver de frente, sentar e qualidade Ultra (§28 do RECANTO-DO-ELO.md) |
 
-Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 37/37** (`npm run test:unit`). O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
+Testes no emulador (13/12/2026): **Worker 41/41, Rules 30/30**; sem emulador: **unitários 48/48** (`npm run test:unit`). O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
 ## 3. Backlog
 - 🟢 **Amizades (primeira leva feita, parte 19 no changelog).** Ideias da próxima leva, ainda não aprovadas:
@@ -138,7 +138,8 @@ Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 37
 **Quebrado:**
 - **Atualização obrigatória do APK** não obriga: `minimumVersionCode` não é lido por `src/android/android-distribution-v36-12.js`.
 - **Dois aparelhos abertos ao mesmo tempo:** vale a última gravação.
-- **Esc** no painel dos animais, dos terrenos, da bancada, das máquinas ou dos móveis sai do Recanto em vez de fechar o painel (`onKeyDown` em `game.js`; visto no código em 13/12/2026, falta o ok para corrigir).
+- **Presentes e bilhetes da visita não chegam:** `sendVisitHelp` (`src/recanto/visit.js`) não manda `gift` nem `note` para o Worker (visto no código em 13/12/2026, falta o ok para corrigir).
+- ✅ **Esc** nos painéis: corrigido em 13/12/2026 (`docs/RECANTO-DO-ELO.md` §28.23).
 
 **Ainda sem conferir na tela:** conversa, presente e pedido dos moradores; visita real entre duas contas; câmera livre ao atravessar o portal.
 
@@ -146,7 +147,9 @@ Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 37
 
 **Tamanho:** os modelos antigos de personagem (5,6 MB) só servem de reserva e de fonte das animações; dá para tirá-los do app se o usuário aprovar.
 
-**Plano geral aguardando o ok:** `docs/PLANO-RECANTO-VIVO.md` (loja por categorias e melhorias, casas por fora e por dentro, pesca, os dois ao vivo, jogo de ritmo e sons), com a ordem sugerida.
+**Rules pendentes (13/12/2026):** a loja nova grava `perks`, `gear` e energia até 150. Publicar as Rules **antes** do app.
+
+**Plano geral, com o bloco 1 feito:** `docs/PLANO-RECANTO-VIVO.md` (skins com cara de Paint, casas por fora e por dentro, partes da casa que mudam de lugar, pesca, os dois ao vivo, jogo de ritmo e sons), com a ordem sugerida.
 
 **Para desenhar e aprovar:** Akai Ville viva (conversa em balão, personalidades, missões por amizade, pesca de verdade e itens para vender; inclui a #7), desenhada em `docs/AKAI-VILLE-PROPOSTA.md` e aguardando o ok; exterior das casas (#5); tirar o Recanto da BETA e liberar o câmbio.
 

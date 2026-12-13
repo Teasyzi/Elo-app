@@ -4,6 +4,8 @@
 //   com passarinhos de dia e grilos à noite.
 // Volumes e mudo ficam salvos no aparelho. O áudio só liga depois do primeiro toque (regra dos navegadores).
 
+import { animalVoice } from './animal-voices.js';
+
 const SETTINGS_KEY = 'elo_recanto_audio_v1';
 const DEFAULTS = { music: 0.5, sfx: 0.8, muted: false };
 
@@ -262,6 +264,11 @@ export function createRecantoAudio() {
             if (now - (lastPlayed.get(name) || -1) < 0.045) return;
             lastPlayed.set(name, now);
             try { SFX[name](); } catch (_) {}
+        },
+        // Voz de um animal: cada um tem o seu tom; o volume vem da distância.
+        animal(id, mood, options) {
+            if (!ctx || ctx.state !== 'running' || settings.muted || paused) return;
+            try { animalVoice(ctx, sfxBus, id, mood, options); } catch (_) {}
         },
         setNight(value) {
             if (value === night) return;

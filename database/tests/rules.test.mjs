@@ -2,6 +2,7 @@
 //   firebase emulators:start --only firestore --project demo-elo
 //   cd database/tests && npm install && npm test
 import test, { before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, increment, deleteField, arrayUnion, query, orderBy, limit, writeBatch } from 'firebase/firestore';
@@ -9,6 +10,7 @@ import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs,
 import { migrateFarmState, newFarmState } from '../../src/recanto/farm-model.js';
 import { RECANTO_GARDEN_DECOR_IDS } from '../../shared/recanto-garden.js';
 import { RECANTO_VILLAGER_IDS } from '../../shared/recanto-vila.js';
+import { RECANTO_PERK_IDS, RECANTO_TREE_IDS } from '../../shared/recanto-perks.js';
 
 const RULES = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080').split(':');
@@ -416,6 +418,23 @@ test('Recanto: a fazenda que o app monta (nova, antiga e cheia) é aceita', asyn
     vila: { w: 2971, p: [999, 999, 999], c: [1, 1, 1], f: people(5), t: people(20797), g: people(20797), r: people(2971), td: 20797, tc: 5000 }
   });
   await assertSucceeds(setDoc(mine, sent(full)));
+});
+
+test('Recanto: melhorias e equipamentos da loja, como o app monta, são aceitos', async () => {
+  const mine = doc(as(ANA), 'userProfiles', ANA, 'recanto', 'state');
+  const farm = JSON.parse(JSON.stringify(migrateFarmState({
+    ...newFarmState(), energy: 150,
+    perks: Object.fromEntries(RECANTO_PERK_IDS.map(id => [id, 5])),
+    gear: { gh: 1, gd: 20797, gn: 12, tr: Object.fromEntries(RECANTO_TREE_IDS.map(id => [id, { t: 5, h: 9 }])) },
+    tiles: { '4,5': { s: 1, d: 20797, n: 24 }, '5,5': { c: 'corn', w: 1, f: 2 } }
+  })));
+  assert.equal(farm.energy, 150);
+  await assertSucceeds(setDoc(mine, farm));
+  await assertFails(setDoc(mine, { ...farm, energy: 151 }));
+  await assertFails(setDoc(mine, { ...farm, perks: { ...farm.perks, sorte: 5 } }));
+  await assertFails(setDoc(mine, { ...farm, perks: [5, 5] }));
+  await assertFails(setDoc(mine, { ...farm, gear: { ...farm.gear, moedas: 1 } }));
+  await assertFails(setDoc(mine, { ...farm, gear: { ...farm.gear, tr: { ...farm.gear.tr, baoba: { t: 1, h: 0 } } } }));
 });
 
 test('Recanto (E4 a E7): quintal, moradores e limite dos minijogos com formato válido', async () => {

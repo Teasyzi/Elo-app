@@ -220,7 +220,7 @@ O dono recebe notificação ("Fulano visitou sua fazenda e regou 12 plantas") pe
 **Tela:**
 - O jogo pede tela cheia no próprio clique do card (o navegador exige um gesto do usuário) e tenta travar em paisagem (Chrome/Android, só em tela cheia).
 - Em aparelho de toque segurado em pé, o jogo pausa e mostra **"Gire o celular"**. No iPhone isso é o normal, porque o Safari não tem tela cheia nem trava de orientação; com a trava de rotação do iPhone ligada, a pessoa precisa desligar.
-- No computador nunca aparece o aviso. O botão ⛶ entra e sai da tela cheia; Esc sai da tela cheia primeiro e, fora dela, fecha o jogo.
+- No computador nunca aparece o aviso. O botão ⛶ e o F11 entram e saem da tela cheia. Esc só fecha o que estiver aberto (§28.23).
 - No APK a tela não está travada em retrato no `AndroidManifest`, então gira com o sensor. Se a tela cheia do WebView não travar a orientação, uma opção para a publicação é o plugin `@capacitor/screen-orientation` (exige APK novo).
 
 **O que dá para fazer:**
@@ -229,7 +229,7 @@ O dono recebe notificação ("Fulano visitou sua fazenda e regou 12 plantas") pe
 - No canteiro 4×3: **Arar → Plantar → Regar → Crescendo x% → Colher**.
 - **Vender** na caixa (+45 moedas da fazenda por rabanete-rosa).
 - Ver o portal (aviso "Fase 2").
-- **Pular:** botão ao lado da ação, ou Espaço no computador. **Ação:** E/Enter. **Sair:** Esc.
+- **Pular:** botão ao lado da ação, ou Espaço no computador. **Ação:** E/Enter. **Esc:** fecha o menu aberto; sem menu, abre as Configurações.
 - **Câmera:** arrastar gira em volta do personagem; pinça ou roda do mouse dá zoom (0,6× a 1,45×); dois toques rápidos voltam ao padrão. O joystick sempre anda para a frente da câmera.
 
 **Configurações (engrenagem):**
@@ -943,6 +943,24 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 - **Onde:** guarda-roupa, aba **Personagem**. As opções ficam em `src/recanto/look.js` (`LOOK_SECTIONS`): campo do visual, título, opções e como mostrar (`cards` com foto, `color` com paleta e cor livre, ou botões).
 - **Diferente das skins:** cada escolha já é salva. O personagem aparece sem skin nessa aba; o botão embaixo fecha (**Pronto**) ou, se a pessoa está com uma skin, troca para o visual sem ela (**Vestir**).
 - **Campos novos do `look`:** `lashes`, `shadow`, `lips`, `mark`, `shoesColor`. Vazio quer dizer "o padrão" (cor da roupa, sem batom…). `facialHairColor` vazio acompanha o cabelo. `pantsColor` só vale com `pantsCustom`.
-- **Cabelo, barba ou óculos novos:** a forma em `scripts/characters/head.mjs`, o nome em `src/recanto/elo-catalog.js` e a opção em `look.js`; depois `npm run recanto:characters <filtro>` e a miniatura com `lookPhoto` (`scripts/characters/photos.js`), em `public/recanto/looks/`. O teste `tests/recanto-visual.test.mjs` acusa modelo ou miniatura que faltar.
+- **Cabelo, barba ou óculos novos:** a forma em `scripts/characters/head.mjs` (cabelos novos em `hair-more.mjs`, óculos em `glasses.mjs`), o nome em `src/recanto/elo-catalog.js` e a opção em `look.js`; depois `npm run recanto:characters <filtro>` e a miniatura com `lookPhoto` (`scripts/characters/photos.js`), em `public/recanto/looks/`. O teste `tests/recanto-visual.test.mjs` acusa modelo ou miniatura que faltar.
 - **Tons novos dos modelos:** `shoes` (calçado) e `stubble` (cabelo raspado, mistura de pele e cabelo).
 - **Tamanho:** cerca de 650 KB a mais (15 modelos e 72 miniaturas).
+
+### 28.21 Loja por abas e melhorias (13/12/2026)
+- **Regras:** `shared/recanto-perks.js` (puras, com testes em `tests/recanto-loja.test.mjs`). **Tela:** `src/recanto/shop.js`. **Objetos na fazenda:** `src/recanto/equipment.js`.
+- **Abas:** Sementes, Adubos, Equipamentos, Animais e Melhorias.
+- **Melhorias** (5 níveis: 500, 1.200, 2.500, 5.000 e 9.000): Companhia, Terra boa, Pernas ligeiras, Fôlego, Mão boa e Boa de conversa. Companhia e Terra boa somam no máximo 35%.
+- **Itens:** adubo da sorte (25), semente surpresa (40), aspersor (1.800; rega os 8 quadrados em volta, até 24 vezes por dia), estufa com 6 quadrados (9.000) e quatro árvores frutíferas (1.200 cada; 3 frutas a cada 12 h).
+- **No save:** `perks` e `gear`, gravados só depois da primeira compra, e `s`, `d`, `n` no quadrado do aspersor. A energia guardada vai até 150. **Precisa das Rules novas:** sem elas a conta recusa o save de quem comprar.
+- **Versão antiga do app:** quem abrir a fazenda numa versão anterior depois de comprar perde as melhorias, porque ela não conhece os campos.
+
+### 28.22 Óculos, cabelos e fotos (13/12/2026)
+- **Óculos** (`scripts/characters/glasses.mjs`): aro liso com espessura, hastes até a orelha e lente de vidro, sem o contorno preto. São 9, com Aro fino, Gatinho, Aviador e Estrela entre os novos.
+- **Cabelos** (`scripts/characters/hair-more.mjs`): 19 novos, 40 no total, separados por grupo na tela (o terceiro valor da opção em `look.js` abre um grupo). O degradê são três camadas `stubble` sobrepostas. O cabelo ganhou fios no material (`character-elo.js`). O "Curto" perdeu o topete redondo.
+- **Altura dos enfeites de skin:** cabelo novo precisa de uma linha em `HAIR_FIT`.
+- **Fotos:** skins em 384 × 512 e opções em 288 × 288, o dobro de antes. O palco do guarda-roupa usa pelo menos 2× de resolução em qualquer qualidade.
+
+### 28.23 Esc, F11 e vozes dos animais (13/12/2026)
+- **Esc** fecha só o menu que estiver aberto, um de cada vez. A trava de teclado (`navigator.keyboard.lock`) impede o navegador de usar o Esc para sair da tela cheia; quem sai é o F11 ou o botão. Funciona no Chrome e no Edge. Segurar o Esc por uns 2 segundos ainda sai (regra do navegador), e Firefox e Safari não têm a trava.
+- **Vozes** (`src/recanto/animal-voices.js`): uma onda "garganta" passando por filtros que imitam a boca. Cada bicho tem o próprio tom, tirado do nome. Falam de vez em quando, ao ganhar carinho ou ração e no pega-pega. O volume cai com a distância (13 m), de noite falam menos e dentro de casa ou na vila não se ouvem.

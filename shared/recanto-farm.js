@@ -3,6 +3,8 @@
 // expandir a plantação, adubo, terrenos novos (casa ou plantação em cada um) e construções.
 // Tudo com moedas da fazenda (save.coins).
 
+import { RECANTO_GREENHOUSE, hasGreenhouse } from './recanto-perks.js';
+
 // ---------- Plantação principal ----------
 // Quadrados no grade global da fazenda (tile i,j → mundo x = RECANTO_FIELD.x0 + i, z = RECANTO_FIELD.z0 + j).
 // O portão fica embaixo (j = 7), por isso a área cresce a partir dele.
@@ -45,13 +47,14 @@ export const RECANTO_BUILDINGS = {
 };
 export const RECANTO_BUILDING_IDS = Object.keys(RECANTO_BUILDINGS);
 
-// Todos os quadrados de plantação liberados (principal + terrenos com plantação).
+// Todos os quadrados de plantação liberados (principal + terrenos com plantação + estufa, que tem vidro no lugar da cerca).
 export const unlockedFieldRects = state => {
     const rects = [{ ...FIELD_LEVELS[Math.max(0, Math.min(FIELD_MAX_LEVEL, state.field | 0))], gate: 'south', main: true }];
     Object.entries(state.plots || {}).forEach(([id, p]) => {
         const def = RECANTO_PLOTS[id];
         if (p?.k === 'field' && def?.field) rects.push({ ...def.field, gate: def.front, plot: id });
     });
+    if (hasGreenhouse(state)) rects.push({ ...RECANTO_GREENHOUSE.field, glass: true });
     return rects;
 };
 export const cellInRects = (rects, i, j) => rects.some(r => i >= r.i0 && i <= r.i1 && j >= r.j0 && j <= r.j1);
