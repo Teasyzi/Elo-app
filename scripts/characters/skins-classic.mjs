@@ -3,7 +3,7 @@
 
 import { cone, ellipsoid, smax, smoothstep, strand, union } from './sdf.mjs';
 import { near } from './outfits.mjs';
-import { GLOW, GOLD, METAL, any, bar, disc, rect, scatter, star, tube } from './skin-kit.mjs';
+import { GLOW, GOLD, METAL, any, bar, disc, rect, scatter, lines, marks, moon, onSleeves, sprinkled, star, tube } from './skin-kit.mjs';
 
 const cape = (k, color, lining) => { k.cape(color); if (lining) k.cape(lining, { r0: 0.112, r1: 0.22, hem: 0.185, half: 0.0085 }); };
 
@@ -69,7 +69,7 @@ export const CLASSIC = {
         k.neck(); k.hands('skin', { from: 0.33 });
         const inner = k.torso(0.012); k.add('body', (x, y, z) => smax(smax(smax(inner(x, y, z), Math.abs(x) - 0.085, 0.01), 0.53 - y, 0.01), 0.01 - z, 0.01), { min: [-0.12, 0.5, -0.02], max: [0.12, 0.86, 0.17] }, white, 'torso', 0.01);
         k.shirt(c, { end: 0.34, r0: 0.072, r1: 0.058, hem: 0.45, g: 0.026, open: (x, y, z) => (z > 0 ? 0.06 * smoothstep(0.6, 0.83, y) - Math.abs(x) : -0.05) });
-        for (const s of [-1, 1]) k.strand([[s * 0.07, 0.83, 0.07], [s * 0.062, 0.765, 0.122], [s * 0.016, 0.64, 0.152]], 0.026, 0.008, dark); k.button(0.018, 0.6, 0.158); k.button(0.018, 0.55, 0.163);
+        const pin = k.f ? '#5a6890' : '#4a5378', v = lines(0.021, 0.0011); k.wrap(u => v(u), 0.026, pin, [0.44, 0.84]); k.sleeves(u => v(u), pin, { x: [0.1, 0.35] }); for (const m of ['front', 'back']) k.over(m, x => v(x), pin, [0.08, 0.45]); k.lapels(dark, '#151a30', { gap: 0.012, low: 0.625 }); k.button(0.018, 0.6, 0.158); k.button(0.018, 0.55, 0.163);
         k.collar(white, 0.06, 0.016, 0.832); k.cuffs(0.345, white, 0.05); k.front(rect(0.072, 0.7, 0.019, 0.006), 0.034, '#d9a441', [0.072, 0.7], 0.035);
         if (k.f) { k.bowtie('#d9a441', '#f6dfa4'); k.pants(c, { hem: 0.1, r1: 0.068 }); k.sneakers('#f6efe2', '#d9a441', '#d9a441'); } else { k.tie('#d9a441'); k.pants(c, { hem: 0.09, r1: 0.064 }); k.sneakers('#3a2a26', '#241917', '#3a2a26'); }
     } },
@@ -116,12 +116,12 @@ export const CLASSIC = {
         if (k.f) {
             const c = '#7b4bd1', light = '#b394f2'; k.gear.tiara('#f3e6c4', { gem: '#b394f2' });
             k.short(c, { end: 0.15, r0: 0.07, r1: 0.076, hem: 0.55, g: 0.01 }); k.hands(light, { from: 0.25, g: 0.005 }); const big = { top: 0.6, hem: 0.12, r0: 0.1, r1: 0.26, pleats: 8, wave: 0.02, part: 'body' };
-            k.skirt(c, big); k.skirt(light, { ...big, g: 0.01, from: 0.14 }); k.skirt(light, { ...big, hem: 0.2, g: 0.004, from: 0.3, r1: 0.2 }); k.wrap(scatter(12, 0.6, 0.76, 0.012, disc, 5), 0.014, '#fff3df', [0.57, 0.79], GLOW); k.belt(light, '#f3e6c4', { y: 0.58, g: 0.02, half: 0.016 });
+            k.skirt(c, big); k.skirt(light, { ...big, g: 0.01, from: 0.14 }); k.skirt(light, { ...big, hem: 0.2, g: 0.004, from: 0.3, r1: 0.2 }); k.wrap(scatter(12, 0.6, 0.76, 0.012, disc, 5), 0.014, '#fff3df', [0.57, 0.79], GLOW); k.over('around', marks(sprinkled(34, 0.2, 0.55, 0.009, 6), (a, b, r) => star(a, b, r * 1.7, 4), 0.2), '#e6d8ff', [0.17, 0.57], GLOW); k.belt(light, '#f3e6c4', { y: 0.58, g: 0.02, half: 0.016 });
             k.under(c); k.legs('skin', { low: 0.06 }); k.sneakers('#f3e6c4', '#c9a94f', light);
         } else {
             const c = '#1f2233', satin = '#343a55'; k.gear.hat(tube(1.262, 1.58, 0.246, 0.262), { min: [-0.31, 1.18, -0.31], max: [0.31, 1.66, 0.31] }, c, 0.0135); k.gear.brim(c, { r: 0.355, curl: (x, z, q) => smoothstep(0.26, 0.36, q) * 0.02 }); k.gear.hat(tube(1.285, 1.33, 0.256, 0.259), { min: [-0.3, 1.2, -0.3], max: [0.3, 1.4, 0.3] }, '#8b2f4a', 0.012);
             k.neck(); k.hands('#fbf8f2', { from: 0.33, g: 0.005 }); const inner = k.torso(0.012); k.add('body', (x, y, z) => smax(smax(smax(inner(x, y, z), Math.abs(x) - 0.095, 0.01), 0.5 - y, 0.01), 0.01 - z, 0.01), { min: [-0.12, 0.47, -0.02], max: [0.12, 0.86, 0.17] }, '#fbf8f2', 'torso', 0.01);
-            k.shirt(c, { end: 0.34, r0: 0.071, r1: 0.058, hem: 0.49, g: 0.025, open: (x, y, z) => (z > 0 ? 0.03 + 0.05 * smoothstep(0.56, 0.83, y) - Math.abs(x) : -0.05) }); for (const s of [-1, 1]) k.strand([[s * 0.078, 0.83, 0.066], [s * 0.076, 0.76, 0.124], [s * 0.038, 0.6, 0.15]], 0.025, 0.009, satin);
+            k.shirt(c, { end: 0.34, r0: 0.071, r1: 0.058, hem: 0.49, g: 0.025, open: (x, y, z) => (z > 0 ? 0.03 + 0.05 * smoothstep(0.56, 0.83, y) - Math.abs(x) : -0.05) }); k.lapels(satin, '#12141f', { g: 0.025, gap: 0.036, low: 0.58 });
             for (const y of [0.57, 0.63, 0.69]) k.button(0, y, 0.134, '#2c2c3a', 0.008); k.bowtie('#8b2f4a', '#8b2f4a', 0.8, 1.15); k.stripe(0.515, 0.02, 0.03, '#8b2f4a'); k.tails(c, { hem: 0.24, gap: 0.09, top: 0.52 });
             k.pants(c, { hem: 0.09, r1: 0.063 }); k.sneakers('#15161f', '#0e0f16', '#15161f');
         }
@@ -142,7 +142,7 @@ export const CLASSIC = {
         const p = '#5a3b8c', dark = '#3c2763', green = '#9be15d';
         k.gear.brim(dark, { r: 0.43, curl: (x, z, q) => smoothstep(0.25, 0.43, q) * 0.045 * Math.sin(Math.atan2(x, z) * 3 + 1) }); k.gear.hat(union(0.03, tube(1.262, 1.4, 0.262, 0.2), cone([0, 1.38, -0.01], [0.02, 1.58, -0.03], 0.17, 0.085), strand([[0.02, 1.56, -0.03], [0.045, 1.7, -0.07], [0.14, 1.75, -0.11]], 0.085, 0.02)), { min: [-0.32, 1.18, -0.32], max: [0.32, 1.83, 0.32] }, dark, 0.0135);
         k.gear.hat(tube(1.285, 1.335, 0.268, 0.246), { min: [-0.31, 1.2, -0.31], max: [0.31, 1.42, 0.31] }, green, 0.0115); k.gear.hat((x, y, z) => smax(Math.abs(Math.max(Math.abs(x), Math.abs(y - 1.31)) - 0.033) - 0.0095, Math.abs(z - 0.262) - 0.02, 0.005), { min: [-0.06, 1.2, 0.2], max: [0.06, 1.38, 0.32] }, GOLD, 0.0085, METAL);
-        k.long(p, { end: 0.33, r0: 0.07, r1: 0.085, g: 0.014, hem: 0.5 }); k.mantle(dark, { r: [0.16, 0.06, 0.128], bumps: 0 }); k.ball([0, 0.8, 0.135], [0.019, 0.023, 0.012], green, 'chest', 'body', GLOW); k.belt('#2b1c47', GOLD, { y: 0.545, g: 0.028 });
+        k.long(p, { end: 0.33, r0: 0.07, r1: 0.085, g: 0.014, hem: 0.5 }); k.mantle(dark, { r: [0.16, 0.06, 0.128], bumps: 0 }); k.ball([0, 0.8, 0.135], [0.019, 0.023, 0.012], green, 'chest', 'body', GLOW); k.belt('#2b1c47', GOLD, { y: 0.545, g: 0.028 }); k.sleeves(onSleeves(7, 0.02, star, 12), '#8d6bd0'); k.over('around', marks(sprinkled(k.f ? 13 : 20, k.f ? 0.33 : 0.17, 0.5, 0.026, 3).filter((_, i) => i % 4), star, 0.19), '#8d6bd0', [0.14, 0.53]); k.over('around', marks(sprinkled(k.f ? 13 : 20, k.f ? 0.33 : 0.17, 0.5, 0.026, 3).filter((_, i) => !(i % 4)), moon, 0.19), green, [0.14, 0.53], GLOW);
         if (k.f) { const big = { top: 0.58, hem: 0.28, r0: 0.11, r1: 0.215, pleats: 6, wave: 0.018, part: 'body' }; k.skirt(p, big); k.skirt(green, { ...big, g: 0.009, from: 0.295 }); k.under(dark); k.tights('#2b1c47'); for (const y of [0.13, 0.19, 0.25]) k.add('legs', (x, yy, z) => smax(Math.hypot(Math.abs(x) - 0.083, z) - 0.063, Math.abs(yy - y) - 0.011, 0.005), { min: [-0.17, y - 0.04, -0.09], max: [0.17, y + 0.04, 0.09] }, '#8fd14f', 'leg', 0.009); }
         else { const robe = { top: 0.58, hem: 0.1, r0: 0.135, r1: 0.19, pleats: 4, wave: 0.01, part: 'body' }; k.skirt(p, robe); k.skirt(green, { ...robe, g: 0.008, from: 0.115 }); k.pants(dark, { hem: 0.12, r1: 0.056 }); }
         k.boots('#2b1c47', '#1a102e', 0.17);

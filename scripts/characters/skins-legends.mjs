@@ -1,8 +1,8 @@
 // Skins do Recanto: história e lendas.
 
-import { box, cone, ellipsoid, smax, smoothstep, strand, union } from './sdf.mjs';
+import { box, cone, ellipsoid, mirror, smax, smoothstep, strand, union } from './sdf.mjs';
 import { band, heart, near } from './outfits.mjs';
-import { GOLD, METAL, any, bar, disc, rect, star } from './skin-kit.mjs';
+import { GOLD, METAL, any, bar, blossom, disc, lines, marks, onSleeves, rect, sprinkled, star } from './skin-kit.mjs';
 
 const STEEL = '#b4bfce', CREAM = '#fff3df', DARK = '#2b2733', BROWN = '#7a4e2c';
 // Tiras de armadura penduradas na cintura.
@@ -132,27 +132,25 @@ export const LEGENDS = {
         if (k.f) { k.gear.flower(-52, 34, '#ff8fb0', GOLD, { size: 0.048, k: 1.2 }); k.gear.flower(-70, 18, '#fff7ea', GOLD, { size: 0.034, k: 1.22 }); } else k.gear.headband('#f6f0e2', { half: 0.018, y: 1.28, slope: -0.1 });
         k.kimono(c, { trim: k.f ? '#d1495b' : '#f6f0e2', obi: k.f ? '#d1495b' : '#e6b84c', cord: k.f ? GOLD : '#8a5a34', hem: 0.12 });
         // Flores (ou folhas) espalhadas na barra.
-        const prints = k.f ? [[-35, 0.2, 0.034], [10, 0.27, 0.03], [48, 0.17, 0.036], [110, 0.24, 0.034], [180, 0.19, 0.036], [-110, 0.26, 0.032], [-70, 0.4, 0.026], [30, 0.4, 0.024]] : [[-30, 0.2, 0.03], [25, 0.24, 0.032], [70, 0.18, 0.03], [130, 0.25, 0.03], [190, 0.18, 0.03], [-110, 0.22, 0.03]], n = 5;
-        for (const [a, y, r] of prints) {
-            const q = a * Math.PI / 180, R = 0.134 + 0.038 * Math.pow((0.55 - y) / 0.43, 0.8), C = [Math.sin(q) * R, y, Math.cos(q) * R * 0.9], U = [Math.cos(q), 0, -Math.sin(q)];
-            k.add('legs', union(0.004, ...Array.from({ length: n }, (_, i) => { const b = i * 2 * Math.PI / n + 0.4; return ellipsoid([C[0] + U[0] * Math.cos(b) * r * 0.6, C[1] + Math.sin(b) * r * 0.6, C[2] + U[2] * Math.cos(b) * r * 0.6], [r * 0.5, r * 0.5, r * 0.5]); })), near(C, r * 1.6), p, 'skirt', 0.0105);
-            const m = [C[0] * 1.12, y, C[2] * 1.12]; k.add('legs', ellipsoid(m, [r * 0.3, r * 0.3, r * 0.3]), near(m, r * 0.8), k.f ? GOLD : '#7fa8e0', 'skirt', 0.0075);
-        }
+        const list = [...sprinkled(13, 0.17, 0.5, 0.042, 6)], petal = k.f ? blossom : (a, b, r) => (x, y) => Math.max(Math.abs(Math.hypot(x - a, y - b) - r * 0.8) - r * 0.16, b - y - r * 0.1);
+        k.over('around', marks(list, petal, 0.155), p, [0.12, 0.55]); k.over('around', marks(list.map(([a, y, r]) => [a, y, r * 0.3]), disc, 0.155), k.f ? GOLD : '#7fa8e0', [0.12, 0.55]);
+        if (k.f) k.over('around', marks(sprinkled(20, 0.15, 0.52, 0.011, 44), blossom, 0.155), '#ffb3c9', [0.12, 0.55]);
+        k.wrap(marks(sprinkled(6, 0.63, 0.76, 0.034, 12), petal, 0.14), 0.016, p, [0.6, 0.79]); k.sleeves(onSleeves(6, 0.036, petal, 18, [0.17, 0.29]), p);
         k.under(c); k.legs('skin', { low: 0.05 }); k.sandals('#9a6640', k.f ? '#d1495b' : '#34507f');
     } },
     akai: { both: true, make: k => {
         // Quimono vermelho e preto, com a máscara de raposa do lado da cabeça e o portal nas costas.
-        const red = '#c8263c', black = '#2a2330', ivory = '#fffaf2', c = k.gear.on(64, 34, 1.24), m = [c[0] + 0.01, c[1], c[2]];
-        k.gear.over(ellipsoid(m, [0.075, 0.088, 0.088]), near(m, 0.11), ivory, 0.0115);
-        for (const s of [-1, 1]) {
-            k.gear.over(cone([m[0] + 0.015, m[1] + 0.055, m[2] + s * 0.045], [m[0] + 0.03, m[1] + 0.15, m[2] + s * 0.062], 0.034, 0.006), near([m[0] + 0.02, m[1] + 0.1, m[2] + s * 0.052], 0.085), ivory, 0.0095);
-            k.gear.over(strand([[m[0] + 0.068, m[1] + 0.022, m[2] + s * 0.02], [m[0] + 0.056, m[1] + 0.034, m[2] + s * 0.055]], 0.011, 0.006, 4), near([m[0] + 0.062, m[1] + 0.028, m[2] + s * 0.037], 0.045), red, 0.0065);
-        }
-        k.gear.ball([m[0] + 0.078, m[1] - 0.026, m[2]], [0.012, 0.011, 0.014], black); k.gear.headband(red, { y: 1.3, half: 0.01, slope: 0.05 });
+        const red = '#c8263c', black = '#2a2330', ivory = '#fffaf2', C0 = k.gear.on(47, 47, 1.27), far = k.gear.on(47, 47, 1.4), N = far.map((v, i) => v - C0[i]), l = Math.hypot(...N), n = N.map(v => v / l), ul = Math.hypot(n[2], n[0]), U = [n[2] / ul, 0, -n[0] / ul], V = [n[1] * U[2] - n[2] * U[1], n[2] * U[0] - n[0] * U[2], n[0] * U[1] - n[1] * U[0]];
+        // A máscara é montada de frente (u = lado, v = alto, w = para fora) e encostada no cabelo.
+        const put = shape => (x, y, z) => { const d = [x - C0[0], y - C0[1], z - C0[2]]; return shape(d[0] * U[0] + d[1] * U[1] + d[2] * U[2], d[0] * V[0] + d[1] * V[1] + d[2] * V[2], d[0] * n[0] + d[1] * n[1] + d[2] * n[2]); }, mask = (shape, color, cell = 0.007, extra = {}) => k.gear.over(put(shape), near(C0, 0.16), color, cell, { error: 0.0012, ...extra });
+        const face = union(0.03, ellipsoid([0, 0.005, 0], [0.084, 0.074, 0.034]), ellipsoid([0, -0.045, 0.018], [0.036, 0.034, 0.036])), ears = mirror(cone([0.05, 0.05, 0], [0.072, 0.125, -0.004], 0.03, 0.005)), skin = union(0.012, face, ears), ink = (flat, up) => (u, v, w) => smax(smax(skin(u, v, w) - up, flat(Math.abs(u), v), 0.002), -w, 0.004);
+        mask(skin, ivory, 0.0085); mask(ink(any(bar(0.05, 0.078, 0.064, 0.104, 0.009), bar(0.05, -0.012, 0.072, -0.004, 0.0035), bar(0.046, -0.026, 0.066, -0.024, 0.0035), disc(0, 0.045, 0.0105)), 0.0035), red, 0.0055); mask(ink(any(bar(0.022, 0.006, 0.054, 0.024, 0.0058), disc(0, -0.03, 0.0095)), 0.0038), black, 0.005);
+        k.gear.headband(red, { y: 1.3, half: 0.01, slope: 0.05 });
         const hem = k.f ? 0.1 : 0.14; k.kimono(red, { trim: black, obi: black, cord: GOLD, hem, inner: CREAM });
         for (const s of [-1, 1]) k.add('body', box([s * 0.235, 0.628, 0], [0.068, 0.013, 0.053], 0.011), { min: [s * 0.235 - 0.1, 0.59, -0.09], max: [s * 0.235 + 0.1, 0.67, 0.09] }, GOLD, 'arm', 0.0105);
         for (const [color, g, y] of [[black, 0.007, 0.025], [GOLD, 0.011, 0.052]]) k.skirt(color, { top: 0.55, hem, r0: 0.128, r1: 0.166, pleats: 1, wave: 0.003, g, from: hem + y });
-        for (let i = 0; i < 9; i++) { const a = (i * 40 + 12) * Math.PI / 180, y = 0.23 + (i % 3) * 0.075, R = 0.134 + 0.038 * Math.pow((0.55 - y) / 0.44, 0.8), p = [Math.sin(a) * R, y, Math.cos(a) * R * 0.9]; k.add('legs', ellipsoid(p, [0.023, 0.026, 0.023]), near(p, 0.045), GOLD, 'skirt', 0.0095, METAL); }
+        // Nuvens e ondas douradas pintadas na seda.
+        const wave = (a, b, r) => (x, y) => Math.max(Math.min(...[1, 0.66, 0.32].map(q => Math.abs(Math.hypot(x - a, y - b) - r * q) - r * 0.085)), b - y); k.over('around', marks(sprinkled(9, 0.24, 0.48, 0.046, 11), wave, 0.155), GOLD, [hem + 0.06, 0.54]); k.sleeves(onSleeves(4, 0.036, wave, 7, [0.17, 0.27]), GOLD);
         k.back(disc(0, 0.7, 0.055), 0.02, CREAM, [0, 0.7], 0.075); k.back(any(rect(0, 0.722, 0.04, 0.006), rect(0, 0.705, 0.032, 0.0045), rect(-0.022, 0.693, 0.0055, 0.033), rect(0.022, 0.693, 0.0055, 0.033)), 0.026, red, [0, 0.7], 0.06);
         k.under(black); k.legs('skin', { low: 0.05 }); k.sandals(black, red);
     } },
@@ -161,7 +159,7 @@ export const LEGENDS = {
             const p = '#f58fb4', l = '#ffd3e2', deep = '#ff5f8d', big = { top: 0.6, hem: 0.11, r0: 0.1, r1: 0.285, pleats: 8, wave: 0.024 };
             k.gear.tiara(GOLD, { gem: deep }); k.neck(); k.arms(); k.hands('#fff7ea', { from: 0.25, g: 0.006 }); k.shirt(p, { end: 0.14, r0: 0.07, r1: 0.08, hem: 0.55 });
             for (const s of [-1, 1]) k.ball([s * 0.142, 0.79, 0], [0.058, 0.05, 0.062], l); k.plate(l, { y0: 0.56, y1: 0.75, g: 0.019, w: 0.05, side: 1 }); for (const y of [0.63, 0.69]) k.front(any(disc(-0.016, y, 0.013), disc(0.016, y, 0.013), disc(0, y, 0.008)), 0.024, deep, [0, y], 0.04);
-            k.gown(p, big); k.skirt(l, { ...big, part: 'body', g: 0.009, from: 0.135 }); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; k.ball([Math.sin(a) * 0.24, 0.245, Math.cos(a) * 0.216], [0.026, 0.022, 0.026], deep, 'skirt'); }
+            k.gown(p, big); k.skirt(l, { ...big, part: 'body', g: 0.009, from: 0.135 }); const swag = (u, y) => { const a = u / 0.14 * 4; return y - 0.235 - Math.abs(Math.sin(a)) * 0.05; }; k.over('around', (u, y) => Math.abs(swag(u, y)) - 0.0035, '#fff0f5', [0.2, 0.32]); k.over('around', marks(Array.from({ length: 8 }, (_, i) => [i * 45, 0.235, 0.027]), blossom, 0.24), deep, [0.19, 0.28]); k.over('around', marks(Array.from({ length: 8 }, (_, i) => [i * 45, 0.235, 0.009]), disc, 0.24), GOLD, [0.19, 0.28]); k.over('around', marks(sprinkled(22, 0.31, 0.54, 0.008, 14), (a, b, r) => star(a, b, r * 1.8, 4), 0.19), '#ffd3e2', [0.29, 0.56]);
             k.belt(GOLD, deep, { y: 0.585, g: 0.018, half: 0.011 }); k.ball([0, 0.8, 0.107], [0.016, 0.018, 0.012], deep, 'chest', 'body', METAL); k.sneakers(GOLD, '#c9a94f', deep);
         } else {
             const w = '#fbfaf6', b = '#4a78c8'; k.gear.crown(GOLD, { r: 0.165, h: 0.085, points: 5, gem: b });

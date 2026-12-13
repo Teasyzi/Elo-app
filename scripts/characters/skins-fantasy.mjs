@@ -2,7 +2,7 @@
 
 import { cone, ellipsoid, mirror, smax, smoothstep, strand, union } from './sdf.mjs';
 import { heart, near } from './outfits.mjs';
-import { GLOW, GOLD, METAL, any, bar, disc, scatter, star, tube } from './skin-kit.mjs';
+import { GLOW, GOLD, METAL, any, bar, disc, marks, moon, onSleeves, scatter, sprinkled, star, tube } from './skin-kit.mjs';
 
 const lacing = (k, ys, g, color, w = 0.024) => { for (const y of ys) k.front(any(bar(-w, y - 0.013, w, y + 0.013, 0.005), bar(-w, y + 0.013, w, y - 0.013, 0.005)), g, color, [0, y], w + 0.014); };
 // Caixa em volta de uma mecha de p a t.
@@ -20,7 +20,7 @@ export const FANTASY = {
         k.gear.hat((x, y, z) => smax(hat(x, y, z) - 0.008, Math.min(...stars.map(s => s(x, y))), 0.004), { min: [-0.2, 1.28, 0], max: [0.2, 1.7, 0.32] }, lit, 0.0085, GLOW); k.gear.hat(tube(1.285, 1.33, 0.268, 0.25), { min: [-0.31, 1.2, -0.31], max: [0.31, 1.42, 0.31] }, GOLD, 0.0115, METAL);
         k.long(c, { end: 0.34, r0: 0.07, r1: 0.094, g: 0.014, hem: 0.5 }); k.cuffs(0.333, GOLD, 0.107);
         const r = { top: 0.6, hem: 0.09, r0: 0.136, r1: 0.215, pleats: 5, wave: 0.012, part: 'body' }; k.skirt(c, r); k.skirt(GOLD, { ...r, g: 0.008, from: 0.105 }); k.wrap(scatter(9, 0.6, 0.78, 0.026, star, 7), 0.016, lit, [0.55, 0.82], GLOW);
-        for (let i = 0; i < 12; i++) { const a = i * 2.4, y = 0.17 + (i % 4) * 0.095, R = 0.145 + 0.083 * Math.pow((0.6 - y) / 0.51, 0.8), p = [Math.sin(a) * R, y, Math.cos(a) * R * 0.9]; k.add('body', ellipsoid(p, [0.015, 0.018, 0.015]), near(p, 0.035), lit, 'skirt', 0.0075, GLOW); }
+        k.over('around', marks(sprinkled(17, 0.16, 0.52, 0.03, 5).filter((_, i) => i % 4), star, 0.19), lit, [0.12, 0.57], GLOW); k.over('around', marks(sprinkled(17, 0.16, 0.52, 0.03, 5).filter((_, i) => !(i % 4)), moon, 0.19), lit, [0.12, 0.57], GLOW); k.over('around', marks(sprinkled(22, 0.14, 0.54, 0.006, 31), disc, 0.19), '#9fb6ff', [0.12, 0.57], GLOW); k.sleeves(onSleeves(8, 0.024, star, 15), lit, GLOW);
         k.mantle(d, { r: [0.17, 0.062, 0.135] }); k.ball([0, 0.79, 0.142], [0.026, 0.026, 0.014], '#8fe3ff', 'chest', 'body', GLOW); k.belt('#6d4527', GOLD, { y: 0.55, g: 0.03 }); k.pants(d, { hem: 0.12, r1: 0.056 }); k.boots('#6d4527', '#3f2818', 0.16);
     } },
     vampire: { both: true, make: k => {
@@ -51,7 +51,7 @@ export const FANTASY = {
         if (k.f) { const o = { hem: 0.34, r1: 0.2, pleats: 7, wave: 0.022 }; k.neck(); k.arms(); k.hands(b, { from: 0.25, g: 0.006 }); k.shirt(red, { end: 0.14, r0: 0.07, r1: 0.076, hem: 0.5 }); k.skirt(red, o); k.skirt(b, { ...o, g: 0.008, from: 0.352 }); k.under(b); k.tights(b); }
         else { k.long(red, { g: 0.02, hem: 0.46, hand: b }); k.vest(b, { gap: 0.06, g: 0.032 }); k.pants(b, { hem: 0.12, r1: 0.062 }); }
         k.front(heart(0, 0.69, 0.058), 0.022, k.f ? b : '#ffd45e', [0, 0.685], 0.06); k.belt(b, GOLD, { y: 0.505, g: 0.036 }); k.collar(b, 0.074, 0.019, 0.825);
-        k.wings([[0.06, 0.75, 0.15, 0.017, 44], [0.07, 0.74, 0.15, 0.05, 24], [0.07, 0.72, 0.135, 0.05, 2], [0.06, 0.7, 0.1, 0.045, -22]], b, { join: 0.02, thick: 0.013 });
+        k.batWings('#8c2740', b, { size: 0.86 });
         k.tail([[0, 0.49, -0.11], [0.02, 0.4, -0.22], [0.06, 0.44, -0.34], [0.08, 0.56, -0.36]], 0.017, 0.013, red); k.add('legs', cone([0.08, 0.55, -0.36], [0.09, 0.66, -0.37], 0.042, 0.005), near([0.085, 0.6, -0.365], 0.11), red, 'hips', 0.0105); k.tallBoots(b, red, { top: 0.22, cuff: red });
     } },
     elf: { both: true, make: k => {
@@ -83,7 +83,7 @@ export const FANTASY = {
         for (let i = -4; i <= 4; i++) k.ball([Math.sin(i * 0.5) * 0.088, 0.815 - Math.cos(i * 0.5) * 0.022, Math.cos(i * 0.5) * 0.094], 0.0125, '#fff7ea', 'chest');
         // Saia em duas camadas de barbatana sobre a calça de escamas.
         k.skirt(p, { top: 0.52, hem: 0.36, r0: 0.138, r1: 0.205, pleats: 6, wave: 0.03, part: 'body' }); k.skirt(l, { top: 0.52, hem: 0.41, r0: 0.146, r1: 0.198, pleats: 7, wave: 0.024, part: 'body' }); k.belt(GOLD, c, { y: 0.515, g: 0.032, half: 0.014 }); k.pants(t, { hem: 0.12, r1: 0.062 });
-        for (const y of [0.18, 0.25, 0.32]) for (const s of [-1, 1]) k.add('legs', (x, yy, z) => smax(Math.hypot(x - s * 0.084, z) - 0.073, Math.abs(yy - y + Math.abs(Math.sin(Math.atan2(x - s * 0.084, z) * 2.5)) * 0.014) - 0.0075, 0.004), { min: [s * 0.084 - 0.1, y - 0.04, -0.1], max: [s * 0.084 + 0.1, y + 0.03, 0.1] }, l, 'leg', 0.0115, { error: 0.005 });
+        const scales = (x, y) => { const r = Math.round(y / 0.032), w = ((x + (r % 2 ? 0.024 : 0)) % 0.048 + 0.048) % 0.048 - 0.024; return Math.max(Math.abs(Math.hypot(w, y - r * 0.032 - 0.01) - 0.0225) - 0.0028, y - r * 0.032 - 0.009); }; for (const m of ['front', 'back']) k.over(m, scales, '#5fd0cb', [0.13, 0.42]);
         for (const s of [-1, 1]) k.add('feet', strand([[s * 0.13, 0.12, -0.02], [s * 0.18, 0.18, -0.07]], 0.035, 0.008, 4), near([s * 0.155, 0.15, -0.045], 0.08), p, 'boot', 0.0105); k.tallBoots(t, l, { top: 0.14, cuff: l });
     } },
 
@@ -96,7 +96,7 @@ export const FANTASY = {
         k.long(w, { r1: 0.074, end: 0.33, hem: 0.5 }); k.ball([0, 0.805, 0], [0.135, 0.032, 0.12], red, 'chest');
         if (k.f) {
             k.skirt(red, { hem: 0.33, r1: 0.215, pleats: 2, wave: 0.004 }); k.under(w); k.legs(w);
-            for (let i = 0; i < 7; i++) { const a = i * 0.9, y = i % 2 ? 0.385 : 0.43, R = 0.125 + 0.09 * Math.pow((0.53 - y) / 0.2, 0.8), p = [Math.sin(a) * R, y, Math.cos(a) * R * 0.9]; k.add('legs', ellipsoid(p, [0.026, 0.026, 0.026]), near(p, 0.045), w, 'skirt', 0.0105); }
+            k.over('around', marks(Array.from({ length: 13 }, (_, i) => [i * 55.4, [0.375, 0.44, 0.49][i % 3], [0.027, 0.02, 0.014][i % 3]]), disc, 0.19), w, [0.33, 0.52]);
         } else { k.vest(red, { gap: 0.05, g: 0.03 }); k.wrap((u, y) => Math.min(...[[0.2, 0.7], [-0.2, 0.62], [0.28, 0.56], [-0.3, 0.73], [0.42, 0.68]].map(([a, b]) => Math.hypot(u - a, y - b) - 0.02)), 0.032, w, [0.52, 0.78]); k.pants('#b98a5a', { hem: 0.12, r1: 0.062 }); }
         k.belt('#8a5a34', GOLD, { y: 0.515, g: 0.036 }); k.boots('#8a5a34', '#573619', 0.16);
     } },

@@ -3,6 +3,8 @@
 // e o guarda-roupa, que é um móvel: as skins só abrem perto dele, dentro de casa.
 // Pagos com as moedas da fazenda (save.coins), como sementes e skins: nada passa pelo Worker.
 
+import { packPlan, readPlan } from './recanto-house-plan.js';
+
 export const HOUSE_CELL = 0.5;           // lado de um quadradinho do piso
 export const HOUSE_MODEL_SCALE = 0.45;   // escala padrão dos modelos do pacote (porta 4,2 → 1,9)
 export const HOUSE_WALL_HEIGHT = 2.4;
@@ -150,7 +152,10 @@ export const cleanHouseOnPlot = (raw, furn) => {
         if (x === null || z === null || r === null || it.length >= HOUSE_MAX_ITEMS) { furn[item.i] = Math.min(99, (furn[item.i] || 0) + 1); return; }
         it.push({ i: item.i, x, z, r });
     });
-    return { k: 'house', m, hs, it };
+    // Planta mudada pelo casal, uma por modelo comprado (recanto-house-plan.js).
+    const pl = {};
+    if (h.pl && typeof h.pl === 'object') hs.forEach(id => { if (h.pl[id]) pl[id] = packPlan(readPlan(RECANTO_HOUSES[id], h.pl[id])); });
+    return { k: 'house', m, hs, it, ...(Object.keys(pl).length ? { pl } : {}) };
 };
 export const cleanFurn = raw => {
     const out = {};

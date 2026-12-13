@@ -8,6 +8,7 @@ import { db } from '../core/firebase.js';
 import { newHouseOnPlot } from '../../shared/recanto-house.js';
 import { FIELD_MAX_LEVEL } from '../../shared/recanto-farm.js';
 import { RECANTO_CROP_IDS } from '../../shared/recanto.js';
+import { visitPayload } from '../../shared/recanto-visits.js';
 import { defaultRecantoLook } from './appearance.js';
 
 const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
@@ -38,8 +39,8 @@ export function watchVisits(uid, onDoc) {
     }
 }
 
-// Visitante (bloco D2): manda o lote de ajuda para o Worker conferir e guardar.
-export const sendVisitHelp = (ownerUid, { water, pet }) => callRecanto('recanto.visit', { ownerUid, water, pet });
+// Visitante (blocos D2 e D3): manda o lote (regas, carinhos, presentes e bilhetes) para o Worker conferir e guardar.
+export const sendVisitHelp = (ownerUid, batch, call = callRecanto) => call('recanto.visit', visitPayload(ownerUid, batch));
 
 // Fazenda cheia de coisas, só para testar a visita no Sandbox (não existe em lugar nenhum).
 export const testFarmState = (now = Date.now()) => {

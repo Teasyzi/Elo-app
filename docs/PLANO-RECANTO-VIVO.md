@@ -38,7 +38,7 @@ Hoje tudo termina em "ganhar moeda", e a moeda só compra mais do mesmo. Faltam 
 ## 2. Casas
 **Por fora:** fachadas próprias para as quatro casas, no estilo dos personagens: telhado com telhas, varanda, chaminé com fumaça, floreiras, caixinhas de luz e janelas acesas à noite. **Cores escolhidas pelo casal** (parede, telhado e porta).
 
-**Partes que o casal muda** (pedido de 13/12/2026):
+**Partes que o casal muda** (✅ feito em 13/12/2026, `RECANTO-DO-ELO.md` §28.26; toca-se no lugar em vez de arrastar, e não precisou de Rules novas):
 - **Porta de entrada:** desliza pela parede da frente; o caminho e o capacho acompanham.
 - **Passagens entre os cômodos:** deslizam pela parede interna, com largura de porta ou de arco aberto.
 - **Janelas:** mudam de lugar, entram e saem (até um limite por parede).
@@ -79,10 +79,9 @@ Um palco na praça da vila e um rádio na casa. Notas descem por 3 ou 4 faixas e
 - ✅ **Animais:** galinha, vaca e alpaca com sons próprios (parado, feliz, com fome), mais altos de perto.
 - **Ambiente:** vento, folhas, água do lago e do poço, passos diferentes na grama, na madeira e na pedra.
 - **Música:** um tema por lugar (fazenda, casa, vila, noite) e por estação, no lugar da caixinha de música de hoje.
-- Os animais já têm voz (13/12/2026), gerada por código. O resto continua no plano.
-- Hoje todo som é gerado por código. Para soar natural, o melhor é usar gravações de licença livre (CC0), cerca de 2 MB. A lista com nome, origem e tamanho vem antes de qualquer download.
+- ✅ **Gravações de verdade** (13/12/2026, CC0): animais, passos por tipo de chão, pulo, queda e plantação (`RECANTO-DO-ELO.md` §28.24). Faltam ambiente e música.
 
-## 7. Skins que parecem feitas no Paint (pedido de 13/12/2026)
+## 7. Skins que parecem feitas no Paint (✅ feito em 13/12/2026, `RECANTO-DO-ELO.md` §28.25)
 Olhei as 160 fotos, 24 delas de perto. São três causas, todas no jeito de gerar o modelo:
 
 **A. Estampa serrilhada.** Estrela, flor, listra e número são relevos de 1 a 2 cm numa malha de cerca de 1 cm. Não há ponto suficiente para desenhar a borda, e ela sai torta ou quebrada.
@@ -104,8 +103,8 @@ Ordem: 2 (melhora todas), 1 (as da lista A) e 3. Nada muda no save nem nos preç
 
 ## Ordem sugerida
 1. ✅ **Loja por categorias, melhorias e sons dos animais.**
-   - Em seguida, **skins com cara de Paint** (seção 7): não mexe no save nem precisa de Rules.
-2. **Casas por fora**, com cores, e as **partes da casa que mudam de lugar**.
+   - ✅ **Skins com cara de Paint** (seção 7).
+2. **Casas por fora** (fachadas). ✅ Cores de fora e partes da casa que mudam de lugar.
 3. **Pesca de verdade**, no lago e no píer, com peixes para vender.
 4. **Akai Ville viva** (`AKAI-VILLE-PROPOSTA.md`).
 5. **Casa dos Sonhos:** coleções, estrelas e mercador.

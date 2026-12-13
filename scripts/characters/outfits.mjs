@@ -22,7 +22,9 @@ export const kit = body => {
     const f = body === 'f', list = [];
     const add = (part, shape, bounds, color, weight, cell = 0.012, extra = {}) => { list.push({ part, shape, ...bounds, color, weight, cell, ...extra }); };
     // Tronco inflado em g metros: é a base de toda roupa de cima.
-    const torso = (g = 0) => flatten(union(0.05, cone([0, 0.545, 0], [0, 0.735, 0], (f ? 0.122 : 0.132) + g, (f ? 0.088 : 0.1) + g), ellipsoid([0, 0.765, 0], [0.105 + g, 0.05 + g, 0.085 + g])), 0.86);
+    // Da cintura para baixo cai reto, para a barra ficar por fora da calça.
+    const torso = (g = 0) => { const s = trunk(g); return (x, y, z) => s(x, Math.max(y, 0.515), z); };
+    const trunk = g => flatten(union(0.05, cone([0, 0.545, 0], [0, 0.735, 0], (f ? 0.122 : 0.132) + g, (f ? 0.088 : 0.1) + g), ellipsoid([0, 0.765, 0], [0.105 + g, 0.05 + g, 0.085 + g])), 0.86);
     const sleeve = (end, r0, r1) => { const c = cone([0.085, 0.762, 0], [end, ARM_Y, 0], r0, r1); return mirror((x, y, z) => smax(c(x, y, z), x - end, 0.012)); };
 
     const k = {
@@ -35,22 +37,28 @@ export const kit = body => {
         },
         shirt: (color, { end = 0.205, r0 = 0.066, r1 = 0.068, hem = 0.47, g = 0.012, open = null } = {}) => {
             const s = union(0.03, torso(g), sleeve(end, r0, r1));
-            add('body', (x, y, z) => { const d = smax(s(x, y, z), hem - y, 0.014); return open ? smax(d, open(x, y, z), 0.012) : d; }, { min: [-0.42, 0.42, -0.2], max: [0.42, 0.88, 0.2] }, color, 'torso');
+            add('body', (x, y, z) => { const d = smax(s(x, y, z), hem - y, 0.014); return open ? smax(d, open(x, y, z), 0.012) : d; }, { min: [-0.42, 0.42, -0.2], max: [0.42, 0.88, 0.2] }, color, 'torso', 0.012, {
+                printable: (x, y, z) => (torso(g)(x, y, z) < 0.03 ? 1 : Math.abs(x) > 0.1 ? -1 : 0),
+                seam: (x, y, z) => Math.min(y - hem - 0.014, end - 0.013 - Math.abs(x), open ? -open(x, y, z) - 0.014 : 1)
+            });
         },
         collar: (color, R = 0.066, r = 0.0155, y = 0.822) => { const ring = ringY([0, 0, 0], R, r, 0.95); add('body', (x, yy, z) => ring(x, yy - y + z * 0.12, z), band(0.12, 0.76, 0.89, 0.12), color, 'chest', 0.009); },
         // Faixa colada no tronco (listra, barra, cinto).
         stripe: (y, half, g, color, part = 'body') => { const t = torso(g); add(part, (x, yy, z) => smax(t(x, yy, z), Math.abs(yy - y) - half, 0.007), band(0.22, y - half - 0.03, y + half + 0.03, 0.2), color, 'spine', 0.01); },
         // Desenho colado no peito: `flat(x, y)` é a forma de frente.
-        print: (flat, g, color, c, r) => { const t = torso(g); add('body', (x, y, z) => smax(smax(t(x, y, z), flat(x, y), 0.004), 0.02 - z, 0.01), { min: [c[0] - r, c[1] - r, 0.04], max: [c[0] + r, c[1] + r, 0.2] }, color, 'torso', 0.006, { error: 0.0016 }); },
+        // `g` é a altura da tinta: ela só pega na roupa que está por baixo.
+        print: (flat, g, color, c, r) => k.paint({ mode: 'front', flat, g, color, y: [c[1] - r, c[1] + r] }),
+        // Tinta (prints.mjs): mode 'front', 'back', 'around' ou 'sleeves'.
+        paint: decal => { list.push({ decal }); },
         cuffs: (x, color, R = 0.05) => {
             for (const s of [-1, 1]) add('body', (a, y, z) => smax(Math.hypot(y - ARM_Y, z) - R, Math.abs(Math.abs(a) - x) - 0.014, 0.01), { min: [s * x - 0.04, ARM_Y - R - 0.025, -R - 0.025], max: [s * x + 0.04, ARM_Y + R + 0.025, R + 0.025] }, color, 'arm', 0.01);
         },
-        button: (x, y, z, color = GOLD, r = 0.0105) => add('body', ellipsoid([x, y, z], [r, r, 0.007]), near([x, y, z], 0.03), color, 'torso', 0.005),
+        button: (x, y, z, color = GOLD, r = 0.0105) => add('body', ellipsoid([x, y, z], [r, r, 0.007]), near([x, y, z], 0.03), color, 'torso', 0.0034, { error: 0.0006 }),
         pants: (color, { hem = 0.105, r1 = f ? 0.061 : 0.066, cuff = null } = {}) => {
             // As pernas não se encostam abaixo do gancho: coladas, elas rasgariam ao andar.
             const tube = cone([0.072, 0.43, 0], [0.085, 0.1, 0], 0.079, r1), side = mirror((x, y, z) => smax(tube(x, y, z), 0.009 * smoothstep(0.43, 0.38, y) - x, 0.01));
             const s = union(0.03, ellipsoid([0, 0.475, 0], [0.135, 0.075, 0.112]), side);
-            add('legs', (x, y, z) => smax(smax(s(x, y, z), hem - y, 0.012), y - 0.53, 0.01), band(0.2, 0.06, 0.56, 0.15), color, 'leg');
+            add('legs', (x, y, z) => smax(smax(s(x, y, z), hem - y, 0.012), y - 0.53, 0.01), band(0.2, 0.06, 0.56, 0.15), color, 'leg', 0.012, { printable: () => 1, seam: (x, y) => y - hem - (cuff ? 0.04 : 0.011) });
             if (cuff) add('legs', mirror((x, y, z) => smax(Math.hypot(x - 0.0845, z) - r1 - 0.011, Math.abs(y - hem - 0.014) - 0.017, 0.012)), band(0.2, hem - 0.03, hem + 0.06, 0.12), cuff, 'leg', 0.01);
         },
         // Perna (pele, meia ou meia-calça) entre as alturas low e top.
@@ -75,7 +83,7 @@ export const kit = body => {
         skirt: (color, { top = 0.53, hem = 0.345, r0 = 0.125, r1 = 0.18, pleats = 9, wave = 0.011, g = 0, from = hem, part = 'legs' } = {}) => add(part, (x, y, z) => {
             const t = clamp((top - y) / (top - hem), 0, 1), R = mix(r0, r1, Math.pow(t, 0.8)) + Math.abs(Math.sin(Math.atan2(x, z) * pleats)) * wave * t + g;
             return smax(smax((Math.hypot(x, z / 0.9) - R) * 0.8, y - (g ? from + 0.02 : top), g ? 0.005 : 0.02), from - y, 0.008);
-        }, band(r1 + 0.06, from - 0.04, g ? from + 0.06 : top + 0.04, r1 + 0.05), color, 'skirt', g ? 0.011 : 0.012)
+        }, band(r1 + 0.06, from - 0.04, g ? from + 0.06 : top + 0.04, r1 + 0.05), color, 'skirt', g ? 0.011 : 0.012, { printable: () => (g ? 0 : 1), seam: (x, y) => (g ? 1 : y - from - 0.012) })
     };
     return { k, list };
 };
@@ -84,7 +92,7 @@ const JEANS = (dl = 0) => ['pants', dl, '#41557d'];
 export const OUTFITS = {
     tshirt: k => {
         k.neck(); k.arms(); k.shirt('top', k.f ? { end: 0.19, r1: 0.064 } : {}); k.collar(['top', -0.09]);
-        if (k.f) k.print(heart(0, 0.672, 0.062), 0.018, CREAM, [0, 0.672], 0.07); else k.stripe(0.655, 0.02, 0.021, CREAM);
+        if (k.f) k.print(heart(0, 0.672, 0.062), 0.018, CREAM, [0, 0.672], 0.07); else k.paint({ mode: 'around', g: 0.018, color: CREAM, y: [0.62, 0.69], flat: (u, y) => Math.abs(y - 0.655) - 0.02 });
         k.pants(JEANS(), { cuff: JEANS(0.12) }); k.sneakers(['shoes', 0, k.f ? '#f6f2ea' : '#e05252'], k.f ? '#f2a7bd' : '#fbf6ec', k.f ? '#f2a7bd' : '#ffffff');
     },
     hoodie: k => {
@@ -102,8 +110,7 @@ export const OUTFITS = {
         const edge = ['top', -0.08];
         k.neck(); k.arms(); k.shirt('top', { end: 0.35, r0: 0.068, r1: 0.058, hem: 0.49, g: 0.018 });
         for (const y of [0.565, 0.62, 0.675]) { // três listras em zigue-zague
-            const t = k.torso(0.0265);
-            k.add('body', (x, yy, z) => { const zig = (Math.acos(Math.cos(Math.atan2(x, z) * 11)) / Math.PI - 0.5) * 0.024; return smax(t(x, yy, z), Math.abs(yy - y + zig) - 0.0075, 0.004); }, band(0.2, y - 0.04, y + 0.04, 0.19), '#fff3df', 'spine', 0.0095, { error: 0.005 });
+            k.paint({ mode: 'around', g: 0.0265, color: '#fff3df', y: [y - 0.04, y + 0.04], flat: (u, yy) => { const zig = (Math.acos(Math.cos(u / 0.14 * 11)) / Math.PI - 0.5) * 0.024; return (Math.abs(yy - y + zig) - 0.0075) * 0.85; } });
         }
         k.stripe(0.5, 0.013, 0.024, edge); k.cuffs(0.35, edge, 0.058); k.collar(['top', -0.05], 0.062, 0.024, 0.83);
         if (k.f) { k.skirt(['pants', 0, '#7a4a3a'], { r1: 0.178 }); k.legs('#54404c'); k.boots(['shoes', 0, '#9a6640'], '#6d4527'); }

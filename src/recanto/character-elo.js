@@ -22,6 +22,7 @@ const readPiece = (file, loadGltf) => {
     if (!pieces.has(file)) {
         const promise = loadGltf(`elo/${file}`).then(gltf => {
             const parts = [];
+            let print = null;
             gltf.scene.updateMatrixWorld(true);
             gltf.scene.traverse(o => {
                 if (!o.isMesh) return;
@@ -36,11 +37,15 @@ const readPiece = (file, loadGltf) => {
                 }
                 const uv = g.attributes.uv ? Float32Array.from({ length: n * 2 }, (_, i) => g.attributes.uv.getComponent(i >> 1, i & 1)) : null;
                 const tone = Uint8Array.from({ length: n }, (_, i) => g.attributes._tone.getX(i));
-                parts.push({ name: o.name, position, normal, skinIndex, skinWeight, uv, tone, index: Uint32Array.from(g.index.array) });
+                // Roupa: [sombra de contato 0–1, costura −1–1 (0 = em cima dela), estampa: 1 tronco, −1 manga, 0 não pega].
+                const c = g.attributes._cloth, cloth = c && Float32Array.from({ length: n * 3 }, (_, i) => { const v = c.getComponent(Math.floor(i / 3), i % 3); return i % 3 ? v / 127 - 1 : v / 255; });
+                if (o.material.map) print = o.material.map;
+                parts.push({ name: o.name, position, normal, skinIndex, skinWeight, uv, tone, cloth, index: Uint32Array.from(g.index.array) });
                 g.dispose();
             });
             const { tones, base = '', hides = [] } = gltf.scene.userData;
-            return { tones, base, hides, parts };
+            if (print) { print.wrapS = THREE.RepeatWrapping; print.anisotropy = 4; print.needsUpdate = true; }
+            return { tones, base, hides, parts, print };
         });
         promise.catch(() => pieces.delete(file));
         pieces.set(file, promise);
@@ -91,16 +96,18 @@ const toneColor = (tone, look) => {
 // Junta as peças numa geometria, um grupo por material: corpo, frente da cabeça (com o rosto pintado), armação e lente.
 const GROUP = { face: 1, frame: 2, lens: 3 };
 const groupOf = part => GROUP[part.name] || 0;
+const CLOTH_PARTS = new Set(['body', 'legs', 'over']), NOT_CLOTH = new Set(['skin', 'hair', 'beard', 'stubble', 'glasses']);
 const assemble = (list, look) => {
-    const all = list.flatMap(({ piece, only, scale }) => piece.parts.filter(part => !only || only(part.name)).map(part => ({ part, scale, colors: piece.tones.map(t => ({ tone: t, color: toneColor(t, look) })) })));
+    const prints = [...new Set(list.map(({ piece }) => piece.print).filter(Boolean))];
+    const all = list.flatMap(({ piece, only, scale }) => piece.parts.filter(part => !only || only(part.name)).map(part => ({ part, scale, slot: prints.indexOf(piece.print), colors: piece.tones.map(t => ({ tone: t, color: toneColor(t, look) })) })));
     all.sort((a, b) => groupOf(a.part) - groupOf(b.part));
     const count = all.reduce((s, { part }) => s + part.tone.length, 0), total = all.reduce((s, { part }) => s + part.index.length, 0);
     const position = new Float32Array(count * 3), normal = new Float32Array(count * 3), color = new Float32Array(count * 3), uv = new Float32Array(count * 2);
-    const skinIndex = new Uint8Array(count * 4), skinWeight = new Float32Array(count * 4), fx = new Float32Array(count * 3), index = new Uint16Array(total);
+    const skinIndex = new Uint8Array(count * 4), skinWeight = new Float32Array(count * 4), fx = new Float32Array(count * 3), cloth = new Int8Array(count * 4), index = new Uint16Array(total);
     let v0 = 0, i0 = 0;
     const ends = [0, 0, 0, 0];
     const c = new THREE.Color();
-    for (const { part, colors, scale } of all) {
+    for (const { part, colors, scale, slot } of all) {
         position.set(scale && scale !== 1 ? part.position.map((v, i) => HEAD_CENTRE[i % 3] + (v - HEAD_CENTRE[i % 3]) * scale) : part.position, v0 * 3); normal.set(part.normal, v0 * 3); skinIndex.set(part.skinIndex, v0 * 4); skinWeight.set(part.skinWeight, v0 * 4);
         if (part.uv) uv.set(part.uv, v0 * 2);
         for (let i = 0; i < part.tone.length; i++) {
@@ -109,6 +116,10 @@ const assemble = (list, look) => {
             // Cabelo mais escuro na ponta; o brilho e o balanço (cabelo solto e saia) ficam no shader.
             if (hair) c.multiplyScalar(THREE.MathUtils.clamp(0.78 + (y - 1.05) * 0.75, 0.72, 1.12));
             c.toArray(color, (v0 + i) * 3);
+            // Tecido: sombra, costura, estampa e tipo (meio = pano, cheio = pelúcia). uv.x: de qual arquivo vem a estampa.
+            const [open, seam, print] = part.cloth ? part.cloth.subarray(i * 3, i * 3 + 3) : [1, 1, 0];
+            cloth.set([open, seam, slot < 0 ? 0 : print, part.cloth && !tone.fx && !NOT_CLOTH.has(tone.slot) && CLOTH_PARTS.has(part.name) ? (tone.fur ? 1 : 0.5) : 0].map(v => Math.round(v * 127)), (v0 + i) * 4);
+            if (slot >= 0 && part.cloth) uv[(v0 + i) * 2] = slot;
             fx[(v0 + i) * 3 + 2] = tone.fx === 'metal' ? 1 : tone.fx === 'glow' ? -1 : 0;
             if (tone.lens) { fx[(v0 + i) * 3] = THREE.MathUtils.lerp(...tone.lens, part.uv[i * 2 + 1]); continue; } // na lente: quanto ela cobre
             fx[(v0 + i) * 3] = hair ? 1 : 0;
@@ -120,6 +131,8 @@ const assemble = (list, look) => {
     }
     const g = new THREE.BufferGeometry(), set = (name, array, size) => g.setAttribute(name, new THREE.BufferAttribute(array, size));
     set('position', position, 3); set('normal', normal, 3); set('color', color, 3); set('uv', uv, 2); set('skinIndex', skinIndex, 4); set('skinWeight', skinWeight, 4); set('fx', fx, 3);
+    g.setAttribute('cloth', new THREE.BufferAttribute(cloth, 4, true));
+    g.userData.prints = prints;
     g.setIndex(new THREE.BufferAttribute(index, 1));
     ends.forEach((end, k) => { const start = k ? ends[k - 1] : 0; if (end > start) g.addGroup(start, end - start, k); });
     g.userData.outlined = ends[1]; // só corpo e rosto têm contorno
@@ -147,14 +160,55 @@ const SWAY = `
     float eloSway = fx.y * eloMotion;
     transformed.x += sin(eloTime * 5.0 + position.x * 8.0 + position.y * 5.0) * eloSway * 0.016;
     transformed.z += cos(eloTime * 3.8 + position.z * 7.0 + position.y * 6.0) * eloSway * 0.02;`;
-const shade = (material, motion) => {
+// Estampas: o quadro embrulha o corpo (mesmas medidas de PRINT em scripts/characters/prints.mjs).
+const printCode = count => (!count ? '' : `
+    if (abs(vCloth.z) > 0.04) {
+        bool eloSleeve = vCloth.z < 0.0;
+        float eloTurn = (eloSleeve ? atan(vFx.z - ELO_ARM, vFx.w) : atan(vFx.y, vFx.w + (vFx.z > 1.12 ? 0.0104 : 0.0))) / 6.2831853;
+        float eloHigh = eloSleeve ? 0.8 + (abs(vFx.y) - 0.1) * 0.4 : (vFx.z - 0.08) * 0.51948;
+        // A emenda da volta fica onde a conta não dá salto.
+        float eloA = fract(eloTurn), eloB = fract(eloTurn + 0.5) - 0.5;
+        vec2 eloAt = vec2(fwidth(eloA) < fwidth(eloB) + 0.0001 ? eloA : eloB, eloHigh);
+        vec4 eloInk = ${Array.from({ length: count }, (_, i) => `${i < count - 1 ? `vSlot < ${i}.5 ? ` : ''}texture2D(eloPrint${i}, eloAt)`).join(' : ')};
+        diffuseColor.rgb = mix(diffuseColor.rgb, eloInk.rgb, clamp(eloInk.a / 0.6, 0.0, 1.0));
+        eloMatter = mix(eloMatter, -1.0, smoothstep(0.68, 0.95, eloInk.a));
+    }`);
+const ARM_HEIGHT = '0.9972'; // altura do braço na pose de ligação (m)
+const shade = (material, motion, prints = []) => {
     material.onBeforeCompile = shader => {
-        Object.assign(shader.uniforms, motion, { eloDaylight: daylight });
+        Object.assign(shader.uniforms, motion, { eloDaylight: daylight }, Object.fromEntries(prints.map((p, i) => [`eloPrint${i}`, { value: p }])));
         shader.vertexShader = shader.vertexShader
-            .replace('#include <common>', `#include <common>\n${SWAY_HEAD}\nvarying vec4 vFx;\nvarying float vMatter;`)
-            .replace('#include <begin_vertex>', `#include <begin_vertex>\nvFx = vec4(fx.x, position);\nvMatter = fx.z;${SWAY}`);
+            .replace('#include <common>', `#include <common>\n${SWAY_HEAD}\nattribute vec4 cloth;\nvarying vec4 vFx;\nvarying float vMatter;\nvarying vec4 vCloth;\nvarying float vSlot;`)
+            .replace('#include <begin_vertex>', `#include <begin_vertex>\nvFx = vec4(fx.x, position);\nvMatter = fx.z;\nvCloth = cloth;\nvSlot = uv.x;${SWAY}`);
         shader.fragmentShader = shader.fragmentShader
-            .replace('#include <common>', '#include <common>\nuniform float eloDaylight;\nvarying vec4 vFx;\nvarying float vMatter;')
+            .replace('#include <common>', `#include <common>
+                #define ELO_ARM ${ARM_HEIGHT}
+                uniform float eloDaylight;
+                ${prints.map((_, i) => `uniform sampler2D eloPrint${i};`).join('\n')}
+                varying vec4 vFx; varying float vMatter; varying vec4 vCloth; varying float vSlot;
+                float eloHash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+                float eloNoise(vec3 p) {
+                    vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+                    return mix(mix(mix(eloHash(i), eloHash(i + vec3(1, 0, 0)), f.x), mix(eloHash(i + vec3(0, 1, 0)), eloHash(i + vec3(1, 1, 0)), f.x), f.y),
+                        mix(mix(eloHash(i + vec3(0, 0, 1)), eloHash(i + vec3(1, 0, 1)), f.x), mix(eloHash(i + vec3(0, 1, 1)), eloHash(i + vec3(1)), f.x), f.y), f.z);
+                }`)
+            .replace('#include <color_fragment>', `#include <color_fragment>
+                float eloMatter = vMatter;
+                ${printCode(prints.length)}
+                if (vCloth.w > 0.25) {
+                    vec3 eloP = vFx.yzw;
+                    float eloNear = 1.0 - smoothstep(0.0012, 0.0045, length(fwidth(eloP))); // detalhe miúdo só de perto
+                    float eloFur = step(0.75, vCloth.w);
+                    // Pano: dobras largas e trama fina. Pelúcia: tufos curtos caindo.
+                    float eloFold = eloNoise(eloP * vec3(16.0, 5.5, 16.0)) - 0.5;
+                    float eloWeave = sin((eloP.x + eloP.z) * 1500.0) * sin(eloP.y * 1500.0);
+                    float eloTuft = eloNoise(eloP * vec3(150.0, 46.0, 150.0)) * 0.65 + eloNoise(eloP * vec3(60.0, 22.0, 60.0)) * 0.35 - 0.5;
+                    diffuseColor.rgb *= 1.0 + mix(eloFold * 0.2 + eloWeave * 0.05 * eloNear, eloTuft * 0.42, eloFur);
+                    // Costura: sulco macio com o pesponto tracejado em cima.
+                    float eloSeam = vCloth.y * 0.03, eloWide = max(0.0011, fwidth(eloSeam) * 0.7);
+                    float eloDash = smoothstep(-0.25, 0.15, sin((eloP.x + eloP.y * 0.35 + eloP.z * 0.8) * 520.0));
+                    diffuseColor.rgb *= 1.0 - (1.0 - eloFur) * (0.1 * smoothstep(0.006, 0.0, abs(eloSeam)) + 0.2 * smoothstep(eloWide * 1.8, eloWide * 0.6, abs(eloSeam)) * mix(0.55, eloDash, eloNear));
+                }`)
             .replace('#include <opaque_fragment>', `
                 float eloRim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
                 float eloShine = smoothstep(0.028, 0.0, abs(vFx.z - 1.433 - sin(atan(vFx.y, vFx.w) * 14.0) * 0.007)) * vFx.x;
@@ -170,13 +224,19 @@ const shade = (material, motion) => {
                 if (eloPeak > 1.0) eloLight *= (1.0 + 0.22 * (1.0 - exp(-(eloPeak - 1.0) / 0.22))) / eloPeak;
                 outgoingLight = eloLight * diffuseColor.rgb;
                 outgoingLight += (diffuseColor.rgb * eloRim * 0.3 + (diffuseColor.rgb * 0.8 + 0.05) * eloShine * 0.4) * eloDaylight;
+                // Sombra de contato: onde uma peça encosta na outra, a luz entra menos (e puxa para o roxo).
+                float eloOpen = smoothstep(0.12, 0.96, vCloth.x);
+                outgoingLight *= mix(vec3(0.42, 0.33, 0.46), vec3(1.0), eloOpen);
+                // Volume da roupa: clareia para cima e para a frente, escurece embaixo e nos lados.
+                float eloForm = dot(normalize(normal), vec3(-0.34, 0.72, 0.6));
+                outgoingLight *= mix(vec3(1.0), mix(vec3(0.7, 0.62, 0.78), vec3(1.07, 1.06, 1.03), smoothstep(-0.45, 0.8, eloForm)), step(0.25, vCloth.w));
                 // Metal: faixa clara em cima e escura embaixo. Aceso: a própria cor, com qualquer luz.
                 float eloPlate = dot(normalize(normal), vec3(0.34, 0.8, 0.49));
-                outgoingLight *= 1.0 + max(vMatter, 0.0) * (0.42 * smoothstep(0.66, 0.74, eloPlate) - 0.24 * smoothstep(0.2, 0.06, eloPlate));
-                outgoingLight = mix(outgoingLight, diffuseColor.rgb * 1.3 + 0.06, max(-vMatter, 0.0));
+                outgoingLight *= 1.0 + max(eloMatter, 0.0) * (0.42 * smoothstep(0.66, 0.74, eloPlate) - 0.24 * smoothstep(0.2, 0.06, eloPlate));
+                outgoingLight = mix(outgoingLight, diffuseColor.rgb * 1.3 + 0.06, max(-eloMatter, 0.0));
                 #include <opaque_fragment>`);
     };
-    material.customProgramCacheKey = () => 'elo-character-v4';
+    material.customProgramCacheKey = () => `elo-character-v5-${prints.length}`;
 };
 // Armação: acetato ou metal, com um reflexo do céu que não depende da posição do sol.
 const frameMaterial = () => {
@@ -253,7 +313,7 @@ export async function buildEloCharacter(look, loadGltf) {
     const geometry = assemble(list, look), motion = { eloTime: { value: 0 }, eloMotion: { value: 0 } };
     const toon = { gradientMap: toonRamp() };
     const bodyMaterial = new THREE.MeshToonMaterial({ name: 'Elo', vertexColors: true, ...toon }), faceMaterial = new THREE.MeshToonMaterial({ name: 'Face', ...toon });
-    shade(bodyMaterial, motion); shade(faceMaterial, motion);
+    shade(bodyMaterial, motion, geometry.userData.prints); shade(faceMaterial, motion);
     const face = createEloFace(look, faceMaterial);
 
     const skin = (g, material) => {

@@ -963,4 +963,48 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 
 ### 28.23 Esc, F11 e vozes dos animais (13/12/2026)
 - **Esc** fecha só o menu que estiver aberto, um de cada vez. A trava de teclado (`navigator.keyboard.lock`) impede o navegador de usar o Esc para sair da tela cheia; quem sai é o F11 ou o botão. Funciona no Chrome e no Edge. Segurar o Esc por uns 2 segundos ainda sai (regra do navegador), e Firefox e Safari não têm a trava.
-- **Vozes** (`src/recanto/animal-voices.js`): uma onda "garganta" passando por filtros que imitam a boca. Cada bicho tem o próprio tom, tirado do nome. Falam de vez em quando, ao ganhar carinho ou ração e no pega-pega. O volume cai com a distância (13 m), de noite falam menos e dentro de casa ou na vila não se ouvem.
+- **Vozes:** falam de vez em quando, ao ganhar carinho ou ração e no pega-pega. O volume cai com a distância (13 m), de noite falam menos e dentro de casa ou na vila não se ouvem. As vozes sintéticas foram trocadas por gravações (§28.24).
+
+### 28.24 Sons gravados (13/12/2026)
+- **Um arquivo só:** `public/recanto/sounds/recanto.mp3` (368 KB, 48 recortes de 22 sons). `src/recanto/sound-bank.js` diz onde cada um começa. Os dois são gerados por `npm run recanto:sounds` (`scripts/recanto-sounds.mjs`, precisa do ffmpeg), que corta, limpa o fundo e iguala o volume.
+- **Originais:** fora do repositório, em `..\assets-work\sounds` (43 gravações baixadas, 23 usadas). Na mesma pasta, `ouvir-sons.html` toca cada som separado.
+- **Passos e queda** mudam com o chão: madeira em casa e no píer, pedra na praça da vila, grama no resto (`groundSound` em `game.js`, `groundAt` em `vila.js`). Versões sorteadas sem repetir a anterior.
+- **Interface** (moeda, abrir, selecionar) continua gerada por código em `audio.js`.
+- **Créditos.** Todas do freesound.org, licença CC0 1.0 conferida em 13/12/2026 (endereço: `https://freesound.org/s/<número>/`):
+  - 163727: "Cow mooing in south of France (Limousin)", de felix.blume
+  - 201983: "Alpacca makes a noise whilst scratching his throat.wav", de mayanespirit
+  - 316920: "Chicken Single Alarm Call", de Rudmer_Rotteveel
+  - 328936: "hand brush small rocks_short", de oscaraudiogeek
+  - 387083: "Pull Plant", de Jofae
+  - 401636: "cows_mooing_mono_4824.wav", de Mystikuum
+  - 405115: "WoodType_1_Footstep_MensDressShoe_.wav", de monte32
+  - 418417: "Water splash, emptying a bucket 9", de wormer2
+  - 422969: "SFXJumpLandingGrass.wav", de WakuWakuWakuWaku
+  - 456803: "Chicken clucking", de Breviceps
+  - 489940: "LeavesRustlingFast06", de falcospizaetus
+  - 494797: "Jacket/Cloth Rustle 9", de brandondelehoy
+  - 498503: "Can_watering.wav", de 16F_Panska_Veltrusky_David
+  - 521587: "Hiking Boot Footsteps on Grass", de Fission9
+  - 593403: "Shoveldirt3.wav", de freesounduser1738
+  - 646664: "Landing On The Ground [5]", de SoundDesignForYou
+  - 651292: "Digging in wet course sand (1)", de f3bbbo
+  - 718593: "Crispy bite", de JoMungus
+  - 764586: "Chickens", de elricadavis
+  - 834027: "Footsteps On Tile", de IENBA
+  - 849840: "shoveling-dirt", de JeffPearson
+  - 867553: "COW_MOO", de calebmills99
+  - 868310: "Camelids - Alpaca; High Moan, Take 2", de TheKingOfGeeks360
+
+### 28.25 Skins com tecido e estampa pintada (13/12/2026)
+- **Estampa é pintura, não relevo** (`scripts/characters/prints.mjs`): cada modelo com estampa leva uma textura de 1024 × 1024 que embrulha corpo e mangas. A borda fica lisa. Nas receitas, `k.paint`, `k.print`, `wrap`, `front`, `back` e `sleeves` pintam; `k.stripe` e `k.add` ainda são peças com volume (cinto, barra).
+- **Tecido** (`character-elo.js`, atributo `_CLOTH`): sombra de contato, dobras, trama, costura com pesponto e pelúcia nos bichinhos. Vale para todas as roupas de uma vez.
+- **Peças refeitas:** asas do Diabinho e do Dragão, lapelas, escamas do Oceano, flores da Yukata, máscara e ondas da Akai, riscas do Terno, xadrez do Detetive.
+- Todos os `skin-*.glb`, as 11 roupas do avatar e as fotos foram refeitos. Preços e save não mudaram.
+
+### 28.26 Casa que o casal muda (13/12/2026)
+- **Onde:** dentro de casa, **Decorar → Paredes** (porta de entrada, passagens e janelas) e **Cores** (piso e papel por cômodo, parede de fora e telhado). É de graça.
+- **Como:** bolinha azul é a peça, amarela é a escolhida e + verde é onde ela cabe, de meio em meio metro. Passagem pode ser porta (1,2 m) ou arco (2 m).
+- **Regras:** nenhum cômodo fica sem caminho até a porta; nenhum móvel fica na frente (o aviso diz qual); peças não se encostam nem cruzam outra parede.
+- **Tapete, caminho de terra, correio e placa de recados** acompanham a porta, e o poste que ficaria na frente vai para o lado (`mailbox.place`, `scenery.clearDoor`).
+- **Código:** `shared/recanto-house-plan.js` (planta, lugares, regras e save), `src/recanto/house-finishes.js` (10 pisos e 12 papéis desenhados em canvas), `src/recanto/house.js` (tela e modelo).
+- **Save:** `plots.<terreno>.pl.<modelo>`, uma planta por modelo de casa. Campo inválido volta ao padrão. As Rules de hoje já aceitam. **Versão antiga do app apaga a planta** ao gravar, porque não conhece o campo.

@@ -2,6 +2,8 @@
 // Cada casa fica no próprio mapa, no seu terreno, em tamanho real: paredes, pisos, janelas, móveis e telhado.
 // Ao passar pela porta o telhado some e as paredes do lado da câmera baixam (vista de cima, como no The Sims);
 // a fazenda continua em volta (mesma estação, mesmo céu).
+// Planta: porta, passagens, janelas, pisos, papéis e cores vêm do save (shared/recanto-house-plan.js) e mudam no botão
+// Paredes, dentro de Decorar.
 // Móveis: piso quadriculado (HOUSE_CELL), cada móvel ocupa um retângulo de quadradinhos e gira de 90 em 90°.
 
 import * as THREE from 'three';
@@ -11,51 +13,16 @@ import {
     RECANTO_FURNITURE, RECANTO_FURNITURE_IDS, RECANTO_HOUSES, RECANTO_HOUSE_IDS, housesHaveWardrobe
 } from '../../shared/recanto-house.js';
 import { RECANTO_PLOTS, plotSize } from '../../shared/recanto-farm.js';
+import { GAP_TYPES, HOUSE_FLOORS, HOUSE_PAPERS, HOUSE_ROOF_COLORS, HOUSE_WALL_COLORS, lockedRooms, packPlan, planOf, readPlan, wallSlots, wallsOf } from '../../shared/recanto-house-plan.js';
+import { badgeMaterial, finishSample, floorTexture, paperTexture } from './house-finishes.js';
 
 export const HOUSE_CAMERA = new THREE.Vector3(0, 10.5, 6.4);
 const WALL_T = 0.16;
 const WALL_LOW = 0.3;
 const PLAYER_R = 0.25;
-const FLOORS = {
-    wood: ['#c99b6d', '#a9784f', 'planks'],
-    rose: ['#f3d6d8', '#e2b7bb', 'planks'],
-    tile: ['#f1ebe0', '#d6cbb8', 'tiles'],
-    aqua: ['#d3eef1', '#a6d5dc', 'tiles'],
-    lilac: ['#e6def5', '#cbbde6', 'planks']
-};
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const price = n => Number(n).toLocaleString('pt-BR');
 export const houseFitsPlot = (model, plotId) => { const s = plotSize(plotId); return model.w <= s.w + 0.01 && model.d <= s.d + 0.01; };
-
-const floorTexture = (() => {
-    const cache = new Map();
-    return kind => {
-        if (cache.has(kind)) return cache.get(kind);
-        const [base, line, style] = FLOORS[kind] || FLOORS.wood;
-        const c = document.createElement('canvas');
-        c.width = c.height = 128;
-        const g = c.getContext('2d');
-        g.fillStyle = base; g.fillRect(0, 0, 128, 128);
-        g.strokeStyle = line; g.lineWidth = 3;
-        if (style === 'planks') {
-            for (let i = 0; i < 4; i++) {
-                const y = i * 32;
-                g.beginPath(); g.moveTo(0, y + 1.5); g.lineTo(128, y + 1.5); g.stroke();
-                const x = (i % 2 ? 40 : 96);
-                g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 32); g.stroke();
-                g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(0, y + 4, 128, 6);
-            }
-        } else {
-            g.strokeRect(1.5, 1.5, 125, 125);
-            g.beginPath(); g.moveTo(64, 0); g.lineTo(64, 128); g.moveTo(0, 64); g.lineTo(128, 64); g.stroke();
-        }
-        const t = new THREE.CanvasTexture(c);
-        t.wrapS = t.wrapT = THREE.RepeatWrapping;
-        t.colorSpace = THREE.SRGBColorSpace;
-        cache.set(kind, t);
-        return t;
-    };
-})();
 
 const segmentsOf = m => {
     const W = m.w / 2, D = m.d / 2;
@@ -76,6 +43,9 @@ const pieces = seg => {
     if (seg.a1 > start) out.push([start, seg.a1]);
     return out;
 };
+
+const paperMaterials = new Map();
+const paperMaterial = (id, map) => { if (!paperMaterials.has(id)) paperMaterials.set(id, new THREE.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map })); return paperMaterials.get(id); };
 
 export function createHouses(ctx) {
     const { scene, lambert, staticMeshes, getSave, persist, toast, sfx, root, onCoins, onBuilt } = ctx;
@@ -123,7 +93,14 @@ export function createHouses(ctx) {
     const makeHouse = plotId => {
         const plot = RECANTO_PLOTS[plotId];
         const data = () => save().plots[plotId];
-        const model = () => RECANTO_HOUSES[data().m] || RECANTO_HOUSES.casinha;
+        // Modelo com a planta do casal aplicada (refeito só quando o save muda).
+        let planned = null;
+        const current = () => {
+            const d = data(), base = RECANTO_HOUSES[d.m] || RECANTO_HOUSES.casinha, raw = d.pl?.[d.m];
+            if (planned?.base !== base || planned.raw !== raw) { const plan = readPlan(base, raw); planned = { base, raw, plan, model: planOf(base, plan) }; }
+            return planned;
+        };
+        const model = () => current().model;
         const rot = plot.front === 'north' ? Math.PI : 0;
         const s = rot ? -1 : 1;
         const group = new THREE.Group();
@@ -133,6 +110,8 @@ export function createHouses(ctx) {
         scene.add(group);
         staticMeshes.push(group);
         const H = { plotId, plot, data, model, group, roof, marks, walls: [], shellColliders: [], itemColliders: [], cx: 0, cz: 0 };
+        H.plan = () => current().plan;
+        H.base = () => current().base;
         H.toLocal = (x, z) => ({ x: (x - H.cx) * s, z: (z - H.cz) * s });
         H.toWorld = (x, z) => ({ x: H.cx + x * s, z: H.cz + z * s });
         H.place = () => {
@@ -175,6 +154,20 @@ export function createHouses(ctx) {
                     if (seg.axis === 'x') holder.position.set(c, 0, seg.at); else holder.position.set(seg.at, 0, c);
                     wg.add(holder);
                     list.push({ wall, cap });
+                    // Papel de parede: uma folha por cômodo, do lado de dentro.
+                    [1, -1].forEach(face => m.rooms.forEach(r => {
+                        const paper = paperTexture(r.paper), x = seg.axis === 'x';
+                        if (!paper) return;
+                        const near = x ? (face > 0 ? r.z0 : r.z1) : (face > 0 ? r.x0 : r.x1), a = Math.max(p0, x ? r.x0 : r.z0), b = Math.min(p1, x ? r.x1 : r.z1);
+                        if (Math.abs(near - seg.at) > 0.01 || b - a < 0.05) return;
+                        const sheet = new THREE.PlaneGeometry(b - a, 1).translate(0, 0.5, 0), uv = sheet.attributes.uv;
+                        for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (b - a));
+                        const mesh = new THREE.Mesh(sheet, paperMaterial(r.paper, paper)), off = (WALL_T / 2 + 0.005) * face, mid = (a + b) / 2 - c;
+                        mesh.position.set(x ? mid : off, 0, x ? off : mid);
+                        mesh.rotation.y = x ? (face > 0 ? 0 : Math.PI) : face * Math.PI / 2;
+                        holder.add(mesh);
+                        list.push({ wall: mesh, cap: new THREE.Object3D() });
+                    }));
                     const half = len / 2;
                     H.shellColliders.push(seg.axis === 'x'
                         ? { minX: c - half, maxX: c + half, minZ: seg.at - WALL_T / 2, maxZ: seg.at + WALL_T / 2 }
@@ -182,6 +175,12 @@ export function createHouses(ctx) {
                 });
                 // Janelas: uma de cada lado da parede (dentro e fora).
                 const wins = [];
+                // Batentes dos vãos; a travessa de cima some com a parede baixa.
+                seg.gaps.forEach(([pos, width]) => {
+                    const put = (mesh, along, y = 0) => { mesh.position.set(seg.axis === 'x' ? along : seg.at, y, seg.axis === 'x' ? seg.at : along); wg.add(mesh); return mesh; }, box = (l, h) => (seg.axis === 'x' ? new THREE.BoxGeometry(l, h, WALL_T + 0.08) : new THREE.BoxGeometry(WALL_T + 0.08, h, l));
+                    for (const e of [-1, 1]) list.push({ wall: put(new THREE.Mesh(box(0.08, 1).translate(0, 0.5, 0), capMat), pos + e * (width / 2 - 0.02)), cap: new THREE.Object3D() });
+                    wins.push(put(new THREE.Mesh(box(width + 0.06, 0.16), capMat), pos, HOUSE_WALL_HEIGHT - 0.06));
+                });
                 m.windows.filter(([, side]) => side === seg.side).forEach(([pos]) => {
                     const inward = seg.side === 'back' ? 0 : seg.side === 'left' ? Math.PI / 2 : seg.side === 'right' ? -Math.PI / 2 : Math.PI;
                     [1, -1].forEach(face => {
@@ -199,6 +198,8 @@ export function createHouses(ctx) {
             const mat = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.03, 0.6), lambert('#b45309'));
             mat.position.set(m.doorX, 0.03, m.d / 2 + 0.45);
             shell.add(mat);
+            // Caminho de terra até a estrada, sempre em frente à porta.
+            if (plot.home) { const path = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.8).rotateX(-Math.PI / 2), lambert('#dcc391')); path.position.set(m.doorX, 0.01, m.d / 2 + 1.2); shell.add(path); }
             // Telhado: pirâmide de 4 lados um pouco maior que a casa.
             const cone = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4), lambert(m.roof || '#e0705e'));
             cone.rotation.y = Math.PI / 4;
@@ -207,7 +208,7 @@ export function createHouses(ctx) {
             cone.position.y = HOUSE_WALL_HEIGHT + rh / 2;
             roof.add(cone);
             if (m.price >= 15000) { const ch = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.4, 0.45), lambert('#9a3412')); ch.position.set(m.w * 0.28, HOUSE_WALL_HEIGHT + 0.9, -m.d * 0.15); roof.add(ch); }
-            H.setWalls(true, false);
+            H.setWalls(true, ...(cur === H && H.view ? H.view : [false])); // refeita com alguém dentro: as paredes da frente já nascem baixas
         };
         H.setWalls = (instant, inside, camYaw = 0, px = 0, pz = 0) => {
             const yaw = camYaw - rot;
@@ -251,8 +252,8 @@ export function createHouses(ctx) {
         H.grid = () => { const m = model(); return { nx: Math.round(m.w / HOUSE_CELL), nz: Math.round(m.d / HOUSE_CELL), m }; };
         H.cellToLocal = (x, z, fp) => { const m = model(); return { x: -m.w / 2 + (x + fp.w / 2) * HOUSE_CELL, z: -m.d / 2 + (z + fp.d / 2) * HOUSE_CELL }; };
         // Paredes e vãos: um móvel não atravessa linha de parede, nem fica na frente de porta ou vão.
-        H.blocked = (x, z, fp, floorItem) => {
-            const { nx, nz, m } = H.grid();
+        H.blocked = (x, z, fp, floorItem, m = model()) => {
+            const { nx, nz } = H.grid();
             if (x < 0 || z < 0 || x + fp.w > nx || z + fp.d > nz) return true;
             const x0 = -m.w / 2 + x * HOUSE_CELL, x1 = x0 + fp.w * HOUSE_CELL, z0 = -m.d / 2 + z * HOUSE_CELL, z1 = z0 + fp.d * HOUSE_CELL;
             const eps = 0.01;
@@ -283,6 +284,8 @@ export function createHouses(ctx) {
             });
         };
         H.canPlace = (id, x, z, r, ignore = -1) => !H.blocked(x, z, footprint(id, r), RECANTO_FURNITURE[id].floor) && !H.overlaps(id, x, z, r, ignore);
+        // Móveis que ficariam na frente de uma porta ou passagem com outra planta.
+        H.inTheWay = plan => { const m = planOf(H.base(), plan), bad = (it, planta) => H.blocked(it.x, it.z, footprint(it.i, it.r), RECANTO_FURNITURE[it.i].floor, planta); return data().it.filter(it => bad(it, m) && !bad(it, model())); };
         H.contains = (x, z, pad = 0) => { const l = H.toLocal(x, z), m = model(); return Math.abs(l.x) < m.w / 2 - WALL_T / 2 - pad && Math.abs(l.z) < m.d / 2 - WALL_T / 2 - pad; };
         H.near = (x, z, pad) => { const l = H.toLocal(x, z), m = model(); return Math.abs(l.x) < m.w / 2 + pad && Math.abs(l.z) < m.d / 2 + pad; };
         H.rebuild = () => { H.buildShell(); H.buildFurniture(); if (cur === H) refreshMarks(); onBuilt?.(); };
@@ -352,8 +355,10 @@ export function createHouses(ctx) {
             refreshMarks(); renderHud();
         }
         if (cur) {
+            paperMaterials.forEach(m => { m.emissiveIntensity = night ? 0.1 : 0.34; }); // de dia a luz da janela clareia as paredes
             const l = cur.toLocal(player.x, player.z);
-            cur.setWalls(false, true, camYaw, l.x, l.z);
+            cur.view = [true, camYaw, l.x, l.z];
+            cur.setWalls(false, ...cur.view);
             insideLight.position.set(cur.cx, 2.2, cur.cz);
             insideLight.intensity = night ? 2.2 : 0.4;
             if (ghost) ghost.position.y = 0.04 + Math.sin(performance.now() / 220) * 0.03;
@@ -380,13 +385,17 @@ export function createHouses(ctx) {
     const footEdge = new THREE.Mesh(new THREE.RingGeometry(0.66, 0.71, 4, 1).rotateX(-Math.PI / 2).rotateY(Math.PI / 4), markEdgeMat);
     footMesh.userData.shared = footEdge.userData.shared = true;
     let gridLines = null, ghost = null, ghostKey = '';
-    const decor = { on: false, mode: 'idle', sel: -1, ghost: null, from: -1 };
-    let panel = { open: false, tab: 'shop', cat: 'quarto' };
+    // wall: peça da parede escolhida { kind: 'door' | 'gap' | 'window', index (-1 = nova), t }.
+    const decor = { on: false, mode: 'idle', sel: -1, ghost: null, from: -1, wall: null };
+    let panel = { open: false, tab: 'shop', cat: 'quarto', room: 0 };
+    let pads = [];            // bolinhas do modo Paredes: { x, z, run }
     const refreshMarks = () => {
         [footMesh, footEdge, gridLines, ghost].forEach(o => o?.parent?.remove(o));
         if (gridLines) { gridLines.geometry.dispose(); gridLines = null; }
         if (ghost && (decor.mode !== 'place' || ghostKey !== `${decor.ghost?.id}|${decor.ghost?.r}`)) { ghost = null; ghostKey = ''; }
+        pads.forEach(p => p.mesh.parent?.remove(p.mesh)); pads = [];
         if (!cur || !decor.on) { ghost = null; return; }
+        if (decor.mode === 'walls') { showPads(); return; }
         const { nx, nz, m } = cur.grid();
         const pts = [];
         for (let i = 0; i <= nx; i++) { const x = -m.w / 2 + i * HOUSE_CELL; pts.push(x, 0.04, -m.d / 2, x, 0.04, m.d / 2); }
@@ -416,9 +425,81 @@ export function createHouses(ctx) {
         }
     };
 
+    // ---------- Paredes: porta, passagens e janelas ----------
+    const PAD = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    const showPads = () => {
+        const base = cur.base(), plan = cur.plan(), walls = new Map(wallsOf(base).map(w => [w.id, w])), turn = cur.plot.front === 'north' ? Math.PI : 0;
+        const pad = (wallId, pos, icon, color, size, run) => {
+            const w = walls.get(wallId), inward = { b: 0.42, l: 0.42, r: -0.42, f: -0.42 }[wallId] || 0, x = w.axis === 'x' ? pos : w.at + inward, z = w.axis === 'x' ? w.at + inward : pos;
+            const mesh = new THREE.Mesh(PAD, badgeMaterial(icon, color));
+            mesh.userData.shared = true; mesh.renderOrder = 9; mesh.scale.setScalar(size); mesh.position.set(x, 0.06, z); mesh.rotation.y = turn;
+            cur.marks.add(mesh); pads.push({ mesh, x, z, run });
+        };
+        const sel = decor.wall, pick = (kind, index, t = 0) => () => { decor.wall = { kind, index, t }; sfx('select'); refreshMarks(); renderHud(); };
+        const own = (kind, index, wall, pos, t) => {
+            const mine = sel?.kind === kind && sel.index === index;
+            if (!sel || mine) pad(wall, pos, kind, mine ? '#f59e0b' : '#3b82f6', mine ? 0.78 : 0.66, mine ? () => cancel() : pick(kind, index, t));
+        };
+        if (sel) {
+            const now = sel.index < 0 ? null : sel.kind === 'door' ? { wall: 'f', pos: plan.door } : (sel.kind === 'gap' ? plan.gaps : plan.windows)[sel.index];
+            wallSlots(base, plan, sel.kind, { index: sel.index, t: sel.t }).filter(s => !now || s.wall !== now.wall || Math.abs(s.pos - now.pos) > 0.3).forEach(s => pad(s.wall, s.pos, 'slot', '#22a35a', 0.46, () => moveWall(s)));
+        }
+        own('door', 0, 'f', plan.door);
+        plan.gaps.forEach((g, i) => own('gap', i, g.wall, g.pos, g.t));
+        plan.windows.forEach((w, i) => own('window', i, w.wall, w.pos));
+    };
+    // Troca a planta, se ninguém ficar preso e nenhum móvel ficar na frente.
+    const applyPlan = plan => {
+        const base = cur.base(), locked = lockedRooms(base, plan);
+        if (locked.length) { sfx('error'); toast(`Assim não dá para entrar em: ${locked.map(i => base.rooms[i].name).join(', ')}`); return false; }
+        const block = cur.inTheWay(plan);
+        if (block.length) { const def = RECANTO_FURNITURE[block[0].i]; sfx('error'); toast(`${def.emoji} ${def.name} está no caminho. Mude esse móvel de lugar primeiro.`); return false; }
+        const d = cur.data();
+        d.pl = { ...(d.pl || {}), [d.m]: packPlan(plan) };
+        persist(); cur.rebuild(); return true;
+    };
+    const copyPlan = () => { const p = cur.plan(); return { ...p, gaps: p.gaps.map(g => ({ ...g })), windows: p.windows.map(w => ({ ...w })), floors: [...p.floors], papers: [...p.papers] }; };
+    const moveWall = ({ wall, pos }) => {
+        const { kind, index, t } = decor.wall, plan = copyPlan(), list = kind === 'gap' ? plan.gaps : plan.windows, piece = kind === 'gap' ? { wall, pos, t } : { wall, pos };
+        if (kind === 'door') plan.door = pos; else if (index < 0) list.push(piece); else list[index] = piece;
+        if (!applyPlan(plan)) return;
+        decor.wall = null; sfx('plant'); refreshMarks(); renderHud();
+    };
+    const wallAction = (what, value) => {
+        if (!cur || !decor.on) return;
+        const sel = decor.wall;
+        if (what === 'open') { decor.mode = 'walls'; decor.wall = null; decor.sel = -1; panel.open = false; renderPanel(); }
+        else if (what === 'close') { decor.mode = 'idle'; decor.wall = null; }
+        else if (what === 'add') {
+            if (!wallSlots(cur.base(), cur.plan(), value).length) { sfx('error'); toast(value === 'gap' ? 'Não sobrou parede para outra passagem' : 'Não sobrou parede para outra janela'); return; }
+            decor.wall = { kind: value, index: -1, t: 0 };
+        } else if (what === 'remove' && sel && sel.kind !== 'door') {
+            const plan = copyPlan(); (sel.kind === 'gap' ? plan.gaps : plan.windows).splice(sel.index, 1);
+            if (!applyPlan(plan)) return;
+            decor.wall = null;
+        } else if (what === 'type' && sel?.kind === 'gap') {
+            const t = sel.t ? 0 : 1;
+            if (sel.index >= 0) {
+                const plan = copyPlan(), g = plan.gaps[sel.index], slots = wallSlots(cur.base(), plan, 'gap', { index: sel.index, t }).filter(s => s.wall === g.wall).sort((a, b) => Math.abs(a.pos - g.pos) - Math.abs(b.pos - g.pos)); // no lugar mais perto em que o arco cabe
+                if (!slots.length || Math.abs(slots[0].pos - g.pos) > 1) { sfx('error'); toast('O arco não cabe nesta parede'); return; }
+                plan.gaps[sel.index] = { wall: g.wall, pos: t ? slots[0].pos : g.pos, t };
+                if (!applyPlan(plan)) return;
+            }
+            sel.t = t;
+        }
+        sfx('select'); refreshMarks(); renderHud();
+    };
+    const setFinish = (what, value) => {
+        if (!cur) return;
+        const plan = copyPlan();
+        if (what === 'room') { panel.room = value; renderPanel(); return; }
+        if (what === 'floor') plan.floors[panel.room] = value; else if (what === 'paper') plan.papers[panel.room] = value; else if (what === 'out') plan.out = value; else if (what === 'roof') plan.roof = value;
+        if (applyPlan(plan)) { sfx('plant'); renderPanel(); }
+    };
+
     // ---------- Decorar ----------
     const setDecor = on => {
-        decor.on = on && !!cur; decor.mode = 'idle'; decor.sel = -1; decor.ghost = null; decor.from = -1;
+        decor.on = on && !!cur; decor.wall = null; decor.mode = 'idle'; decor.sel = -1; decor.ghost = null; decor.from = -1;
         if (!decor.on) panel.open = false;
         cur?.buildFurniture(); refreshMarks(); renderHud(); renderPanel();
     };
@@ -445,6 +526,11 @@ export function createHouses(ctx) {
         if (!cur || !decor.on || !point) return;
         const m = cur.model();
         const l = cur.toLocal(point.x, point.z);
+        if (decor.mode === 'walls') {
+            const hit = pads.map(p => ({ p, d: Math.hypot(p.x - l.x, p.z - l.z) })).sort((a, b) => a.d - b.d)[0];
+            if (hit?.d < 0.45) hit.p.run();
+            return;
+        }
         const cx = Math.floor((l.x + m.w / 2) / HOUSE_CELL), cz = Math.floor((l.z + m.d / 2) / HOUSE_CELL);
         if (decor.mode === 'place') {
             const fp = footprint(decor.ghost.id, decor.ghost.r);
@@ -484,6 +570,7 @@ export function createHouses(ctx) {
     };
     const cancel = () => {
         if (decor.mode === 'place') { decor.mode = 'idle'; decor.ghost = null; decor.from = -1; cur?.buildFurniture(); }
+        else if (decor.mode === 'walls') { if (decor.wall) decor.wall = null; else decor.mode = 'idle'; }
         else decor.sel = -1;
         refreshMarks(); renderHud();
     };
@@ -556,6 +643,18 @@ export function createHouses(ctx) {
                 <button class="recanto-pill" data-click="recantoHouseRotate()"><i class="ph-bold ph-arrow-clockwise"></i> Girar</button>
                 <button class="recanto-pill is-active" ${ok ? '' : 'disabled'} data-click="recantoHouseConfirm()"><i class="ph-bold ph-check"></i> Colocar</button>
                 <button class="recanto-pill" data-click="recantoHouseCancel()"><i class="ph-bold ph-x"></i></button>`;
+        } else if (decor.mode === 'walls' && decor.wall) {
+            const { kind, index, t } = decor.wall, name = kind === 'door' ? '🚪 Porta de entrada' : kind === 'window' ? '🪟 Janela' : `🚪 ${GAP_TYPES[t].name}`;
+            html = `<span class="recanto-decor-info"><b>${name}</b><small>Toque num + verde para pôr ali</small></span>
+                ${kind === 'gap' ? `<button class="recanto-pill" data-click="recantoHouseWall('type')"><i class="ph-bold ph-arrows-horizontal"></i> ${t ? 'Virar porta' : 'Virar arco'}</button>` : ''}
+                ${kind !== 'door' && index >= 0 ? '<button class="recanto-pill" data-click="recantoHouseWall(\'remove\')"><i class="ph-bold ph-trash"></i> Tirar</button>' : ''}
+                <button class="recanto-pill" data-click="recantoHouseCancel()" aria-label="Voltar"><i class="ph-bold ph-x"></i></button>`;
+        } else if (decor.mode === 'walls') {
+            html = `<span class="recanto-decor-info"><b>🚪 Portas e janelas</b><small>Toque numa bolinha azul para mudar</small></span>
+                <button class="recanto-pill is-active" data-click="recantoHouseWall('add','window')"><i class="ph-bold ph-plus"></i> Janela</button>
+                ${cur.base().walls.length ? '<button class="recanto-pill is-active" data-click="recantoHouseWall(\'add\',\'gap\')"><i class="ph-bold ph-plus"></i> Passagem</button>' : ''}
+                <button class="recanto-pill" data-click="recantoHousePanel('finish')"><i class="ph-bold ph-palette"></i> Cores e pisos</button>
+                <button class="recanto-pill" data-click="recantoHouseWall('close')"><i class="ph-bold ph-check"></i> Pronto</button>`;
         } else if (decor.sel >= 0 && cur.data().it[decor.sel]) {
             const def = RECANTO_FURNITURE[cur.data().it[decor.sel].i];
             html = `<span class="recanto-decor-info"><b>${def.emoji} ${esc(def.name)}</b><small>O que fazer com ele?</small></span>
@@ -568,6 +667,7 @@ export function createHouses(ctx) {
             html = `<span class="recanto-decor-info"><b>🎨 Decorando</b><small>Toque num móvel para mexer nele</small></span>
                 <button class="recanto-pill is-active" data-click="recantoHousePanel('shop')"><i class="ph-bold ph-storefront"></i> Móveis</button>
                 <button class="recanto-pill" data-click="recantoHousePanel('stored')"><i class="ph-bold ph-archive-box"></i> Guardados${stored ? ` (${stored})` : ''}</button>
+                <button class="recanto-pill" data-click="recantoHouseWall('open')"><i class="ph-bold ph-door"></i> Paredes</button>
                 <button class="recanto-pill" data-click="recantoHousePanel('houses')"><i class="ph-bold ph-house-line"></i> Casa</button>
                 <button class="recanto-pill" data-click="recantoHouseDecorDone()"><i class="ph-bold ph-check"></i> Pronto</button>`;
         }
@@ -598,6 +698,17 @@ export function createHouses(ctx) {
                 return `<div class="recanto-skin"><span class="recanto-skin-emoji">${def.emoji}</span><div><b>${esc(def.name)}</b><small>${n} guardado${n === 1 ? '' : 's'}</small></div><button class="recanto-pill is-active" data-click="recantoHousePlace('${id}')">Colocar</button></div>`;
             }).join('') : '<p class="recanto-settings-note">Nada guardado. Compre móveis na aba Móveis ou guarde um que já está na casa.</p>';
             content += '<p class="recanto-settings-note">Guardados valem para todas as suas casas.</p>';
+        } else if (panel.tab === 'finish') {
+            const plan = cur.plan(), rooms = cur.base().rooms, room = Math.min(panel.room, rooms.length - 1);
+            panel.room = room;
+            const look = (type, id) => `background-image:url(${finishSample(type, id)})`;
+            const grid = (what, list, now, style) => `<div class="recanto-finishes">${list.map(([id, name]) => `<button class="recanto-finish is-${what} ${now === id ? 'is-active' : ''}" aria-pressed="${now === id}" data-click="recantoHouseFinish('${what}','${id}')"><i style="${style(id)}"></i><span>${name}</span></button>`).join('')}</div>`;
+            content = `${rooms.length > 1 ? `<div class="recanto-pills recanto-house-cats">${rooms.map((r, i) => `<button class="recanto-pill ${i === room ? 'is-active' : ''}" data-click="recantoHouseFinish('room',${i})">${esc(r.name)}</button>`).join('')}</div>` : ''}
+                <h4 class="recanto-finish-title">Piso</h4>${grid('floor', HOUSE_FLOORS, plan.floors[room], id => look('floor', id))}
+                <h4 class="recanto-finish-title">Parede</h4>${grid('paper', HOUSE_PAPERS, plan.papers[room], id => look('paper', id))}
+                <h4 class="recanto-finish-title">Por fora</h4>${grid('out', HOUSE_WALL_COLORS, plan.out, id => `background:${id}`)}
+                <h4 class="recanto-finish-title">Telhado</h4>${grid('roof', HOUSE_ROOF_COLORS, plan.roof, id => `background:${id}`)}
+                <p class="recanto-settings-note">Mudar é de graça, quantas vezes quiser. Portas e janelas mudam no botão Paredes.</p>`;
         } else {
             const ps = plotSize(cur.plotId);
             content = RECANTO_HOUSE_IDS.map(id => {
@@ -615,7 +726,7 @@ export function createHouses(ctx) {
             <div class="recanto-modal-card recanto-wardrobe">
                 <div class="recanto-settings-head"><div><p class="recanto-eyebrow">${esc(cur.model().name)} · ${esc(cur.plot.name)}</p><b>Você tem 🪙 ${price(s.coins)}</b></div>
                 <button class="recanto-btn is-small" data-click="recantoHousePanelClose()"><i class="ph-bold ph-x"></i></button></div>
-                <div class="recanto-pills is-center">${tab('shop', '🛋️ Móveis')}${tab('stored', '📦 Guardados')}${tab('houses', '🏠 Casa')}</div>
+                <div class="recanto-pills is-center">${tab('shop', '🛋️ Móveis')}${tab('stored', '📦 Guardados')}${tab('finish', '🎨 Cores')}${tab('houses', '🏠 Casa')}</div>
                 <div class="recanto-wardrobe-body">${content}</div>
             </div>`;
         el.classList.remove('is-hidden');
@@ -645,13 +756,14 @@ export function createHouses(ctx) {
         back: () => {
             if (!cur || !decor.on) return false;
             if (panel.open) { panel.open = false; renderPanel(); renderHud(); }
-            else if (decor.mode === 'place' || decor.sel >= 0) cancel();
+            else if (decor.mode !== 'idle' || decor.sel >= 0) cancel();
             else setDecor(false);
             return true;
         },
         setCat: id => { panel.cat = id; renderPanel(); },
         buy: (id, player) => buyFurniture(id, player),
         place: (id, player) => startPlace(id, player),
-        switchHouse, rotate, confirm, cancel, moveSel, storeSel
+        switchHouse, rotate, confirm, cancel, moveSel, storeSel, wallAction, setFinish,
+        plan: () => cur?.plan() || null, pads: () => pads.map(p => ({ ...cur.toWorld(p.x, p.z), slot: p.mesh.scale.x < 0.5 }))
     };
 }

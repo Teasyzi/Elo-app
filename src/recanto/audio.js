@@ -1,10 +1,14 @@
-// Recanto do Elo: sons e música, todos gerados no navegador (Web Audio), sem arquivos para baixar.
-// - Efeitos curtos por ação (arar, plantar, regar, colher, vender, comer, pular, passos…).
+// Recanto do Elo: sons e música (Web Audio).
+// - Gravações de verdade para animais, passos, pulo e trabalho na roça: um arquivo só, recanto/sounds/recanto.mp3,
+//   cortado pela tabela de sound-bank.js (scripts/recanto-sounds.mjs; todas CC0).
+// - Avisos da tela (moeda, compra, missão…) gerados no navegador.
 // - Música ambiente generativa: caixinha de música sobre acordes suaves, mais calma à noite,
 //   com passarinhos de dia e grilos à noite.
 // Volumes e mudo ficam salvos no aparelho. O áudio só liga depois do primeiro toque (regra dos navegadores).
 
-import { animalVoice } from './animal-voices.js';
+import { SOUND_BANK, SOUND_MARK } from './sound-bank.js';
+
+const SOUNDS_URL = `${import.meta.env?.BASE_URL || '/'}recanto/sounds/recanto.mp3`;
 
 const SETTINGS_KEY = 'elo_recanto_audio_v1';
 const DEFAULTS = { music: 0.5, sfx: 0.8, muted: false };
@@ -105,30 +109,56 @@ export function createRecantoAudio() {
     const arp = (notes, { step = 0.07, type = 'triangle', gain = 0.22, dur = 0.28, at = 0 } = {}) =>
         notes.forEach((n, i) => tone(hz(n), { type, at: at + i * step, dur, gain }));
 
+    // ---------- Gravações ----------
+    let bank = null, bankAsked = false, bankShift = 0;
+    const loadBank = async () => {
+        if (bankAsked) return;
+        bankAsked = true;
+        try {
+            const res = await fetch(SOUNDS_URL);
+            if (!res.ok) throw new Error(`sons ${res.status}`);
+            const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
+            // O mp3 ganha um silêncio no começo que muda de navegador para navegador: o estalo inicial diz quanto.
+            const d = buffer.getChannelData(0), end = Math.min(d.length, buffer.sampleRate / 4);
+            let i = 0;
+            while (i < end && Math.abs(d[i]) < 0.4) i++;
+            bankShift = i < end ? i / buffer.sampleRate - SOUND_MARK : 0;
+            bank = buffer;
+        } catch (error) { bankAsked = false; console.warn('Recanto: sons indisponíveis', error); }
+    };
+    const lastTake = new Map();
+    // rate: mais rápido = mais agudo. muffle: 0 a 1, abafado pela distância.
+    const sample = (name, { volume = 1, rate = 1, muffle = 0, at = 0 } = {}) => {
+        const takes = SOUND_BANK[name];
+        if (!bank || !takes || volume <= 0.01) return;
+        // Nunca a mesma versão duas vezes seguidas.
+        let i = Math.floor(Math.random() * takes.length);
+        if (takes.length > 1 && i === lastTake.get(name)) i = (i + 1) % takes.length;
+        lastTake.set(name, i);
+        const [start, dur] = takes[i], src = ctx.createBufferSource(), g = ctx.createGain();
+        src.buffer = bank; src.playbackRate.value = rate; g.gain.value = volume;
+        let out = src.connect(g);
+        if (muffle) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 9000 * Math.pow(0.14, muffle); out = out.connect(f); }
+        out.connect(sfxBus);
+        src.start(ctx.currentTime + at, Math.max(0, start + bankShift), dur);
+    };
+    const vary = (amount = 0.06) => 1 - amount + Math.random() * amount * 2;
+
     const SFX = {
-        till: () => {
-            noise({ dur: 0.16, freq: 520, to: 180, gain: 0.5 });
-            tone(110, { to: 55, dur: 0.16, gain: 0.45 });
-            noise({ at: 0.05, dur: 0.12, filter: 'bandpass', freq: 1400, q: 0.8, gain: 0.12 });
-        },
-        plant: () => {
-            tone(520, { to: 880, dur: 0.09, gain: 0.25 });
-            noise({ at: 0.02, dur: 0.08, freq: 900, gain: 0.12 });
-            tone(hz(79), { type: 'triangle', at: 0.08, dur: 0.18, gain: 0.1 });
-        },
-        water: () => {
-            noise({ dur: 0.45, filter: 'bandpass', freq: 3200, to: 1100, q: 1.4, gain: 0.22, attack: 0.04 });
-            for (let i = 0; i < 4; i++) tone(1100 + Math.random() * 900, { to: 1900 + Math.random() * 600, at: 0.05 + i * 0.07 + Math.random() * 0.03, dur: 0.06, gain: 0.08 });
-        },
-        refill: () => {
-            for (let i = 0; i < 7; i++) tone(380 + i * 70 + Math.random() * 40, { to: 700 + i * 90, at: i * 0.055, dur: 0.07, gain: 0.12 });
-            noise({ dur: 0.5, filter: 'bandpass', freq: 900, to: 1800, q: 2, gain: 0.08, attack: 0.05 });
-        },
+        till: () => sample('till', { rate: vary() }),
+        plant: () => sample('plant', { rate: vary() }),
+        water: () => sample('water', { rate: vary(0.04) }),
+        refill: () => sample('refill', { rate: vary(0.04) }),
         harvest: () => {
-            noise({ dur: 0.1, freq: 1200, to: 300, gain: 0.2 });
-            arp([72, 76, 79, 84], { step: 0.06, gain: 0.2 });
-            tone(hz(96), { at: 0.24, dur: 0.35, gain: 0.05 });
+            sample('harvest', { rate: vary() });
+            sample('harvest', { rate: vary(), volume: 0.7, at: 0.07 });
+            arp([79, 84], { at: 0.13, step: 0.07, gain: 0.06, dur: 0.22, type: 'sine' }); // só um brilho discreto de "ganhou"
         },
+        eat: () => sample('eat'),
+        jump: () => sample('jump', { rate: vary(0.08) }),
+        land: ({ ground = 'grass' } = {}) => { sample('land', { rate: vary(), volume: 0.6 }); sample(`step_${ground}`, { rate: 0.92, volume: 1.5 }); },
+        // ground: grass, wood ou stone · run: passo mais forte
+        step: ({ ground = 'grass', run = false } = {}) => sample(`step_${ground}`, { rate: vary(0.07) * (run ? 1.06 : 1), volume: (run ? 1.15 : 0.7) * vary(0.12) }),
         sell: () => {
             tone(hz(83), { type: 'square', dur: 0.09, gain: 0.07 });
             tone(hz(88), { type: 'square', at: 0.08, dur: 0.32, gain: 0.07 });
@@ -143,13 +173,6 @@ export function createRecantoAudio() {
             tone(hz(91), { type: 'triangle', at: 0.07, dur: 0.18, gain: 0.18 });
             noise({ at: 0.02, dur: 0.06, freq: 2500, gain: 0.05 });
         },
-        eat: () => {
-            for (let i = 0; i < 3; i++) noise({ at: i * 0.13, dur: 0.08, filter: 'bandpass', freq: 700 + Math.random() * 500, q: 1.5, gain: 0.3 });
-            arp([76, 81], { at: 0.42, step: 0.08, gain: 0.12, type: 'sine' });
-        },
-        jump: () => tone(260, { type: 'triangle', to: 620, dur: 0.16, gain: 0.16 }),
-        land: () => { noise({ dur: 0.1, freq: 380, to: 120, gain: 0.22 }); tone(90, { to: 60, dur: 0.08, gain: 0.18 }); },
-        step: () => noise({ dur: 0.05, filter: 'bandpass', freq: 500 + Math.random() * 300, q: 0.9, gain: 0.05 }),
         select: () => tone(1250, { type: 'triangle', dur: 0.04, gain: 0.08 }),
         open: () => arp([72, 79], { step: 0.05, gain: 0.1, dur: 0.15, type: 'sine' }),
         close: () => arp([79, 72], { step: 0.05, gain: 0.08, dur: 0.12, type: 'sine' }),
@@ -256,19 +279,22 @@ export function createRecantoAudio() {
             if (!ensure()) return;
             if (ctx.state === 'suspended' && !paused) ctx.resume().catch(() => {});
             startMusic();
+            loadBank();
         },
+        get hasSounds() { return !!bank; },
         get ready() { return !!ctx && ctx.state === 'running'; },
-        play(name) {
+        play(name, options) {
             if (!ctx || ctx.state !== 'running' || settings.muted || !SFX[name]) return;
             const now = ctx.currentTime;
             if (now - (lastPlayed.get(name) || -1) < 0.045) return;
             lastPlayed.set(name, now);
-            try { SFX[name](); } catch (_) {}
+            try { SFX[name](options); } catch (_) {}
         },
-        // Voz de um animal: cada um tem o seu tom; o volume vem da distância.
-        animal(id, mood, options) {
+        // Voz de um animal: cada um tem o seu tom; perto é alto e claro, longe é baixo e abafado.
+        animal(id, mood, { pitch = 1, volume = 1 } = {}) {
             if (!ctx || ctx.state !== 'running' || settings.muted || paused) return;
-            try { animalVoice(ctx, sfxBus, id, mood, options); } catch (_) {}
+            const name = SOUND_BANK[`${id}_${mood}`] ? `${id}_${mood}` : `${id}_idle`;
+            try { sample(name, { rate: pitch * vary(0.03), volume, muffle: 1 - volume }); } catch (_) {}
         },
         setNight(value) {
             if (value === night) return;

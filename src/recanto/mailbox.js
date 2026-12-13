@@ -19,21 +19,25 @@ export function createMailbox(ctx) {
     const save = () => getSave();
     const group = new THREE.Group();
     scene.add(group);
-    const colliders = [];
+    const mailHit = { type: 'circle', x: 0, z: 0, r: 0.3 }, boardHit = { type: 'box', minX: 0, maxX: 0, minZ: 0, maxZ: 0 }, colliders = [mailHit, boardHit];
 
     // Ao lado esquerdo da porta da casa do terreno principal (o dono, na visita, fica do lado direito).
-    const door = house.doorOf('p1') || { x: -8.8, z: -2.7, front: 'south' };
-    const side = door.front === 'north' ? -1 : 1;
-    const MAIL = { x: door.x - 1.35 * side, z: door.z + 0.55 * side };
-    const BOARD = { x: door.x - 2.6 * side, z: door.z + 0.35 * side };
-    const rot = door.front === 'north' ? Math.PI : 0;
+    // O casal pode mudar a porta de lugar: place() leva as duas junto.
+    const MAIL = { x: 0, z: 0 }, BOARD = { x: 0, z: 0 };
+    const place = () => {
+        const door = house.doorOf('p1') || { x: -8.8, z: -2.7, front: 'south' }, side = door.front === 'north' ? -1 : 1;
+        Object.assign(MAIL, { x: door.x - 1.35 * side, z: door.z + 0.55 * side });
+        Object.assign(BOARD, { x: door.x - 2.6 * side, z: door.z + 0.35 * side });
+        mailbox.position.set(MAIL.x, 0, MAIL.z); board.position.set(BOARD.x, 0, BOARD.z);
+        mailbox.rotation.y = board.rotation.y = side < 0 ? Math.PI : 0;
+        Object.assign(mailHit, MAIL);
+        Object.assign(boardHit, { minX: BOARD.x - 0.6, maxX: BOARD.x + 0.6, minZ: BOARD.z - 0.15, maxZ: BOARD.z + 0.15 });
+    };
 
     const box = (parent, w, h, d, color, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lambert(color)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
 
     // Caixa de correio: poste, caixa rosa com tampa redonda e a bandeirinha que sobe quando tem presente.
     const mailbox = new THREE.Group();
-    mailbox.position.set(MAIL.x, 0, MAIL.z);
-    mailbox.rotation.y = rot;
     group.add(mailbox);
     box(mailbox, 0.1, 0.95, 0.1, '#7c4f2c', 0, 0.47, 0);
     box(mailbox, 0.42, 0.3, 0.62, '#f472b6', 0, 1.08, 0);
@@ -46,12 +50,9 @@ export function createMailbox(ctx) {
     mailbox.add(flag);
     box(flag, 0.03, 0.34, 0.04, '#e11d48', 0, 0.17, 0);
     box(flag, 0.03, 0.12, 0.16, '#e11d48', 0, 0.3, 0.08);
-    colliders.push({ type: 'circle', x: MAIL.x, z: MAIL.z, r: 0.3 });
 
     // Placa de recados: quadro de madeira com bilhetinhos presos.
     const board = new THREE.Group();
-    board.position.set(BOARD.x, 0, BOARD.z);
-    board.rotation.y = rot;
     group.add(board);
     box(board, 0.09, 1.25, 0.09, '#7c4f2c', -0.48, 0.62, 0);
     box(board, 0.09, 1.25, 0.09, '#7c4f2c', 0.48, 0.62, 0);
@@ -70,7 +71,7 @@ export function createMailbox(ctx) {
         board.add(p);
         papers.push(p);
     });
-    colliders.push({ type: 'box', minX: BOARD.x - 0.6, maxX: BOARD.x + 0.6, minZ: BOARD.z - 0.15, maxZ: BOARD.z + 0.15 });
+    place();
 
     let flagUp = 0;
     const sync = () => {
@@ -215,7 +216,8 @@ export function createMailbox(ctx) {
 
     return {
         colliders, sync, update, actionAt, close, render,
-        reserved: [{ x: MAIL.x, z: MAIL.z, r: 0.8 }, { x: BOARD.x, z: BOARD.z, r: 1 }],
+        place,
+        get reserved() { return [{ x: MAIL.x, z: MAIL.z, r: 0.8 }, { x: BOARD.x, z: BOARD.z, r: 1 }]; },
         pick: k => { pick = k; qty = Math.min(qty, getMine()?.inv[k] || 1); render(); sfx('select'); },
         qty: d => { qty += d; render(); },
         give, sendNote,

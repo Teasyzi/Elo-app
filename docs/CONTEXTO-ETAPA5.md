@@ -138,7 +138,7 @@ Testes no emulador (13/12/2026): **Worker 41/41, Rules 30/30**; sem emulador: **
 **Quebrado:**
 - **Atualização obrigatória do APK** não obriga: `minimumVersionCode` não é lido por `src/android/android-distribution-v36-12.js`.
 - **Dois aparelhos abertos ao mesmo tempo:** vale a última gravação.
-- **Presentes e bilhetes da visita não chegam:** `sendVisitHelp` (`src/recanto/visit.js`) não manda `gift` nem `note` para o Worker (visto no código em 13/12/2026, falta o ok para corrigir).
+- ✅ **Presentes e bilhetes da visita:** corrigidos na branch em 13/12/2026. Falta conferir com duas contas de verdade. As frutas como presente esperam a publicação do Worker.
 - ✅ **Esc** nos painéis: corrigido em 13/12/2026 (`docs/RECANTO-DO-ELO.md` §28.23).
 
 **Ainda sem conferir na tela:** conversa, presente e pedido dos moradores; visita real entre duas contas; câmera livre ao atravessar o portal.
@@ -149,7 +149,7 @@ Testes no emulador (13/12/2026): **Worker 41/41, Rules 30/30**; sem emulador: **
 
 **Rules da loja nova:** publicadas em 13/12/2026 (§8). A conta já aceita `perks`, `gear` e energia até 150.
 
-**Plano geral, com o bloco 1 feito:** `docs/PLANO-RECANTO-VIVO.md` (skins com cara de Paint, casas por fora e por dentro, partes da casa que mudam de lugar, pesca, os dois ao vivo, jogo de ritmo e sons), com a ordem sugerida.
+**Plano geral, com o bloco 1 feito:** `docs/PLANO-RECANTO-VIVO.md` (casas por fora e Casa dos Sonhos, pesca, os dois ao vivo, jogo de ritmo, sons de ambiente e música), com a ordem sugerida. Feitos em 13/12/2026: loja, sons gravados (§28.24), skins com tecido (§28.25) e casa editável (§28.26).
 
 **Para desenhar e aprovar:** Akai Ville viva (conversa em balão, personalidades, missões por amizade, pesca de verdade e itens para vender; inclui a #7), desenhada em `docs/AKAI-VILLE-PROPOSTA.md` e aguardando o ok; exterior das casas (#5); tirar o Recanto da BETA e liberar o câmbio.
 

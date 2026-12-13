@@ -746,3 +746,11 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - **Vozes** de galinha, vaca e alpaca, geradas no aparelho.
 - No plano (`docs/PLANO-RECANTO-VIVO.md`): skins com cara de Paint e partes da casa que mudam de lugar.
 - **Achado, sem corrigir:** `sendVisitHelp` (`src/recanto/visit.js`) não envia `gift` nem `note`, embora o Worker aceite. Presente de visita volta para quem mandou e bilhete se perde, desde `d01ab35`.
+
+### Visita, sons, skins e casa (13/12/2026, `feat/etapa5`, não publicado)
+- **Corrigido: presentes e bilhetes da visita não chegavam.** O jogo tirava o presente de quem deu e não mandava nem ele nem o bilhete ao servidor. Agora manda, e o que o servidor recusar volta para quem deu. As frutas novas só são aceitas como presente depois de publicar o Worker.
+- **Sons gravados** no lugar dos sintéticos: vaca, galinha, alpaca, passos na grama, na madeira e na pedra, pulo, queda, arar, plantar, regar, encher, colher e comer (`docs/RECANTO-DO-ELO.md` §28.24, com os créditos).
+- **Skins:** estampas lisas, tecido com costura, dobra e sombra, e peças refeitas (§28.25).
+- **Casa editável:** porta, passagens e janelas mudam de lugar; piso e papel de parede por cômodo; cores de fora e do telhado (§28.26). Não precisa de Rules novas.
+- **Câmera dentro de casa** não chega mais perto do personagem quando uma parede é refeita.
+- Testes: 53 unitários, Worker 41/41 e Rules 30/30.

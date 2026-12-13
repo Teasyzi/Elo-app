@@ -366,6 +366,8 @@ test('Recanto: só o dono lê e grava a própria fazenda, com formato válido', 
   await assertFails(setDoc(mine, { ...farm, house: { ...house, it: Array.from({ length: 81 }, () => ({ i: 'plant', x: 0, z: 0, r: 0 })) } }));
   await assertFails(setDoc(mine, { ...farm, house: { ...house, it: 'muitos' } }));
   // Bloco C3: terrenos, plantação que cresce, móveis guardados e construções.
+  // Planta mudada pelo casal (shared/recanto-house-plan.js), dentro do terreno.
+  await assertSucceeds(setDoc(mine, { ...farm, plots: { p1: { k: 'house', ...house, pl: { chale: { d: 100, g: ['0:200:1'], w: ['b:-250'], f: ['oak', 'rose'], p: ['stripes', 'plain'], o: '#cfe6f7', t: '#3f6fb0' } } } } }));
   const estate = { field: 2, plots: { p1: { k: 'house', ...house }, p2: { k: 'field' } }, furn: { plant: 2 }, builds: ['silo'] };
   await assertSucceeds(setDoc(mine, { ...farm, ...estate }));
   await assertFails(setDoc(mine, { ...farm, ...estate, field: 11 }));

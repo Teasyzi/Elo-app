@@ -209,7 +209,7 @@ export function createAnimals(ctx) {
     // Vozes: cada bicho tem o seu tom (sai do nome), fala de vez em quando e mais alto de perto. Nunca dois ao mesmo tempo.
     const EARSHOT = 13;
     let hush = 2;
-    const pitchOf = e => { let n = 0; for (const c of e.key) n = (n * 31 + c.charCodeAt(0)) % 997; return 0.88 + n / 997 * 0.26; };
+    const pitchOf = e => { let n = 0; for (const c of e.key) n = (n * 31 + c.charCodeAt(0)) % 997; return 0.92 + n / 997 * 0.16; };
     const say = (e, mood, least = 0) => {
         if (away() || !lastPlayer) return;
         const d = Math.hypot(lastPlayer.x - e.group.position.x, lastPlayer.z - e.group.position.z), near = Math.max(least, Math.pow(Math.max(0, 1 - d / EARSHOT), 1.6));

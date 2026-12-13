@@ -869,6 +869,12 @@ export function createVila(ctx) {
         openPhoto, closePhoto, photoPose, photoFrame, togglePhotoClean,
         get photoState() { return photo; },
         get open() { return open; },
+        // Som do passo: pedra na praça, madeira no píer, terra e grama no resto.
+        groundAt: p => {
+            const x = p.x - O.x, z = p.z - O.z;
+            if (Math.hypot(x, z - 2) < 6.9) return 'stone';
+            return Math.abs(x + 7.9) < 2.2 && Math.abs(z - 15) < 1 ? 'wood' : 'grass';
+        },
         nearFarmGate: player => Math.hypot(player.x - FARM_GATE.x, player.z - FARM_GATE.z) < FARM_GATE.r,
         dispose() {
             disposed = true;

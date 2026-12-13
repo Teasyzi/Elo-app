@@ -37,7 +37,7 @@ import { WORKSHOP_RESERVED, createMachines } from './machines.js';
 import { createPortal, heartShape } from './portal.js';
 import { startTravel } from './travel.js';
 import { loadPartnerFarm, sendVisitHelp, testFarmState, watchVisits } from './visit.js';
-import { RECANTO_CARE_BOOST, RECANTO_VISIT_LIMITS, applyVisits, canCareWater, visitDoneText, visitSummaryText } from '../../shared/recanto-visits.js';
+import { RECANTO_CARE_BOOST, RECANTO_VISIT_LIMITS, applyVisits, canCareWater, refusedGifts, visitDoneText, visitSummaryText } from '../../shared/recanto-visits.js';
 import { createMailbox } from './mailbox.js';
 import { FARM_GATE, PHOTO_STAGE, VILA_ORIGIN, VILA_SPAWN, createVila } from './vila.js';
 import { VILA_NAME } from '../../shared/recanto-vila.js';
@@ -194,8 +194,10 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
 
     // ---------- Som ----------
     const audio = createRecantoAudio();
-    const sfx = name => audio.play(name);
+    const sfx = (name, options) => audio.play(name, options);
     const unlockAudio = () => audio.unlock();
+    // Som do passo: madeira dentro de casa e no píer, pedra na vila, grama na fazenda.
+    const groundSound = () => (house.inside ? 'wood' : inVila ? vila.groundAt?.(player) || 'stone' : 'grass');
     root.addEventListener('pointerdown', unlockAudio, true);
     const renderMute = () => {
         const btn = $('mute');
@@ -231,7 +233,6 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const pathMat = lambert('#dcc391');
     const PATHS = [
         MAIN_ROAD,               // estrada principal, de ponta a ponta (x, z, largura, profundidade)
-        [-7, -2.4, 1.2, 1.8],    // porta da casa
         [3, 8.2, 1.4, 1.6],      // entrada do campo
         [-7.6, 2.4, 1.2, 7.2],   // até a loja
         [10.8, 0.2, 1.2, 3.6],   // até a caixa de venda
@@ -768,11 +769,12 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
 
     // ---------- Casa (fachada e por dentro) ----------
+    let mailbox = null; // criado mais abaixo, ao lado da porta
     const house = createHouses({
         scene, lambert, staticMeshes, root, toast, sfx, persist,
         getSave: () => save,
         onCoins: () => { coinHold = 0; },
-        onBuilt: () => { if (renderer) applyShadowFlags(); }
+        onBuilt: () => { if (renderer) applyShadowFlags(); if (mailbox) { mailbox.place(); scenery.clearDoor(house.doorOf('p1')?.x ?? -8.8); occludersAge = Infinity; } } // paredes novas: sombra, correio e câmera
     });
     house.preload().catch(e => console.warn('Recanto: móveis indisponíveis', e));
     let fieldRects = unlockedFieldRects(save);
@@ -819,7 +821,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     staticMeshes.push(...equipment.groups);
     equipment.sync();
     // Caixa de correio e placa de recados (bloco D3), ao lado da porta da casa principal.
-    const mailbox = createMailbox({
+    scenery.clearDoor(house.doorOf('p1')?.x ?? -8.8);
+    mailbox = createMailbox({
         scene, lambert, root, sfx, toast, house, visiting, invAdd, fx, slotFor, persist,
         getSave: () => save,
         getMine: () => mine,
@@ -2007,7 +2010,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             player.z += mz * speedNow * dt;
             player.dir.set(mx, 0, mz);
             collide();
-            if (player.y === 0) { stepDist += speedNow * dt; if (stepDist > STEP_EVERY[gait]) { stepDist = 0; sfx('step'); } }
+            if (player.y === 0) { stepDist += speedNow * dt; if (stepDist > STEP_EVERY[gait]) { stepDist = 0; sfx('step', { ground: groundSound(), run: gait === 'run' }); } }
         }
         updateCarry();
         if (player.char) {
@@ -2018,7 +2021,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 if (player.y === 0) player.vy = 0;
             }
             const airborne = player.y > 0;
-            if (wasAirborne && !airborne) { squash = 1; sfx('land'); } // pousou
+            if (wasAirborne && !airborne) { squash = 1; sfx('land', { ground: groundSound() }); } // pousou
             wasAirborne = airborne;
             squash = Math.max(0, squash - dt * 7);
             // Com as animações de pulo (UAL) o "estica e achata" fica bem mais leve.
@@ -2171,9 +2174,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 done.pet += res?.petted?.length || 0;
                 done.gift += res?.gifted?.length || 0;
                 done.note += res?.noted || 0;
-                // Presentes recusados (limite do dia) voltam para quem deu.
-                const refused = batch.gift.slice(res?.gifted?.length || 0);
-                if (refused.length) { refundGifts(refused); if (root.isConnected) toast('Alguns presentes voltaram (limite de hoje)'); }
+                // Presentes recusados voltam para quem deu.
+                const refused = refusedGifts(batch.gift, res?.gifted);
+                if (refused.length) { refundGifts(refused); if (root.isConnected) toast('Alguns presentes voltaram para você'); }
             })
             .catch(error => {
                 // Volta para a fila e tenta de novo no próximo lote.
@@ -2771,10 +2774,11 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         G.debugCam = () => cam;
         G.debugSeat = () => seat;
         G.debugVila = () => vila;
+        G.debugHouse = () => house;
         G.debugVisits = onVisits; // simula o documento recanto/visits chegando (bloco D2)
         // Avança o jogo n quadros sem esperar a tela (o navegador quase não desenha com a aba escondida).
         G.debugTick = (n = 1, dt = 1 / 30) => { const me = G; for (let i = 0; i < n && G === me; i++) update(dt, performance.now() / 1000 + i * dt); return G?.action && { kind: G.action.kind, label: G.action.label }; };
-        G.debugAudio = () => ({ ready: audio.ready, ...audio.settings });
+        G.debugAudio = () => ({ ready: audio.ready, sounds: audio.hasSounds, ...audio.settings });
         // Avança n quadros e desenha (para capturas com o painel escondido).
         G.debugFrame = (n = 1, dt = 1 / 30) => { const t0 = performance.now() / 1000; for (let i = 0; i < n; i++) update(dt, t0 + i * dt); grassTime.value = t0 + n * dt; if (renderer) draw(); };
         G.debugPost = () => post;
@@ -2911,6 +2915,8 @@ window.recantoHouseConfirm = () => G?.house.confirm();
 window.recantoHouseCancel = () => G?.house.cancel();
 window.recantoHouseMove = () => G?.house.moveSel();
 window.recantoHouseStore = () => G?.house.storeSel();
+window.recantoHouseWall = (what, value) => G?.house.wallAction(what, value);
+window.recantoHouseFinish = (what, value) => G?.house.setFinish(what, value);
 window.recantoGardenOpen = () => G?.gardenOpen();
 window.recantoGardenDone = () => G?.gardenDone();
 window.recantoGardenPanel = tab => G?.gardenPanel(tab);

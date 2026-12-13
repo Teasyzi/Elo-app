@@ -46,6 +46,14 @@ export const cleanVisitBatch = body => ({
     note: (Array.isArray(body?.note) ? body.note : []).map(cleanNote).filter(Boolean).slice(0, RECANTO_VISIT_LIMITS.note)
 });
 
+// O que o app manda: o lote inteiro. (Até 13/12/2026 presentes e bilhetes ficavam de fora e se perdiam.)
+export const visitPayload = (ownerUid, { water = [], pet = [], gift = [], note = [] } = {}) => ({ ownerUid, water, pet, gift, note });
+// Presentes que o Worker não aceitou (limite do dia ou item que ele não conhece): voltam para quem deu.
+export const refusedGifts = (sent, accepted) => {
+    const left = (Array.isArray(accepted) ? accepted : []).map(g => `${g.k}|${g.n}`);
+    return sent.filter(g => { const i = left.indexOf(`${g.k}|${g.n}`); if (i < 0) return true; left.splice(i, 1); return false; });
+};
+
 // Quadrado que dá para regar com carinho: plantado e sem água.
 export const canCareWater = t => !!(t && t.c && !t.w);
 // Animal que ainda não ganhou carinho hoje.
