@@ -14,21 +14,9 @@ import { cleanMachines } from '../../shared/recanto-machines.js';
 import { cleanMail, cleanNotes } from '../../shared/recanto-visits.js';
 import { cleanVila, emptyVila } from '../../shared/recanto-vila.js';
 import { cleanGarden, emptyGarden } from '../../shared/recanto-garden.js';
+import { cleanLook } from './look.js';
 
 export const FARM_VERSION = 2;
-
-const cleanFaceLook = look => {
-    if (!look || typeof look !== 'object' || Array.isArray(look)) return null;
-    const color = typeof look.eyeColor === 'string' && /^#?[0-9a-f]{6}$/i.test(look.eyeColor.trim())
-        ? `#${look.eyeColor.trim().replace(/^#/, '').toLowerCase()}` : '#59402f';
-    return {
-        ...look,
-        eyeColor: color,
-        browStyle: ['soft', 'natural', 'defined'].includes(look.browStyle) ? look.browStyle : 'natural',
-        freckles: ['none', 'few', 'many'].includes(look.freckles) ? look.freckles : 'none',
-        blush: ['none', 'soft', 'strong'].includes(look.blush) ? look.blush : 'soft'
-    };
-};
 
 // Fazenda nova (V37): a plantação 3×3 já vem pronta para colher (6 trigos e 3 amoras) e não há sementes.
 // O primeiro ciclo é colher → vender na caixa → comprar sementes → arar, plantar e regar ("Primeiros passos").
@@ -53,7 +41,7 @@ export const newFarmState = (now = Date.now(), look = null) => ({
     inv: recantoStartingInventory(now),
     tiles: starterTiles(now), // "i,j" → { c: id da cultura ou '', w: hora da rega (0 = não regada) }
     sel: '',             // item escolhido na barra (ex.: "seed:carrot")
-    look: cleanFaceLook(look),
+    look: cleanLook(look),
     fast: true,          // só no Sandbox de ADM: crescimento e energia ×60
     shift: 0,            // só no Sandbox de ADM: relógio do jogo adiantado
     stats: { harvested: 0, earned: 0 },

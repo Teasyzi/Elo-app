@@ -85,7 +85,7 @@ export const OUTFITS = {
     tshirt: k => {
         k.neck(); k.arms(); k.shirt('top', k.f ? { end: 0.19, r1: 0.064 } : {}); k.collar(['top', -0.09]);
         if (k.f) k.print(heart(0, 0.672, 0.062), 0.018, CREAM, [0, 0.672], 0.07); else k.stripe(0.655, 0.02, 0.021, CREAM);
-        k.pants(JEANS(), { cuff: JEANS(0.12) }); k.sneakers(k.f ? '#f6f2ea' : '#e05252', k.f ? '#f2a7bd' : '#fbf6ec', k.f ? '#f2a7bd' : '#ffffff');
+        k.pants(JEANS(), { cuff: JEANS(0.12) }); k.sneakers(['shoes', 0, k.f ? '#f6f2ea' : '#e05252'], k.f ? '#f2a7bd' : '#fbf6ec', k.f ? '#f2a7bd' : '#ffffff');
     },
     hoodie: k => {
         const edge = ['top', -0.09], c = dl => ['pants', dl, k.f ? '#4a4560' : '#3c3f58'];
@@ -96,7 +96,7 @@ export const OUTFITS = {
         const t = k.torso(0.031), pocket = box([0, 0.545, 0.14], [0.072, 0.034, 0.06], 0.014);
         k.add('body', (x, y, z) => smax(t(x, y, z), pocket(x, y, z), 0.008), { min: [-0.12, 0.49, 0.06], max: [0.12, 0.6, 0.2] }, ['top', -0.06], 'torso', 0.009);
         for (const s of [-1, 1]) k.add('body', strand([[s * 0.035, 0.795, 0.112], [s * 0.038, 0.75, 0.13], [s * 0.04, 0.7, 0.137]], 0.007, 0.0095, 5), { min: [s * 0.038 - 0.03, 0.67, 0.08], max: [s * 0.038 + 0.03, 0.82, 0.17] }, CREAM, 'torso', 0.006);
-        k.pants(c(0), { hem: 0.115, cuff: c(-0.06) }); k.sneakers('#f4f1ea', '#e05a5a', '#e05a5a');
+        k.pants(c(0), { hem: 0.115, cuff: c(-0.06) }); k.sneakers(['shoes', 0, '#f4f1ea'], '#e05a5a', '#e05a5a');
     },
     sweater: k => {
         const edge = ['top', -0.08];
@@ -106,8 +106,8 @@ export const OUTFITS = {
             k.add('body', (x, yy, z) => { const zig = (Math.acos(Math.cos(Math.atan2(x, z) * 11)) / Math.PI - 0.5) * 0.024; return smax(t(x, yy, z), Math.abs(yy - y + zig) - 0.0075, 0.004); }, band(0.2, y - 0.04, y + 0.04, 0.19), '#fff3df', 'spine', 0.0095, { error: 0.005 });
         }
         k.stripe(0.5, 0.013, 0.024, edge); k.cuffs(0.35, edge, 0.058); k.collar(['top', -0.05], 0.062, 0.024, 0.83);
-        if (k.f) { k.skirt(['pants', 0, '#7a4a3a'], { r1: 0.178 }); k.legs('#54404c'); k.boots('#9a6640', '#6d4527'); }
-        else { k.pants(JEANS(-0.02), { cuff: JEANS(0.1) }); k.boots('#8a5a3c', '#5f3b25', 0.125); }
+        if (k.f) { k.skirt(['pants', 0, '#7a4a3a'], { r1: 0.178 }); k.legs('#54404c'); k.boots(['shoes', 0, '#9a6640'], '#6d4527'); }
+        else { k.pants(JEANS(-0.02), { cuff: JEANS(0.1) }); k.boots(['shoes', 0, '#8a5a3c'], '#5f3b25', 0.125); }
     },
     overall: k => {
         const c = dl => ['pants', dl, '#4f7fb5'];
@@ -117,7 +117,7 @@ export const OUTFITS = {
         for (const s of [-1, 1]) k.add('body', (x, y, z) => smax(strap(x, y, z), smax(Math.abs(x - s * 0.06) - 0.0165, 0.585 - y, 0.004), 0.005), { min: [s * 0.06 - 0.04, 0.55, -0.18], max: [s * 0.06 + 0.04, 0.88, 0.18] }, c(0), 'torso', 0.009);
         k.add('body', (x, y, z) => smax(front(x, y, z), pocket(x, y, z), 0.006), { min: [-0.08, 0.57, 0.06], max: [0.08, 0.68, 0.2] }, c(0.09), 'torso', 0.0085);
         for (const s of [-1, 1]) k.button(s * 0.06, 0.688, 0.127, GOLD, 0.0135);
-        k.boots('#a86b3f', '#74462a', 0.125);
+        k.boots(['shoes', 0, '#a86b3f'], '#74462a', 0.125);
     },
     blazer: k => {
         const white = '#fff7f0', edge = ['top', -0.09];
@@ -130,12 +130,12 @@ export const OUTFITS = {
         k.button(0.02, 0.6, 0.157); k.button(0.02, 0.555, 0.161); k.collar(white, 0.06, 0.016, 0.832); k.cuffs(0.345, white, 0.049);
         if (k.f) {
             for (const s of [-1, 1]) k.add('body', ellipsoid([s * 0.026, 0.79, 0.11], [0.025, 0.018, 0.012]), near([s * 0.026, 0.79, 0.11], 0.04), '#e05272', 'chest', 0.007);
-            k.skirt(['pants', 0, '#3d3a5c'], { r1: 0.184, pleats: 8, wave: 0.012 }); k.legs('skin', { low: 0.19 }); k.legs('#fffaf5', { r0: 0.0645, r1: 0.047, top: 0.215 }); k.sneakers('#5b3b34', '#3b2622', GOLD);
+            k.skirt(['pants', 0, '#3d3a5c'], { r1: 0.184, pleats: 8, wave: 0.012 }); k.legs('skin', { low: 0.19 }); k.legs('#fffaf5', { r0: 0.0645, r1: 0.047, top: 0.215 }); k.sneakers(['shoes', 0, '#5b3b34'], '#3b2622', GOLD);
         } else {
             // Gravata.
             const tie = strand([[0, 0.79, 0.112], [0, 0.72, 0.132], [0, 0.63, 0.149]], 0.013, 0.023, 6);
             k.add('body', union(0.003, tie, ellipsoid([0, 0.796, 0.11], [0.019, 0.016, 0.014])), { min: [-0.05, 0.58, 0.06], max: [0.05, 0.84, 0.2] }, '#c23b55', 'torso', 0.008);
-            k.pants(['pants', 0, '#33364a'], { hem: 0.095, r1: 0.064 }); k.sneakers('#3a2a26', '#241917', '#3a2a26');
+            k.pants(['pants', 0, '#33364a'], { hem: 0.095, r1: 0.064 }); k.sneakers(['shoes', 0, '#3a2a26'], '#241917', '#3a2a26');
         }
     },
     dress: k => {
@@ -144,7 +144,7 @@ export const OUTFITS = {
         k.skirt('top', full); k.skirt(trim, { ...full, g: 0.009, from: 0.312 }); k.stripe(0.575, 0.014, 0.019, trim);
         for (const s of [-1, 1]) k.add('body', ellipsoid([s * 0.034, 0.578, 0.137], [0.032, 0.022, 0.015]), near([s * 0.034, 0.578, 0.137], 0.05), trim, 'torso', 0.008); // laço do cinto
         k.button(0, 0.578, 0.151, GOLD, 0.013); k.collar(trim, 0.068, 0.017);
-        k.pants('top', { hem: 0.365 }); k.legs('skin', { low: 0.125 }); k.legs(trim, { r0: 0.0645, r1: 0.046, top: 0.15 }); k.sneakers('#c2505a', '#8a3238', GOLD);
+        k.pants('top', { hem: 0.365 }); k.legs('skin', { low: 0.125 }); k.legs(trim, { r0: 0.0645, r1: 0.046, top: 0.15 }); k.sneakers(['shoes', 0, '#c2505a'], '#8a3238', GOLD);
     }
 };
 export const outfitPieces = (body, name) => { const { k, list } = kit(body); OUTFITS[name](k); return list; };

@@ -929,7 +929,7 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 ### 28.18 Tela de skins (13/12/2026)
 - **Pedido do usuário:** ao abrir o guarda-roupa, ver o personagem de frente, girar para os lados, clicar numa skin e ver a prévia, com um layout no espírito do Fall Guys. Só a organização serviu de referência; cores, pedestal e peças são nossos.
 - **Onde:** `src/recanto/wardrobe.js` (abas, cartões, compra) e `src/recanto/wardrobe-stage.js` (palco 3D). Saiu do `game.js`.
-- **Prévia:** `draft` é a roupa no palco; nada é salvo até **Vestir** ou **Comprar por 🪙**. Em **Minhas**, escolher uma parte troca só ela, e dá para montar várias partes antes de vestir. Trocar para **Minhas** ou **Rosto** com uma skin ainda não comprada volta para a roupa de agora. A seta ao lado do botão também desfaz.
+- **Prévia:** `draft` é a roupa no palco; nada é salvo até **Vestir** ou **Comprar por 🪙**. Em **Minhas**, escolher uma parte troca só ela, e dá para montar várias partes antes de vestir. Trocar para **Minhas** com uma skin ainda não comprada volta para a roupa de agora. A seta ao lado do botão também desfaz.
 - **Palco:** cena própria desenhada com o renderer do jogo (`wardrobe.render` no laço principal), sem segundo contexto WebGL. `setViewOffset` põe o personagem no meio do pedaço livre da tela. O botão no canto alterna entre corpo inteiro e rosto; um toque no personagem faz ele acenar. No Ultra a tela é desenhada em 2×, porque o pós-processamento (que suaviza as bordas) não entra aqui.
 - **Raridade** (`recantoSkinRarity`, `shared/recanto-skins.js`): só visual, sai do preço.
 - **Cartão "Meu visual":** a foto é tirada na hora, do avatar da pessoa (`stage.portrait`).
@@ -938,3 +938,11 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 ### 28.19 Nomes dos animais (13/12/2026)
 - Regras em `shared/recanto-animals.js`: `cleanAnimalName` (14 letras, até 20 unidades para não cortar emoji), `animalNameTaken` (sem repetir, nem entre espécies) e `suggestAnimalName` (o dado).
 - `t` guarda a personalidade (`RECANTO_ANIMAL_TRAITS`), sorteada na compra. Nos animais antigos ela saía do nome; na primeira troca de nome, a atual é guardada.
+
+### 28.20 Personagem configurável (13/12/2026)
+- **Onde:** guarda-roupa, aba **Personagem**. As opções ficam em `src/recanto/look.js` (`LOOK_SECTIONS`): campo do visual, título, opções e como mostrar (`cards` com foto, `color` com paleta e cor livre, ou botões).
+- **Diferente das skins:** cada escolha já é salva. O personagem aparece sem skin nessa aba; o botão embaixo fecha (**Pronto**) ou, se a pessoa está com uma skin, troca para o visual sem ela (**Vestir**).
+- **Campos novos do `look`:** `lashes`, `shadow`, `lips`, `mark`, `shoesColor`. Vazio quer dizer "o padrão" (cor da roupa, sem batom…). `facialHairColor` vazio acompanha o cabelo. `pantsColor` só vale com `pantsCustom`.
+- **Cabelo, barba ou óculos novos:** a forma em `scripts/characters/head.mjs`, o nome em `src/recanto/elo-catalog.js` e a opção em `look.js`; depois `npm run recanto:characters <filtro>` e a miniatura com `lookPhoto` (`scripts/characters/photos.js`), em `public/recanto/looks/`. O teste `tests/recanto-visual.test.mjs` acusa modelo ou miniatura que faltar.
+- **Tons novos dos modelos:** `shoes` (calçado) e `stubble` (cabelo raspado, mistura de pele e cabelo).
+- **Tamanho:** cerca de 650 KB a mais (15 modelos e 72 miniaturas).

@@ -55,7 +55,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `ab3ebe1` | **Recanto bloco D3**: caixa de correio, placa de recados, presentes, bilhetes e notificação da visita |
 | 10/12 | **Recanto bloco E1 + E2**: animações da UAL, ferramenta na mão, caixote, andar/correr, câmera livre, ver de frente, sentar e qualidade Ultra (§28 do RECANTO-DO-ELO.md) |
 
-Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 33/33** (`npm run test:unit`). O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
+Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 37/37** (`npm run test:unit`). O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
 ## 3. Backlog
 - 🟢 **Amizades (primeira leva feita, parte 19 no changelog).** Ideias da próxima leva, ainda não aprovadas:

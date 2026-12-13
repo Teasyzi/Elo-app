@@ -26,6 +26,7 @@ import { isAdminSandboxActive } from '../admin/admin.js';
 import { loadWorldAssets, makeInstanced, makeProp } from './world-assets.js';
 import { HOUSE_CAMERA, createHouses } from './house.js';
 import { createWardrobe } from './wardrobe.js';
+import { cleanLook } from './look.js';
 import { createFarmDecor } from './farm-decor.js';
 import { ESTATE_RESERVED, createEstate, inAnyPlot } from './estate.js';
 import { createAnimals } from './animals.js';
@@ -956,6 +957,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const wardrobe = createWardrobe({
         el: $('wardrobe'), root, host, getSave: () => save, persist: () => persist(), sfx, toast, now: () => clockNow(),
         onCoins: () => updateCoins(), setCharacter: look => setCharacter(look), keys: () => input.keys,
+        avatarLook: body => cleanLook(lookFromAvatar(avatarCharacter, body)),
         // No Ultra quem suaviza as bordas é o pós-processamento, que esta tela não usa: desenha maior enquanto está aberta.
         onToggle: open => { if (preset.post) renderer.setPixelRatio(Math.max(open ? 2 : 0, viewportPixelRatio(host.clientWidth || 1, host.clientHeight || 1))); }
     });
@@ -1104,7 +1106,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             <div class="recanto-modal-card">
                 <p class="recanto-eyebrow">Recanto do Elo</p>
                 <h3>Escolha seu personagem</h3>
-                <p class="recanto-settings-note">Ele nasce com as cores e o estilo do seu avatar. Depois, só pelo guarda-roupa da casa.</p>
+                <p class="recanto-settings-note">Ele nasce parecido com o seu avatar. Depois, dá para mudar tudo no guarda-roupa da casa.</p>
                 <div class="recanto-body-options">
                     <button class="recanto-body-option" data-click="recantoChooseBody('m')"><span>🧑</span><b>Homem</b></button>
                     <button class="recanto-body-option" data-click="recantoChooseBody('f')"><span>👩</span><b>Mulher</b></button>
@@ -2617,7 +2619,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             toast('Fazenda recomeçada');
         },
         chooseBody(body) {
-            save.look = lookFromAvatar(avatarCharacter, body);
+            save.look = cleanLook(lookFromAvatar(avatarCharacter, body));
             persist();
             setCharacter(save.look);
             $('chooser').classList.add('is-hidden');
@@ -2800,7 +2802,12 @@ window.recantoToggleFreeLook = () => G?.toggleFreeLook();
 window.recantoOpenWardrobe = () => G?.openWardrobe();
 window.recantoCloseWardrobe = () => G?.closeWardrobe();
 window.recantoWardrobeTab = id => G?.wardrobe.setTab(id);
-window.recantoFace = (key, value) => G?.wardrobe.face(key, value);
+window.recantoLook = (key, value) => G?.wardrobe.change(key, value);
+window.recantoLookSection = id => G?.wardrobe.setSection(id);
+window.recantoLookMix = key => G?.wardrobe.mix(key);
+window.recantoLookShuffle = () => G?.wardrobe.shuffle();
+window.recantoLookAvatar = () => G?.wardrobe.fromAvatar();
+window.recantoLookBack = () => G?.wardrobe.back();
 window.recantoSkinGroup = id => G?.wardrobe.setGroup(id);
 window.recantoWearSlot = part => G?.wardrobe.setPart(part);
 window.recantoSkinTry = id => G?.wardrobe.tryOn(id);

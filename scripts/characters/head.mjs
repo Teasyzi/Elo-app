@@ -39,6 +39,25 @@ const curls = (count, k, size, skip, seed = 7) => {
     return list;
 };
 const sides = fn => [-1, 1].flatMap(fn);
+// Cabelo raspado: a própria cabeça um pouco maior, só onde nasce cabelo.
+const shaved = (grow = 0.008, hairline = 1.222, nape = 1.04) => {
+    const opening = ellipsoid([0, hairline - 0.165, 0.24], [0.222, 0.19, 0.24]);
+    return (x, y, z) => smax(smax(skull(x, y, z) - grow, -opening(x, y, z), 0.012), nape + z * 0.55 - y, 0.016);
+};
+// Lados e nuca curtos, iguais aos do cabelo curto.
+const shortSides = () => [
+    ...sides(s => [
+        lock([s * 62, 40, s * 74, 12, s * 76, -16], 0.056, 0.008),
+        lock([s * 100, 36, s * 112, 4, s * 112, -26], 0.062, 0.01, [1.07, 1.13, 1.12]),
+        lock([s * 140, 30, s * 148, -6, s * 146, -36], 0.064, 0.01, [1.07, 1.13, 1.14])
+    ]),
+    lock([180, 30, 180, -8, 180, -40], 0.064, 0.01, [1.07, 1.13, 1.15])
+];
+// Franja aberta e mechas finas na frente das orelhas (cabelo preso).
+const tiedFront = () => [
+    ...[[0, 66, -26, 36, -46, 10], [0, 64, -12, 38, -24, 20], [4, 64, 16, 38, 22, 20], [6, 66, 32, 36, 46, 10]].map(v => lock(v, 0.052, 0.008, [1.05, 1.12, 1.08])),
+    ...sides(s => lock([s * 60, 40, s * 72, 5, s * 70, -28], 0.034, 0.006, [1.05, 1.1, 1.12]))
+];
 
 export const HAIR = {
     short: () => union(0.012, cap(1.215, 1.04),
@@ -86,7 +105,48 @@ export const HAIR = {
         }
         for (const a of [-40, -24, -8, 8, 24, 40]) list.push(strand([on(a * 0.6, 66, 1.05), on(a * 1.1, 38, 1.13), on(a * 1.5, 20, 1.1)], 0.032, 0.018, 6));
         return union(0.006, cap(1.22, 1, 1.05), ...list);
-    }
+    },
+    buzz: () => shaved(),
+    // Moicano: lados raspados e uma crista de pontas da testa até a nuca.
+    mohawk: () => union(0.024,
+        ...[[0, 40, 1.56, -2], [0, 54, 1.72, 2], [0, 68, 1.84, 6], [0, 83, 1.88, 9], [180, 82, 1.84, 10], [180, 66, 1.74, 12], [180, 49, 1.62, 12], [180, 31, 1.5, 12], [180, 12, 1.38, 10], [180, -8, 1.24, 8]]
+            .map(([az, el, k, lean]) => strand([on(az, el, 0.98), on(az, az ? el - lean * 0.4 : el + lean * 0.4, 1 + (k - 1) * 0.6), on(az, az ? el - lean : el + lean, k)], 0.056, 0.01, 6, taper))),
+    // Espetado para todo lado.
+    spiky: () => union(0.01, cap(1.215, 1.04, 1.06), ...shortSides(),
+        ...[[0, 84, 1.62], [-32, 60, 1.58], [32, 60, 1.58], [-95, 60, 1.56], [95, 60, 1.56], [150, 62, 1.54], [-150, 62, 1.54], [-60, 36, 1.46], [60, 36, 1.46], [-115, 30, 1.46], [115, 30, 1.46], [165, 30, 1.44], [-165, 30, 1.44], [-140, 2, 1.36], [140, 2, 1.36]]
+            .map(([az, el, k]) => strand([on(az, el, 0.98), on(az, el + 4, 1.2), on(az, el + 10, k)], 0.078, 0.005, 6, t => t)),
+        ...[[-10, 60, -22, 40, -30, 24], [4, 60, 2, 40, -2, 24], [14, 60, 24, 40, 30, 22]].map(v => lock(v, 0.055, 0.006, [1.06, 1.16, 1.2]))),
+    // Topete alto para trás, lados baixos.
+    quiff: () => union(0.03, cap(1.232, 1.04, 1.045), ...sides(s => lock([s * 66, 34, s * 78, 8, s * 78, -18], 0.036, 0.008, [1.03, 1.07, 1.07])),
+        ...[-0.19, -0.13, -0.065, 0, 0.065, 0.13, 0.19].map((x, i) => { const low = x * x * 1.7; return strand([[x * 0.85, 1.335 - low, 0.185 - low], [x, 1.43 - low * 1.2, 0.215 - low * 1.6], [x * 1.04, 1.475 - low * 1.5, 0.07], [x, 1.42 - low, -0.1], [x * 0.85, 1.33 - low, -0.2]], 0.05 + (i % 2) * 0.008, 0.016, 10, taper); })),
+    // Franja comprida penteada para o lado.
+    side: () => union(0.012, cap(1.22, 1.04), ...shortSides(),
+        ...[[-36, 62, 0, 44, 34, 8], [-36, 66, 16, 50, 52, 2], [-38, 58, -10, 40, 14, 13], [-40, 56, -24, 38, -6, 19], [-42, 60, -56, 36, -58, 4], [-30, 74, 44, 60, 72, 6]].map(v => lock(v, 0.064, 0.008, [1.06, 1.17, 1.1]))),
+    // Comprido e ondulado.
+    wavy: () => union(0.014, cap(1.22, 0.92, 1.085),
+        ...[[-5, 64, -24, 38, -44, 8], [-3, 64, -12, 40, -26, 18], [4, 64, 14, 40, 24, 18], [6, 64, 30, 38, 46, 8]].map(v => lock(v, 0.06, 0.012)),
+        ...Array.from({ length: 12 }, (_, i) => {
+            const az = 54 + i * (252 / 11), turn = i % 2 ? 9 : -9, at = (deg, r, y) => { const a = deg * Math.PI / 180; return [Math.sin(a) * r, y, Math.cos(a) * r]; };
+            const low = 0.6 + Math.abs(az - 180) / 126 * 0.1;
+            return strand([on(az, 42, 1.07), on(az + turn * 0.6, 6, 1.17), at(az - turn, 0.272, 0.98), at(az + turn, 0.232, 0.86), at(az - turn, 0.262, 0.74), at(az + turn * 0.4, 0.212, low)], 0.076, 0.03, 13, t => t * t * 0.95);
+        })),
+    // Rabo de cavalo alto.
+    ponytail: () => union(0.014, cap(1.215, 1, 1.06), ...tiedFront(),
+        strand([[0, 1.36, -0.2], [0, 1.42, -0.31], [0, 1.27, -0.385], [0, 1.06, -0.37], [0.02, 0.86, -0.33]], 0.05, 0.012, 11, t => (t < 0.3 ? -t * 1.1 : -0.33 + ((t - 0.3) / 0.7) ** 1.6 * 1.33)),
+        ...sides(s => strand([[s * 0.02, 1.37, -0.22], [s * 0.05, 1.38, -0.32], [s * 0.07, 1.2, -0.36], [s * 0.05, 1.0, -0.34]], 0.044, 0.01, 9, taper))),
+    // Maria-chiquinha.
+    pigtails: () => union(0.014, cap(1.215, 1, 1.06), ...tiedFront(),
+        ...sides(s => [
+            strand([[s * 0.25, 1.28, -0.04], [s * 0.34, 1.3, -0.05], [s * 0.385, 1.14, -0.045], [s * 0.365, 0.98, -0.02], [s * 0.33, 0.84, 0.01]], 0.044, 0.01, 11, t => (t < 0.35 ? -t * 1.1 : -0.385 + ((t - 0.35) / 0.65) ** 1.6 * 1.385)),
+            strand([[s * 0.25, 1.28, -0.07], [s * 0.33, 1.25, -0.1], [s * 0.36, 1.08, -0.09], [s * 0.34, 0.94, -0.06]], 0.04, 0.01, 8, taper)
+        ])),
+    // Duas tranças para a frente dos ombros.
+    braids: () => union(0.012, cap(1.215, 0.99, 1.06), ...tiedFront(),
+        ...sides(s => [
+            strand([on(s * 84, 20, 1.04), [s * 0.268, 1.05, 0.03], [s * 0.248, 0.97, 0.07]], 0.05, 0.034, 6),
+            ...Array.from({ length: 6 }, (_, i) => { const t = i / 5, r = 0.046 - t * 0.012, x = s * (0.246 - t * 0.05 + (i % 2 ? 0.007 : -0.007)); return ellipsoid([x, 0.965 - t * 0.235, 0.078 + Math.sin(t * 2.2) * 0.052], [r, r * 0.86, r]); }),
+            strand([[s * 0.195, 0.7, 0.122], [s * 0.19, 0.66, 0.122], [s * 0.186, 0.625, 0.114]], 0.024, 0.006, 4)
+        ]))
 };
 // Corta o cabelo na altura da aba ou da barra do gorro.
 export const under = (hair, y0, tilt = 0) => (x, y, z) => smax(hair(x, y, z), y + z * tilt - y0, 0.02);
@@ -104,6 +164,16 @@ export const HEADS = {
     curly: () => [hairPiece(HAIR.curly())],
     afro: () => [hairPiece(HAIR.afro())],
     dreads: () => [hairPiece(HAIR.dreads(), { cell: 0.012, error: 0.0055 })],
+    bald: () => [],
+    buzz: () => [hairPiece(HAIR.buzz(), { cell: 0.0115, error: 0.002, color: ['stubble', 0, 0.78] })],
+    mohawk: () => [hairPiece(HAIR.mohawk(), { cell: 0.0115, error: 0.003, max: [0.46, 1.72, 0.44] }), hairPiece(shaved(0.006), { cell: 0.0115, error: 0.002, color: ['stubble', 0, 0.45] })],
+    spiky: () => [hairPiece(HAIR.spiky())],
+    quiff: () => [hairPiece(HAIR.quiff())],
+    side: () => [hairPiece(HAIR.side())],
+    wavy: () => [hairPiece(HAIR.wavy())],
+    ponytail: () => [hairPiece(HAIR.ponytail()), { shape: union(0, strand([[0, 1.35, -0.21], [0, 1.385, -0.24]], 0.066, 0.066, 2)), min: [-0.09, 1.26, -0.32], max: [0.09, 1.47, -0.12], color: ['top', 0.04], cell: 0.01 }],
+    pigtails: () => [hairPiece(HAIR.pigtails()), ...sides(s => [{ shape: strand([[s * 0.28, 1.28, -0.055], [s * 0.302, 1.29, -0.06]], 0.064, 0.064, 2), ...near([s * 0.286, 1.29, -0.046], 0.085), color: ['top', 0.04], cell: 0.0095 }])],
+    braids: () => [hairPiece(HAIR.braids(), { cell: 0.0115 }), ...sides(s => [{ shape: ellipsoid([s * 0.195, 0.706, 0.122], [0.031, 0.018, 0.031]), ...near([s * 0.195, 0.706, 0.122], 0.05), color: ['top', 0.04], cell: 0.008 }])],
     // O laço é uma parte separada: some quando uma skin põe outra coisa na cabeça.
     long: body => [hairPiece(HAIR.long()), ...(body === 'f' ? bow(on(34, 50, 1.2)).map(p => ({ ...p, part: 'bow' })) : [])],
     bun: body => [hairPiece(HAIR.bun()), { shape: ringY([0, 1.362, -0.085], 0.072, 0.017), min: [-0.12, 1.32, -0.2], max: [0.12, 1.4, 0.03], color: body === 'f' ? '#e0567a' : '#3a3440', cell: 0.01 }],
@@ -170,15 +240,35 @@ export const BEARDS = {
         return [{ shape: union(0.01, beard(1.05, 0.982, 1.12, tips), moustache()), ...BEARD_BOX }];
     },
     beardLight: () => [{ shape: union(0.006, beard(1.034, 0.98, 1.1), moustache()), ...BEARD_BOX }],
-    moustache: () => [{ shape: moustache(), ...BEARD_BOX, cell: 0.006 }]
+    moustache: () => [{ shape: moustache(), ...BEARD_BOX, cell: 0.006 }],
+    // Cavanhaque: só o queixo, com o bigode fino.
+    goatee: () => {
+        const chin = beard(1.05, 0.988, 0.988, union(0.012, ...[-0.03, 0, 0.03].map(x => strand([[x, 0.95, 0.185], [x * 0.9, 0.905, 0.195], [x * 0.5, 0.868, 0.185]], 0.036, 0.008, 5, taper))));
+        return [{ shape: union(0.006, (x, y, z) => smax(chin(x, y, z), Math.abs(x) - 0.066 - (y - 0.94) * 0.12, 0.02), moustache()), ...BEARD_BOX, cell: 0.009 }];
+    },
+    // Bigode de pontas viradas.
+    handlebar: () => { const at = (x, y, d = 0.01) => [x, y, frontAt(x, y) + d]; return [{ shape: mirror(strand([[0.004, 1.036, frontAt(0, 1.034) + 0.012], at(0.034, 1.034, 0.014), at(0.07, 1.016, 0.014), at(0.104, 1.022, 0.014), at(0.112, 1.05, 0.014)], 0.0165, 0.0045, 10)), ...BEARD_BOX, cell: 0.006 }]; },
+    // Barba comprida.
+    beardLong: () => {
+        const tips = union(0.014, ...[-0.12, -0.075, -0.025, 0.025, 0.075, 0.12].map((x, i) => strand([[x, 0.96, 0.16], [x * 0.95, 0.86, 0.195], [x * 0.62, 0.725 + Math.abs(x) * 0.6 + (i % 2) * 0.012, 0.185]], 0.056, 0.01, 7, taper)));
+        return [{ shape: union(0.01, beard(1.06, 0.982, 1.13, tips), moustache()), ...BEARD_BOX, min: [-0.31, 0.64, -0.06], cell: 0.0115 }];
+    }
 };
 
 // ---------- Óculos ----------
 const EYE = [0.108, 1.105];
 const turned = (shape, c, angle) => { const s = Math.sin(angle), k = Math.cos(angle); return (x, y, z) => { const px = x - c[0], pz = z - c[2]; return shape(c[0] + px * k - pz * s, y, c[2] + px * s + pz * k); }; };
 const lensAt = () => [EYE[0], EYE[1] - 0.004, frontAt(...EYE) + 0.026];
-const frame = () => {
-    const c = lensAt(), rim = turned(ringZ(c, 0.07, 0.0075), c, 0.36);
+// Aro de qualquer desenho: `flat(x, y)` é a distância até o contorno da lente, no plano dela.
+const rimOf = (flat, r = 0.0075) => c => (x, y, z) => Math.hypot(flat(x - c[0], y - c[1]), z - c[2]) - r;
+const lensOf = (flat, half = 0.0045) => c => (x, y, z) => smax(flat(x - c[0], y - c[1]), Math.abs(z - c[2]) - half, 0.004);
+const squareLens = (x, y) => { const px = Math.abs(x) - 0.046, py = Math.abs(y) - 0.034; return Math.hypot(Math.max(px, 0), Math.max(py, 0)) + Math.min(Math.max(px, py), 0) - 0.02; };
+const heartLens = (x, y) => { // coração de pé, com 0,15 m de largura
+    const k = 0.128, px = Math.abs(x) / k, py = (y + 0.073) / k;
+    return k * (px + py > 1 ? Math.hypot(px - 0.25, py - 0.75) - Math.SQRT2 / 4 : Math.sqrt(Math.min(px * px + (py - 1) ** 2, (px - 0.5 * Math.max(px + py, 0)) ** 2 + (py - 0.5 * Math.max(px + py, 0)) ** 2)) * Math.sign(px - py));
+};
+const frame = (rimAt = c => ringZ(c, 0.07, 0.0075)) => {
+    const c = lensAt(), rim = turned(rimAt(c), c, 0.36);
     const temple = strand([[c[0] + 0.066, c[1] + 0.008, c[2] - 0.026], [0.262, 1.118, 0.08], [0.288, 1.118, -0.02]], 0.0075, 0.0065, 6);
     const bridge = strand([[0.044, c[1] + 0.012, c[2] + 0.02], [0, c[1] + 0.026, c[2] + 0.028], [-0.044, c[1] + 0.012, c[2] + 0.02]], 0.007, 0.007, 6);
     return union(0.004, mirror(rim), mirror(temple), bridge);
@@ -189,6 +279,11 @@ export const GLASSES = {
     sunglasses: () => {
         const c = lensAt();
         return [{ shape: frame(), ...GLASSES_BOX }, { shape: mirror(turned(ellipsoid(c, [0.067, 0.067, 0.009]), c, 0.36)), ...GLASSES_BOX, color: '#1b2230' }];
+    },
+    square: () => [{ shape: frame(rimOf(squareLens, 0.0085)), ...GLASSES_BOX }],
+    heart: () => {
+        const c = lensAt();
+        return [{ shape: frame(rimOf(heartLens, 0.008)), ...GLASSES_BOX }, { shape: mirror(turned(lensOf(heartLens)(c), c, 0.36)), ...GLASSES_BOX, color: '#ff5f95' }];
     },
     eyepatch: () => {
         const p = [EYE[0], EYE[1], frontAt(...EYE) + 0.002], band = ellipsoid(C, R.map(r => r * 1.018));

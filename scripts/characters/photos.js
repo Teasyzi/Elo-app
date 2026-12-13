@@ -5,10 +5,16 @@
 //   const blob = await skinPhoto('m-king');
 //
 // Skin nova: gere a miniatura dela e salve com o nome do id. Sem miniatura, a loja mostra o emoji.
+//
+// Aba "Personagem": public/recanto/looks/<campo>-<valor>-<corpo>.webp (160 × 160), uma por opção com foto:
+//
+//   const { lookPhoto, LOOK_PHOTOS } = await import('/scripts/characters/photos.js');
+//   for (const [key, value, body] of LOOK_PHOTOS) await lookPhoto(key, value, body);
 
 import * as THREE from 'three';
 import { loadCharacter } from '/src/recanto/character-gltf.js';
 import { defaultRecantoLook } from '/src/recanto/appearance.js';
+import { LOOK_SECTIONS, lookOptions } from '/src/recanto/look.js';
 import { RECANTO_SKINS, RECANTO_SKIN_IDS, RECANTO_WEAR_PARTS } from '/shared/recanto-skins.js';
 
 export const SKIN_IDS = RECANTO_SKIN_IDS;
@@ -51,5 +57,31 @@ export async function skinPhoto(id) {
     ctx.drawImage(renderer.domElement, 0, 0, W, H);
     scene.remove(char.group);
     char.dispose();
+    return out.convertToBlob({ type: 'image/webp', quality: 0.82 });
+}
+
+export const LOOK_PHOTOS = LOOK_SECTIONS.flatMap(section => ['m', 'f'].filter(body => !section.only || section.only({ body }))
+    .flatMap(body => section.fields.filter(f => f.as === 'cards').flatMap(f => lookOptions(f, { body }).map(([value]) => [f.key, value, body]))));
+const CROP = { hair: [1.31, 0.94], facialHair: [1.2, 0.66], glasses: [1.29, 0.6], top: [0.54, 1.14] }; // altura do meio e tamanho (m)
+
+export async function lookPhoto(key, value, body) {
+    studio ||= openStudio();
+    const { renderer, scene } = studio, side = 160, [y, span] = CROP[key];
+    renderer.setSize(side * SS, side * SS, false);
+    const base = { ...defaultRecantoLook(), body, hair: body === 'f' ? 'long' : 'short', hairColor: '#6b3f2a', facialHairColor: '#6b3f2a', topColor: '#3aa0e8', glassesColor: '#2a1052' };
+    const char = await loadCharacter({ ...base, [key]: value });
+    scene.add(char.group);
+    char.group.rotation.y = 0.38;
+    for (let i = 0; i < 6; i++) char.update(1 / 30, false);
+    const cam = new THREE.PerspectiveCamera(18, 1, 0.1, 40);
+    cam.position.set(0, y + 0.1, span / 2 / Math.tan(THREE.MathUtils.degToRad(9)));
+    cam.lookAt(0, y, 0);
+    renderer.render(scene, cam);
+    const out = new OffscreenCanvas(side, side), ctx = out.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(renderer.domElement, 0, 0, side, side);
+    scene.remove(char.group);
+    char.dispose();
+    renderer.setSize(W * SS, H * SS, false);
     return out.convertToBlob({ type: 'image/webp', quality: 0.82 });
 }

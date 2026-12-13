@@ -60,7 +60,8 @@ export function createWardrobeStage({ host, slot }) {
     // ---------- Personagem ----------
     let char = null, base = 1, token = 0, gone = false, drop = calm ? 1 : 0, pop = 1, slow = 0;
     const state = { yaw: calm ? 0 : -0.5, spin: 0, view: 'body', k: 0 };
-    const show = (look, rarity = '') => {
+    // quiet: troca sem o pulinho (cor livre, que muda várias vezes por segundo).
+    const show = (look, rarity = '', quiet = false) => {
         const [inner, outer] = BACKDROPS[rarity] || BACKDROPS[''];
         target.inner.copy(raw(inner)); target.outer.copy(raw(outer));
         const mine = ++token;
@@ -68,7 +69,7 @@ export function createWardrobeStage({ host, slot }) {
         slow = setTimeout(() => slot.classList.add('is-loading'), 250);
         return loadCharacter(look).then(next => {
             if (gone || mine !== token) { next.dispose(); return; }
-            if (char) { scene.remove(char.group); char.dispose(); pop = 0; }
+            if (char) { scene.remove(char.group); char.dispose(); if (!quiet) pop = 0; }
             char = next; base = char.group.scale.x;
             scene.add(char.group);
         }).catch(error => { console.warn('Recanto: prévia indisponível', error); }).finally(() => {

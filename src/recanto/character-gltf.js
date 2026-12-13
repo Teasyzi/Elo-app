@@ -140,7 +140,7 @@ const recolor = (parts, look, { keepTop = false } = {}) => {
         else if (/^Skin/i.test(name)) m.material.color.set(look.skin);
         else if (/^Hair/i.test(name)) m.material.color.copy(hair);
         else if (/^Eyebrows/i.test(name)) m.material.color.copy(brows);
-        else if (/^Moustache/i.test(name)) m.material.color.set(look.facialHairColor);
+        else if (/^Moustache/i.test(name)) m.material.color.set(look.facialHairColor || look.hairColor);
     }));
     const top = !keepTop && parts.body && mainClothMaterial(parts.body);
     if (top) top.color.set(look.topColor);

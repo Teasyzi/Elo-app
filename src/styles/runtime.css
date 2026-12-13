@@ -1345,6 +1345,32 @@ body[data-elo-tab="chat"] .elo-chat-voucher p { font-size:12px!important; }
 .recanto-card.is-worn em{display:grid}
 .recanto-dress .recanto-card.is-picked{outline:4px solid var(--sun);outline-offset:0;transform:scale(1.03);z-index:1}
 .recanto-dress .recanto-card.is-picked:focus-visible{outline-color:#fff}
+/* Aba "Personagem" */
+.recanto-dress-tools{display:flex;gap:.35rem;margin-bottom:.6rem}
+.recanto-dress .recanto-dress-tools .recanto-dress-chip{flex:1 1 auto;justify-content:center;background:rgba(255,255,255,.9);color:var(--ink)}
+.recanto-dress .recanto-dress-tools .recanto-dress-chip:disabled{opacity:.45}
+.recanto-dress-note.is-top{margin:0 .15rem .7rem}
+.recanto-dress-grid.is-looks{grid-template-columns:repeat(auto-fill,minmax(5.2rem,1fr));margin-bottom:.95rem}
+.recanto-dress .recanto-card.is-look{background:radial-gradient(circle at 50% 40%,#efe3ff,#c3a5ec 70%,#9a78d3 120%)}
+.recanto-card.is-look .recanto-card-photo{aspect-ratio:1}
+.recanto-card.is-look .recanto-card-photo img{object-position:50% 50%}
+.recanto-card.is-look b{font-size:.72rem;color:var(--ink);text-shadow:none}
+.recanto-swatches{display:flex;flex-wrap:wrap;gap:.45rem;margin:0 .15rem .95rem}
+.recanto-dress .recanto-swatch{position:relative;width:2.15rem;height:2.15rem;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+.recanto-dress .recanto-swatch.is-active{box-shadow:inset 0 0 0 2px rgba(42,16,82,.35),0 0 0 3px var(--sun)}
+.recanto-dress .recanto-swatch.is-text,.recanto-dress .recanto-swatch.is-any{width:auto;padding:0 .8rem;border-radius:999px;background:rgba(255,255,255,.14);box-shadow:none;font-size:.74rem;font-weight:800;white-space:nowrap}
+.recanto-dress .recanto-swatch.is-any{display:flex;align-items:center;gap:.35rem}
+.recanto-dress .recanto-swatch.is-text.is-active{background:#fff;color:var(--ink)}
+.recanto-dress .recanto-swatch.is-any.is-active{box-shadow:0 0 0 3px var(--sun)}
+.recanto-dress .recanto-swatch.is-any.is-active::before{content:"";width:1.15rem;height:1.15rem;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}
+.recanto-mixer{display:grid;gap:.55rem;margin:-.35rem .15rem 1rem;padding:.75rem .8rem;border-radius:1rem;background:rgba(255,255,255,.12)}
+.recanto-mixer label{display:grid;grid-template-columns:3.1rem 1fr;align-items:center;gap:.5rem;font-size:.74rem;font-weight:800}
+.recanto-mixer input{-webkit-appearance:none;appearance:none;width:100%;height:1.5rem;margin:0;border-radius:999px;background:linear-gradient(90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red);touch-action:pan-y;cursor:pointer}
+.recanto-mixer input[data-mix=s]{background:linear-gradient(90deg,hsl(var(--h) 0% var(--l)),hsl(var(--h) 100% var(--l)))}
+.recanto-mixer input[data-mix=l]{background:linear-gradient(90deg,#000,hsl(var(--h) var(--s) 50%),#fff)}
+.recanto-mixer input::-webkit-slider-thumb{-webkit-appearance:none;width:1.7rem;height:1.7rem;border:3px solid #fff;border-radius:50%;background:hsl(var(--h) var(--s) var(--l));box-shadow:0 .1rem .35rem rgba(0,0,0,.45)}
+.recanto-mixer input::-moz-range-thumb{width:1.4rem;height:1.4rem;border:3px solid #fff;border-radius:50%;background:hsl(var(--h) var(--s) var(--l));box-shadow:0 .1rem .35rem rgba(0,0,0,.45)}
+.recanto-mixer input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .recanto-dress-empty{display:grid;justify-items:center;align-content:center;gap:.5rem;min-height:100%;text-align:center}
 .recanto-dress-empty b{font-size:1.05rem;font-weight:900}
 .recanto-dress-empty span{max-width:18rem;font-size:.8rem;color:#d9c8f5}

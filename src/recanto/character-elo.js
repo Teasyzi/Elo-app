@@ -52,7 +52,7 @@ const readPiece = (file, loadGltf) => {
 const skinOf = (look, part) => { const skin = RECANTO_SKINS[look.wear?.[part]]; return skin?.body === (look.body === 'f' ? 'f' : 'm') ? `skin-${skin.file}` : ''; };
 
 // Enfeites de cabeça por cima de cabelos mais altos: quanto a peça cresce para não afundar neles.
-const HAIR_FIT = { short: 1.14, bob: 1.15, long: 1.16, bun: 1.08, curly: 1.2, afro: 1.38, dreads: 1.05, hijab: 1.04, turban: 1.22 };
+const HAIR_FIT = { spiky: 1.2, quiff: 1.22, side: 1.17, wavy: 1.16, ponytail: 1.08, pigtails: 1.08, braids: 1.08, short: 1.14, bob: 1.15, long: 1.16, bun: 1.08, curly: 1.2, afro: 1.38, dreads: 1.05, hijab: 1.04, turban: 1.22 };
 const HEAD_CENTRE = [0, 1.308, 0.008]; // m, na proporção do jogo
 
 // Lista do que montar: { piece, only(parte), scale }.
@@ -71,7 +71,8 @@ export const choosePieces = async (look, loadGltf) => {
     const gearFile = skinOf(look, 'head'), gear = gearFile ? await read(gearFile).catch(() => null) : null, base = gear?.base || '', hides = gear?.hides || [];
     // Quem usa véu continua de véu com qualquer skin: a peça vai por cima dele.
     const veil = hair === 'hijab', under = gear && (hair === 'hat' || hair === 'beanie') ? (body === 'f' ? 'bob' : 'short') : hair;
-    if (gear && base && !veil) add(base === 'hat' ? `base-hat-${body}` : `base-${base}`);
+    // Careca e cabelo raspado cabem embaixo de qualquer chapéu ou capuz, sem franja aparecendo.
+    if (gear && base && !veil) add(under === 'bald' || under === 'buzz' ? headFile(under) : base === 'hat' ? `base-hat-${body}` : `base-${base}`);
     else add(headFile(under), gear && (name => name !== 'bow'));
     if (gear?.parts.some(p => p.name === 'over')) add(gearFile, name => name === 'over', base ? (veil ? 1.07 : 1) : HAIR_FIT[under] || 1);
     if (body === 'm' && ELO_BEARDS.has(look.facialHair) && !hides.includes('beard')) add(`beard-${look.facialHair}`);
@@ -80,8 +81,9 @@ export const choosePieces = async (look, loadGltf) => {
 };
 
 const toneColor = (tone, look) => {
+    if (tone.slot === 'stubble') return new THREE.Color(look.skin).lerp(new THREE.Color(look.hairColor), tone.base); // cabelo raspado: a pele aparece por baixo
     const c = new THREE.Color(tone.hex || (tone.slot === 'skin' ? look.skin : tone.slot === 'hair' ? look.hairColor : tone.slot === 'beard' ? (look.facialHairColor || look.hairColor)
-        : tone.slot === 'glasses' ? look.glassesColor : tone.slot === 'pants' ? (look.pantsCustom ? look.pantsColor : tone.base) : look.topColor));
+        : tone.slot === 'glasses' ? look.glassesColor : tone.slot === 'pants' ? (look.pantsCustom ? look.pantsColor : tone.base) : tone.slot === 'shoes' ? (look.shoesColor || tone.base) : look.topColor));
     return tone.shift ? c.offsetHSL(0, 0, tone.shift) : c;
 };
 

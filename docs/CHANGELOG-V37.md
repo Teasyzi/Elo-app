@@ -726,3 +726,14 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - **Nomes dos animais:** quem compra escolhe o nome (com sugestão e sorteio), e o lápis no painel troca o nome de quem já mora lá. Até 14 letras, sem repetir na mesma fazenda, porque a visita e o Worker acham o animal pelo nome. A personalidade passa a ser guardada no animal (`t`) e não muda com o nome.
 - **Testes:** sintaxe, build, unitários 33/33, Worker 41/41 e Rules 29/29 (as Rules não mudaram). Na tela: computador e celular deitado (812×375), no Médio e no Ultra; a câmera livre e os botões do mouse num Edge de verdade, com cliques e teclas reais.
 - **Falta:** celular de verdade; câmera livre ao atravessar o portal.
+
+## Recanto — aba "Personagem" no guarda-roupa (13/12/2026)
+- **Pedido:** tirar o bigode, trocar a cor do cabelo e ter bastante opção. O visual nascia do avatar e só o rosto podia mudar.
+- A aba **Rosto** virou **Personagem**, com Cabelo, Rosto, Barba, Roupa, Óculos e Corpo. Cada escolha já vale; **Desfazer** volta uma por uma (até 40), **Sortear** monta um visual e **Igual ao avatar** refaz o do app.
+- **Novos:** 10 cabelos (careca, raspado, franja de lado, topete, espetado, moicano, ondulado, rabo de cavalo, maria-chiquinha e tranças; agora são 21), 3 barbas (comprida, cavanhaque e bigode curvado; agora são 6), 2 óculos (quadrado e coração; agora são 5), cor do calçado, cílios, sombra, batom e 7 detalhes de rosto (pinta, cicatriz, curativo, corações, estrelas, listras e gatinho).
+- **Cores:** paleta pronta e **Outra cor** (matiz, força e luz) para cabelo, barba, olhos, pele, roupa, calçado, armação, batom e sombra.
+- **Barba da cor do cabelo** acompanha o cabelo quando ele muda.
+- **Corpo** pode mudar depois (homem/mulher); as skins de cada corpo continuam guardadas.
+- **Careca e raspado** com chapéu ou capuz não ganham mais cabelo por baixo.
+- **Save:** `look` passa por `cleanLook` (só valores conhecidos). As Rules não mudaram.
+- **Testes:** sintaxe, build e unitários 37/37. Na tela, num Edge de verdade com cliques reais (1280×720 e 812×375): tirar o bigode, trocar a cor, cor livre, desfazer, sortear, roupa, trocar de corpo, fechar e conferir o que foi salvo. **Falta:** celular de verdade.

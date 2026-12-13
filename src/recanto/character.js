@@ -134,7 +134,7 @@ const addHair = (head, look, R) => {
 
 const addFaceExtras = (head, look, R) => {
     if (look.facialHair !== 'none') {
-        const beardMat = mat(look.facialHairColor);
+        const beardMat = mat(look.facialHairColor || look.hairColor);
         if (look.facialHair === 'moustache') {
             const m = new THREE.Mesh(new THREE.CapsuleGeometry(R * 0.07, R * 0.36, 3, 8), beardMat);
             m.rotation.z = Math.PI / 2;
