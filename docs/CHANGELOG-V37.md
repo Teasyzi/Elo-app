@@ -724,5 +724,5 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - **Câmera (computador e celular):** girar em puxões rápidos não faz mais a vista voltar sozinha ao padrão. Só dois toques parados voltam.
 - **Câmera livre (tecla C):** uma tela aberta solta o mouse e, ao fechar, o modo volta sozinho. Também continua ligado ao atravessar o portal. Se o navegador não deixar prender de novo, um aviso pede um clique na tela. Esc continua saindo do modo.
 - **Nomes dos animais:** quem compra escolhe o nome (com sugestão e sorteio), e o lápis no painel troca o nome de quem já mora lá. Até 14 letras, sem repetir na mesma fazenda, porque a visita e o Worker acham o animal pelo nome. A personalidade passa a ser guardada no animal (`t`) e não muda com o nome.
-- **Testes:** sintaxe, build, unitários 33/33, Worker 41/41 e Rules 29/29 (as Rules não mudaram). Na tela: 1280×720 e 812×375, no Médio, no Baixo e no Ultra; a câmera livre e os botões do mouse num Edge de verdade, com cliques e teclas reais.
+- **Testes:** sintaxe, build, unitários 33/33, Worker 41/41 e Rules 29/29 (as Rules não mudaram). Na tela: computador e celular deitado (812×375), no Médio e no Ultra; a câmera livre e os botões do mouse num Edge de verdade, com cliques e teclas reais.
 - **Falta:** celular de verdade; câmera livre ao atravessar o portal.
