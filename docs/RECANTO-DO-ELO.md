@@ -868,7 +868,10 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 ### 28.9 E9: cantinho de fotos em Akai Ville (10/12/2026)
 - Um cenário de madeira, flores e painel ilustrado marca o cantinho de fotos. Ao interagir, o personagem vai para a marca, fica voltado para a câmera e o jogo guarda a posição e a câmera anteriores para restaurá-las ao sair.
 - O modo oferece três poses (sorriso, aceno e sentado), três enquadramentos (corpo todo, retrato e rosto) e **Limpar tela**. A captura usa a ferramenta de screenshot do aparelho; o jogo não grava nem envia imagens.
-- **Quebrado (visto na bancada em 12/12/2026):** ao abrir ("Corpo todo") e na pose "Sentado", a câmera fica colada na cabeça. "Retrato" e "Rosto" não foram testados. Causa ainda não confirmada; primeira suspeita: `keepCameraClear` (`game.js`) puxa a câmera para até 0,7 m quando há algo alto entre ela e a pessoa. A pose "Sentado" não tem assento.
+- **Consertado em 12/12/2026.** O palco foi para (7; 10,2), entre o portão e a feira (`SPOTS.photo` em `vila.js`); antes ficava dentro da área do estábulo. A frente do palco (z positivo) precisa continuar livre por uns 7 m, porque neste modo a câmera não desvia de obstáculos.
+- **Câmera:** `PHOTO_SHOTS` (`game.js`) diz a altura do centro e quantos metros precisam caber; `photoLens` calcula a distância e desloca a imagem para a parte livre da tela.
+- **Banquinho:** `photoStool` aparece só na pose "Sentado", com a altura e o recuo de `sitPose`. À noite, a luz da fogueira vira o refletor do palco, para não somar mais uma luz na vila.
+- **Falta:** conferir num celular de verdade.
 
 ### 28.10 Criador do Perfil e rosto configurável (10/12/2026)
 - O editor do Perfil foi separado em abas de **Rosto**, **Aparência** e **Roupas**. A seleção de aba não marca o perfil como alterado; respostas atrasadas da busca do esquema do Avataaars não substituem mais uma edição aberta depois.

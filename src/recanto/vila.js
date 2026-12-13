@@ -35,8 +35,10 @@ const SPOTS = {
     inn: { x: 0, z: -5, r: 1.8 },
     fishing: { x: -7.9, z: 13.3, r: 2.2 },
     memory: { x: -9, z: -3.2, r: 2.2 },
-    photo: { x: 13.6, z: 5.2, r: 2.1 }
+    photo: { x: 7, z: 10.2, r: 2.6 }
 };
+// Palco das fotos: onde a pessoa fica (à frente do centro) e a altura do piso.
+export const PHOTO_STAGE = { z: 0.95, y: 0.168 };
 const FIRE = { x: 0, z: 2 }; // fogueira da praça
 export const VILA_SPAWN = { x: VILA_ORIGIN.x, z: VILA_ORIGIN.z + 15.6 };
 
@@ -117,12 +119,12 @@ const makePhotoCorner = lambert => {
     sky.addColorStop(0, '#c7e8ff'); sky.addColorStop(0.66, '#fce7cb'); sky.addColorStop(1, '#9bcf8c');
     c.fillStyle = sky; c.fillRect(0, 0, 768, 512);
     c.fillStyle = 'rgba(255,255,255,.88)';
-    [[126, 104, 48], [590, 126, 40]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); });
+    [[96, 112, 48], [672, 134, 40]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); });
     c.fillStyle = '#f7b2c7';
     [[88, 360], [680, 330], [162, 420], [610, 430]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 13, 0, Math.PI * 2); c.fill(); });
     c.fillStyle = '#234c3a'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = '900 70px Georgia, serif'; c.fillText(VILA_NAME, 384, 190);
-    c.font = '700 30px system-ui, sans-serif'; c.fillText('UM MOMENTO NOSSO', 384, 250);
+    c.font = '900 70px Georgia, serif'; c.fillText(VILA_NAME, 384, 128);
+    c.font = '700 30px system-ui, sans-serif'; c.fillText('UM MOMENTO NOSSO', 384, 188);
     c.strokeStyle = '#d62850'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath();
     c.moveTo(175, 304); c.bezierCurveTo(290, 350, 475, 272, 592, 318); c.stroke();
     c.fillStyle = '#e11d48';
@@ -137,6 +139,13 @@ const makePhotoCorner = lambert => {
     const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), lambert('#f9a8d4'));
     lantern.position.set(-1.86, 2.78, 0.03); corner.add(lantern);
     const lantern2 = lantern.clone(); lantern2.material = lambert('#fde68a'); lantern2.position.x = 1.86; corner.add(lantern2);
+    // Banquinho da pose "Sentado" (só aparece nela). A altura e o lugar vêm do personagem.
+    const stool = new THREE.Group(); stool.name = 'photoStool'; stool.visible = false;
+    const part = (geo, material, y) => { const m = new THREE.Mesh(geo, material); m.position.y = y; m.castShadow = m.receiveShadow = true; stool.add(m); };
+    part(new THREE.CylinderGeometry(0.27, 0.27, 0.16, 20), lambert('#f48fb1'), 0.92);
+    part(new THREE.CylinderGeometry(0.25, 0.21, 0.84, 20), wood, 0.42);
+    stool.position.y = PHOTO_STAGE.y; corner.add(stool);
+
     corner.position.set(SPOTS.photo.x, 0, SPOTS.photo.z);
     return corner;
 };
@@ -166,7 +175,7 @@ export function createVila(ctx) {
     scene.add(group);
     const colliders = [];
     const glow = []; // materiais de janela (acendem à noite)
-    let fireLight = null;
+    let fireLight = null, photoStool = null;
     const flames = [];
     const villagers = RECANTO_VILLAGERS.map(person => ({
         person, character: null, placed: false, x: person.spots[0][0], z: person.spots[0][1], yaw: 0,
@@ -320,7 +329,10 @@ export function createVila(ctx) {
         const gate = makeGate(lambert, ['Fazenda']);
         gate.position.set(0, 0, 18.4);
         group.add(gate);
-        group.add(makePhotoCorner(lambert));
+        const photoCorner = makePhotoCorner(lambert), ps = SPOTS.photo;
+        photoStool = photoCorner.getObjectByName('photoStool');
+        group.add(photoCorner);
+        colliders.push({ type: 'box', minX: O.x + ps.x - 2.4, maxX: O.x + ps.x + 2.4, minZ: O.z + ps.z - 0.45, maxZ: O.z + ps.z + 1.45 });
 
         // Cerca no sul (dos dois lados do portão) e árvores em volta.
         for (let x = -18; x <= 18; x += 2.4) if (Math.abs(x) > 2) place('Fence', x, 18.6, { scale: 3.2, solid: false });
@@ -348,7 +360,6 @@ export function createVila(ctx) {
 
         // Fogo: luz e fumaça (só à noite a luz aparece de verdade).
         fireLight = new THREE.PointLight('#ff9a3c', 0, 14, 1.6);
-        fireLight.position.set(0, 1.2, 2);
         group.add(fireLight);
         // Chamas: três cones que tremem (laranja por fora, amarelo por dentro).
         [['#f97316', 0.34, 0.95, 0], ['#fb923c', 0.24, 0.75, 0.16], ['#fde047', 0.16, 0.55, -0.1]].forEach(([color, r, h, dx]) => {
@@ -394,6 +405,11 @@ export function createVila(ctx) {
     const modal = () => ctx.root.querySelector('[data-recanto="vila"]');
     ctx.root.insertAdjacentHTML('beforeend', '<div class="recanto-photo-overlay is-hidden" data-recanto="photoMode"></div>');
     const photo = { open: false, clean: false, pose: 'smile', frame: 'full' };
+    const setStool = seat => {
+        if (!photoStool) return;
+        photoStool.visible = !!seat;
+        if (seat) { photoStool.scale.y = seat.height; photoStool.position.z = PHOTO_STAGE.z - seat.back; }
+    };
     const photoPoses = [['smile', '🙂 Sorriso'], ['wave', '👋 Acenar'], ['sit', '🪑 Sentado']];
     const photoFrames = [['full', 'Corpo todo'], ['portrait', 'Retrato'], ['close', 'Rosto']];
     const renderPhoto = () => {
@@ -415,8 +431,8 @@ export function createVila(ctx) {
         el.classList.remove('is-hidden');
     };
     const openPhoto = () => { close(); photo.open = true; photo.clean = false; photo.pose = 'smile'; photo.frame = 'full'; ctx.root.classList.add('is-photo-mode'); ctx.root.classList.remove('is-photo-clean'); renderPhoto(); };
-    const closePhoto = () => { if (!photo.open) return; photo.open = false; photo.clean = false; ctx.root.classList.remove('is-photo-mode', 'is-photo-clean'); renderPhoto(); };
-    const photoPose = id => { if (photoPoses.some(([key]) => key === id)) { photo.pose = id; renderPhoto(); } };
+    const closePhoto = () => { if (!photo.open) return; photo.open = false; photo.clean = false; setStool(null); ctx.root.classList.remove('is-photo-mode', 'is-photo-clean'); renderPhoto(); };
+    const photoPose = (id, seat = null) => { if (photoPoses.some(([key]) => key === id)) { photo.pose = id; setStool(id === 'sit' ? seat : null); renderPhoto(); } };
     const photoFrame = id => { if (photoFrames.some(([key]) => key === id)) { photo.frame = id; renderPhoto(); } };
     const togglePhotoClean = () => { if (!photo.open) return; photo.clean = !photo.clean; ctx.root.classList.toggle('is-photo-clean', photo.clean); renderPhoto(); };
     const render = () => {
@@ -819,7 +835,12 @@ export function createVila(ctx) {
         glow.forEach(m => { m.emissive.set('#ffc46b'); m.emissiveIntensity = lit * 0.9; });
         if (fireLight) {
             flick += dt * 9;
-            fireLight.intensity = active ? (night ? 26 : 4) * (0.85 + Math.sin(flick) * 0.08 + Math.sin(flick * 2.3) * 0.06) : 0;
+            // No modo foto, à noite, a mesma luz vira o refletor do palco (uma luz a mais pesaria em toda a vila).
+            const studio = photo.open && night;
+            fireLight.color.set(studio ? '#ffe0bd' : '#ff9a3c');
+            fireLight.position.set(studio ? SPOTS.photo.x + 1.1 : 0, studio ? 2.5 : 1.2, studio ? SPOTS.photo.z + 3.6 : 2);
+            if (studio) fireLight.intensity = 16;
+            else fireLight.intensity = active ? (night ? 26 : 4) * (0.85 + Math.sin(flick) * 0.08 + Math.sin(flick * 2.3) * 0.06) : 0;
         }
         flames.forEach((c, i) => {
             c.scale.y = 0.8 + Math.sin(flick * (1.3 + i * 0.4) + i) * 0.14 + Math.sin(flick * 3.1 + i * 2) * 0.06;

@@ -38,7 +38,7 @@ import { startTravel } from './travel.js';
 import { loadPartnerFarm, sendVisitHelp, testFarmState, watchVisits } from './visit.js';
 import { RECANTO_CARE_BOOST, RECANTO_VISIT_LIMITS, applyVisits, canCareWater, visitDoneText, visitSummaryText } from '../../shared/recanto-visits.js';
 import { createMailbox } from './mailbox.js';
-import { FARM_GATE, VILA_ORIGIN, VILA_SPAWN, createVila } from './vila.js';
+import { FARM_GATE, PHOTO_STAGE, VILA_ORIGIN, VILA_SPAWN, createVila } from './vila.js';
 import { VILA_NAME } from '../../shared/recanto-vila.js';
 import { createPartnerNotification } from '../notifications/center.js';
 import { toolCells, toolNow, waterMax } from '../../shared/recanto-tools.js';
@@ -82,6 +82,12 @@ const ACTION_ANIM = {
 };
 // Cor do monte no caixote de carregar (o emoji vai em cima).
 const CARRY_COLOR = { lettuce: '#86c95a', carrot: '#f97316', tomato: '#ef4444', corn: '#facc15', watermelon: '#22a35a', beet: '#9d174d', pumpkin: '#ea7a1a', mushroom: '#e7d5c0' };
+// Enquadramentos do cantinho de fotos: altura do centro, altura e largura que precisam caber (m) e quanto o centro desce sentado.
+const PHOTO_SHOTS = {
+    full: { y: 1.14, h: 2.75, w: 1.9, sit: 0.1 },
+    portrait: { y: 1.12, h: 1.15, w: 0.95, sit: 0.21 },
+    close: { y: 1.24, h: 0.8, w: 0.7, sit: 0.21 }
+};
 // Bancos onde dá para sentar (x, z = meio do assento).
 const SEATS = [{ ...LAKE_BENCH, id: 'lake-bench', label: 'Sentar no banco' }];
 const CURSOR_COLORS = { till: '#b45309', plant: '#22c55e', water: '#0ea5e9', harvest: '#f59e0b', wait: '#e2e8f0', blocked: '#ef4444' };
@@ -2015,7 +2021,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 }
             }
         }
-        blob.position.set(player.x, 0.02, player.z);
+        blob.position.set(player.x, 0.02 + (photoMode ? PHOTO_STAGE.y : 0), player.z);
         blob.scale.setScalar(1 - Math.min(0.5, player.y * 0.6));
 
         const ft = tour?.focus || player;
@@ -2028,17 +2034,18 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         const minPitch = house.inside ? 0.8 : 0.1, maxPitch = 1.38;
         cam.tPitch = Math.max(minPitch - basePitch, Math.min(maxPitch - basePitch, cam.tPitch));
         const ease = 1 - Math.exp(-dt * 10);
+        if (photoMode) photoLens(ease, basePitch, baseDist);
         cam.yaw += (cam.tYaw - cam.yaw) * ease;
         cam.pitch += (cam.tPitch - cam.pitch) * ease;
         cam.zoom += (cam.tZoom - cam.zoom) * ease;
         const pitch = Math.max(minPitch, Math.min(maxPitch, basePitch + cam.pitch)), dist = baseDist * cam.zoom;
         camOffset.set(Math.sin(cam.yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, Math.cos(cam.yaw) * Math.cos(pitch) * dist);
         // De perto, a câmera olha para o peito/rosto em vez do pé.
-        const lookY = cam.face ? 1.42 : 0.6 + 0.55 * (1 - smooth((cam.zoom - 0.25) / 0.55)) + (seat ? -0.25 : 0);
+        const lookY = photoMode ? photoMode.look : cam.face ? 1.42 : 0.6 + 0.55 * (1 - smooth((cam.zoom - 0.25) / 0.55)) + (seat ? -0.25 : 0);
         house.update(cam.yaw, player, lastNight);
         camera.position.copy(focus).add(camOffset);
-        camera.position.y += lookY - 0.6;
-        keepCameraClear(dt, lookY);
+        camera.position.y += photoMode ? lookY : lookY - 0.6;
+        if (!photoMode) keepCameraClear(dt, lookY);
         camera.lookAt(focus.x, lookY, focus.z);
         if (shake > 0) {
             camera.position.x += (Math.random() - 0.5) * shake;
@@ -2281,6 +2288,26 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             vilaBusy = false;
         });
     };
+    // Câmera das fotos: a distância sai do quanto precisa caber (altura e largura em metros) na parte da tela
+    // que os botões não cobrem. Arrastar gira um pouco, sem sair da frente do painel.
+    const photoLens = (ease, basePitch, baseDist) => {
+        const p = photoMode, shot = PHOTO_SHOTS[p.frame], view = host.getBoundingClientRect();
+        const panel = root.querySelector('.recanto-photo-controls')?.getBoundingClientRect();
+        // Botões ao lado (tela deitada) tiram largura; embaixo (tela em pé), altura.
+        const aside = !!panel && panel.width < view.width * 0.6, part = v => Math.max(0.35, Math.min(1, v));
+        const freeW = aside ? part((panel.left - view.left) / view.width) : 1;
+        const freeH = panel && !aside ? part((panel.top - view.top) / view.height) : 1;
+        const look = PHOTO_STAGE.y + shot.y - (p.pose === 'sit' ? shot.sit : 0), first = !p.ready, k = first ? 1 : ease;
+        p.ready = true;
+        p.freeW += (freeW - p.freeW) * k; p.freeH += (freeH - p.freeH) * k; p.look += (look - p.look) * k;
+        const span = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+        cam.tZoom = Math.max(shot.h / p.freeH, shot.w / (camera.aspect * p.freeW)) / span / baseDist;
+        cam.tYaw = Math.max(-0.55, Math.min(0.55, cam.tYaw));
+        cam.tPitch = Math.max(0.1 - basePitch, Math.min(0.6 - basePitch, cam.tPitch));
+        if (first) { cam.tPitch = cam.pitch = 0.16 - basePitch; cam.zoom = cam.tZoom; }
+        // Desloca a imagem para a pessoa ficar no meio da parte livre.
+        camera.setViewOffset(camera.aspect, 1, camera.aspect * (1 - p.freeW) / 2, (1 - p.freeH) / 2, camera.aspect, 1);
+    };
     const applyPhotoPose = id => {
         if (!photoMode) return;
         if (!['smile', 'wave', 'sit'].includes(id)) return;
@@ -2288,13 +2315,12 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (player.char?.sitting && id !== 'sit') player.char.sit(false);
         if (id === 'sit') player.char?.sit?.(true);
         else player.char?.setMood?.(id === 'wave' ? 'wave' : 'happy');
-        vila.photoPose(id);
+        vila.photoPose(id, player.char?.sitPose);
     };
     const applyPhotoFrame = id => {
         if (!photoMode) return;
-        const zoom = { full: 0.42, portrait: 0.3, close: 0.22 }[id];
-        if (!zoom) return;
-        photoMode.frame = id; cam.tZoom = zoom;
+        if (!PHOTO_SHOTS[id]) return;
+        photoMode.frame = id;
         vila.photoFrame(id);
     };
     closePhotoMode = () => {
@@ -2307,6 +2333,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         cam.yaw = back.cam.yaw; cam.tYaw = back.cam.tYaw; cam.pitch = back.cam.pitch; cam.tPitch = back.cam.tPitch;
         cam.zoom = back.cam.zoom; cam.tZoom = back.cam.tZoom; cam.face = back.cam.face;
         focus.copy(back.focus); input.x = input.z = 0; input.keys.clear();
+        seatLift = 0; camReach = Infinity; camera.clearViewOffset();
         syncFaceBtn(); sfx('close');
     };
     startPhotoMode = playerAt => {
@@ -2316,11 +2343,11 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             cam: { yaw: cam.yaw, tYaw: cam.tYaw, pitch: cam.pitch, tPitch: cam.tPitch, zoom: cam.zoom, tZoom: cam.tZoom, face: cam.face }
         };
         const spot = vila.SPOTS.photo;
-        player.x = VILA_ORIGIN.x + spot.x; player.z = VILA_ORIGIN.z + spot.z + 0.95; player.y = 0; player.vy = 0;
+        player.x = VILA_ORIGIN.x + spot.x; player.z = VILA_ORIGIN.z + spot.z + PHOTO_STAGE.z; player.y = 0; player.vy = 0; seatMove = null; seatLift = PHOTO_STAGE.y;
         player.dir.set(0, 0, 1); input.x = input.z = 0; input.keys.clear();
         if (player.char.sitting) player.char.sit(false);
-        cam.face = null; cam.yaw = cam.tYaw = 0; cam.pitch = cam.tPitch = 0; cam.zoom = cam.tZoom = 0.42;
-        focus.set(player.x, 0, player.z); photoMode = { pose: 'smile', frame: 'full', poseTimer: 1.5 };
+        cam.face = null; cam.yaw = cam.tYaw = 0;
+        focus.set(player.x, 0, player.z); photoMode = { pose: 'smile', frame: 'full', poseTimer: 1.5, freeW: 1, freeH: 1, look: 0, ready: false };
         syncFaceBtn(); vila.openPhoto(); applyPhotoPose('smile'); applyPhotoFrame('full'); sfx('open');
     };
     const choosePhotoPose = id => applyPhotoPose(id);

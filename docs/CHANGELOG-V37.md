@@ -698,4 +698,14 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - **Peso:** modelos do boneco novo e das skins 8,1 MB e miniaturas 0,9 MB; o jogo só baixa o que a pessoa veste ou vê. No APK entra tudo.
 - **Testes:** unitários 27/27 (7 novos: catálogo × arquivos, loja da semana, montagem do personagem), Worker 41/41, Rules 29/29, sintaxe e build. No navegador: todos os temas em foto, compra, mistura de partes, andar, correr, sentar, trabalhar, noite, painel em pé e deitado.
 - **Conferido também na bancada:** pesca, Trio da Colheita, memória a dois e pega-pega rodam do começo ao fim, pagam certo e respeitam o teto de 200 moedas por dia; a construção do quintal compra, gira, coloca e salva.
-- **Pendente:** celular de verdade; conversa, presente e pedido dos moradores; e o cantinho de fotos, que está quebrado (a câmera abre colada na cabeça).
+- **Pendente:** celular de verdade; conversa, presente e pedido dos moradores. (O cantinho de fotos, quebrado nesta altura, foi consertado na seção abaixo.)
+
+## Recanto — cantinho de fotos consertado (12/12/2026)
+- **Causa:** o palco tinha sido montado encostado no estábulo e virado para ele. A câmera encontrava a parede e era empurrada para cima da cabeça da pessoa.
+- **Lugar novo:** entre o portão e a feira, de frente para quem chega, com a frente livre. O palco agora tem colisão (antes dava para atravessar).
+- **Câmera própria:** fica na altura da pessoa, em vez de filmar de cima. "Corpo todo", "Retrato" e "Rosto" calculam a distância pela parte da tela que os botões não cobrem. Arrastar gira um pouco, sem sair da frente do painel.
+- **Sentado:** aparece um banquinho, só nessa pose. Os pés não afundam mais no palco.
+- **Celular deitado e computador:** os botões ficam ao lado, e não por cima da pessoa.
+- **Noite:** o palco é iluminado enquanto a foto está aberta; a luz volta para a fogueira ao sair.
+- **Limpar tela:** o botão que sobra no canto some aos poucos para não sair na foto.
+- **Testes:** sintaxe, build e unitários 27/27. No navegador: três poses, três enquadramentos, 812×375, 1280×720 e 390×844, dia e noite, chapéu alto e fantasia com plumas, câmera girada ao limite, sair pelo botão e sair da vila com a foto aberta. **Falta o celular de verdade.**
