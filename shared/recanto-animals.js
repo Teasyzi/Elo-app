@@ -12,9 +12,9 @@ export const RECANTO_GOLD_CHANCE_PER_HEART = 0.1;
 export const RECANTO_FEED = { key: 'item:racao', name: 'Ração', emoji: '🌾', price: 6 };
 
 export const RECANTO_ANIMALS = {
-    chicken: { id: 'chicken', name: 'Galinha', emoji: '🐔', home: 'galinheiro', price: 400, max: 6, feed: 1, prodMs: 2 * HOUR, product: 'egg' },
-    cow: { id: 'cow', name: 'Vaca', emoji: '🐄', home: 'celeiro', price: 2500, max: 4, feed: 2, prodMs: 4 * HOUR, product: 'milk', model: 'cow', height: 1.35 },
-    alpaca: { id: 'alpaca', name: 'Alpaca', emoji: '🦙', home: 'celeiro', price: 3200, max: 4, feed: 2, prodMs: 6 * HOUR, product: 'wool', model: 'alpaca', height: 1.55 }
+    chicken: { id: 'chicken', name: 'Galinha', emoji: '🐔', home: 'galinheiro', price: 400, max: 6, feed: 1, prodMs: 2 * HOUR, product: 'egg', height: 0.5 },
+    cow: { id: 'cow', name: 'Vaca', emoji: '🐄', home: 'celeiro', price: 2500, max: 4, feed: 2, prodMs: 4 * HOUR, product: 'milk', height: 1.35 },
+    alpaca: { id: 'alpaca', name: 'Alpaca', emoji: '🦙', home: 'celeiro', price: 3200, max: 4, feed: 2, prodMs: 6 * HOUR, product: 'wool', height: 1.55 }
 };
 export const RECANTO_ANIMAL_IDS = Object.keys(RECANTO_ANIMALS);
 

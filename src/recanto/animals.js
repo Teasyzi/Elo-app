@@ -2,12 +2,9 @@
 // - Galinhas no cercado do galinheiro; vacas e alpacas no pasto atrás do celeiro.
 // - Perto de um animal: Coletar (produto pronto) → Dar ração (com fome) → Carinho (1 por dia).
 // - Placa de cada construção abre a janela de comprar animais e ração.
-// Vaca e alpaca: modelos animados do Quaternius (scripts/recanto-animals.mjs). Galinha: feita aqui, de formas simples.
+// Aqui fica o que cada um decide fazer; o corpo e os movimentos estão em critters.js.
 
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import {
     RECANTO_ANIMALS, RECANTO_ANIMAL_AREAS, RECANTO_ANIMAL_HEARTS_MAX, RECANTO_ANIMAL_IDS, RECANTO_FEED, RECANTO_GOLD_CHANCE_PER_HEART,
     RECANTO_ANIMAL_NAME_MAX, RECANTO_ANIMAL_TRAITS, animalHearts, animalNameTaken, animalProgress, cleanAnimalName, productInfo, suggestAnimalName
@@ -15,18 +12,8 @@ import {
 import { RECANTO_BUILDINGS } from '../../shared/recanto-farm.js';
 import { cleanVila } from '../../shared/recanto-vila.js';
 import { RECANTO_TRIO_DAILY_CAP } from '../../shared/recanto-trio.js';
-
-const MODELS_URL = `${import.meta.env.BASE_URL || '/'}recanto/models/`;
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-const models = new Map();
-const loadModel = id => {
-    if (!models.has(id)) {
-        const p = loader.loadAsync(`${MODELS_URL}animal-${id}.glb`);
-        p.catch(() => models.delete(id));
-        models.set(id, p);
-    }
-    return models.get(id);
-};
+import { createCritter } from './critters.js';
+import { loadAnimalAssets } from './world-assets.js';
 
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const price = n => Number(n).toLocaleString('pt-BR');
@@ -67,7 +54,7 @@ export const bubbleTexture = emoji => {
 };
 
 export function createAnimals(ctx) {
-    const { scene, lambert, getSave, persist, toast, sfx, root, onCoins, speed, today, fx, burst, invAdd, invCount, slotFor, voice = () => {}, isNight = () => false, away = () => false } = ctx;
+    const { scene, getSave, persist, toast, sfx, root, onCoins, speed, today, fx, burst, invAdd, invCount, slotFor, voice = () => {}, isNight = () => false, away = () => false, blob = null } = ctx;
     const save = () => getSave();
     const list = () => save().animals || (save().animals = []);
     const has = id => (save().builds || []).includes(id);
@@ -78,82 +65,35 @@ export function createAnimals(ctx) {
     let sig = '';
     let chickenChase = null;
 
-    // ---------- Galinha (formas simples, animada no código) ----------
-    const mesh = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; return m; };
-    const makeChicken = () => {
-        const g = new THREE.Group();
-        const body = new THREE.Group();
-        g.add(body);
-        const white = lambert('#fafaf9'), red = lambert('#dc2626'), yellow = lambert('#f59e0b'), dark = lambert('#1f2937');
-        const torso = mesh(new THREE.SphereGeometry(0.2, 12, 10), white, 0, 0.32, 0);
-        torso.scale.set(1, 0.9, 1.25);
-        const tail = mesh(new THREE.BoxGeometry(0.16, 0.18, 0.1), white, 0, 0.42, -0.24);
-        tail.rotation.x = -0.5;
-        const wingL = mesh(new THREE.SphereGeometry(0.1, 8, 6), white, 0.17, 0.33, -0.02);
-        wingL.scale.set(0.45, 0.8, 1.4);
-        const wingR = wingL.clone(); wingR.position.x = -0.17;
-        [-0.07, 0.07].forEach(x => body.add(mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.16, 5), yellow, x, 0.08, 0)));
-        const head = new THREE.Group();
-        head.position.set(0, 0.46, 0.16);
-        head.add(mesh(new THREE.SphereGeometry(0.11, 10, 8), white, 0, 0.06, 0.02));
-        head.add(mesh(new THREE.BoxGeometry(0.035, 0.08, 0.13), red, 0, 0.19, 0.01));
-        const beak = mesh(new THREE.ConeGeometry(0.035, 0.09, 6), yellow, 0, 0.05, 0.14);
-        beak.rotation.x = Math.PI / 2;
-        head.add(beak, mesh(new THREE.SphereGeometry(0.03, 6, 5), red, 0, -0.02, 0.1));
-        [-0.065, 0.065].forEach(x => head.add(mesh(new THREE.SphereGeometry(0.018, 6, 5), dark, x, 0.09, 0.09)));
-        body.add(torso, tail, wingL, wingR, head);
-        g.userData.parts = { body, head, wingL, wingR };
-        return g;
-    };
-
-    // ---------- Vaca e alpaca (modelo animado) ----------
-    const lambertOf = new Map();
-    const toLambert = m => {
-        if (!lambertOf.has(m)) lambertOf.set(m, new THREE.MeshLambertMaterial({ color: m.color ? m.color.clone() : new THREE.Color('#ffffff') }));
-        return lambertOf.get(m);
-    };
-    const attachModel = async e => {
-        const def = RECANTO_ANIMALS[e.a.s];
+    // ---------- Corpo (critters.js) ----------
+    const attachBody = async (e, nth) => {
         try {
-            const gltf = await loadModel(def.model);
-            if (!ents.includes(e)) return;
-            const obj = cloneSkinned(gltf.scene);
-            obj.traverse(o => { if (o.isMesh) { o.material = Array.isArray(o.material) ? o.material.map(toLambert) : toLambert(o.material); o.castShadow = true; o.frustumCulled = false; } });
-            const size = new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3());
-            obj.scale.setScalar(def.height / Math.max(0.01, size.y));
-            e.group.add(obj);
-            e.mixer = new THREE.AnimationMixer(obj);
-            const clip = name => gltf.animations.find(c => c.name === name);
-            e.actions = {};
-            ['Idle', 'Idle_2', 'Idle_Headlow', 'Walk', 'Gallop', 'Eating', 'Jump_toIdle', 'Idle_HitReact1'].forEach(n => { const c = clip(n); if (c) e.actions[n] = e.mixer.clipAction(c); });
-            ['Idle_HitReact1', 'Jump_toIdle'].forEach(n => { if (e.actions[n]) { e.actions[n].setLoop(THREE.LoopOnce, 1); e.actions[n].clampWhenFinished = true; } });
-            e.cur = '';
-            play(e, e.state === 'walk' ? (e.fast ? 'Gallop' : 'Walk') : 'Idle');
+            const critter = await createCritter(e.a.s, nth);
+            if (!ents.includes(e)) { critter.dispose(); return; }
+            e.critter = critter;
+            e.group.add(critter.object);
+            play(e, e.state === 'walk' ? (e.fast ? 'run' : 'walk') : 'idle');
         } catch (err) {
             console.warn('Recanto: animal sem modelo', err);
         }
     };
-    const play = (e, name) => {
-        if (!e.actions || e.cur === name || !e.actions[name]) return;
-        const next = e.actions[name], prev = e.actions[e.cur];
-        next.reset().setEffectiveWeight(1).fadeIn(0.25).play();
-        if (prev) prev.fadeOut(0.25);
-        e.cur = name;
-    };
+    const play = (e, name) => e.critter?.set(name);
 
     // Parado (Bloco E1): pasta, olha em volta ou só respira, cada um no seu ritmo.
-    const IDLE_MOODS = [['Eating', 0.35], ['Idle_Headlow', 0.2], ['Idle_2', 0.2], ['Idle', 0.25]];
+    const IDLE_MOODS = [['eat', 0.35], ['low', 0.2], ['look', 0.2], ['idle', 0.25]];
     const pickIdle = e => {
         const moods = e.trait === 'curious'
-            ? [['Idle_2', 0.38], ['Idle_Headlow', 0.28], ['Eating', 0.14], ['Idle', 0.2]]
+            ? [['look', 0.38], ['low', 0.28], ['eat', 0.14], ['idle', 0.2]]
             : e.trait === 'calm'
-                ? [['Idle_Headlow', 0.45], ['Idle', 0.3], ['Eating', 0.15], ['Idle_2', 0.1]]
+                ? [['rest', 0.45], ['idle', 0.3], ['eat', 0.15], ['look', 0.1]]
                 : IDLE_MOODS;
+        if (isNight()) return 'rest';
         let r = Math.random();
-        for (const [name, w] of moods) { if ((r -= w) <= 0 && e.actions?.[name]) return name; }
-        return 'Idle';
+        for (const [name, w] of moods) { if ((r -= w) <= 0) return name; }
+        return 'idle';
     };
-    const idleDuration = e => e.trait === 'calm' ? 5 + Math.random() * 7
+    const idleDuration = e => isNight() ? 20 + Math.random() * 40
+        : e.trait === 'calm' ? 5 + Math.random() * 7
         : e.trait === 'playful' ? 1.2 + Math.random() * 3
             : 2 + Math.random() * 5;
 
@@ -169,8 +109,7 @@ export function createAnimals(ctx) {
     };
 
     const disposeEnt = e => {
-        e.mixer?.stopAllAction();
-        e.group.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && o.geometry && !o.userData.keep) o.geometry.dispose(); });
+        e.critter?.dispose();
         group.remove(e.group);
     };
     const sync = () => {
@@ -191,15 +130,19 @@ export function createAnimals(ctx) {
             g.rotation.y = Math.random() * Math.PI * 2;
             const bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTexture('🌾'), transparent: true, depthWrite: false }));
             bubble.scale.setScalar(a.s === 'chicken' ? 0.42 : 0.6);
-            bubble.position.y = a.s === 'chicken' ? 0.95 : def.height + 0.45;
+            bubble.position.y = def.height + 0.45;
             bubble.visible = false;
-            bubble.userData.keep = true;
-            const e = { key: `${a.s}:${a.n}`, a, idx: i, trait: animalPersonality(a).id, group: g, bubble, bubbleEmoji: '', state: 'idle', t: Math.random() * 3, tx: spot.x, tz: spot.z, cur: '', react: 0, phase: Math.random() * 10 };
-            if (a.s === 'chicken') g.add(makeChicken());
+            const e = { key: `${a.s}:${a.n}`, a, idx: i, trait: animalPersonality(a).id, group: g, bubble, bubbleEmoji: '', state: 'idle', t: Math.random() * 3, tx: spot.x, tz: spot.z, react: 0, phase: Math.random() * 10 };
             g.add(bubble);
+            if (blob) { // sombra "mancha" do nível Baixo, a mesma da pessoa
+                e.shade = new THREE.Mesh(blob.geometry, blob.material);
+                e.shade.scale.set(a.s === 'chicken' ? 0.45 : 1, 1, a.s === 'chicken' ? 0.55 : 1.35);
+                e.shade.position.y = 0.02;
+                g.add(e.shade);
+            }
             group.add(g);
             ents.push(e);
-            if (def.model) attachModel(e);
+            attachBody(e, animals.slice(0, i).filter(o => o.s === a.s).length);
         });
         old.forEach(disposeEnt);
     };
@@ -235,6 +178,7 @@ export function createAnimals(ctx) {
             const area = areaOf(e.a);
             const g = e.group;
             const pd = lastPlayer ? Math.hypot(lastPlayer.x - g.position.x, lastPlayer.z - g.position.z) : 99;
+            const fromX = g.position.x, fromZ = g.position.z;
             e.t -= dt;
             if (e.react > 0) e.react -= dt;
             const fleeing = !!chickenChase && e.a.s === 'chicken' && pd < 3.5;
@@ -255,15 +199,13 @@ export function createAnimals(ctx) {
                 const want = Math.atan2(lastPlayer.x - g.position.x, lastPlayer.z - g.position.z);
                 let d = want - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
                 g.rotation.y += d * Math.min(1, dt * 5);
-                play(e, e.trait === 'curious' ? 'Idle_2' : 'Idle');
+                play(e, 'idle');
             } else if (e.state === 'walk') {
                 const dx = e.tx - g.position.x, dz = e.tz - g.position.z, d = Math.hypot(dx, dz);
                 const v = (e.a.s === 'chicken' ? (fleeing ? 2.15 : 0.75) : e.fast ? 1.9 : 0.55) * dt;
                 if (d < 0.08) {
                     e.state = 'idle'; e.t = fleeing ? 0 : idleDuration(e); e.fast = false; e.chasing = false;
-                    const mood = e.actions ? pickIdle(e) : (Math.random() < 0.5 ? 'Eating' : 'Idle');
-                    e.eating = mood === 'Eating';
-                    play(e, mood);
+                    play(e, pickIdle(e));
                 } else {
                     const nx = g.position.x + dx / d * Math.min(v, d), nz = g.position.z + dz / d * Math.min(v, d);
                     if (inAvoid(area, nx, nz)) { e.t = 0; e.state = 'idle'; } else g.position.set(nx, 0, nz);
@@ -276,34 +218,25 @@ export function createAnimals(ctx) {
                 const far = Math.hypot(s.x - g.position.x, s.z - g.position.z);
                 // De vez em quando uma corridinha de alegria até mais longe (vaca e alpaca).
                 const gallopChance = e.trait === 'playful' ? 0.2 : e.trait === 'curious' ? 0.11 : e.trait === 'calm' ? 0.025 : 0.07;
-                e.fast = !!e.actions?.Gallop && Math.random() < gallopChance && far > 3;
+                e.fast = e.a.s !== 'chicken' && Math.random() < gallopChance && far > 3;
                 const k = e.fast ? 1 : Math.min(1, (e.trait === 'calm' ? 1.6 : 2.5) / Math.max(0.1, far)); // passeios curtos
                 e.tx = g.position.x + (s.x - g.position.x) * k; e.tz = g.position.z + (s.z - g.position.z) * k;
                 e.state = 'walk';
-                play(e, e.fast ? 'Gallop' : 'Walk');
+                play(e, e.fast ? 'run' : 'walk');
             }
-            // Galinha: anda balançando e bica o chão.
-            const parts = g.children[0]?.userData?.parts;
-            if (parts) {
-                const t = time + e.phase;
-                const walking = e.state === 'walk';
-                parts.body.position.y = walking ? Math.abs(Math.sin(t * 14)) * 0.035 : (e.react > 0 ? Math.abs(Math.sin(t * 18)) * 0.12 : 0);
-                parts.body.rotation.z = walking ? Math.sin(t * 14) * 0.08 : 0;
-                parts.head.rotation.x = !walking && (e.eating || e.trait === 'curious')
-                    ? Math.max(0, Math.sin(t * (e.trait === 'curious' ? 4 : 6))) * (e.eating ? 1.1 : 0.28) : 0;
-                const flap = e.react > 0 ? Math.sin(t * (e.trait === 'playful' ? 38 : 22)) * (e.trait === 'playful' ? 0.65 : 0.22) : 0;
-                parts.wingL.rotation.z = -flap; parts.wingR.rotation.z = flap;
-            }
-            e.mixer?.update(dt);
+            let look = lastPlayer && pd < 4.5 ? Math.atan2(lastPlayer.x - g.position.x, lastPlayer.z - g.position.z) - g.rotation.y : 0;
+            look = Math.atan2(Math.sin(look), Math.cos(look));
+            e.critter?.update(dt, time, { moved: Math.hypot(g.position.x - fromX, g.position.z - fromZ), look: Math.abs(look) < 1.6 ? Math.max(-0.9, Math.min(0.9, look)) : 0, joy: e.react > 0, asleep: isNight() });
             // Balão: produto pronto (pulando) ou com fome.
             const p = animalProgress(e.a, now, sp);
             const emoji = p >= 1 ? productInfo(def.product).emoji : p < 0 ? RECANTO_FEED.emoji : '';
             if (emoji !== e.bubbleEmoji) { e.bubbleEmoji = emoji; if (emoji) e.bubble.material.map = bubbleTexture(emoji); e.bubble.material.needsUpdate = true; }
             e.bubble.visible = !!emoji;
+            if (e.shade) e.shade.visible = blob.visible;
             e.talk = (e.talk ?? 2 + Math.random() * 12) - dt;
             if (e.talk <= 0 && hush <= 0 && !chickenChase) say(e, p >= 1 ? 'ready' : p < 0 ? 'hungry' : 'idle');
             e.bubble.material.opacity = p >= 1 ? 1 : 0.7;
-            if (p >= 1) e.bubble.position.y = (e.a.s === 'chicken' ? 0.95 : def.height + 0.45) + Math.abs(Math.sin(time * 4)) * 0.12;
+            if (p >= 1) e.bubble.position.y = def.height + 0.45 + Math.abs(Math.sin(time * 4)) * 0.12;
             if (e.a.s !== 'chicken') colliders.push({ type: 'circle', x: g.position.x, z: g.position.z, r: 0.5 });
         });
     };
@@ -320,12 +253,7 @@ export function createAnimals(ctx) {
         const a = ent.a;
         a.h = Math.min(RECANTO_ANIMAL_HEARTS_MAX, h + 1); a.p = day;
         ent.react = 1.2; ent.state = 'idle'; ent.t = 2;
-        // Pulinho de alegria (antes era a reação de levar um susto).
-        const preferred = ent.trait === 'playful' ? 'Jump_toIdle'
-            : ent.trait === 'curious' ? 'Idle_2'
-                : ent.trait === 'affectionate' ? 'Idle_HitReact1' : 'Idle_Headlow';
-        const joy = ent.actions?.[preferred] ? preferred : ent.actions?.Jump_toIdle ? 'Jump_toIdle' : ent.actions?.Idle_HitReact1 ? 'Idle_HitReact1' : '';
-        if (joy) { ent.cur = ''; play(ent, joy); setTimeout(() => { if (ent.cur === joy) play(ent, 'Idle'); }, 1100); }
+        ent.critter?.again(ent.trait === 'playful' ? 'jump' : ent.trait === 'curious' ? 'look' : ent.trait === 'affectionate' ? 'nuzzle' : 'low');
         burst(at, 'eat', 0.9);
         sfx('claim'); say(ent, 'happy', 0.8);
         fx.float(at, `💗 ${hearts(a.h)}`, 'energy', { y: 1.5 });
@@ -401,7 +329,7 @@ export function createAnimals(ctx) {
                 face();
                 invAdd(s, RECANTO_FEED.key, -def.feed);
                 a.f = Date.now();
-                best.state = 'idle'; best.t = 3; best.eating = true; play(best, 'Eating');
+                best.state = 'idle'; best.t = 3; play(best, 'eat');
                 burst(at, 'plant', 0.3); sfx('plant'); say(best, 'happy', 0.7);
                 fx.float(at, `${RECANTO_FEED.emoji} ${def.name} comendo`, 'crop', { y: 1.4 });
             } };
@@ -568,6 +496,6 @@ export function createAnimals(ctx) {
         colliders, sync, update, actionAt, visitActionAt, buy, offer, buyFeed, rename, dice, saveName, back, close, render, startChickenChase, finishChickenChase,
         get open() { return !!openHome; },
         get count() { return ents.length; },
-        preload: () => Promise.all(['cow', 'alpaca'].map(loadModel)).catch(() => {})
+        preload: () => loadAnimalAssets().catch(() => {})
     };
 }

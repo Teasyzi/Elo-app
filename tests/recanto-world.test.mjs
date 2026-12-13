@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { RECANTO_CROP_IDS } from '../shared/recanto.js';
+import { RECANTO_ANIMAL_IDS } from '../shared/recanto-animals.js';
 import { RECANTO_GARDEN_DECOR } from '../shared/recanto-garden.js';
 import { RECANTO_TREE_IDS } from '../shared/recanto-perks.js';
 import { FARM_CORE, FARM_HALF, VILLAGE_HALF, outskirts } from '../src/recanto/outskirts.js';
@@ -37,6 +39,25 @@ test('quintal, pomar e vegetação usam modelos existentes com atributos de esta
     assert.ok(leaves.length > 0);
     for (const { attributes: a } of leaves) assert.equal(doc.accessors[a._LEAF].count, doc.accessors[a.POSITION].count);
     for (const name of ['grass', 'earth', 'cobble']) assert.equal(read('textures/' + name + '.webp').toString('ascii', 8, 12), 'WEBP');
+});
+
+test('cada cultura tem os quatro estágios de crescimento', () => {
+    const { nodes } = pack('crops');
+    for (const id of RECANTO_CROP_IDS) for (const stage of [1, 2, 3, 4]) assert.ok(nodes.has(`${id}_${stage}`), `${id}_${stage}`);
+    assert.equal(nodes.size, RECANTO_CROP_IDS.length * 4);
+});
+
+test('cada animal tem malha, juntas e os ossos que os movimentos usam', () => {
+    const { nodes, doc } = pack('animals');
+    const { rigs } = doc.scenes[doc.scene ?? 0].extras;
+    for (const id of RECANTO_ANIMAL_IDS) {
+        assert.ok(nodes.has(id), id);
+        const names = rigs[id].map(([name]) => name);
+        for (const bone of ['Body', 'Neck', 'Head', 'Eyes', 'Tail']) assert.ok(names.includes(bone), `${id} ${bone}`);
+        rigs[id].forEach(([, parent], i) => assert.ok(parent < i, `${id}: o pai vem antes`));
+        const [{ attributes: a }] = doc.meshes[doc.nodes.find(n => n.name === `${id}/detail`).mesh].primitives;
+        assert.equal(doc.accessors[a._BONES].count, doc.accessors[a.POSITION].count);
+    }
 });
 
 test('os dois píeres dão apoio sobre as tábuas e terminam antes da água aberta', () => {

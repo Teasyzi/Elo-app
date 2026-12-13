@@ -12,7 +12,9 @@ const LEAVES = [
     [['#17573f', '#7fc46a'], ['#12503f', '#74bd66'], ['#1c5440', '#8fb75c'], ['#174f4d', '#86bda0']], // pinheiro
     [['#2a7a45', '#a6e063'], ['#1f6d42', '#93d455'], ['#7c5a1f', '#e7c350'], ['#2d6b58', '#a2cfa2']], // moita
     [['#3a8f45', '#c6ee72'], ['#338640', '#b3e25f'], ['#86802f', '#e6d06a'], ['#4b8a72', '#c3e2c4']], // rasteira
-    [['#15543a', '#6dbf4e'], ['#124d36', '#63b548'], ['#164c30', '#7db04a'], ['#17504a', '#7cba94']]  // laranjeira
+    [['#15543a', '#6dbf4e'], ['#124d36', '#63b548'], ['#164c30', '#7db04a'], ['#17504a', '#7cba94']], // laranjeira
+    // Plantações (crops.py): a mesma cor o ano todo.
+    ...[['#2a7a3c', '#b6e65c'], ['#b06a18', '#ffe07a'], ['#3f9c40', '#e6f78c'], ['#8c1c48', '#93d65e'], ['#1c6a4c', '#96d878']].map(tones => Array(4).fill(tones)) // verde, palha, alface, beterraba, azulado
 ];
 const shared = { uTime: { value: 0 }, uWind: { value: 0 }, uSnow: { value: 0 }, uLow: { value: LEAVES.map(() => new THREE.Color()) }, uHigh: { value: LEAVES.map(() => new THREE.Color()) }, uFocus: { value: new THREE.Vector3() } };
 
@@ -46,9 +48,9 @@ export const snowInto = (shader, amount, from = -1) => {
 const swap = (code, pairs) => pairs.reduce((c, [a, b]) => { if (!c.includes(a)) throw new Error(`painted.js: trecho não achado: ${a}`); return c.replace(a, b); }, code);
 
 // Pintura pronta. light: a malha traz a luz de contato e a cor (azulejos, que são neutros). snow: 0 não pega neve.
-// sky: a malha diz o que está a céu aberto; debaixo de telhado não neva.
-export const paintedMaterial = (map, { name = 'detail', light = false, sky = false, snow = 1, side = THREE.FrontSide } = {}) => {
-    const material = new THREE.MeshLambertMaterial({ name, map, side, shadowSide: light ? THREE.DoubleSide : null });
+// sky: a malha diz o que está a céu aberto; debaixo de telhado não neva. coat: pelagem, a cor que entra só onde o alfa da pintura deixa.
+export const paintedMaterial = (map, { name = 'detail', light = false, sky = false, snow = 1, side = THREE.FrontSide, coat = null } = {}) => {
+    const material = new THREE.MeshLambertMaterial({ name, map, side, shadowSide: light ? THREE.DoubleSide : null, color: coat || '#ffffff' });
     material.onBeforeCompile = shader => {
         Object.assign(shader.uniforms, shared);
         shader.vertexShader = swap(shader.vertexShader, [
@@ -57,12 +59,12 @@ export const paintedMaterial = (map, { name = 'detail', light = false, sky = fal
         ]);
         shader.fragmentShader = swap(shader.fragmentShader, [
             ['#include <common>', `#include <common>\nuniform float uSnow; varying float vUp; varying vec3 vAt;${light ? ' varying vec4 vLight;' : ''}${sky ? ' varying float vSky;' : ''}${SNOW}`],
-            ['#include <map_fragment>', `vec4 eloPaint = texture2D(map, vMapUv); diffuseColor.rgb *= eloPaint.rgb;${light ? '\ndiffuseColor.rgb *= vLight.yzw * vLight.yzw * mix(vec3(0.42, 0.38, 0.52), vec3(1.0), vLight.x);' : ''}
+            ['#include <map_fragment>', `vec4 eloPaint = texture2D(map, vMapUv); diffuseColor.rgb = eloPaint.rgb * ${coat ? 'mix(vec3(1.0), diffuseColor.rgb, clamp(2.0 - 2.0 * eloPaint.a, 0.0, 1.0))' : 'diffuseColor.rgb'};${light ? '\ndiffuseColor.rgb *= vLight.yzw * vLight.yzw * mix(vec3(0.42, 0.38, 0.52), vec3(1.0), vLight.x);' : ''}
                 float eloSnow = uSnow * ${snow.toFixed(2)} * ${sky ? 'smoothstep(0.3, 0.7, vSky) * ' : ''}smoothstep(0.5, 0.72, vUp + 0.16 * eloPatch(vAt.xz * 1.7 + vAt.y)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.98), eloSnow);`],
             ['#include <lights_fragment_end>', BOUNCE]
         ]);
     };
-    material.customProgramCacheKey = () => `elo-painted-${light}-${sky}-${snow}`;
+    material.customProgramCacheKey = () => `elo-painted-${light}-${sky}-${snow}-${!!coat}`;
     return material;
 };
 
@@ -81,7 +83,7 @@ export const leafMaterial = map => {
                 transformed.xz += vec2(0.035, 0.02) * eloGust * uWind * (_leaf.y / 255.0);
                 ${UP_VERTEX}
                 int eloSlot = int(_leaf.z + 0.5); float eloDice = fract(sin(dot(eloRoot.xz, vec2(12.99, 78.23))) * 43758.5);
-                vTone = _leaf.x / 200.0 * (0.93 + 0.14 * eloDice); vHold = eloSlot == 4 ? 0.3 : 1.0; // rasteira: só um pouco de neve, senão some no chão branco
+                vTone = _leaf.x / 200.0 * (0.93 + 0.14 * eloDice); vHold = eloSlot > 5 ? 0.1 : eloSlot == 4 ? 0.3 : 1.0; // plantação e rasteira: só um pouco de neve, senão somem no chão branco
                 vLow = uLow[eloSlot]; vHigh = uHigh[eloSlot] * mix(vec3(0.94, 0.99, 0.9), vec3(1.05, 1.0, 0.92), eloDice);
                 #include <project_vertex>`]
         ]);

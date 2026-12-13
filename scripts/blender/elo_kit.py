@@ -56,6 +56,7 @@ def add(name, verts, faces, par, corner, charts, part, paint, weight=None, sway=
     metros); 'ghost' só faz sombra. dup: peças iguais com o mesmo apelido dividem um pedaço só da textura."""
     key = dup and (dup, part, len(faces))
     twin = next((i for i, p in enumerate(PIECES) if p['dup'] == key), None) if dup else None
+    if twin is not None: corner, charts = PIECES[twin]['corner'], PIECES[twin]['charts']  # iguais na forma, mas não no tamanho
     PIECES.append(dict(name=name, verts=np.asarray(verts, float) + STAGE, faces=faces, par=np.asarray(par, float), corner=corner, charts=charts, part=part, paint=paint, weight=weight, sway=sway, sharp=sharp, kind=kind, tile=tile, tint=tint, at=ORIGIN.copy(), dup=key, twin=twin))
 
 
@@ -388,7 +389,11 @@ def build_objects():
         me = bpy.data.meshes.new(p['name'])
         v = p['verts']
         me.from_pydata(np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1).tolist(), [], p['faces'])
-        me.attributes.new('uvp', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.concatenate([p['par'], np.full((len(v), 1), i + 1.0)], 1).ravel())
+        par = np.concatenate([p['par'][list(f)] for f in p['faces']])
+        first = np.concatenate([[0], np.cumsum([len(f) for f in p['faces']])])
+        for a, b in zip(first, first[1:]):  # peça que dá a volta: a última coluna vai até 1, em vez de voltar para 0
+            if b - a < 5 and .5 < np.ptp(par[a:b, 0]) < .9999: par[a:b, 0] += par[a:b, 0] < .5
+        me.attributes.new('uvp', 'FLOAT_VECTOR', 'CORNER').data.foreach_set('vector', np.concatenate([par, np.full((len(par), 1), i + 1.0)], 1).ravel())
         me.uv_layers.new(name='UVMap').data.foreach_set('uv', p['uv'].ravel())
         me.shade_smooth()
         me.set_sharp_from_angle(angle=math.radians(p['sharp']))

@@ -602,7 +602,7 @@ Pedido do usuário: entrar na casa sem trocar de mapa; celeiro e o resto comprad
 
 ## 21. Fase 2, bloco C5: animais
 Escolhido pelo usuário depois do C3 ("C5 animais").
-- **Modelos:** vaca e alpaca do *Ultimate Animated Animals* (Quaternius, CC0, já baixado em `assets-quaternius/`), com as animações Idle, Walk, Eating e Idle_HitReact1 → `public/recanto/models/animal-cow.glb` (221 KB) e `animal-alpaca.glb` (180 KB), carregados só quando o animal existe. Gerar de novo: extrair a pasta glTF do zip em `../assets-work/animals` e rodar `node scripts/recanto-animals.mjs ../assets-work/animals`. O pacote não tem galinha, ovelha nem porco: a **galinha é feita no código** (formas simples, anda balançando, bica o chão e bate as asas no carinho) e a lã vem da **alpaca**.
+- **Modelos:** vaca e alpaca do *Ultimate Animated Animals* (Quaternius, CC0, já baixado em `assets-quaternius/`), com as animações Idle, Walk, Eating e Idle_HitReact1 → `public/recanto/models/animal-cow.glb` (221 KB) e `animal-alpaca.glb` (180 KB), carregados só quando o animal existe. Gerar de novo: extrair a pasta glTF do zip em `../assets-work/animals` e rodar `node scripts/recanto-animals.mjs ../assets-work/animals`. O pacote não tem galinha, ovelha nem porco: a **galinha é feita no código** (formas simples, anda balançando, bica o chão e bate as asas no carinho) e a lã vem da **alpaca**. **Desde 13/12/2026 os três vêm do Blender (§28.34).**
 - **Onde ficam** (`RECANTO_ANIMAL_AREAS` em `shared/recanto-animals.js`): galinhas no cercado do **Galinheiro**; vacas e alpacas num **pasto cercado ao lado do Celeiro** (nordeste, com feno e cocho), que aparece quando o celeiro é construído. O **Moinho** mudou para o oeste (-16, -15,5) para dar lugar ao pasto. Os animais passeiam, comem, param e olham para a pessoa quando ela chega perto; vaca e alpaca têm colisão.
 - **Comprar:** a placa de cada construção abre a janela com os animais, a lista dos seus (♥ e situação) e a ração:
   - 🐔 Galinha 🪙 400 (até 6): 🥚 Ovo a cada 2 h, come 1 🌾, vende 🪙 45, comer dá +12 ⚡;
@@ -852,9 +852,9 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 |---|---|---|---|---|---|
 | 🌾 Trigo | 5 min | 3 | 5 | 2 | `Rice` |
 | 🫐 Amora | 10 min | 4 | 8 | 3 | `BushBerries` |
-| 🍚 Arroz | 20 min | 6 | 13 | 5 | `Wheat` em tufo de 5 (`cluster`) |
+| 🍚 Arroz | 20 min | 6 | 13 | 5 | `Wheat` em tufo de 5 |
 
-  Não entram nos pedidos do dia, na feira nem no mural. `crops.glb` foi refeito (`npm run recanto:crops` refaz só as culturas).
+  Não entram nos pedidos do dia, na feira nem no mural. `crops.glb` foi refeito (`npm run recanto:crops` refaz só as culturas). **Desde 13/12/2026 as plantas vêm do Blender (§28.33).**
 - **Fazenda nova já plantada:** o 3×3 começa maduro (duas fileiras de trigo, uma de amora), com **20 moedas** (eram 150) e inventário vazio (`starterTiles` em `farm-state.js`).
 - **Primeiros passos:** um cartão no canto ensina **colher 9 → vender → comprar sementes → plantar → regar**, com a seta apontando o lugar de cada passo; no fim, "Você aprendeu o ciclo da fazenda! 🌱". Aparece só em fazenda nova (nada colhido nem ganho e com as culturas iniciais maduras); guardado em `elo-recanto-steps-v1:<uid>`. A apresentação (tour) foi atualizada.
 - **Worker:** presentes de visita com as culturas novas (`crop:wheat`, `crop:berries`, `crop:rice`) só passam depois de publicar o Worker de novo (`cleanVisitBatch` confere em `RECANTO_CROPS`).
@@ -1071,3 +1071,21 @@ Pedido do usuário: deixar as skins fora do instalador e baixar conforme a escol
 - **Segurança:** cada arquivo é conferido por SHA-256 antes de usar e guardado no aparelho (`elo-skins-v1`). Depois disso abre sem internet.
 - **Na loja:** a compra só libera quando a prévia carrega. Sem internet, o botão vira "Tentar de novo" e nenhuma moeda sai. Na fazenda, a parte que não baixou usa a roupa do avatar, sem mexer no save.
 - **Código:** `src/recanto/skin-download.js`, `character-gltf.js`, `wardrobe.js`. Testes em `tests/recanto-download.test.mjs`; a queda de internet foi simulada no navegador.
+
+### 28.33 Plantações no Blender (13/12/2026)
+Pedido do usuário: "Plantações e animais", no mesmo estilo do mapa.
+
+- **11 culturas, 4 estágios cada:** broto, planta nova, planta crescida e pronta para colher. Cada cultura tem folha própria (trigo com espiga, milho com pendão, cenoura com rama, tomate com estaca) e o fruto aparece no último estágio.
+- **Regras iguais:** tempo, preço, energia e save não mudaram. Saíram de `RECANTO_CROPS` só os campos de desenho (`model` e `cluster`).
+- **Código:** `scripts/blender/crops.py` → `npm run recanto:crops` → `crops.glb` (670 KB). O nome do nó é `<cultura>_<estágio>` e o tamanho já é o real: um quadrado é 1 × 1 m. Cultura nova precisa dos quatro nós, e o teste confere.
+- **Cor e estação:** as folhas das culturas têm tons próprios (`painted.js`, tons 6 a 10) que não mudam com a estação. No inverno recebem só um pouco de neve.
+- **Custo:** a fazenda com um campo misto de 12 × 8 fica entre 340 e 385 chamadas por quadro no Alto, com 558 a 578 mil triângulos. Com a estufa e os dois terrenos plantados, chega a 671 mil.
+
+### 28.34 Galinha, vaca e alpaca no Blender (13/12/2026)
+- **Modelos:** `scripts/blender/animals.py` → `npm run recanto:animals` → `animals.glb` (221 KB os três, baixado quando o primeiro animal chega). Vaca com malhas, coleira e sino; alpaca com lã em gominhos e colar de pompons; galinha com penas, crista e rabo em leque.
+- **Cada um de uma cor:** o alfa da pintura diz onde entra a pelagem, e o jogo multiplica pela cor (`COATS`, em `critters.js`). São seis cores de galinha e quatro de vaca e de alpaca, na ordem em que os bichos chegam. Não vai para o save.
+- **Movimentos em conta, sem animação gravada** (`src/recanto/critters.js`): o passo acompanha o chão andado, a corrida junta as patas, e há poses de pastar, olhar em volta, deitar, esfregar a cabeça e pular. Piscam, respiram, mexem orelha e rabo. O olho fechado é um risquinho pintado, que aparece quando o olho recolhe.
+- **Comportamento** continua em `animals.js`: personalidades, distância, pega-pega, vozes, carinho, ração e coleta. **Novo:** à noite eles deitam e dormem, e as tranquilas descansam deitadas de dia.
+- **Sombra no Baixo:** mancha no chão, a mesma da pessoa.
+- **Mexer na forma:** as juntas ficam em `RIGS` (Blender) e vão dentro do arquivo. Osso novo precisa de um nome que `critters.js` conheça.
+- **Sobra:** `animal-cow.glb`, `animal-alpaca.glb` (692 KB) e `scripts/recanto-animals.mjs` não são mais usados. Ficaram no repositório até o usuário decidir, como o `vila.glb`.

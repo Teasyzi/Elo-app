@@ -1,14 +1,11 @@
-// Recanto do Elo: prepara o cenário do jogo a partir dos pacotes do Quaternius (CC0).
+// Recanto do Elo: prepara os móveis da casa (interior.glb) a partir dos pacotes do Quaternius (CC0).
 //
 // Uso: node scripts/recanto-world-assets.mjs <pasta de trabalho>
 // Espera dentro da pasta:
-//   crops/  → OBJ + MTL do "Ultimate Crops Pack" (pasta OBJ do zip)
 //   interior/ → OBJ + MTL do "Ultimate House Interior Pack" e do "Furniture Pack" (pastas OBJ dos zips)
-// Só um arquivo: node scripts/recanto-world-assets.mjs <pasta> interior
 //
-// Só crops.glb e interior.glb. Os pacotes da fazenda e da natureza são do Blender (recanto-world.mjs).
+// O resto do cenário e as plantações são do Blender (recanto-world.mjs).
 
-import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Document, NodeIO } from '@gltf-transform/core';
@@ -17,14 +14,8 @@ import { dedup, meshopt, prune, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 
 const SRC = resolve(process.argv[2] || '../assets-work');
-const ONLY = process.argv[3] || '';
-if (ONLY && !['crops', 'interior'].includes(ONLY)) throw new Error('Use npm run recanto:world para gerar o cenário no Blender.');
-const wants = name => !ONLY || ONLY === name;
 const OUT = resolve('public/recanto/models');
 
-// Culturas do jogo (shared/recanto.js): estágios 1–4 crescendo, "Crop" (o produto) e "Harvested" (pé colhido, nem todas têm).
-const CROPS = ['Lettuce', 'Carrot', 'Tomato', 'Watermelon', 'Corn', 'Pumpkin', 'Beet', 'Mushroom', 'Wheat', 'BushBerries', 'Rice'];
-const CROP_PARTS = ['1', '2', '3', '4', 'Crop', 'Harvested'];
 // Casa por dentro (shared/recanto-house.js): móveis + portas e janelas das paredes.
 const INTERIOR = [
     'Bed_Single', 'BedDouble', 'Bed_King', 'Bed_Bunk', 'NightStand_1', 'NightStand_3', 'Drawer_1', 'Drawer_4', 'Closet', 'Desk',
@@ -126,8 +117,4 @@ const write = async (doc, file) => {
     console.log(`${file.padEnd(14)} ${(bytes.byteLength / 1024).toFixed(0).padStart(6)} KB`);
 };
 
-if (wants('interior')) await write(await buildFromObj(join(SRC, 'interior'), INTERIOR), 'interior.glb');
-if (ONLY === 'interior') process.exit(0);
-
-const cropNames = CROPS.flatMap(c => CROP_PARTS.map(p => `${c}_${p}`)).filter(n => existsSync(join(SRC, 'crops', `${n}.obj`)));
-if (wants('crops')) await write(await buildFromObj(join(SRC, 'crops'), cropNames), 'crops.glb');
+await write(await buildFromObj(join(SRC, 'interior'), INTERIOR), 'interior.glb');

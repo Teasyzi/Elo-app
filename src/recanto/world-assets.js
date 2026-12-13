@@ -1,7 +1,7 @@
 // Recanto do Elo: modelos do cenário. Os antigos (Quaternius, CC0) saem de scripts/recanto-world-assets.mjs.
-//   crops.glb  → culturas (estágios 1–4, produto "Crop")
-//   nature.glb e farm.glb → árvores, flores, pedras, construções e objetos feitos no Blender (scripts/recanto-world.mjs)
+//   crops.glb, nature.glb e farm.glb → plantações, árvores, flores, pedras, construções e objetos feitos no Blender (scripts/recanto-world.mjs)
 //   interior.glb → móveis, portas e janelas da casa por dentro (carregado só ao entrar)
+//   animals.glb → galinha, vaca e alpaca, do Blender (carregado quando o primeiro animal chega)
 //   plaza.glb e town.glb → Akai Ville, também do Blender (carregados na primeira ida à vila)
 // Cada modelo é um nó com o nome original. Aqui viram "partes" (geometria + material + posição relativa),
 // usadas tanto em objetos únicos (makeProp) quanto em muitos iguais de uma vez (makeInstanced).
@@ -66,7 +66,7 @@ const modelParts = (gltf, name, { keepNode = false, real = false } = {}) => {
 export async function loadWorldAssets() {
     const [crops, farm, nature] = await Promise.all([loadPack('crops'), loadPack('farm'), loadPack('nature')]);
     crops.uuid = 'crops'; farm.uuid = 'farm'; nature.uuid = 'nature';
-    const get = (pack, name) => modelParts({ crops, farm, nature }[pack], name, pack === 'crops' ? {} : { keepNode: true, real: true });
+    const get = (pack, name) => modelParts({ crops, farm, nature }[pack], name, { keepNode: true, real: true });
     return { get };
 }
 
@@ -87,6 +87,13 @@ export async function loadInteriorAssets() {
     const interior = await loadPack('interior');
     interior.uuid = 'interior';
     return { get: name => modelParts(interior, name, { keepNode: true }) };
+}
+
+// Animais da fazenda (critters.js): carregados quando o primeiro chega. rigs: as juntas de cada um.
+export async function loadAnimalAssets() {
+    const animals = await loadPack('animals');
+    animals.uuid = 'animals';
+    return { get: name => modelParts(animals, name, { keepNode: true, real: true }), rigs: animals.scene.userData.rigs };
 }
 
 // Akai Ville: prédios e objetos da vila, carregados na primeira ida.

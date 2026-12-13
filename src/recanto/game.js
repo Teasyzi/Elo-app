@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import {
-    RECANTO_CROPS, RECANTO_DAILY_ELO_COIN_CAP, RECANTO_DAYLIGHT_FRACTION, RECANTO_ENERGY_COST, RECANTO_FARM_COINS_PER_ELO_COIN,
+    RECANTO_CROP_IDS, RECANTO_CROPS, RECANTO_DAILY_ELO_COIN_CAP, RECANTO_DAYLIGHT_FRACTION, RECANTO_ENERGY_COST, RECANTO_FARM_COINS_PER_ELO_COIN,
     RECANTO_FIELD, RECANTO_WATER_MAX, recantoExchangeDay, recantoExchangeableCoins,
     recantoClockLabel, recantoCropProgress, recantoCropStage, recantoDailyOrders, recantoDayFraction, recantoEnergyNow,
     recantoOrderDay, recantoOrderMatches, recantoSeasonIndex, recantoSeasonName, recantoSeedsForSeason
@@ -420,7 +420,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
 
     // ---------- Cenário com modelos (carrega em paralelo; a fazenda funciona antes de chegar) ----------
-    const cropRender = { ready: false, byKey: new Map(), scale: {} }; // "Carrot_3" → instanced
+    const cropRender = { ready: false, byKey: new Map() }; // "carrot_3" → instanced
     let cropsDirty = true;
     let farmDecor = null;
     const worldReady = loadWorldAssets().then(world => {
@@ -484,21 +484,14 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         });
 
         // Culturas: um lote instanciado por modelo de estágio, preenchido conforme o campo.
-        Object.values(RECANTO_CROPS).forEach(crop => {
-            const mature = world.get('crops', `${crop.model}_4`);
-            if (!mature) return;
-            const w = Math.max(mature.box.max.x - mature.box.min.x, mature.box.max.z - mature.box.min.z) || 1;
-            const h = mature.box.max.y - mature.box.min.y || 1;
-            cropRender.scale[crop.id] = Math.min(0.82 / w, 1.05 / h);
-            [1, 2, 3, 4].forEach(stage => {
-                const model = world.get('crops', `${crop.model}_${stage}`);
-                if (!model) return;
-                const inst = makeInstanced(model, MAX_TILES * (crop.cluster || 1));
-                inst.meshes.forEach(m => { m.userData.crop = true; });
-                cropRender.byKey.set(`${crop.id}_${stage}`, inst);
-                scene.add(inst.group);
-            });
-        });
+        RECANTO_CROP_IDS.forEach(id => [1, 2, 3, 4].forEach(stage => {
+            const model = world.get('crops', `${id}_${stage}`);
+            if (!model) return;
+            const inst = makeInstanced(model, MAX_TILES);
+            inst.meshes.forEach(m => { m.userData.crop = true; m.receiveShadow = true; });
+            cropRender.byKey.set(`${id}_${stage}`, inst);
+            scene.add(inst.group);
+        }));
         cropRender.ready = true;
         cropsDirty = true;
         if (renderer) applyShadowFlags();
@@ -785,7 +778,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     });
     // Animais (bloco C5): galinheiro e celeiro.
     const animals = createAnimals({
-        scene, lambert, root, toast, sfx, persist, fx, burst, invAdd, invCount, slotFor,
+        scene, root, toast, sfx, persist, fx, burst, invAdd, invCount, slotFor, blob,
         voice: audio.animal, isNight: () => lastNight, away: () => inVila || house.inside,
         getSave: () => save,
         onCoins: () => { coinHold = 0; },
@@ -1742,13 +1735,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             const stage = t.w ? recantoCropStage(p) : 1;
             const gkey = `${t.c}_${stage}`;
             if (!groups.has(gkey)) groups.set(gkey, []);
-            const scale = (cropRender.scale[t.c] || 0.3) * (t.w ? 1 : 0.7);
-            const cluster = RECANTO_CROPS[t.c]?.cluster || 1;
-            // Várias mudas no mesmo quadrado (arroz): uma no meio e as outras em volta, um pouco menores.
-            for (let k = 0; k < cluster; k++) {
-                const a = (k / Math.max(1, cluster - 1)) * Math.PI * 2 + i + j, r = k ? 0.24 : 0;
-                groups.get(gkey).push({ x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, y: 0.08, scale: scale * (k ? 0.85 : 1), rotY: (i * 7 + j * 3 + k * 2) % 6 });
-            }
+            groups.get(gkey).push({ x, z, y: 0.08, scale: t.w ? 1 : 0.7, rotY: (i * 7 + j * 3) % 6 });
             if (p >= 1) { readyStars.setMatrixAt(stars++, m4.makeTranslation(x, 1.25, z)); }
             if (t.h) careHearts.setMatrixAt(hearts++, m4.makeTranslation(x + 0.3, 0.2, z + 0.32));
         });
@@ -2775,7 +2762,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         G.debugSeat = () => seat;
         G.debugVila = () => vila;
         G.debugHouse = () => house;
-        G.debugRebuild = () => { house.rebuildAll(); estate.rebuild(); animals.sync(); toolBench.sync(); workshop.sync(); equipment.sync(); };
+        G.debugRebuild = () => { fieldRects = unlockedFieldRects(save); cropsDirty = true; house.rebuildAll(); estate.rebuild(); animals.sync(); toolBench.sync(); workshop.sync(); equipment.sync(); };
         G.debugSeason = s => { debugSeason = s; };
         G.debugVisits = onVisits; // simula o documento recanto/visits chegando (bloco D2)
         // Avança o jogo n quadros sem esperar a tela (o navegador quase não desenha com a aba escondida).

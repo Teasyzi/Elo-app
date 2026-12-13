@@ -785,3 +785,9 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 ### Skins baixadas sob demanda (13/12/2026, `feat/etapa5`, não publicado)
 - Os 112 modelos de skin saíram do APK. Cada um é baixado quando a pessoa abre a prévia e fica guardado no aparelho (§28.32).
 - A compra só libera com a prévia pronta. Sem internet, dá para tentar de novo e as moedas ficam intactas.
+
+### Plantações e animais no Blender (13/12/2026, `feat/etapa5`, não publicado)
+- **Plantações:** as 11 culturas refeitas, com quatro estágios que dá para reconhecer de longe (`docs/RECANTO-DO-ELO.md` §28.33).
+- **Animais:** galinha, vaca e alpaca novas, cada bicho de uma cor, com passo, pasto, pulo e carinho próprios. À noite deitam e dormem (§28.34).
+- **Corrigido no gerador:** textura que vazava entre peças iguais de tamanhos diferentes e pintura espremida na emenda de peças redondas.
+- Sem mudança no save, nas Rules ou no Worker. Testes: 67 unitários, Worker 41/41 e Rules 30/30. **Falta:** celular de verdade.

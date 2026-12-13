@@ -28,25 +28,24 @@ export const recantoExchangeableCoins = (state, exchangedFarmCoins = 0) =>
 
 // ---------- Culturas ----------
 // Crescem em tempo real, contado a partir da rega. `seasons`: em que estações a loja vende a semente
-// (o que já está plantado continua crescendo quando a estação muda). `model`: prefixo no crops.glb.
+// (o que já está plantado continua crescendo quando a estação muda). O desenho de cada uma, em quatro
+// tamanhos, está no crops.glb com o id da cultura (scripts/blender/crops.py).
 // `energy`: quanto recupera ao comer.
 // `starter`: culturas rápidas do começo (5 a 20 min, todas as estações), que rendem pouco por colheita,
 // para quem está começando ver a fazenda andar logo. Não entram nos pedidos do dia.
-// Modelos: a touceira com espigas do pacote ("Rice") parece trigo; o talo fino ("Wheat") vira arroz,
-// com várias mudas por quadrado (`cluster`).
 const MIN = 60 * 1000;
 export const RECANTO_CROPS = {
-    wheat: { id: 'wheat', name: 'Trigo', emoji: '🌾', model: 'Rice', seasons: [0, 1, 2, 3], growMs: 5 * MIN, seedPrice: 3, sellPrice: 5, energy: 2, starter: true },
-    berries: { id: 'berries', name: 'Amora', emoji: '🫐', model: 'BushBerries', seasons: [0, 1, 2, 3], growMs: 10 * MIN, seedPrice: 4, sellPrice: 8, energy: 3, starter: true },
-    rice: { id: 'rice', name: 'Arroz', emoji: '🍚', model: 'Wheat', cluster: 5, seasons: [0, 1, 2, 3], growMs: 20 * MIN, seedPrice: 6, sellPrice: 13, energy: 5, starter: true },
-    lettuce: { id: 'lettuce', name: 'Alface', emoji: '🥬', model: 'Lettuce', seasons: [0, 3], growMs: 1 * HOUR, seedPrice: 10, sellPrice: 25, energy: 8 },
-    carrot: { id: 'carrot', name: 'Cenoura', emoji: '🥕', model: 'Carrot', seasons: [0, 2], growMs: 2 * HOUR, seedPrice: 15, sellPrice: 40, energy: 12 },
-    tomato: { id: 'tomato', name: 'Tomate', emoji: '🍅', model: 'Tomato', seasons: [1], growMs: 4 * HOUR, seedPrice: 25, sellPrice: 70, energy: 15 },
-    corn: { id: 'corn', name: 'Milho', emoji: '🌽', model: 'Corn', seasons: [1, 2], growMs: 6 * HOUR, seedPrice: 30, sellPrice: 95, energy: 18 },
-    watermelon: { id: 'watermelon', name: 'Melancia', emoji: '🍉', model: 'Watermelon', seasons: [1], growMs: 10 * HOUR, seedPrice: 50, sellPrice: 180, energy: 30 },
-    beet: { id: 'beet', name: 'Beterraba', emoji: '🟣', model: 'Beet', seasons: [2, 3], growMs: 3 * HOUR, seedPrice: 20, sellPrice: 55, energy: 12 },
-    pumpkin: { id: 'pumpkin', name: 'Abóbora', emoji: '🎃', model: 'Pumpkin', seasons: [2], growMs: 12 * HOUR, seedPrice: 60, sellPrice: 220, energy: 30 },
-    mushroom: { id: 'mushroom', name: 'Cogumelo', emoji: '🍄', model: 'Mushroom', seasons: [3], growMs: 5 * HOUR, seedPrice: 35, sellPrice: 110, energy: 20 }
+    wheat: { id: 'wheat', name: 'Trigo', emoji: '🌾', seasons: [0, 1, 2, 3], growMs: 5 * MIN, seedPrice: 3, sellPrice: 5, energy: 2, starter: true },
+    berries: { id: 'berries', name: 'Amora', emoji: '🫐', seasons: [0, 1, 2, 3], growMs: 10 * MIN, seedPrice: 4, sellPrice: 8, energy: 3, starter: true },
+    rice: { id: 'rice', name: 'Arroz', emoji: '🍚', seasons: [0, 1, 2, 3], growMs: 20 * MIN, seedPrice: 6, sellPrice: 13, energy: 5, starter: true },
+    lettuce: { id: 'lettuce', name: 'Alface', emoji: '🥬', seasons: [0, 3], growMs: 1 * HOUR, seedPrice: 10, sellPrice: 25, energy: 8 },
+    carrot: { id: 'carrot', name: 'Cenoura', emoji: '🥕', seasons: [0, 2], growMs: 2 * HOUR, seedPrice: 15, sellPrice: 40, energy: 12 },
+    tomato: { id: 'tomato', name: 'Tomate', emoji: '🍅', seasons: [1], growMs: 4 * HOUR, seedPrice: 25, sellPrice: 70, energy: 15 },
+    corn: { id: 'corn', name: 'Milho', emoji: '🌽', seasons: [1, 2], growMs: 6 * HOUR, seedPrice: 30, sellPrice: 95, energy: 18 },
+    watermelon: { id: 'watermelon', name: 'Melancia', emoji: '🍉', seasons: [1], growMs: 10 * HOUR, seedPrice: 50, sellPrice: 180, energy: 30 },
+    beet: { id: 'beet', name: 'Beterraba', emoji: '🟣', seasons: [2, 3], growMs: 3 * HOUR, seedPrice: 20, sellPrice: 55, energy: 12 },
+    pumpkin: { id: 'pumpkin', name: 'Abóbora', emoji: '🎃', seasons: [2], growMs: 12 * HOUR, seedPrice: 60, sellPrice: 220, energy: 30 },
+    mushroom: { id: 'mushroom', name: 'Cogumelo', emoji: '🍄', seasons: [3], growMs: 5 * HOUR, seedPrice: 35, sellPrice: 110, energy: 20 }
 };
 export const RECANTO_CROP_IDS = Object.keys(RECANTO_CROPS);
 

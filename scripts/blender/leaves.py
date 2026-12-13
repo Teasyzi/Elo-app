@@ -124,10 +124,10 @@ def reed(seed=9):
     return c
 
 
-def atlas():
-    """(claro e escuro, alfa) do quadro inteiro."""
+def atlas(drawings=None):
+    """(claro e escuro, alfa) do quadro inteiro. drawings: os desenhos de um quadro próprio (crops.py)."""
     lum, a = np.full((SIZE, SIZE), .5), np.zeros((SIZE, SIZE))
-    for c in (tuft('tuft', 96, .18, .05, 2, .34), bough(), frond(), dense(), rounds(), tuft('small', 74, .15, .056, 4, .37, .75), blade(), reed()):
+    for c in drawings or (tuft('tuft', 96, .18, .05, 2, .34), bough(), frond(), dense(), rounds(), tuft('small', 74, .15, .056, 4, .37, .75), blade(), reed()):
         x, y, w, h = CELLS[c.name]
         l, k = c.small()
         # Estica o tom para fora do recorte: sem isso, a borda das folhas pega a cor do vazio.
