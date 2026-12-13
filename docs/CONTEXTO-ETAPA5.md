@@ -131,7 +131,7 @@ Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 27
 **Para publicar a `feat/etapa5`** (nesta ordem, cada passo só com o ok do usuário):
 1. ✅ **Rules** publicadas em 12/12/2026 (§8).
 2. Testar num **celular de verdade**: fps na vila, toque, teclado, sair e voltar, visita entre duas contas.
-   - **APK de teste `0.9.2-teste1` gerado em 12/12/2026** a partir de `725254c` (não publicado; SHA-256 `861193C6…6BA8`, 20.842.821 bytes). Mesma chave e mesmo `versionCode 46` da rc6: instala por cima dela, dá para voltar sem desinstalar, e o 47 oficial entra por cima. `versionName` mudou só na geração.
+   - **APK de teste `0.9.2-teste1` gerado em 12/12/2026** a partir de `725254c` (SHA-256 `861193C6…6BA8`, 20.842.821 bytes). Em 13/12/2026 subiu como pré-lançamento `v0.9.2-teste1` no GitHub, só para baixar no celular; o `android-version.json` não mudou, então ninguém recebe aviso. Mesma chave e mesmo `versionCode 46` da rc6: instala por cima dela, dá para voltar sem desinstalar, e o 47 oficial entra por cima. `versionName` mudou só na geração.
    - ⚠️ Ele usa a conta de verdade, inclusive no Sandbox de ADM (a fazenda é por pessoa). Se a mesma conta abrir depois a rc6 ou o site atual, perde só o que é novo: skins do catálogo novo, quintal e amizade com os moradores.
 3. Web (`main`) e APK com `versionCode` 47 ou maior. O APK cresce cerca de 9 MB (19 MB do Recanto contra 10 MB hoje).
 
