@@ -884,7 +884,7 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 - Ao conversar, a amizade sobe uma vez por dia até cinco corações. Cada pessoa recebe um presente por dia, com bônus para os itens de que gosta; pedidos pessoais trocam toda semana e pagam moedas e amizade.
 - A feira, o mural e o modo de fotos continuam disponíveis; as casas e o interior da estalagem seguem fechados para uma etapa própria.
 - `vila.f/t/g/r` guarda amizade, última conversa, último presente e pedido semanal. A migração mantém o progresso do mural e preenche os mapas dos moradores. `database/firestore.rules` foi atualizado para limitar esses mapas aos cinco IDs conhecidos.
-- **Conferido em 12/12/2026:** Rules com teste no emulador e os cinco moradores presentes na vila durante o dia. Faltam conferir conversa, presente e pedido semanal, o celular e a publicação das Rules.
+- **Conferido em 12/12/2026:** Rules com teste no emulador e os cinco moradores presentes na vila durante o dia. Rules publicadas no mesmo dia. Faltam conferir conversa, presente e pedido semanal, e o celular.
 
 ### 28.12 E5: Trio da Colheita na estalagem (10/12/2026)
 - A interação com a estalagem abre o minigame de combinar três peças, com tabuleiro 7×7, cinco peças de colheita e 12 trocas por rodada. Combinações podem gerar cascatas; trocas sem combinação não gastam movimento.

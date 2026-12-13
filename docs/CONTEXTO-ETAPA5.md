@@ -118,7 +118,7 @@ Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 27
 - **Atualização atual — E7, construção da fazenda (10/12):** a construção cobre o mapa jogável inteiro, com grade visível e encaixe de 0,5 m; a seleção tem uma célula mínima para as flores pequenas. Objetos colocados mantêm contorno e podem ser arrastados. **R** ou **Girar** rotaciona em 90°. Build conferido; falta validar visualmente no Sandbox/aparelho. Detalhes em `docs/RECANTO-DO-ELO.md` §28.8. Código e documentação ficam na branch `feat/etapa5`; **não publicar na `main`** sem pedir.
 - **Android React Native (10/12, piloto pausado a pedido do usuário):** o APK 0.1.1/código 46 (`ELO-React-Native-contagem.apk`, 67,6 MiB) foi instalado e testado pelo usuário, funcionando corretamente. O piloto permanece em `mobile/`; a migração do app inteiro volta a ser PWA/Capacitor.
 
-- **Save e câmbio (12/12, PC de casa):** o save na conta não trava mais e o câmbio avisa quando a fazenda não chegou à conta (detalhes no fim do `docs/CHANGELOG-V37.md`). **As Rules novas ainda não foram publicadas:** até lá, a `feat/etapa5` no dev mostra "Não salvou na conta". Elas continuam aceitando o save da versão publicada, então podem ser publicadas antes do app.
+- **Save e câmbio (12/12, PC de casa):** o save na conta não trava mais e o câmbio avisa quando a fazenda não chegou à conta (detalhes no fim do `docs/CHANGELOG-V37.md`). **Rules novas publicadas em 12/12/2026** (§8): a conta já aceita o save da `feat/etapa5`. Falta repetir o câmbio no Sandbox de ADM.
 - ✅ **Perda de fazenda: corrigida e publicada em 12/12/2026 (0.9.2-rc6).** Até a 0.9.2-rc5, um aparelho sem cópia local e com internet ruim criava uma fazenda nova e gravava por cima da que estava na conta. A correção (`farm-sync.js`, `farm-gate.js`, `loadFarm` e `createFarmSaver`) não depende das Rules novas. Detalhes no fim do `docs/CHANGELOG-V37.md`.
 - ✅ **Publicação de 12/12/2026 (só essa correção, sem as novidades da `feat/etapa5`):** `main` em `b961150`, web pelo GitHub Actions e APK 0.9.2-rc6 (Release `v0.9.2-rc6`, `versionCode 46`, SHA-256 `AC6DA1F0…EE49`, 13.778.051 bytes). Rules e Worker não mudaram. Publicado sem teste em celular de verdade, por decisão do usuário: conferir quando der.
 - **A atualização do APK não é obrigatória de verdade:** o `minimumVersionCode` (hoje 46) não é lido por `src/android/android-distribution-v36-12.js`, que sempre mostra "Agora não". Quem recusar continua na versão antiga, com o bug da fazenda.
@@ -129,7 +129,7 @@ Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 27
 
 ### O que falta no jogo (levantamento de 12/12/2026)
 **Para publicar a `feat/etapa5`** (nesta ordem, cada passo só com o ok do usuário):
-1. Publicar as **Rules** (aceitam `garden`, os campos novos de `vila` e até 300 skins; continuam aceitando o save da versão publicada).
+1. ✅ **Rules** publicadas em 12/12/2026 (§8).
 2. Testar num **celular de verdade**: fps na vila, toque, teclado, sair e voltar, visita entre duas contas.
 3. Web (`main`) e APK com `versionCode` 47 ou maior. O APK cresce cerca de 9 MB (19 MB do Recanto contra 10 MB hoje).
 
@@ -247,6 +247,7 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 4. Rules (staging → produção).
    - ✅ **Rules da V37 publicadas em 09/12/2026** (`firebase deploy --only firestore:rules`, a partir de `f7e62c7`), depois que o usuário confirmou que todos já estavam na versão nova. Já aceitam `presence/{uid}.chatOpenAt` (notificações). Conferido no Sandbox de ADM: Home e chat abrem, `chatOpenAt` grava, sem erro de permissão. **Publicação da V37 concluída.** Para voltar: republicar uma regra anterior pelo console do Firebase (histórico de Rules) ou `database/rules-history/`.
    - ✅ **Rules republicadas em 10/12/2026 (notebook, a partir de `bca31eb`):** campo `vila` do Recanto (Akai Ville) e a regra do chat `senderUid` (só o próprio) / `senderPersonName` (até 40 caracteres), que estava no `main` desde `5ecc161`. Testes antes: Rules 27/27 e Worker 41/41 no emulador. Para voltar: histórico de Rules no console ou `git show f7e62c7:database/firestore.rules`.
+   - ✅ **Rules publicadas em 12/12/2026 (PC de casa, a partir de `026e17c`):** `garden`, campos novos de `vila` (amizade, presentes, pedidos e limite diário) e até 300 skins. Só acrescentam permissões, então a versão no ar continua salvando. Antes: as do ar eram iguais às de `bca31eb`; Worker 41/41 e Rules 29/29 no emulador. Depois: lidas de volta e iguais ao arquivo da branch. Para voltar: `git show bca31eb:database/firestore.rules` (só antes de sair o app novo).
 
 ## 9. Versões
 - `ELO_WEB_VERSION = '37.0-rc1'`; `ELO_WHATSNEW_VERSION = '37.0'`.

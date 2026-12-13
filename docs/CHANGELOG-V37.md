@@ -694,7 +694,7 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - **Saia longa** agora cai do joelho para baixo quando a pessoa senta (também nos vestidos do avatar).
 - **Painéis laterais** (guarda-roupa, móveis, quintal) cabem na tela e rolam; antes uma lista longa passava da altura da tela. Os botões "Decorar" e "Meu quintal" não ficam mais por cima dos painéis.
 - **Vitrine do ADM** mostra as skins novas, um grupo por vez.
-- **Rules:** o limite de skins no save passou de 20 para 300. **Publicar antes do app.**
+- **Rules:** o limite de skins no save passou de 20 para 300 (publicadas em 12/12/2026).
 - **Peso:** modelos do boneco novo e das skins 8,1 MB e miniaturas 0,9 MB; o jogo só baixa o que a pessoa veste ou vê. No APK entra tudo.
 - **Testes:** unitários 27/27 (7 novos: catálogo × arquivos, loja da semana, montagem do personagem), Worker 41/41, Rules 29/29, sintaxe e build. No navegador: todos os temas em foto, compra, mistura de partes, andar, correr, sentar, trabalhar, noite, painel em pé e deitado.
 - **Conferido também na bancada:** pesca, Trio da Colheita, memória a dois e pega-pega rodam do começo ao fim, pagam certo e respeitam o teto de 200 moedas por dia; a construção do quintal compra, gira, coloca e salva.
@@ -709,3 +709,9 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - **Noite:** o palco é iluminado enquanto a foto está aberta; a luz volta para a fogueira ao sair.
 - **Limpar tela:** o botão que sobra no canto some aos poucos para não sair na foto.
 - **Testes:** sintaxe, build e unitários 27/27. No navegador: três poses, três enquadramentos, 812×375, 1280×720 e 390×844, dia e noite, chapéu alto e fantasia com plumas, câmera girada ao limite, sair pelo botão e sair da vila com a foto aberta. **Falta o celular de verdade.**
+
+## Rules publicadas (12/12/2026)
+- No ar a partir de `026e17c`: `garden` (quintal), campos novos de `vila` (amizade, presentes, pedidos e limite diário dos minijogos) e até 300 skins no save.
+- Só acrescentam permissões: a versão publicada do app (0.9.2-rc6) continua salvando como antes.
+- Conferido: as Rules do ar foram comparadas antes (iguais a `bca31eb`) e depois (iguais às da branch); Worker 41/41 e Rules 29/29 no emulador.
+- Site, APK, Worker e índices não mudaram.
