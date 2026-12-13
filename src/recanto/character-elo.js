@@ -56,7 +56,7 @@ const HAIR_FIT = { short: 1.14, bob: 1.15, long: 1.16, bun: 1.08, curly: 1.2, af
 const HEAD_CENTRE = [0, 1.308, 0.008]; // m, na proporção do jogo
 
 // Lista do que montar: { piece, only(parte), scale }.
-const choosePieces = async (look, loadGltf) => {
+export const choosePieces = async (look, loadGltf) => {
     const body = look.body === 'f' ? 'f' : 'm', read = file => readPiece(file, loadGltf);
     const top = ELO_OUTFITS[body].includes(look.top) ? look.top : 'tshirt', hair = ELO_HEADS.has(look.hair) ? look.hair : 'short';
     const headFile = name => `head-${name}${ELO_HEADS_BY_BODY.has(name) ? `-${body}` : ''}`;
@@ -68,12 +68,12 @@ const choosePieces = async (look, loadGltf) => {
     for (const part of ['body', 'legs', 'feet']) { const skin = skinOf(look, part), file = skin && await read(skin).then(() => skin, () => '') || `${body}-${top}`; files.set(file, [...(files.get(file) || []), part]); }
     files.forEach((parts, file) => add(file, name => parts.includes(name)));
 
-    const gear = skinOf(look, 'head') && await read(skinOf(look, 'head')).catch(() => null), base = gear?.base || '', hides = gear?.hides || [];
+    const gearFile = skinOf(look, 'head'), gear = gearFile ? await read(gearFile).catch(() => null) : null, base = gear?.base || '', hides = gear?.hides || [];
     // Quem usa véu continua de véu com qualquer skin: a peça vai por cima dele.
     const veil = hair === 'hijab', under = gear && (hair === 'hat' || hair === 'beanie') ? (body === 'f' ? 'bob' : 'short') : hair;
     if (gear && base && !veil) add(base === 'hat' ? `base-hat-${body}` : `base-${base}`);
     else add(headFile(under), gear && (name => name !== 'bow'));
-    if (gear?.parts.some(p => p.name === 'over')) add(skinOf(look, 'head'), name => name === 'over', base ? (veil ? 1.07 : 1) : HAIR_FIT[under] || 1);
+    if (gear?.parts.some(p => p.name === 'over')) add(gearFile, name => name === 'over', base ? (veil ? 1.07 : 1) : HAIR_FIT[under] || 1);
     if (body === 'm' && ELO_BEARDS.has(look.facialHair) && !hides.includes('beard')) add(`beard-${look.facialHair}`);
     if (ELO_GLASSES.has(look.glasses) && !hides.includes('glasses')) add(`glasses-${look.glasses}`);
     return Promise.all(jobs);

@@ -120,7 +120,7 @@ const gear = (k, extras) => {
 
 // ---------- Corpo ----------
 export const skinKit = body => {
-    const { k, list } = kit(body), extras = {}, f = k.f, plainBoots = k.boots;
+    const { k, list } = kit(body), extras = {}, f = k.f, plainBoots = k.boots; let skirted = false;
     Object.assign(k, {
         // Mãos (pele ou luva); `from` é onde a peça começa, para não gerar o braço escondido na manga.
         hands: (color = 'skin', { from = 0.32, g = 0, extra } = {}) => {
@@ -166,7 +166,7 @@ export const skinKit = body => {
         // Pernas e pés.
         tights: (color, o = {}) => { k.legs(color, { r0: 0.066, r1: 0.047, ...o }); if (o.extra) Object.assign(list[list.length - 1], o.extra); },
         // Calção justo por baixo da saia.
-        under: color => { k.pants(color, { hem: 0.365 }); const p = k.last(), { shape } = p; p.shape = (x, y, z) => shape(x, y, z) + 0.016; },
+        under: color => { skirted = true; k.pants(color, { hem: 0.365 }); const p = k.last(), { shape } = p; p.shape = (x, y, z) => shape(x, y, z) + 0.016; },
         // A calça afina dentro do cano da bota (chamar as botas depois dela).
         tuck: top => { for (const p of list) if (p.part === 'legs' && p.weight === 'leg') { const { shape } = p; p.shape = (x, y, z) => shape(x, y, z) + smoothstep(top + 0.012, top - 0.03, y) * 0.022; } },
         boots: (color, dark, shaft = 0.175) => { k.tuck(shaft); plainBoots(color, dark, shaft); },
@@ -206,5 +206,7 @@ export const skinKit = body => {
         gear: null
     });
     k.gear = gear(k, extras);
-    return { k, list, extras };
+    // Vestido: a saia vai com as pernas, para quem mistura partes não ficar só de calção (nem perder a saia).
+    const finish = () => { if (skirted) for (const p of list) if (p.part === 'body' && p.weight === 'skirt') p.part = 'legs'; return list; };
+    return { k, list, extras, finish };
 };

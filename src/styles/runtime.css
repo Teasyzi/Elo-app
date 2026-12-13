@@ -1258,7 +1258,7 @@ body[data-elo-tab="chat"] .elo-chat-voucher p { font-size:12px!important; }
 .elo-chat-shell.is-social .elo-wa-input textarea#social-chat-input{padding-left:.95rem!important;outline:none}
 
 /* ===== Recanto · guarda-roupa e loja semanal de skins (Fase 2, bloco C) ===== */
-.recanto-modal.is-side{place-items:center end;background:linear-gradient(90deg,transparent 40%,rgba(15,23,42,.35));padding:.8rem max(.8rem,env(safe-area-inset-right))}
+.recanto-modal.is-side{z-index:4;grid-template-rows:minmax(0,1fr);place-items:center end;background:linear-gradient(90deg,transparent 40%,rgba(15,23,42,.35));padding:.8rem max(.8rem,env(safe-area-inset-right))}
 .recanto-wardrobe{width:min(23rem,56vw);max-height:calc(100% - .4rem);display:flex;flex-direction:column;text-align:left;padding:1rem}
 .recanto-wardrobe .recanto-pills.is-center{justify-content:center;margin:.5rem 0 .1rem}
 .recanto-wardrobe-body{overflow-y:auto;min-height:0;padding-right:.15rem}
@@ -1290,6 +1290,9 @@ body[data-elo-tab="chat"] .elo-chat-voucher p { font-size:12px!important; }
 .recanto-skin-card .recanto-pill{padding:.3rem .5rem;font-size:.64rem;white-space:nowrap}
 .recanto-look.is-active{border-color:#db2777;background:#fdf2f8;box-shadow:0 0 0 1px #db2777}
 .recanto-skin-groups{margin-bottom:.45rem}
+.recanto-skin-parts{flex-wrap:nowrap;gap:.25rem;margin-bottom:.45rem}
+.recanto-skin-parts .recanto-pill{flex:1 1 auto;padding-left:.35rem;padding-right:.35rem}
+@media (pointer:coarse){.recanto-skin-groups{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.recanto-skin-groups .recanto-pill{flex:none}}
 @media (orientation:portrait){.recanto-wardrobe{width:min(21rem,100%)}.recanto-modal.is-side{place-items:end center;background:linear-gradient(180deg,transparent 35%,rgba(15,23,42,.35))}.recanto-wardrobe{max-height:58%}}
 
 /* Recanto · casa por dentro (bloco C2): botão Decorar, barra do modo decorar e catálogo */

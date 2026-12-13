@@ -1010,7 +1010,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             const wearing = id => (part ? (wear[part] || '') === id : RECANTO_WEAR_PARTS.every(p => (wear[p] || '') === id));
             const pick = id => (part ? `recantoWearPart('${part}','${id}')` : `recantoWearAll('${id}')`);
             content = owned.length ? `
-                <div class="recanto-pills">${[['', 'Inteiro'], ...Object.entries(PART_LABEL)].map(([id, label]) => `<button class="recanto-pill ${part === id ? 'is-active' : ''}" data-click="recantoWearSlot('${id}')">${label}</button>`).join('')}</div>
+                <div class="recanto-pills recanto-skin-parts">${[['', 'Inteiro'], ...Object.entries(PART_LABEL)].map(([id, label]) => `<button class="recanto-pill ${part === id ? 'is-active' : ''}" data-click="recantoWearSlot('${id}')">${label}</button>`).join('')}</div>
                 <div class="recanto-looks">
                     <button class="recanto-look ${wearing('') ? 'is-active' : ''}" data-click="${pick('')}"><span class="recanto-skin-photo"><i>🧑‍🌾</i></span><b>Meu visual</b></button>
                     ${owned.map(id => `<button class="recanto-look ${wearing(id) ? 'is-active' : ''}" data-click="${pick(id)}">${skinPhoto(id, part)}<b>${escapeText(RECANTO_SKINS[id].name)}</b></button>`).join('')}
@@ -1030,6 +1030,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         el.classList.remove('is-hidden');
         el.dataset.view = view;
         el.querySelector('.recanto-wardrobe-body').scrollTop = scroll;
+        const groups = el.querySelector('.recanto-skin-groups'), chosen = groups?.querySelector('.is-active'); // no celular a faixa de categorias corre para o lado
+        if (chosen) groups.scrollLeft = chosen.offsetLeft - groups.offsetLeft - (groups.clientWidth - chosen.clientWidth) / 2;
     };
     const applyWear = wear => {
         if (!save.look) return;

@@ -81,7 +81,7 @@ const buildPiece = (piece, others, ease) => {
         detail.set([...mesh.normal.subarray(v * 3, v * 3 + 3), centre(0), centre(1)], v * 5);
     }
     const locked = side.map(s => (s === 3 ? 1 : 0));
-    const reduce = index => (index.length ? MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(index), P, 3, detail, 5, [0.35, 0.35, 0.35, SKIN, SKIN], locked, 36, (piece.error || ERROR) * ease, ['ErrorAbsolute'])[0] : new Uint32Array());
+    const reduce = index => (index.length ? MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(index), P, 3, detail, 5, [0.35, 0.35, 0.35, SKIN, SKIN], locked, Math.min(36, index.length), (piece.error || ERROR) * ease, ['ErrorAbsolute'])[0] : new Uint32Array());
     return { mesh, weights, uv, face: reduce(split.face), rest: reduce(split.rest) };
 };
 
@@ -158,6 +158,6 @@ for (const [name, make] of Object.entries(GLASSES)) await write(`glasses-${name}
 for (const body of ['m', 'f']) for (const name of ELO_OUTFITS[body]) await write(`${body}-${name}`, () => outfitPieces(body, name));
 for (const [name, make] of Object.entries(BASES)) await write(`base-${name}`, make);
 for (const [name, { both, make }] of Object.entries(SKINS)) {
-    for (const body of both ? ['m', 'f'] : ['']) { const extras = {}; await write(`skin-${name}${body && `-${body}`}`, () => { const kit = skinKit(body || 'm'); make(kit.k); Object.assign(extras, kit.extras); return kit.list; }, extras); }
+    for (const body of both ? ['m', 'f'] : ['']) { const extras = {}; await write(`skin-${name}${body && `-${body}`}`, () => { const kit = skinKit(body || 'm'); make(kit.k); Object.assign(extras, kit.extras); return kit.finish(); }, extras); }
 }
 console.log(`Total: ${Math.round(total / 1024)} KB`);

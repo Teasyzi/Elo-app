@@ -86,5 +86,9 @@ export const WEIGHTS = {
     foot: x => [[`Foot${x > 0 ? 'L' : 'R'}`, 1]],
     boot: (x, y) => (y > 0.11 ? leg(x, y) : [[`Foot${x > 0 ? 'L' : 'R'}`, 1]]),
     // Saia: segue o quadril em cima e as coxas na barra, mais na frente (cobre os joelhos ao sentar) que atrás.
-    skirt: (x, y, z) => { const k = smoothstep(0.5, 0.34, y) * (0.42 + 0.5 * smoothstep(-0.06, 0.1, z)), left = smoothstep(-0.09, 0.09, x); return [['Hips', 1 - k], ['UpperLegL', k * left], ['UpperLegR', k * (1 - left)]]; }
+    // Saia longa: do joelho para baixo segue a canela, para cair de novo quando a pessoa senta.
+    skirt: (x, y, z) => {
+        const k = smoothstep(0.5, 0.34, y) * (0.42 + 0.5 * smoothstep(-0.06, 0.1, z)), left = smoothstep(-0.09, 0.09, x), shin = smoothstep(0.3, 0.2, y) * 0.85;
+        return [['Hips', 1 - k], ...[['L', left], ['R', 1 - left]].flatMap(([s, side]) => [[`UpperLeg${s}`, k * side * (1 - shin)], [`LowerLeg${s}`, k * side * shin]])];
+    }
 };

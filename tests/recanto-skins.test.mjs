@@ -1,0 +1,77 @@
+// Skins do Recanto: catálogo × arquivos, loja da semana e montagem do personagem.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync } from 'node:fs';
+import { RECANTO_SKINS, RECANTO_SKIN_GROUPS, RECANTO_SKIN_IDS, RECANTO_SKIN_OFFERS, recantoShopDaysLeft, recantoSkinBackInDays, recantoSkinOffers, recantoSkinsFor } from '../shared/recanto-skins.js';
+import { cleanWear } from '../src/recanto/farm-model.js';
+import { choosePieces } from '../src/recanto/character-elo.js';
+
+const WEEK = 7 * 86_400_000, NOW = Date.UTC(2026, 11, 12, 15);
+
+test('toda skin tem modelo, miniatura, grupo e preço, e nada sobra nas pastas', () => {
+    const models = new Set(), photos = new Set();
+    for (const id of RECANTO_SKIN_IDS) {
+        const skin = RECANTO_SKINS[id];
+        models.add(`skin-${skin.file}.glb`); photos.add(`${id}.webp`);
+        assert.ok(existsSync(`public/recanto/models/elo/skin-${skin.file}.glb`), `modelo de ${id}`);
+        assert.ok(existsSync(`public/recanto/skins/${id}.webp`), `miniatura de ${id}`);
+        assert.ok(RECANTO_SKIN_GROUPS[skin.group], `grupo de ${id}`);
+        assert.ok(skin.name && skin.emoji && Number.isInteger(skin.price) && skin.price > 0, `dados de ${id}`);
+    }
+    assert.deepEqual(readdirSync('public/recanto/models/elo').filter(f => f.startsWith('skin-') && !models.has(f)), []);
+    assert.deepEqual(readdirSync('public/recanto/skins').filter(f => !photos.has(f)), []);
+});
+
+test('as skins compradas antes do catálogo novo continuam valendo', () => {
+    const old = ['m-king', 'm-spacesuit', 'm-swat', 'm-farmer', 'm-casual-hoodie', 'm-suit', 'm-worker', 'm-beach', 'm-adventurer', 'm-punk',
+        'f-formal', 'f-medieval', 'f-witch', 'f-scifi', 'f-soldier', 'f-suit', 'f-worker', 'f-adventurer', 'f-punk'];
+    old.forEach(id => assert.ok(RECANTO_SKINS[id], id));
+});
+
+test('loja da semana: mesmos temas para os dois corpos, sem repetir, e todos voltam', () => {
+    const seen = new Set(), theme = id => RECANTO_SKINS[id].theme, total = recantoSkinsFor('m').length;
+    for (let w = 0; w < total; w++) {
+        const m = recantoSkinOffers('m', NOW + w * WEEK), f = recantoSkinOffers('f', NOW + w * WEEK);
+        assert.equal(new Set(m).size, RECANTO_SKIN_OFFERS);
+        assert.deepEqual(m.map(theme), f.map(theme));
+        m.forEach(id => seen.add(theme(id)));
+    }
+    assert.equal(seen.size, total);
+});
+
+test('o prazo para voltar bate com a loja', () => {
+    const offers = recantoSkinOffers('f', NOW);
+    for (const id of recantoSkinsFor('f')) {
+        const days = recantoSkinBackInDays(id, NOW);
+        assert.equal(days === 0, offers.includes(id), id);
+        if (days) assert.ok(recantoSkinOffers('f', NOW + days * 86_400_000).includes(id) && days >= recantoShopDaysLeft(NOW), id);
+    }
+});
+
+// Arquivos pedidos para montar um personagem; `extras` e `broken` imitam os modelos.
+const build = async (look, { extras = {}, broken = [] } = {}) => {
+    const files = [];
+    const load = async file => {
+        if (broken.some(name => file.endsWith(name))) throw new Error('sem internet');
+        files.push(file.replace('elo/', ''));
+        return { scene: { updateMatrixWorld() {}, traverse() {}, userData: { tones: [], ...extras[file.replace('elo/', '')] } } };
+    };
+    await choosePieces({ body: 'm', hair: 'short', top: 'tshirt', ...look }, load);
+    return files.sort();
+};
+
+test('personagem: sem skin, com uma parte só e com a skin inteira', async () => {
+    // As peças ficam guardadas entre montagens: cada caso usa arquivos que os anteriores não pediram.
+    assert.deepEqual(await build({}), ['head-short', 'm-tshirt']);
+    assert.deepEqual(await build({ body: 'f', hair: 'long', top: 'dress', wear: { head: '', body: '', legs: '', feet: '' } }), ['f-dress', 'head-long-f']);
+    assert.deepEqual(await build({ hair: 'curly', top: 'hoodie', wear: { legs: 'm-shark' } }), ['head-curly', 'm-hoodie', 'skin-shark']);
+    assert.deepEqual(await build({ wear: { head: 'm-knight', body: 'm-knight', legs: 'm-knight', feet: 'm-knight' } }, { extras: { 'skin-knight': { base: 'hood' } } }), ['base-hood', 'skin-knight']);
+});
+
+test('personagem: skin que não baixa deixa a roupa e o cabelo do avatar', async () => {
+    assert.deepEqual(await build({ hair: 'afro', top: 'sweater', wear: { head: 'm-robot', body: 'm-robot' } }, { broken: ['skin-robot'] }), ['head-afro', 'm-sweater']);
+});
+
+test('só veste skin comprada e do próprio corpo', () => {
+    assert.deepEqual(cleanWear({ head: 'm-king', body: 'f-witch', legs: 'm-ninja', feet: 'x' }, ['m-king', 'f-witch'], 'm'), { head: 'm-king', body: '', legs: '', feet: '' });
+});
