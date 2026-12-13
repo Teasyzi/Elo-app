@@ -739,7 +739,7 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - **Testes:** sintaxe, build e unitários 37/37. Na tela, num Edge de verdade com cliques reais (1280×720 e 812×375): tirar o bigode, trocar a cor, cor livre, desfazer, sortear, roupa, trocar de corpo, fechar e conferir o que foi salvo. **Falta:** celular de verdade.
 
 ### Loja, melhorias, óculos, cabelos e sons (13/12/2026, `feat/etapa5`, não publicado)
-- **Loja da fazenda** em cinco abas, com melhorias permanentes, adubo da sorte, semente surpresa, aspersor, estufa e árvores frutíferas (`docs/RECANTO-DO-ELO.md` §28.21). Rules novas para os campos `perks` e `gear` e energia até 150: **publicar antes do app**.
+- **Loja da fazenda** em cinco abas, com melhorias permanentes, adubo da sorte, semente surpresa, aspersor, estufa e árvores frutíferas (`docs/RECANTO-DO-ELO.md` §28.21). Rules novas para os campos `perks` e `gear` e energia até 150, publicadas em 13/12/2026.
 - **Esc** não sai mais da tela cheia nem do Recanto: só fecha o menu aberto. **F11** entra e sai da tela cheia.
 - **Óculos** refeitos (9 modelos), **19 cabelos novos** em grupos e fios no cabelo.
 - **Prévia e fotos** do guarda-roupa com o dobro da resolução.

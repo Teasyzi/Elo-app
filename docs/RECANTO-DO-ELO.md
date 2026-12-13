@@ -952,7 +952,7 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 - **Abas:** Sementes, Adubos, Equipamentos, Animais e Melhorias.
 - **Melhorias** (5 níveis: 500, 1.200, 2.500, 5.000 e 9.000): Companhia, Terra boa, Pernas ligeiras, Fôlego, Mão boa e Boa de conversa. Companhia e Terra boa somam no máximo 35%.
 - **Itens:** adubo da sorte (25), semente surpresa (40), aspersor (1.800; rega os 8 quadrados em volta, até 24 vezes por dia), estufa com 6 quadrados (9.000) e quatro árvores frutíferas (1.200 cada; 3 frutas a cada 12 h).
-- **No save:** `perks` e `gear`, gravados só depois da primeira compra, e `s`, `d`, `n` no quadrado do aspersor. A energia guardada vai até 150. **Precisa das Rules novas:** sem elas a conta recusa o save de quem comprar.
+- **No save:** `perks` e `gear`, gravados só depois da primeira compra, e `s`, `d`, `n` no quadrado do aspersor. A energia guardada vai até 150. As Rules que aceitam esses campos estão no ar desde 13/12/2026.
 - **Versão antiga do app:** quem abrir a fazenda numa versão anterior depois de comprar perde as melhorias, porque ela não conhece os campos.
 
 ### 28.22 Óculos, cabelos e fotos (13/12/2026)

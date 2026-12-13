@@ -147,7 +147,7 @@ Testes no emulador (13/12/2026): **Worker 41/41, Rules 30/30**; sem emulador: **
 
 **Tamanho:** os modelos antigos de personagem (5,6 MB) só servem de reserva e de fonte das animações; dá para tirá-los do app se o usuário aprovar.
 
-**Rules pendentes (13/12/2026):** a loja nova grava `perks`, `gear` e energia até 150. Publicar as Rules **antes** do app.
+**Rules da loja nova:** publicadas em 13/12/2026 (§8). A conta já aceita `perks`, `gear` e energia até 150.
 
 **Plano geral, com o bloco 1 feito:** `docs/PLANO-RECANTO-VIVO.md` (skins com cara de Paint, casas por fora e por dentro, partes da casa que mudam de lugar, pesca, os dois ao vivo, jogo de ritmo e sons), com a ordem sugerida.
 
@@ -256,6 +256,7 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
    - ✅ **Rules da V37 publicadas em 09/12/2026** (`firebase deploy --only firestore:rules`, a partir de `f7e62c7`), depois que o usuário confirmou que todos já estavam na versão nova. Já aceitam `presence/{uid}.chatOpenAt` (notificações). Conferido no Sandbox de ADM: Home e chat abrem, `chatOpenAt` grava, sem erro de permissão. **Publicação da V37 concluída.** Para voltar: republicar uma regra anterior pelo console do Firebase (histórico de Rules) ou `database/rules-history/`.
    - ✅ **Rules republicadas em 10/12/2026 (notebook, a partir de `bca31eb`):** campo `vila` do Recanto (Akai Ville) e a regra do chat `senderUid` (só o próprio) / `senderPersonName` (até 40 caracteres), que estava no `main` desde `5ecc161`. Testes antes: Rules 27/27 e Worker 41/41 no emulador. Para voltar: histórico de Rules no console ou `git show f7e62c7:database/firestore.rules`.
    - ✅ **Rules publicadas em 12/12/2026 (PC de casa, a partir de `026e17c`):** `garden`, campos novos de `vila` (amizade, presentes, pedidos e limite diário) e até 300 skins. Só acrescentam permissões, então a versão no ar continua salvando. Antes: as do ar eram iguais às de `bca31eb`; Worker 41/41 e Rules 29/29 no emulador. Depois: lidas de volta e iguais ao arquivo da branch. Para voltar: `git show bca31eb:database/firestore.rules` (só antes de sair o app novo).
+   - ✅ **Rules publicadas em 13/12/2026 (PC de casa, a partir de `abfc5dd`):** `perks`, `gear` e energia até 150. Só acrescentam permissões. Antes: as do ar eram iguais às de `026e17c`; Rules 30/30 e Worker 41/41 no emulador. Depois: lidas de volta e iguais às de `abfc5dd`. Para voltar: `git show 026e17c:database/firestore.rules` (quem já tiver comprado melhoria para de salvar na conta).
 
 ## 9. Versões
 - `ELO_WEB_VERSION = '37.0-rc1'`; `ELO_WHATSNEW_VERSION = '37.0'`.
