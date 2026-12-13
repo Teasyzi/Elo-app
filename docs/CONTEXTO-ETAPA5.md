@@ -134,9 +134,11 @@ Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 27
 3. Web (`main`) e APK com `versionCode` 47 ou maior. O APK cresce cerca de 9 MB (19 MB do Recanto contra 10 MB hoje).
 
 **Quebrado:**
-- **Cantinho de fotos:** a câmera fica colada na cabeça em todos os enquadramentos; a pose "Sentado" não tem assento.
+- **Cantinho de fotos:** a câmera fica colada na cabeça ao abrir e na pose "Sentado", que também não tem assento. Causa a confirmar (§28.9).
 - **Atualização obrigatória do APK** não obriga: `minimumVersionCode` não é lido por `src/android/android-distribution-v36-12.js`.
 - **Dois aparelhos abertos ao mesmo tempo:** vale a última gravação.
+
+**Ainda sem conferir na tela:** conversa, presente e pedido dos moradores; visita real entre duas contas.
 
 **Desempenho (issues #4 e #13):** triângulos por quadro com os personagens novos: fazenda 558 mil no Médio e 1,1 milhão no Alto; vila 1,24 milhão no Médio e 1,78 milhão no Alto. Falta simplificar as árvores, esconder fazenda e vila uma da outra e cortar o que está fora da tela.
 

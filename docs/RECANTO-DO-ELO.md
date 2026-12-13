@@ -868,7 +868,7 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 ### 28.9 E9: cantinho de fotos em Akai Ville (10/12/2026)
 - Um cenário de madeira, flores e painel ilustrado marca o cantinho de fotos. Ao interagir, o personagem vai para a marca, fica voltado para a câmera e o jogo guarda a posição e a câmera anteriores para restaurá-las ao sair.
 - O modo oferece três poses (sorriso, aceno e sentado), três enquadramentos (corpo todo, retrato e rosto) e **Limpar tela**. A captura usa a ferramenta de screenshot do aparelho; o jogo não grava nem envia imagens.
-- **Quebrado (visto na bancada em 12/12/2026):** a câmera fica colada na cabeça em todos os enquadramentos, porque o estábulo está entre ela e a pessoa; a pose "Sentado" não tem assento.
+- **Quebrado (visto na bancada em 12/12/2026):** ao abrir ("Corpo todo") e na pose "Sentado", a câmera fica colada na cabeça. "Retrato" e "Rosto" não foram testados. Causa ainda não confirmada; primeira suspeita: `keepCameraClear` (`game.js`) puxa a câmera para até 0,7 m quando há algo alto entre ela e a pessoa. A pose "Sentado" não tem assento.
 
 ### 28.10 Criador do Perfil e rosto configurável (10/12/2026)
 - O editor do Perfil foi separado em abas de **Rosto**, **Aparência** e **Roupas**. A seleção de aba não marca o perfil como alterado; respostas atrasadas da busca do esquema do Avataaars não substituem mais uma edição aberta depois.
@@ -881,7 +881,7 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 - Ao conversar, a amizade sobe uma vez por dia até cinco corações. Cada pessoa recebe um presente por dia, com bônus para os itens de que gosta; pedidos pessoais trocam toda semana e pagam moedas e amizade.
 - A feira, o mural e o modo de fotos continuam disponíveis; as casas e o interior da estalagem seguem fechados para uma etapa própria.
 - `vila.f/t/g/r` guarda amizade, última conversa, último presente e pedido semanal. A migração mantém o progresso do mural e preenche os mapas dos moradores. `database/firestore.rules` foi atualizado para limitar esses mapas aos cinco IDs conhecidos.
-- **Conferido em 12/12/2026:** Rules com teste no emulador, rotina dos moradores e conversa na bancada. Faltam o celular e a publicação das Rules.
+- **Conferido em 12/12/2026:** Rules com teste no emulador e os cinco moradores presentes na vila durante o dia. Faltam conferir conversa, presente e pedido semanal, o celular e a publicação das Rules.
 
 ### 28.12 E5: Trio da Colheita na estalagem (10/12/2026)
 - A interação com a estalagem abre o minigame de combinar três peças, com tabuleiro 7×7, cinco peças de colheita e 12 trocas por rodada. Combinações podem gerar cascatas; trocas sem combinação não gastam movimento.
@@ -899,7 +899,7 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 - No painel do galinheiro, quem tem galinhas pode iniciar uma rodada de 25 segundos. Durante a brincadeira, elas correm para longe quando o personagem se aproxima; ao chegar perto, aparece a ação **Pegar**.
 - A rodada permite pegar até três galinhas (ou todas, se houver menos). Cada pega rende 20 moedas, sujeitas ao teto compartilhado de 200 moedas por dia do Trio e da pesca. As aves capturadas reaparecem no cercado ao terminar.
 - A amizade, os produtos, a alimentação e os estados dos animais não são alterados pela brincadeira.
-- **Conferido na bancada em 12/12/2026:** as três galinhas são pegas, o prêmio sai e elas voltam. Falta o celular. A revisão para virar "jogo de verdade" está na issue #7.
+- **Conferido na bancada em 12/12/2026:** as três galinhas são pegas e o prêmio sai. A volta delas ao cercado está no código, mas não foi olhada na tela. Falta o celular. A revisão para virar "jogo de verdade" está na issue #7.
 
 ### 28.15 E6: memória a dois no gazebo (10/12/2026)
 - Um tabuleiro de 4×4 tem oito pares. Duas pessoas revezam os turnos no mesmo aparelho; um par certo soma ponto e mantém a vez, enquanto uma tentativa errada vira a vez depois de as cartas ficarem visíveis por um instante.

@@ -698,4 +698,4 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - **Peso:** modelos do boneco novo e das skins 8,1 MB e miniaturas 0,9 MB; o jogo só baixa o que a pessoa veste ou vê. No APK entra tudo.
 - **Testes:** unitários 27/27 (7 novos: catálogo × arquivos, loja da semana, montagem do personagem), Worker 41/41, Rules 29/29, sintaxe e build. No navegador: todos os temas em foto, compra, mistura de partes, andar, correr, sentar, trabalhar, noite, painel em pé e deitado.
 - **Conferido também na bancada:** pesca, Trio da Colheita, memória a dois e pega-pega rodam do começo ao fim, pagam certo e respeitam o teto de 200 moedas por dia; a construção do quintal compra, gira, coloca e salva.
-- **Pendente:** celular de verdade; o cantinho de fotos continua quebrado (a câmera fica colada na cabeça).
+- **Pendente:** celular de verdade; conversa, presente e pedido dos moradores; e o cantinho de fotos, que está quebrado (a câmera abre colada na cabeça).
