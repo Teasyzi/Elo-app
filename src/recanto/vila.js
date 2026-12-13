@@ -9,7 +9,11 @@
 // À noite as janelas acendem e a fogueira ilumina a praça; o sino toca às 6h, 12h e 18h.
 
 import * as THREE from 'three';
+import { VILLAGE_PIER, pierHeight } from './pier.js';
+import { createWater } from './water.js';
+import { createGround } from './ground.js';
 import { loadVilaAssets, makeProp } from './world-assets.js';
+import { fitLine, paintedText, thing } from './things.js';
 import { loadCharacter } from './character-gltf.js';
 import { buildCharacter } from './character.js';
 import { defaultRecantoLook } from './appearance.js';
@@ -45,36 +49,22 @@ export const VILA_SPAWN = { x: VILA_ORIGIN.x, z: VILA_ORIGIN.z + 15.6 };
 
 // Portão da fazenda: no fim da estrada principal (lado leste).
 export const FARM_GATE = { x: 21.6, z: -1.6, r: 1.9 };
+const GATE_FACE = 0.065; // frente da tábua do nome (vila_gate, em scripts/blender/farm_things.py)
 
-const textTexture = (lines, { w = 512, h = 192, bg = '#7c4a2a', fg = '#fff7e6', font = 'bold 72px Georgia, serif', accent = '#e11d48' } = {}) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = w; canvas.height = h;
-    const g = canvas.getContext('2d');
-    g.fillStyle = bg; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10);
-    g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-    lines.forEach((line, i) => {
-        g.font = i === 0 ? font : 'bold 34px sans-serif';
-        g.fillStyle = i === 0 ? fg : '#fde68a';
-        g.fillText(line, w / 2, h / 2 + (i - (lines.length - 1) / 2) * (i === 0 ? 70 : 60));
-    });
-    // Fio vermelho embaixo do nome (o "akai ito").
-    g.strokeStyle = accent; g.lineWidth = 6; g.beginPath();
-    g.moveTo(w * 0.2, h - 26); g.bezierCurveTo(w * 0.4, h - 10, w * 0.6, h - 42, w * 0.8, h - 26); g.stroke();
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-};
-
-// Portão de madeira com placa (usado dos dois lados).
-const makeGate = (lambert, label) => {
+// Portão da vila (dos dois lados): o nome e o fio vermelho embaixo (o "akai ito"), pintados na placa.
+const makeGate = label => {
     const g = new THREE.Group();
-    const wood = lambert('#8a5a34'), dark = lambert('#5b3a22');
-    const post = x => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.9, 0.28), wood); m.position.set(x, 1.45, 0); m.castShadow = true; g.add(m); };
-    post(-1.5); post(1.5);
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.26, 0.32), dark); beam.position.set(0, 2.85, 0); beam.castShadow = true; g.add(beam);
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.86, 0.1), [dark, dark, dark, dark, new THREE.MeshLambertMaterial({ map: textTexture(label) }), new THREE.MeshLambertMaterial({ map: textTexture(label) })]);
-    sign.position.set(0, 2.25, 0); g.add(sign);
+    thing('VilaGate', { group: g });
+    [0, Math.PI].forEach(turn => {
+        const text = paintedText(2.2, 0.66, 240, (c, w, h) => {
+            fitLine(c, label, 104, w * 0.9, 800, "Georgia, 'Times New Roman', serif");
+            c.fillStyle = '#4a2417'; c.fillText(label, w / 2, h * 0.43);
+            c.strokeStyle = '#d62839'; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath();
+            c.moveTo(w * 0.2, h * 0.84); c.bezierCurveTo(w * 0.4, h * 0.95, w * 0.6, h * 0.72, w * 0.8, h * 0.84); c.stroke();
+        });
+        text.position.set(0, 2.25, turn ? -GATE_FACE : GATE_FACE); text.rotation.y = turn;
+        g.add(text);
+    });
     return g;
 };
 
@@ -176,7 +166,7 @@ export function createVila(ctx) {
     scene.add(group);
     const colliders = [];
     const glow = []; // materiais de janela (acendem à noite)
-    let fireLight = null, photoStool = null;
+    let fireLight = null, photoStool = null, ground = null, water = null;
     const flames = [];
     const villagers = RECANTO_VILLAGERS.map(person => ({
         person, character: null, placed: false, x: person.spots[0][0], z: person.spots[0][1], yaw: 0,
@@ -228,7 +218,7 @@ export function createVila(ctx) {
     let built = false, loading = null;
 
     // Portão do lado da fazenda (sempre presente).
-    const farmGate = makeGate(lambert, [VILA_NAME]);
+    const farmGate = makeGate(VILA_NAME);
     farmGate.position.set(FARM_GATE.x + 0.9, 0, FARM_GATE.z);
     farmGate.rotation.y = Math.PI / 2;
     scene.add(farmGate);
@@ -263,30 +253,20 @@ export function createVila(ctx) {
         };
 
         // Chão: grama, praça de pedra, caminhos de terra e o lago.
-        const ground = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2 + 30, HALF * 2 + 30).rotateX(-Math.PI / 2), ctx.groundMat);
-        ground.receiveShadow = true;
-        group.add(ground);
-        const flat = (geo, color, y) => { const m = new THREE.Mesh(geo.rotateX(-Math.PI / 2), lambert(color)); m.position.y = y; m.receiveShadow = true; group.add(m); return m; };
-        flat(new THREE.CircleGeometry(6.6, 40), '#b9ae9c', 0.012).position.set(0, 0.012, 2);
-        flat(new THREE.RingGeometry(6.4, 6.9, 40), '#8f8473', 0.014).position.set(0, 0.014, 2);
-        // Caminho de terra de (x1, z1) até (x2, z2).
-        const road = (x1, z1, x2, z2, w) => {
-            const len = Math.hypot(x2 - x1, z2 - z1);
-            const m = flat(new THREE.PlaneGeometry(w, len), '#c9a46a', 0.008);
-            m.position.set((x1 + x2) / 2, 0.008, (z1 + z2) / 2);
-            m.rotation.y = Math.atan2(x2 - x1, z2 - z1);
-        };
+        ground = createGround({ x: O.x, z: O.z, half: HALF, size: HALF * 2 + 50 });
+        group.add(ground.mesh);
+        const shapes = [];
+        const road = (x1, z1, x2, z2, w) => shapes.push({ kind: 'earth', line: [[O.x + x1, O.z + z1], [O.x + x2, O.z + z2]], w });
         road(0, 18.6, 0, 8, 2.4);            // portão → praça
         road(0, -3.8, 0, -6.2, 2.4);         // praça → estalagem
         road(7.2, -4.5, 7.2, 6.5, 3.4);      // chão da feira
         road(-3.1, 7.6, -6.6, 14.4, 1.9);    // praça → píer
         road(-5.8, 4.6, -10.4, 6.6, 1.8);    // praça → ferreiro
         road(5.6, -3, 11, -9.4, 1.6);        // praça → torre do sino
-        flat(new THREE.CircleGeometry(4.9, 36), '#e5d3a1', 0.006).position.set(-11, 0.006, 15); // areia
-        const water = new THREE.Mesh(new THREE.CircleGeometry(4.2, 36).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#4fa3d9', transparent: true, opacity: 0.88 }));
-        water.position.set(-11, 0.03, 15);
-        group.add(water);
-        colliders.push({ type: 'circle', x: O.x - 11, z: O.z + 15, r: 3.9 });
+        ground.set('vila', [...shapes, { kind: 'cobble', x: O.x, z: O.z + 2, rx: 6.8 }, { kind: 'sand', x: O.x - 11, z: O.z + 15, rx: 4.95 }]);
+        water = createWater({ x: -11, z: 15, rx: 4.2, rz: 4.2 });
+        group.add(water.mesh);
+        colliders.push({ type: 'circle', lake: true, x: O.x - 11, z: O.z + 15, r: 3.9 });
 
         // Prédios.
         place('Inn', 0, -10, { scale: 2.2 });
@@ -318,16 +298,16 @@ export function createVila(ctx) {
         place('Cauldron', 4.2, -7, { scale: 3 });
         [[11.4, 9.5], [11.8, 10.2], [12.2, 9.4]].forEach(([x, z]) => place('Hay', x, z, { scale: 5 }));
 
-        // Lago: píer e barco (a pesca chega no E6).
-        place('Dock', -7.9, 15, { rot: -Math.PI / 2, scale: 0.26, solid: false });
-        place('Boat', -12.8, 16.4, { rot: 0.6, scale: 0.34, solid: false });
+        // Mesma escala de água e madeira usada na fazenda.
+        thing('Pier', { ...VILLAGE_PIER, group });
+        thing('Rowboat', { x: -12.4, z: 16, rotY: 0.6, group });
 
         // Mural e portão de volta.
         const board = makeBoard(lambert);
         board.position.set(3.6, 0, 10.6); board.rotation.y = -Math.PI / 2;
         group.add(board);
         colliders.push({ type: 'box', minX: O.x + 3.45, maxX: O.x + 3.75, minZ: O.z + 9.6, maxZ: O.z + 11.6 });
-        const gate = makeGate(lambert, ['Fazenda']);
+        const gate = makeGate('Fazenda');
         gate.position.set(0, 0, 18.4);
         group.add(gate);
         const photoCorner = makePhotoCorner(lambert), ps = SPOTS.photo;
@@ -336,7 +316,7 @@ export function createVila(ctx) {
         colliders.push({ type: 'box', minX: O.x + ps.x - 2.4, maxX: O.x + ps.x + 2.4, minZ: O.z + ps.z - 0.45, maxZ: O.z + ps.z + 1.45 });
 
         // Cerca no sul (dos dois lados do portão) e árvores em volta.
-        for (let x = -18; x <= 18; x += 2.4) if (Math.abs(x) > 2) place('Fence', x, 18.6, { scale: 3.2, solid: false });
+        for (let x = -18; x <= 18; x += 2.4) if (Math.abs(x) > 2 && Math.abs(x + 11) > 4.5) place('Fence', x, 18.6, { scale: 3.2, solid: false });
         const trees = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_4', 'CommonTree_5', 'Pine_1', 'Pine_2', 'Pine_3'];
         let seed = 77;
         const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -344,7 +324,7 @@ export function createVila(ctx) {
         for (let k = 0; k < 70; k++) {
             const a = rand() * Math.PI * 2, d = HALF + 2 + rand() * 8;
             const x = Math.cos(a) * d, z = Math.sin(a) * d;
-            if (z > HALF && Math.abs(x) < 4) continue; // entrada
+            if ((z > HALF && Math.abs(x) < 4) || Math.hypot(x + 11, z - 15) < 6) continue; // portão e lago
             const name = trees[Math.floor(rand() * trees.length)];
             if (!treeItems.has(name)) treeItems.set(name, []);
             treeItems.get(name).push({ x: O.x + x, z: O.z + z, height: 3.6 + rand() * 2.4, rotY: rand() * 6 });
@@ -787,17 +767,19 @@ export function createVila(ctx) {
         return null;
     };
 
+    const deckAt = p => pierHeight(VILLAGE_PIER, p.x - O.x, p.z - O.z);
     const collide = (player, R) => {
         player.x = Math.max(O.x - HALF, Math.min(O.x + HALF, player.x));
         player.z = Math.max(O.z - HALF, Math.min(O.z + HALF - 0.6, player.z));
-        colliders.forEach(c => pushOut(player, c, R));
+        colliders.forEach(c => { if (!c.lake || !deckAt(player)) pushOut(player, c, R); });
         villagers.forEach(npc => { if (npc.character?.group.visible) pushOut(player, { type: 'circle', x: O.x + npc.x, z: O.z + npc.z, r: 0.34 }, R); });
     };
 
     // ---------- Dia e noite, fogo, sino ----------
     let lastHour = -1, flick = 0;
-    const update = (dt, { night, active, hour }) => {
+    const update = (dt, { night, active, hour, time }) => {
         if (!built) return;
+        if (active) water.update(time, night);
         const slot = recantoVillagerSlot(hour);
         villagers.forEach(npc => {
             const character = npc.character;
@@ -859,7 +841,7 @@ export function createVila(ctx) {
     };
 
     return {
-        group, colliders, farmColliders, farmGate, SPOTS, ensure,
+        group, colliders, farmColliders, farmGate, SPOTS, ensure, deckAt,
         get built() { return built; },
         setActive(on) { group.visible = on; if (on) villagers.forEach(npc => { npc.placed = false; }); (group.userData.trees || []).forEach(t => { t.visible = on; }); if (!on) close(); },
         action, collide, update, render, close, feiraSell, muralGive, muralClaim, villagerTalk, villagerGift, villagerRequest,
@@ -873,11 +855,13 @@ export function createVila(ctx) {
         groundAt: p => {
             const x = p.x - O.x, z = p.z - O.z;
             if (Math.hypot(x, z - 2) < 6.9) return 'stone';
-            return Math.abs(x + 7.9) < 2.2 && Math.abs(z - 15) < 1 ? 'wood' : 'grass';
+            return deckAt(p) ? 'wood' : 'grass';
         },
         nearFarmGate: player => Math.hypot(player.x - FARM_GATE.x, player.z - FARM_GATE.z) < FARM_GATE.r,
         dispose() {
             disposed = true;
+            ground?.dispose();
+            water?.dispose();
             stopFishing(); fishing = null;
             villagers.forEach(npc => {
                 if (!npc.character) return;

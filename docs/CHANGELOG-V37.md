@@ -762,3 +762,10 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - **Ferramenta nova:** Blender 4.5 LTS, só para gerar modelos. `npm run recanto:painted` e `npm run recanto:houses`.
 - Save: campo `c` na planta da casa. Não precisa de Rules nem de Worker novos.
 - Testes: 55 unitários, Worker 41/41 e Rules 30/30. Na tela, em Edge de verdade, nos quatro níveis de qualidade e em 812×375. **Falta:** celular de verdade.
+
+### Fazenda em Blender e lagos do Recanto (13/12/2026, feat/etapa5)
+
+- Casas com cortina mais próxima da parede. Construções rurais, equipamentos, pomar, árvores e objetos do cenário feitos no Blender. Grama, terra e praça acompanham as estações.
+- Corrigida a abertura do jogo com o editor do quintal. O banco saiu de cima do píer e a faixa em frente ao assento ficou livre. Agora dá para caminhar pelos píeres da fazenda e da vila. A água tem espuma e congela no inverno.
+- Lotes de vegetação e plantações fora da câmera podem ser descartados pelo renderizador. O gerador antigo não sobrescreve os pacotes do Blender.
+- `npm test` no emulador local passou com 59 testes unitários, 41 do Worker e 30 das Rules. Sem mudança no formato de save. Falta validar no celular físico.

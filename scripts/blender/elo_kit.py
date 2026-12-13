@@ -594,6 +594,6 @@ def finish(out, size=1024, samples=40, alpha=lambda metal: 1 - 0.5 * metal, extr
     spread(img, ids > 0)
     save_image(out + '.png', img)
     made = [p for p in PIECES if 'mesh' in p]
-    pieces = [dict(name=p['name'], part=p['part'], kind=p['kind'], tint=p['tint'], weight=p['weight'], sway=p['sway'], **p['mesh']) for p in made]
+    pieces = [dict(name=p['name'], part=p['part'], kind=p['kind'], tint=p['tint'], weight=p['weight'], sway=p['sway'], color=p.get('color'), **p['mesh']) for p in made]
     json.dump(dict(pieces=pieces, extras=extras or {}), open(out + '.json', 'w'))
     print('PRONTO', len(made), 'peças', sum(len(p['mesh']['index']) // 3 for p in made), 'triângulos')

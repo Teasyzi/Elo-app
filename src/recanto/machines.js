@@ -2,14 +2,14 @@
 // - Placa "OFICINA" (perto da caixa de venda) abre a janela de comprar máquinas.
 // - Cada máquina comprada aparece no seu lugar. Perto dela: Colocar (produto cru) → espera → Retirar.
 // - O Moinho (construção) mói colheita em ração do mesmo jeito.
-// Máquinas feitas de formas simples, aqui mesmo.
+// Modelos em scripts/blender/farm_things.py: o corpo e a parte que se mexe.
 
 import * as THREE from 'three';
 import { RECANTO_CROPS } from '../../shared/recanto.js';
 import { RECANTO_FEED, productInfo } from '../../shared/recanto-animals.js';
 import { RECANTO_MACHINES, RECANTO_WORKSHOP, RECANTO_WORKSHOP_IDS, machinePlan, machineProgress } from '../../shared/recanto-machines.js';
 import { bubbleTexture } from './animals.js';
-import { addSign } from './estate.js';
+import { addSign, clearGroup, thing } from './things.js';
 
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const price = n => Number(n).toLocaleString('pt-BR');
@@ -23,7 +23,7 @@ export const WORKSHOP_RESERVED = [
 ];
 
 export function createMachines(ctx) {
-    const { scene, lambert, getSave, persist, toast, sfx, root, onCoins, speed, fx, burst, invAdd, invCount, slotFor } = ctx;
+    const { scene, getSave, persist, toast, sfx, root, onCoins, speed, fx, burst, invAdd, invCount, slotFor } = ctx;
     const save = () => getSave();
     const machines = () => save().machines || (save().machines = {});
     const hasMoinho = () => (save().builds || []).includes('moinho');
@@ -33,34 +33,10 @@ export function createMachines(ctx) {
     const ents = {}; // id → { group, bubble, emoji, parts }
     let sig = '';
 
-    const box = (g, w, h, d, color, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lambert(color)); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
-    const cyl = (g, rt, rb, h, color, x, y, z, seg = 14) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), lambert(color)); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
     const build = {
-        batedeira: g => {
-            box(g, 0.8, 0.55, 0.6, '#f1f5f9', 0, 0.28, 0);
-            cyl(g, 0.26, 0.18, 0.26, '#cbd5e1', 0, 0.68, 0.05);
-            box(g, 0.12, 0.7, 0.12, '#f472b6', 0, 0.9, -0.24);
-            box(g, 0.12, 0.12, 0.42, '#f472b6', 0, 1.2, -0.06);
-            const whisk = cyl(g, 0.03, 0.03, 0.34, '#94a3b8', 0, 0.98, 0.1, 6);
-            return { spin: whisk };
-        },
-        queijeira: g => {
-            cyl(g, 0.38, 0.42, 0.8, '#a16207', 0, 0.4, 0);
-            [0.18, 0.62].forEach(y => cyl(g, 0.43, 0.43, 0.06, '#475569', 0, y, 0));
-            cyl(g, 0.4, 0.4, 0.06, '#d6a85c', 0, 0.83, 0);
-            const wedge = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.18, 12, 1, false, 0, Math.PI * 1.5), lambert('#facc15'));
-            wedge.position.set(0, 0.95, 0); wedge.castShadow = true; g.add(wedge);
-            return { spin: wedge };
-        },
-        tear: g => {
-            [[-0.45, -0.25], [0.45, -0.25], [-0.45, 0.25], [0.45, 0.25]].forEach(([x, z]) => box(g, 0.08, 1.1, 0.08, '#7c4f2c', x, 0.55, z));
-            box(g, 1, 0.08, 0.08, '#7c4f2c', 0, 1.08, -0.25);
-            box(g, 1, 0.08, 0.08, '#7c4f2c', 0, 0.5, 0.25);
-            const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.55), new THREE.MeshLambertMaterial({ color: '#f472b6', side: THREE.DoubleSide }));
-            cloth.position.set(0, 0.8, -0.02); cloth.rotation.x = -0.25; g.add(cloth);
-            const beam = box(g, 0.9, 0.06, 0.06, '#c89a6a', 0, 0.78, 0.1);
-            return { slide: beam };
-        }
+        batedeira: g => { thing('Batedeira', { group: g }); return { spin: thing('BatedeiraSpin', { y: 1, z: 0.1, group: g }) }; },
+        queijeira: g => { thing('Queijeira', { group: g }); return { spin: thing('QueijeiraSpin', { y: 0.95, group: g }) }; },
+        tear: g => { thing('Tear', { group: g }); return { slide: thing('TearSlide', { y: 0.82, z: 0.14, group: g }) }; }
     };
 
     const makeBubble = y => {
@@ -72,14 +48,12 @@ export function createMachines(ctx) {
         const next = RECANTO_WORKSHOP_IDS.filter(id => machines()[id]).join(',') + `#${hasMoinho()}`;
         if (next === sig) return;
         sig = next;
-        group.traverse(o => { if (o.isMesh) { o.geometry?.dispose(); if (o.material?.map) o.material.map.dispose(); } });
-        group.clear();
+        clearGroup(group);
         colliders.length = 0;
         Object.keys(ents).forEach(k => delete ents[k]);
         // Oficina: piso de tábuas nos 3 lugares e a placa.
         Object.entries(RECANTO_WORKSHOP.slots).forEach(([id, at]) => {
-            const pad = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.06, 1.1), lambert('#c9a77a'));
-            pad.position.set(at.x, 0.03, at.z); pad.receiveShadow = true; group.add(pad);
+            thing('WorkPad', { x: at.x, z: at.z, group });
             if (!machines()[id]) return;
             const g = new THREE.Group();
             g.position.set(at.x, 0.06, at.z);
@@ -91,7 +65,7 @@ export function createMachines(ctx) {
             colliders.push({ type: 'box', minX: at.x - 0.5, maxX: at.x + 0.5, minZ: at.z - 0.4, maxZ: at.z + 0.4 });
         });
         const sg = RECANTO_WORKSHOP.sign;
-        addSign(group, lambert, sg.x, sg.z, ['OFICINA', 'Máquinas'], '#7c2d12');
+        addSign(group, sg.x, sg.z, ['OFICINA', 'Máquinas'], '#7c2d12');
         if (hasMoinho()) {
             const at = RECANTO_WORKSHOP.moinho;
             const g = new THREE.Group();
@@ -115,7 +89,7 @@ export function createMachines(ctx) {
             e.bubble.position.y = base + (p >= 1 ? Math.abs(Math.sin(time * 4)) * 0.12 : 0);
             const working = p >= 0 && p < 1;
             if (e.parts.spin) e.parts.spin.rotation.y += working ? dt * 6 : 0;
-            if (e.parts.slide) e.parts.slide.position.z = 0.1 + (working ? Math.sin(time * 5) * 0.08 : 0);
+            if (e.parts.slide) e.parts.slide.position.z = 0.14 + (working ? Math.sin(time * 5) * 0.08 : 0);
         });
     };
 

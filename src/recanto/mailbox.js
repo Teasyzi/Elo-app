@@ -3,6 +3,7 @@
 // Visita: deixa um presente do próprio inventário e escreve um bilhete (vão pelo Worker, no lote da visita).
 
 import * as THREE from 'three';
+import { thing } from './things.js';
 import { RECANTO_GIFT_MAX, RECANTO_NOTE_MAX, giftInfo, isGiftKey } from '../../shared/recanto-visits.js';
 
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,7 +16,7 @@ const ago = at => {
 };
 
 export function createMailbox(ctx) {
-    const { scene, lambert, root, sfx, toast, getSave, house, visiting, getMine, invAdd, fx, slotFor, persist, onGift, onNote, left } = ctx;
+    const { scene, root, sfx, toast, getSave, house, visiting, getMine, invAdd, fx, slotFor, persist, onGift, onNote, left } = ctx;
     const save = () => getSave();
     const group = new THREE.Group();
     scene.add(group);
@@ -34,30 +35,12 @@ export function createMailbox(ctx) {
         Object.assign(boardHit, { minX: BOARD.x - 0.6, maxX: BOARD.x + 0.6, minZ: BOARD.z - 0.15, maxZ: BOARD.z + 0.15 });
     };
 
-    const box = (parent, w, h, d, color, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lambert(color)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+    // Caixa de correio, com a bandeirinha que sobe quando tem presente.
+    const mailbox = thing('Mailbox', { group });
+    const flag = thing('MailFlag', { x: 0.24, y: 1.05, z: -0.12, group: mailbox });
 
-    // Caixa de correio: poste, caixa rosa com tampa redonda e a bandeirinha que sobe quando tem presente.
-    const mailbox = new THREE.Group();
-    group.add(mailbox);
-    box(mailbox, 0.1, 0.95, 0.1, '#7c4f2c', 0, 0.47, 0);
-    box(mailbox, 0.42, 0.3, 0.62, '#f472b6', 0, 1.08, 0);
-    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.62, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), lambert('#f472b6'));
-    lid.position.set(0, 1.23, 0);
-    mailbox.add(lid);
-    box(mailbox, 0.36, 0.26, 0.02, '#be185d', 0, 1.12, 0.32); // portinha
-    const flag = new THREE.Group();
-    flag.position.set(0.24, 1.05, -0.12);
-    mailbox.add(flag);
-    box(flag, 0.03, 0.34, 0.04, '#e11d48', 0, 0.17, 0);
-    box(flag, 0.03, 0.12, 0.16, '#e11d48', 0, 0.3, 0.08);
-
-    // Placa de recados: quadro de madeira com bilhetinhos presos.
-    const board = new THREE.Group();
-    group.add(board);
-    box(board, 0.09, 1.25, 0.09, '#7c4f2c', -0.48, 0.62, 0);
-    box(board, 0.09, 1.25, 0.09, '#7c4f2c', 0.48, 0.62, 0);
-    box(board, 1.1, 0.72, 0.06, '#c89a6a', 0, 1.05, 0);
-    box(board, 1.18, 0.07, 0.1, '#7c4f2c', 0, 1.45, 0);
+    // Placa de recados: quadro de cortiça com bilhetinhos presos.
+    const board = thing('NoteBoard', { group });
     const papers = [];
     const paperMat = new THREE.MeshLambertMaterial({ color: '#fffbeb' });
     const pinMat = new THREE.MeshBasicMaterial({ color: '#e11d48' });

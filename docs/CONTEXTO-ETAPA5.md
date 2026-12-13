@@ -58,6 +58,13 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 Testes no emulador (13/12/2026): **Worker 41/41, Rules 30/30**; sem emulador: **unitários 48/48** (`npm run test:unit`). O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
 ## 3. Backlog
+
+**Atualização de 13/12/2026 · Recanto no Blender.** Fazenda, chão, estações e lagos integrados na feat/etapa5. Ver §28.29 de RECANTO-DO-ELO.md. A arquitetura de Akai Ville e os limites dos dois mapas continuam os anteriores. Próximos passos sugeridos abaixo.
+
+1. Validar o desempenho no celular, com as construções compradas e a vila à noite. Conferir a câmera, o banco, os dois píeres, a pesca e as visitas em dois aparelhos.
+2. Revisar [o desenho da expansão](MAPA-RECANTO.svg) com o usuário. A fazenda ganharia 8 m em cada borda, com bosque ao norte e trilha ao sul. A vila ganharia 6 m por borda, mirante e jardim. Preservar coordenadas, lotes, portão e rotas de interação. Reservar a área nova separadamente das posições já salvas no quintal.
+3. Após aprovação, modelar uma primeira rua no Blender com estalagem e feira. Conferir a linha de visão da praça, o trajeto dos moradores e a passagem entre as barracas antes de refazer a vila inteira. Ver também [Akai Ville viva](AKAI-VILLE-PROPOSTA.md).
+
 - 🟢 **Amizades (primeira leva feita, parte 19 no changelog).** Ideias da próxima leva, ainda não aprovadas:
   - notificação quando um amigo reage ou publica;
   - desafios e duelos entre Elos;

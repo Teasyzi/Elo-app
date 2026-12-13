@@ -409,7 +409,7 @@ Os modelos repetidos são instanciados.
 **Arquivos novos:**
 - `src/recanto/farm-state.js`;
 - `src/recanto/world-assets.js`;
-- `scripts/recanto-world-assets.mjs` (`npm run recanto:world`).
+- `scripts/recanto-world-assets.mjs` para culturas e móveis. Para o cenário atual, veja §28.29.
 
 ## 15. Fase 2, bloco A: polimento
 
@@ -854,7 +854,7 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 | 🫐 Amora | 10 min | 4 | 8 | 3 | `BushBerries` |
 | 🍚 Arroz | 20 min | 6 | 13 | 5 | `Wheat` em tufo de 5 (`cluster`) |
 
-  Não entram nos pedidos do dia, na feira nem no mural. `crops.glb` foi refeito (`npm run recanto:world -- crops` refaz só as culturas).
+  Não entram nos pedidos do dia, na feira nem no mural. `crops.glb` foi refeito (`npm run recanto:crops` refaz só as culturas).
 - **Fazenda nova já plantada:** o 3×3 começa maduro (duas fileiras de trigo, uma de amora), com **20 moedas** (eram 150) e inventário vazio (`starterTiles` em `farm-state.js`).
 - **Primeiros passos:** um cartão no canto ensina **colher 9 → vender → comprar sementes → plantar → regar**, com a seta apontando o lugar de cada passo; no fim, "Você aprendeu o ciclo da fazenda! 🌱". Aparece só em fazenda nova (nada colhido nem ganho e com as culturas iniciais maduras); guardado em `elo-recanto-steps-v1:<uid>`. A apresentação (tour) foi atualizada.
 - **Worker:** presentes de visita com as culturas novas (`crop:wheat`, `crop:berries`, `crop:rice`) só passam depois de publicar o Worker de novo (`cleanVisitBatch` confere em `RECANTO_CROPS`).
@@ -1032,3 +1032,14 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 - **Código:** `scripts/blender/houses.py` (modelos) e `tiles.py` (telhas e paredes que se repetem) → `npm run recanto:houses` → `public/recanto/models/houses/<casa>.glb` → `src/recanto/house-outside.js` (montagem, cores, porta, luzes e fumaça). As partes são soltas (telhado, varanda, coluna, batente, folha, janela) porque a porta e as janelas mudam de lugar.
 - **Cuidado aprendido:** o WebP descarta a cor onde o alfa é zero; por isso a máscara de cor vai de 0,5 a 1.
 - **Custo:** de 350 a 575 KB por casa, baixados só quando ela aparece. No chalé, no Médio: 195 chamadas de desenho contra 204 da casa antiga, e 20 mil triângulos a mais (4%). Enquanto o arquivo não chega, aparece a casa simples.
+
+### 28.29 Fazenda e lagos no Blender (13/12/2026)
+
+O mapa mantém o terreno e os locais de interação. A expansão em [MAPA-RECANTO.svg](MAPA-RECANTO.svg) é uma proposta para a próxima etapa.
+
+- `npm run recanto:world` refaz os dois pacotes GLB e os três pisos em WebP. Para gerar só uma parte, use `npm run recanto:world -- farm`, `-- nature` ou `-- ground`. Use Blender 4.5 LTS e o caminho de `scripts/blender/run.mjs`. A variável ELO_DRAFT serve para prévias locais. Deixe-a vazia ao gerar a versão final.
+- `npm run recanto:houses` gera as quatro casas, incluindo o conjunto de janela, cortina e suportes internos. As culturas e a mobília continuam separadas em `npm run recanto:crops` e `npm run recanto:interior`.
+- `things.js` encaixa peças e lotes em metros. Os nomes dos nós são usados pelo jogo, inclusive os eixos móveis do moinho, da oficina e do aspersor. As malhas de folhagem trazem o atributo `_LEAF` para cor e vento. Os lotes recalculam a esfera de visibilidade ao trocar de posição.
+- `ground.js` combina os caminhos, a areia, a praça, os canteiros e o acesso à porta usando uma máscara por área. `painted.js` controla a estação e a iluminação, e `water.js` desenha os dois lagos. Os píeres de `pier.js` usam coordenadas locais em cada mapa. Ao alterar as tábuas no Blender, confira o apoio dos pés, a sombra, as cordas e a saída para a margem.
+- A vila continua com a arquitetura anterior. Recebeu piso, vegetação, portão, água, píer e barco. O jogador ainda pesca pela interação disponível na vila.
+- Testes em `tests/recanto-world.test.mjs` conferem os arquivos gerados, a vegetação do quintal e do pomar e os limites dos píeres. No navegador, verificar com fazenda inicial e ampliada, banco, lago nas quatro estações, viagem à vila e retorno. Medir novamente em aparelho físico antes de publicar.

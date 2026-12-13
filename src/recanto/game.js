@@ -23,7 +23,8 @@ import { createFarmSaver, emptyDaily, invAdd, invCount, loadExchangeLedger, load
 import { callRecanto } from '../core/worker-client.js';
 import { RECANTO_WORKSHOP } from '../../shared/recanto-machines.js';
 import { isAdminSandboxActive } from '../admin/admin.js';
-import { loadWorldAssets, makeInstanced, makeProp } from './world-assets.js';
+import { bakeGeometry, loadWorldAssets, makeInstanced, makeProp } from './world-assets.js';
+import { setThingShadows, setThings, thing } from './things.js';
 import { HOUSE_CAMERA, createHouses } from './house.js';
 import { createWardrobe } from './wardrobe.js';
 import { cleanLook } from './look.js';
@@ -48,6 +49,9 @@ import {
     COMPANY_RANGE, RECANTO_LUCKY, RECANTO_SPRINKLER, companyShift, companyStep, doubleChance, energyMax, perkValue, soilBoost, sprinklerLeft, walkBoost
 } from '../../shared/recanto-perks.js';
 import { FIELD_LEVELS, RECANTO_ADUBO, cellInRects, unlockedFieldRects } from '../../shared/recanto-farm.js';
+import { createGround, setGroundSeason } from './ground.js';
+import { setSeason, setWind, setWorldLights } from './painted.js';
+import { FARM_PIER, VILLAGE_PIER, pierHeight, pierStep } from './pier.js';
 import { LAKE_BENCH, MAIN_ROAD, SCENERY_PATHS, SCENERY_RESERVED, WORLD_HALF, buildScenery } from './scenery.js';
 import {
     QUALITY_PRESETS, lowerQuality, pixelRatioFor, qualityFromFrameTime, readQualitySetting, saveQualitySetting
@@ -65,7 +69,6 @@ const RUN_SPEED = 4.1;
 const STEP_EVERY = { walk: 0.55, run: 0.82 }; // distância entre um som de passo e outro
 const RUN_PREF_KEY = 'elo_recanto_run_v1';
 const CAMERA_OFFSET = new THREE.Vector3(0, 9.4, 9.6);
-const SEASON_GROUND = ['#7cc46a', '#93cf5c', '#a9b45a', '#dce6ec'];
 const SKY = { day: new THREE.Color('#a7dcff'), dusk: new THREE.Color('#f5ad86'), night: new THREE.Color('#1c2445') };
 const SOIL_DRY = new THREE.Color('#8b5a3c');
 const SOIL_WET = new THREE.Color('#5b3a26');
@@ -197,7 +200,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const sfx = (name, options) => audio.play(name, options);
     const unlockAudio = () => audio.unlock();
     // Som do passo: madeira dentro de casa e no píer, pedra na vila, grama na fazenda.
-    const groundSound = () => (house.inside ? 'wood' : inVila ? vila.groundAt?.(player) || 'stone' : 'grass');
+    const deck = () => inVila ? vila.deckAt(player) : pierHeight(FARM_PIER, player.x, player.z);
+    const groundSound = () => (house.inside || deck() ? 'wood' : inVila ? vila.groundAt(player) : 'grass');
     root.addEventListener('pointerdown', unlockAudio, true);
     const renderMute = () => {
         const btn = $('mute');
@@ -224,13 +228,10 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const colliders = [];
     const staticMeshes = []; // projetam sombra só no nível Alto
 
-    const groundMat = lambert(SEASON_GROUND[recantoSeasonIndex()]);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), groundMat);
-    ground.receiveShadow = true;
-    scene.add(ground);
+    const ground = createGround({ half: HALF_WORLD, size: 110 }); // caminhos, areia e canteiros são pintados nele (ground.js)
+    scene.add(ground.mesh);
 
     // Caminhos de terra batida.
-    const pathMat = lambert('#dcc391');
     const PATHS = [
         MAIN_ROAD,               // estrada principal, de ponta a ponta (x, z, largura, profundidade)
         [3, 8.2, 1.4, 1.6],      // entrada do campo
@@ -238,26 +239,19 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         [10.8, 0.2, 1.2, 3.6],   // até a caixa de venda
         ...SCENERY_PATHS
     ];
-    PATHS.forEach(([x, z, w, d]) => {
-        const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), pathMat);
-        p.position.set(x, 0.01, z);
-        p.receiveShadow = true;
-        scene.add(p);
-    });
+    ground.set('roads', PATHS.map(([x, z, w, d]) => ({ kind: 'earth', x, z, w: w + 0.2, d: d + 0.2 })));
     const onPath = (x, z, pad = 0.4) => PATHS.some(([px, pz, w, d]) => Math.abs(x - px) < w / 2 + pad && Math.abs(z - pz) < d / 2 + pad);
 
-    const addStatic = (obj, x, y, z) => { obj.position.set(x, y, z); staticMeshes.push(obj); scene.add(obj); return obj; };
-    const scenery = buildScenery({ scene, lambert, colliders, staticMeshes });
+    const scenery = buildScenery({ scene, colliders, ground });
 
     // Casas, terrenos e construções: src/recanto/house.js e src/recanto/estate.js (criados mais abaixo).
 
     // Caixa de venda.
-    addStatic(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.62, 0.68), lambert('#b7793f')), SPOTS.crate.x, 0.31, SPOTS.crate.z);
-    addStatic(new THREE.Mesh(new THREE.BoxGeometry(1, 0.08, 0.78), lambert('#8f5a2c')), SPOTS.crate.x, 0.66, SPOTS.crate.z);
+    thing('SellBox', { x: SPOTS.crate.x, z: SPOTS.crate.z, group: scene });
     colliders.push({ type: 'box', minX: SPOTS.crate.x - 0.5, maxX: SPOTS.crate.x + 0.5, minZ: SPOTS.crate.z - 0.4, maxZ: SPOTS.crate.z + 0.4 });
 
     // Portal do fio vermelho (bloco D1): liga a fazenda à do parceiro. Acende quando a outra fazenda existe.
-    const portalFx = createPortal({ scene, lambert, x: SPOTS.portal.x, z: SPOTS.portal.z, staticMeshes });
+    const portalFx = createPortal({ scene, x: SPOTS.portal.x, z: SPOTS.portal.z });
     let partnerFarm = null; // estado da fazenda do parceiro (null = ainda não abriu o Recanto)
     portalFx.setActive(visiting);
     if (!visiting && partner?.uid) {
@@ -270,20 +264,15 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     colliders.push({ type: 'circle', x: SPOTS.portal.x, z: SPOTS.portal.z, r: 1.0 });
 
     // Balcão de câmbio (Fase 2): moeda da fazenda → Elo Coins, com toldo rosa e uma moeda girando em cima.
-    const bankCoinMat = new THREE.MeshLambertMaterial({ color: '#facc15', emissive: '#a16207', emissiveIntensity: 0.35 });
-    addStatic(new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.9, 0.7), lambert('#f6e7d4')), SPOTS.bank.x, 0.45, SPOTS.bank.z);
-    addStatic(new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.08, 0.85), lambert('#b7793f')), SPOTS.bank.x, 0.94, SPOTS.bank.z);
-    [-0.75, 0.75].forEach(dx => addStatic(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.2, 6), lambert('#b7793f')), SPOTS.bank.x + dx, 1.55, SPOTS.bank.z - 0.25));
-    const awning = addStatic(new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.1, 1.05), lambert('#f472b6')), SPOTS.bank.x, 2.18, SPOTS.bank.z + 0.05);
-    awning.rotation.x = 0.22;
-    for (let s = 0; s < 4; s++) addStatic(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 1.07), lambert('#fdf2f8')), SPOTS.bank.x - 0.66 + s * 0.44, 2.23, SPOTS.bank.z + 0.05).rotation.x = 0.22;
-    const bankCoin = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.07, 20).rotateX(Math.PI / 2), bankCoinMat);
-    bankCoin.position.set(SPOTS.bank.x, 2.75, SPOTS.bank.z);
-    scene.add(bankCoin);
-    const bankHeart = new THREE.Mesh(new THREE.OctahedronGeometry(0.1, 0), new THREE.MeshBasicMaterial({ color: '#db2777' }));
-    bankHeart.position.set(0, 0, 0.05);
-    bankCoin.add(bankHeart);
-    colliders.push({ type: 'box', minX: SPOTS.bank.x - 0.85, maxX: SPOTS.bank.x + 0.85, minZ: SPOTS.bank.z - 0.45, maxZ: SPOTS.bank.z + 0.4 });
+    thing('Exchange', { x: SPOTS.bank.x, z: SPOTS.bank.z, group: scene });
+    const bankCoin = thing('Coin', { x: SPOTS.bank.x, y: 2.75, z: SPOTS.bank.z, group: scene });
+    colliders.push({ type: 'box', minX: SPOTS.bank.x - 0.95, maxX: SPOTS.bank.x + 0.95, minZ: SPOTS.bank.z - 0.45, maxZ: SPOTS.bank.z + 0.4 });
+
+    // Poço e loja de sementes (a frente da loja olha para a estradinha, no leste).
+    thing('Well', { x: SPOTS.well.x, z: SPOTS.well.z, rotY: Math.PI / 2, group: scene });
+    colliders.push({ type: 'circle', x: SPOTS.well.x, z: SPOTS.well.z, r: 0.75 });
+    thing('Shop', { x: -9.8, z: 6.4, rotY: Math.PI / 2, group: scene });
+    colliders.push({ type: 'box', minX: -11.6, maxX: -7.8, minZ: 4.7, maxZ: 8.3 });
 
     const m4 = new THREE.Matrix4();
     // Área máxima da plantação principal (as cercas das partes liberadas ficam em estate.js).
@@ -305,28 +294,19 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
 
     // Tufos de grama (a quantidade depende da qualidade).
     const GRASS_MAX = 720;
-    const grass = new THREE.InstancedMesh(new THREE.ConeGeometry(0.06, 0.26, 3), lambert('#5aa64a'), GRASS_MAX);
-    // Vento: a ponta de cada tufo balança; a onda anda pelo mapa (fase pela posição). Desligado no Baixo/Médio.
-    const grassWind = { value: 0 }, grassTime = { value: 0 };
-    grass.material.onBeforeCompile = shader => {
-        shader.uniforms.uWind = grassWind;
-        shader.uniforms.uTime = grassTime;
-        shader.vertexShader = 'uniform float uWind;\nuniform float uTime;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-            float tip = clamp((position.y + 0.13) / 0.26, 0.0, 1.0);
-            vec3 root = instanceMatrix[3].xyz;
-            float gust = sin(uTime * 1.6 + root.x * 0.42 + root.z * 0.27) + 0.45 * sin(uTime * 3.3 + root.x * 1.3 - root.z * 0.8);
-            transformed += transpose(mat3(instanceMatrix)) * vec3(0.055, 0.0, 0.03) * gust * tip * tip * uWind;`);
-    };
+    const grassSpots = [];
+    let grass = null, wind = 0; // os tufos entram quando os modelos chegam; o vento fica desligado no Baixo e no Médio
     for (let i = 0, tries = 0; i < GRASS_MAX && tries < 5000; tries++) {
         const x = (rand() - 0.5) * 2 * HALF_WORLD, z = (rand() - 0.5) * 2 * HALF_WORLD;
         if (!isFree(x, z)) continue;
         if (inEquipmentArea(x, z)) { rand(); rand(); continue; } // pomar e estufa: o resto do cenário fica onde estava
-        grass.setMatrixAt(i++, m4.compose(new THREE.Vector3(x, 0.13, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rand() * 3, 0)), new THREE.Vector3(1, 0.7 + rand() * 0.6, 1)));
+        grassSpots.push({ x, z, rotY: rand() * 3, height: 0.2 + rand() * 0.2 });
+        i++;
     }
-    scene.add(grass);
+    const syncGrass = () => grass?.forEach(inst => inst.meshes.forEach(m => { m.count = Math.min(inst.total, Math.round(preset.grass * 0.65)); }));
 
     // Terra arada: um InstancedMesh com cor por quadrado (seca/molhada).
-    const soilMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.94, 0.08, 0.94), new THREE.MeshLambertMaterial({ color: '#ffffff' }), MAX_TILES);
+    const soilMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.94, 0.08, 0.94).translate(0, 0.04, 0), new THREE.MeshLambertMaterial({ color: '#ffffff' }), MAX_TILES);
     soilMesh.count = 0;
     soilMesh.receiveShadow = true;
     scene.add(soilMesh);
@@ -446,19 +426,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (!root.isConnected) return;
         worldAssets = world;
         farmDecor?.setWorld();
-        estate.setWorld(world, (pack, name, opts) => { const model = world.get(pack, name); return model ? makeProp(model, opts) : null; });
-        const prop = (pack, name, opts, collider) => {
-            const model = world.get(pack, name);
-            if (!model) return;
-            const obj = makeProp(model, opts);
-            staticMeshes.push(obj);
-            scene.add(obj);
-            if (collider) colliders.push(collider);
-        };
-        // Construções.
-        prop('farm', 'Well', { x: SPOTS.well.x, z: SPOTS.well.z, height: 1.7, rotY: Math.PI / 2 }, { type: 'circle', x: SPOTS.well.x, z: SPOTS.well.z, r: 0.7 });
-        prop('farm', 'SmallBarn', { x: -9.6, z: 6.4, height: 3.2, rotY: Math.PI / 2 }, { type: 'box', minX: -11.3, maxX: -8, minZ: 4.9, maxZ: 7.9 });
-
+        setThings(world); // casas da fazenda, cercas, placas e objetos que esperavam o modelo (things.js)
+        const bed = world.get('farm', 'Soil')?.parts[0];
+        if (bed) { soilMesh.geometry = bakeGeometry(bed); soilMesh.material = bed.material; }
         // Árvores em volta, arbustos, flores e pedras espalhados (instanciados, um lote por modelo).
         const scatter = (names, count, test, heightRange, collideR = 0) => {
             const byName = new Map(names.map(n => [n, []]));
@@ -489,9 +459,19 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         scatter(['Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3'], 16, (x, z) => isFree(x, z, 0.6), [0.5, 0.9], 0.45);
         scatter(['Pebble_Round_1', 'Pebble_Round_2'], 32, (x, z) => isFree(x, z, 0), [0.1, 0.2]);
 
+        // Tufos de capim: dois modelos, meio a meio; a qualidade escolhe quantos aparecem.
+        grass = ['Grass_1', 'Grass_2'].map((name, k) => {
+            const items = grassSpots.filter((_, i) => i % 2 === k), inst = makeInstanced(world.get('nature', name), items.length);
+            inst.setItems(items);
+            inst.total = items.length;
+            inst.meshes.forEach(m => { m.receiveShadow = true; });
+            scene.add(inst.group);
+            return inst;
+        });
+        syncGrass();
+
         // Lago, cercado, pomar e celeiro aberto (scenery.js).
         scenery.addModels({
-            prop,
             instanced: (name, items) => {
                 const model = world.get('nature', name);
                 if (!model || !items.length) return;
@@ -568,10 +548,12 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
 
     const applyShadowFlags = () => {
         const mode = preset.shadows;
+        setThingShadows(mode === 'all', mode !== 'blob');
         scene.traverse(o => {
             if (!o.isMesh) return;
             if (o.userData.character) o.castShadow = mode !== 'blob';
             if (o.userData.crop) o.castShadow = mode === 'all';
+            if (o.userData.thing) { o.castShadow = mode === 'all'; o.receiveShadow = mode !== 'blob'; }
         });
         staticMeshes.forEach(obj => obj.traverse(o => { if (o.isMesh) { o.castShadow = mode === 'all' && !o.userData.glass; o.receiveShadow = mode !== 'blob' && !o.userData.ownLight; } }));
         blob.visible = mode === 'blob';
@@ -624,7 +606,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         sun.shadow.camera.left = sun.shadow.camera.bottom = -span;
         sun.shadow.camera.right = sun.shadow.camera.top = span;
         sun.shadow.camera.updateProjectionMatrix();
-        grassWind.value = preset.effects >= 2 ? 1 : 0;
+        wind = preset.effects >= 2 ? 1 : 0;
         if (preset.post) {
             const mine = renderer;
             import('./post.js').then(({ createPost }) => {
@@ -633,7 +615,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 post.setSize(host.clientWidth || 1, host.clientHeight || 1);
             }).catch(error => console.warn('Recanto: pós-processamento indisponível', error));
         }
-        grass.count = Math.min(GRASS_MAX, Math.round(preset.grass * 1.3));
+        syncGrass();
         fireflyGeo.setDrawRange(0, preset.effects >= 2 ? FIREFLY_MAX : preset.effects >= 1 ? 24 : 0);
         applyShadowFlags();
     };
@@ -772,7 +754,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     let mailbox = null; // criado mais abaixo, ao lado da porta
     const clearFront = () => { const door = house.doorOf('p1'); if (door) scenery.clearDoor(door); };
     const house = createHouses({
-        scene, lambert, staticMeshes, root, toast, sfx, persist,
+        scene, lambert, ground, staticMeshes, root, toast, sfx, persist,
         getSave: () => save,
         onCoins: () => { coinHold = 0; },
         onBuilt: () => { if (renderer) applyShadowFlags(); if (mailbox) { mailbox.place(); clearFront(); occludersAge = Infinity; } } // paredes novas: sombra, correio e câmera
@@ -780,7 +762,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     house.preload().catch(e => console.warn('Recanto: móveis indisponíveis', e));
     let fieldRects = unlockedFieldRects(save);
     const estate = createEstate({
-        scene, lambert, root, toast, sfx, persist,
+        scene, lambert, ground, root, toast, sfx, persist,
         getSave: () => save,
         onCoins: () => { coinHold = 0; },
         onBuilt: () => { if (renderer) applyShadowFlags(); },
@@ -813,7 +795,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     estate.rebuild();
     // Equipamentos da loja: aspersores, estufa e pomar.
     const equipment = createEquipment({
-        scene, lambert, sfx, fx, burst, invAdd, slotFor, speed: () => speed(),
+        scene, lambert, ground, sfx, fx, burst, invAdd, slotFor, speed: () => speed(),
         getSave: () => save,
         today: () => recantoOrderDay(clockNow()),
         onBuilt: () => { if (renderer) applyShadowFlags(); },
@@ -843,7 +825,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     let worldAssets = null, inVila = false, vilaBusy = false;
     let photoMode = null, photoReturn = null, startPhotoMode = () => {}, closePhotoMode = () => {};
     const vila = createVila({
-        scene, lambert, groundMat, root, sfx, toast, invAdd, invCount, persist, escapeText, makeInstanced,
+        scene, lambert, root, sfx, toast, invAdd, invCount, persist, escapeText, makeInstanced,
         get save() { return save; },
         worldGet: (pack, name) => worldAssets?.get(pack, name) || null,
         clockNow: () => clockNow(),
@@ -1751,7 +1733,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             const [i, j] = key.split(',').map(Number);
             if (!cellInRects(fieldRects, i, j)) return;
             const x = FIELD.x0 + i, z = FIELD.z0 + j;
-            soilMesh.setMatrixAt(soil, m4.makeTranslation(x, 0.04, z));
+            soilMesh.setMatrixAt(soil, m4.makeTranslation(x, 0, z));
             const p = tileProgress(t);
             soilMesh.setColorAt(soil, soilColor.copy(t.c && t.w && p < 1 ? SOIL_WET : SOIL_DRY));
             soil++;
@@ -1771,11 +1753,14 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         });
         soilMesh.count = soil;
         soilMesh.instanceMatrix.needsUpdate = true;
+        soilMesh.boundingSphere = null;
         if (soilMesh.instanceColor) soilMesh.instanceColor.needsUpdate = true;
         readyStars.count = stars;
         readyStars.instanceMatrix.needsUpdate = true;
+        readyStars.boundingSphere = null;
         careHearts.count = hearts;
         careHearts.instanceMatrix.needsUpdate = true;
+        careHearts.boundingSphere = null;
         cropRender.byKey.forEach((inst, k) => inst.setItems(groups.get(k) || []));
     };
 
@@ -1783,7 +1768,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     // "Avançar 1 semana" (teste) só vale nesta sessão: estação e loja semanal andam juntas.
     const clockNow = () => Date.now() + (save.shift || 0) + testWeekShift;
     const skyColor = new THREE.Color();
-    let lastSeason = -1;
+    let lastSeason = -1, debugSeason = null;
     const updateDayNight = () => {
         const f = recantoDayFraction(clockNow());
         let edge, night;
@@ -1816,8 +1801,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         post?.setNight(night);
         setCharacterLight({ intensity: night ? 0.08 : 0.08 + 0.12 * edge });
         fireflies.visible = night && preset.effects >= 1;
-        const season = recantoSeasonIndex(clockNow());
-        if (season !== lastSeason) { lastSeason = season; groundMat.color.set(SEASON_GROUND[season]); }
+        const season = debugSeason ?? recantoSeasonIndex(clockNow());
+        if (season !== lastSeason) { lastSeason = season; setGroundSeason(season); setSeason(season); }
+        setWorldLights(night);
         return night;
     };
 
@@ -1833,6 +1819,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         player.x = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.x));
         player.z = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.z));
         colliders.concat(estate.colliders, animals.colliders, toolBench.colliders, workshop.colliders, equipment.colliders, mailbox.colliders, vila.farmColliders, farmDecor.colliders).forEach(c => {
+            if (c.lake && deck()) return;
             if (c.type === 'circle') {
                 const dx = player.x - c.x, dz = player.z - c.z, d = Math.hypot(dx, dz), min = c.r + PLAYER_RADIUS;
                 if (d < min && d > 0.0001) { player.x = c.x + dx / d * min; player.z = c.z + dz / d * min; }
@@ -2007,8 +1994,15 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (moving) {
             if (cam.face) leaveFaceView();
             mx /= len; mz /= len;
-            player.x += mx * speedNow * dt;
-            player.z += mz * speedNow * dt;
+            const dx = mx * speedNow * dt, dz = mz * speedNow * dt;
+            if (deck()) {
+                const offset = inVila ? VILA_ORIGIN.z : 0;
+                const step = pierStep(inVila ? VILLAGE_PIER : FARM_PIER, player.x, player.z - offset, dx, dz);
+                player.x = step.x; player.z = step.z + offset;
+            } else {
+                player.x += dx;
+                player.z += dz;
+            }
             player.dir.set(mx, 0, mz);
             collide();
             if (player.y === 0) { stepDist += speedNow * dt; if (stepDist > STEP_EVERY[gait]) { stepDist = 0; sfx('step', { ground: groundSound(), run: gait === 'run' }); } }
@@ -2030,7 +2024,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             const stretch = airborne ? 1 + Math.max(0, player.vy) * 0.025 * soft : 1 - Math.sin(squash * Math.PI) * 0.14 * soft;
             const base = g.userData.baseScale || (g.userData.baseScale = g.scale.x);
             g.scale.set(base / Math.sqrt(stretch), base * stretch, base / Math.sqrt(stretch));
-            g.position.set(player.x, player.y + seatLift, player.z);
+            g.position.set(player.x, player.y + seatLift + deck(), player.z);
             const targetRot = Math.atan2(player.dir.x, player.dir.z);
             let diff = targetRot - g.rotation.y;
             diff = Math.atan2(Math.sin(diff), Math.cos(diff));
@@ -2044,7 +2038,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 }
             }
         }
-        blob.position.set(player.x, 0.02 + (photoMode ? PHOTO_STAGE.y : 0), player.z);
+        blob.position.set(player.x, 0.02 + (photoMode ? PHOTO_STAGE.y : deck()), player.z);
         blob.scale.setScalar(1 - Math.min(0.5, player.y * 0.6));
 
         const ft = tour?.focus || player;
@@ -2111,7 +2105,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         lastNight = night;
         updateClock(night);
         scenery.update(time, night);
-        vila.update(dt, { night, active: inVila, hour: Number(recantoClockLabel(clockNow()).slice(0, 2)) });
+        estate.update(dt, wind > 0);
+        vila.update(dt, { night, time, active: inVila, hour: Number(recantoClockLabel(clockNow()).slice(0, 2)) });
         animals.update(dt, time);
         equipment.update(dt, time);
         tendFields(dt);
@@ -2445,7 +2440,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         // a prévia e os objetos enquanto a pessoa coloca, move ou gira as peças.
         if (menuOpen() && !farmDecor.active && !benchmarking) return;
         update(dt, now / 1000);
-        grassTime.value = now / 1000;
+        setWind(now / 1000, wind);
         draw();
 
         frames++;
@@ -2722,6 +2717,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             ownerNpc?.dispose();
             vila.dispose();
             farmDecor.dispose();
+            scenery.dispose();
+            ground.dispose();
             if (visiting && !visitEnded) endVisit(); // termina em segundo plano (o jogo já fechou)
             stopVisits?.();
             closeRecantoShowcase();
@@ -2776,12 +2773,14 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         G.debugSeat = () => seat;
         G.debugVila = () => vila;
         G.debugHouse = () => house;
+        G.debugRebuild = () => { house.rebuildAll(); estate.rebuild(); animals.sync(); toolBench.sync(); workshop.sync(); equipment.sync(); };
+        G.debugSeason = s => { debugSeason = s; };
         G.debugVisits = onVisits; // simula o documento recanto/visits chegando (bloco D2)
         // Avança o jogo n quadros sem esperar a tela (o navegador quase não desenha com a aba escondida).
         G.debugTick = (n = 1, dt = 1 / 30) => { const me = G; for (let i = 0; i < n && G === me; i++) update(dt, performance.now() / 1000 + i * dt); return G?.action && { kind: G.action.kind, label: G.action.label }; };
         G.debugAudio = () => ({ ready: audio.ready, sounds: audio.hasSounds, ...audio.settings });
         // Avança n quadros e desenha (para capturas com o painel escondido).
-        G.debugFrame = (n = 1, dt = 1 / 30) => { const t0 = performance.now() / 1000; for (let i = 0; i < n; i++) update(dt, t0 + i * dt); grassTime.value = t0 + n * dt; if (renderer) draw(); };
+        G.debugFrame = (n = 1, dt = 1 / 30) => { const t0 = performance.now() / 1000; for (let i = 0; i < n; i++) update(dt, t0 + i * dt); setWind(t0 + n * dt, wind); if (renderer) draw(); };
         G.debugPost = () => post;
         G.debugRenderer = () => ({ renderer, scene, camera });
         G.debugSetLook = patch => { save.look = { ...(save.look || defaultRecantoLook()), ...patch }; setCharacter(save.look); };

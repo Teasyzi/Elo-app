@@ -1,7 +1,6 @@
-// Recanto do Elo: modelos do cenário (Quaternius, CC0), gerados por scripts/recanto-world-assets.mjs.
+// Recanto do Elo: modelos do cenário. Os antigos (Quaternius, CC0) saem de scripts/recanto-world-assets.mjs.
 //   crops.glb  → culturas (estágios 1–4, produto "Crop")
-//   farm.glb   → poço, celeiro, silo, moinho…
-//   nature.glb → árvores, arbustos, flores, pedras
+//   nature.glb e farm.glb → árvores, flores, pedras, construções e objetos feitos no Blender (scripts/recanto-world.mjs)
 //   interior.glb → móveis, portas e janelas da casa por dentro (carregado só ao entrar)
 //   vila.glb     → Akai Ville (scripts/recanto-vila.mjs, carregado na primeira ida à vila)
 // Cada modelo é um nó com o nome original. Aqui viram "partes" (geometria + material + posição relativa),
@@ -10,6 +9,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { blenderMaterial } from './painted.js';
 
 const MODELS_URL = `${import.meta.env.BASE_URL || '/'}recanto/models/`;
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -26,9 +26,9 @@ const loadPack = name => {
 };
 
 // Material Lambert (mais leve) com a cor e a textura do original. Folhas com recorte continuam recortadas.
-const toLambert = src => {
+const toLambert = (src, geometry) => {
     if (lambertCache.has(src)) return lambertCache.get(src);
-    const m = new THREE.MeshLambertMaterial({
+    const m = (src.map && blenderMaterial(src.name, src.map, !!geometry.attributes._light)) || new THREE.MeshLambertMaterial({
         color: src.color?.clone() || new THREE.Color('#ffffff'),
         map: src.map || null,
         alphaTest: src.alphaTest || (src.transparent || src.map?.format === THREE.RGBAFormat ? 0.5 : 0),
@@ -41,7 +41,7 @@ const toLambert = src => {
 
 // Partes de um modelo: [{ geometry, material, matrix }] relativas à raiz do modelo + caixa envolvente.
 const partsCache = new Map();
-const modelParts = (gltf, name, { keepNode = false } = {}) => {
+const modelParts = (gltf, name, { keepNode = false, real = false } = {}) => {
     const key = `${gltf.uuid || ''}:${name}:${keepNode ? 1 : 0}`;
     if (partsCache.has(key)) return partsCache.get(key);
     const root = gltf.scene.getObjectByName(name);
@@ -56,9 +56,9 @@ const modelParts = (gltf, name, { keepNode = false } = {}) => {
         const matrix = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
         o.geometry.computeBoundingBox();
         box.union(o.geometry.boundingBox.clone().applyMatrix4(matrix));
-        parts.push({ geometry: o.geometry, material: toLambert(o.material), matrix });
+        parts.push({ geometry: o.geometry, material: toLambert(o.material, o.geometry), matrix });
     });
-    const result = { parts, box };
+    const result = { parts, box, real }; // real: feito no Blender em metros, com o pé no chão em y = 0
     partsCache.set(key, result);
     return result;
 };
@@ -66,9 +66,21 @@ const modelParts = (gltf, name, { keepNode = false } = {}) => {
 export async function loadWorldAssets() {
     const [crops, farm, nature] = await Promise.all([loadPack('crops'), loadPack('farm'), loadPack('nature')]);
     crops.uuid = 'crops'; farm.uuid = 'farm'; nature.uuid = 'nature';
-    const get = (pack, name) => modelParts({ crops, farm, nature }[pack], name);
+    const get = (pack, name) => modelParts({ crops, farm, nature }[pack], name, pack === 'crops' ? {} : { keepNode: true, real: true });
     return { get };
 }
+
+// Uma parte pronta para um InstancedMesh só: a compressão guarda o tamanho na matriz do nó, e aqui ele volta para os pontos.
+export const bakeGeometry = part => {
+    const out = new THREE.BufferGeometry();
+    Object.entries(part.geometry.attributes).forEach(([name, a]) => {
+        const array = new Float32Array(a.count * a.itemSize);
+        for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) array[i * a.itemSize + k] = a.getComponent(i, k);
+        out.setAttribute(name, new THREE.BufferAttribute(array, a.itemSize));
+    });
+    out.setIndex(part.geometry.index);
+    return out.applyMatrix4(part.matrix);
+};
 
 // Móveis da casa: carregados na primeira vez que alguém entra.
 export async function loadInteriorAssets() {
@@ -87,12 +99,12 @@ export async function loadVilaAssets() {
 export const fitToHeight = (model, height) => {
     const size = model.box.max.y - model.box.min.y || 1;
     const s = height / size;
-    return { scale: s, lift: -model.box.min.y * s };
+    return { scale: s, lift: model.real ? 0 : -model.box.min.y * s };
 };
 
-// Objeto único (casa, poço, moinho…).
-export const makeProp = (model, { x = 0, z = 0, height = 1, rotY = 0 } = {}) => {
-    const { scale, lift } = fitToHeight(model, height);
+// Objeto único: com a altura pedida ou com `scale` (1 = tamanho de verdade dos modelos do Blender).
+export const makeProp = (model, { x = 0, z = 0, height = 1, scale: fixed, rotY = 0 } = {}) => {
+    const { scale, lift } = fixed ? { scale: fixed, lift: 0 } : fitToHeight(model, height);
     const group = new THREE.Group();
     model.parts.forEach(p => {
         const mesh = new THREE.Mesh(p.geometry, p.material);
@@ -113,7 +125,6 @@ export const makeInstanced = (model, capacity) => {
     const meshes = model.parts.map(p => {
         const mesh = new THREE.InstancedMesh(p.geometry, p.material, capacity);
         mesh.count = 0;
-        mesh.frustumCulled = false;
         group.add(mesh);
         return mesh;
     });
@@ -124,11 +135,17 @@ export const makeInstanced = (model, capacity) => {
         items.slice(0, n).forEach((it, i) => {
             // `scale` fixa a escala (ex.: os estágios de uma planta crescem na mesma escala);
             // senão, a altura pedida define a escala.
-            const s = it.scale ?? fitToHeight(model, it.height || 1).scale * (it.scaleMul || 1);
-            base.compose(pos.set(it.x, -model.box.min.y * s + (it.y || 0), it.z), quat.setFromEuler(euler.set(0, it.rotY || 0, 0)), scl.set(s, s, s));
+            const s = it.scale ?? fitToHeight(model, it.height || 1).scale * (it.scaleMul || 1), lift = model.real ? 0 : -model.box.min.y * s;
+            base.compose(pos.set(it.x, lift + (it.y || 0), it.z), quat.setFromEuler(euler.set(0, it.rotY || 0, 0)), scl.set(s * (it.long || 1), s, s));
             model.parts.forEach((p, k) => meshes[k].setMatrixAt(i, part.multiplyMatrices(base, p.matrix)));
         });
-        meshes.forEach(m => { m.count = n; m.instanceMatrix.needsUpdate = true; });
+        // O Three usa a esfera do lote para descartar a fazenda quando a câmera está na vila.
+        // Recalcula com todas as instâncias antes de a qualidade reduzir o capim visível.
+        meshes.forEach(m => {
+            m.count = n;
+            m.instanceMatrix.needsUpdate = true;
+            m.computeBoundingSphere();
+        });
     };
     return { group, meshes, setItems };
 };

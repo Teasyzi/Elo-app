@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 875" width="1280" height="875">
+<title>Recanto do Elo • proposta de expansão</title>
+<desc>Dois mapas esquemáticos. A área atual fica dentro da linha tracejada. A fazenda cresce oito metros por lado e a vila, seis.</desc>
+<defs>
+ <g id="pine"><ellipse cy="6" rx="12" ry="5" fill="#709a68"/><path d="M0 -21L-12 5L0 9L12 5Z" fill="#236953"/><path d="M0 -21V9L12 5Z" fill="#398365"/><path d="M0 -25L-9 -6L0 -3L9 -6Z" fill="#549565"/></g>
+ <g id="house"><ellipse cy="12" rx="26" ry="6" fill="#82a876"/><rect x="-19" y="-10" width="38" height="22" fill="#fff0cc"/><path d="M-24 -4L-15 -22H15L24 -4Z" fill="#bd5b3c"/><path d="M-22 -4H22" stroke="#854c35" stroke-width="3"/><path d="M-4 12V0H4V12" fill="#6b5846"/><path d="M-15 3h7M8 3h7" stroke="#4d928d" stroke-width="6"/></g>
+ <g id="tree"><ellipse cy="7" rx="13" ry="6" fill="#81a875"/><circle cy="-4" r="13" fill="#518556"/><circle cy="-8" r="11" fill="#79a653"/><circle cx="-5" cy="-4" r="3" fill="#d7613f"/><circle cx="6" cy="-8" r="3" fill="#f7b252"/></g>
+ <g id="water"><path d="M-52 4Q-63 -24 -24 -34Q12 -42 43 -24Q65 -11 48 16T-7 34Q-46 35 -52 4" fill="#64b5bc" stroke="#f2dea6" stroke-width="6"/><path d="M-36 -3h32M-20 12h32M16 -13h16" stroke="#b9ebe3" stroke-width="3" stroke-linecap="round"/><path d="M22 4h34" stroke="#aa7043" stroke-width="11" stroke-dasharray="5 1"/></g>
+ <g id="woods"><use href="#pine" x="-28" y="7"/><use href="#pine" x="-8" y="-9"/><use href="#pine" x="16" y="-4"/><use href="#pine" x="34" y="12"/><use href="#pine" y="14"/></g>
+ <g id="base"><rect width="556" height="556" rx="26" fill="#a8c892"/><rect x="71" y="71" width="414" height="414" rx="7" fill="#cbe0a5" stroke="#52775e" stroke-dasharray="7 6" stroke-width="2.5"/><use href="#woods" x="64" y="42"/><use href="#woods" x="494" y="42"/><use href="#woods" x="65" y="516"/><use href="#woods" x="492" y="517"/></g>
+ <style>text{font-family:'Segoe UI',Arial,sans-serif;fill:#21493b} .t{font-size:16px;font-weight:bold;text-anchor:middle;paint-order:stroke;stroke:#cbe0a5;stroke-width:5px;stroke-linejoin:round}.b{font-weight:bold;font-size:18px;text-anchor:middle;fill:#204f41}.r{fill:none;stroke:#f9e1ae;stroke-width:15;stroke-linecap:round;stroke-linejoin:round}.p{stroke:#558666;stroke-width:4;fill:none;stroke-dasharray:4 6;stroke-linecap:round}</style>
+</defs>
+<rect width="1280" height="875" fill="#fcf8ed"/>
+<text x="56" y="49" font-size="16" font-weight="bold" letter-spacing="3">ELO   /   RECANTO     •     ESTUDO DE MAPA     01</text>
+<text x="54" y="105" font-size="44" font-weight="bold">Dois caminhos para explorar a dois</text>
+<text x="1223" y="102" text-anchor="end" font-size="18">Proposta  •  13 dez 2026</text>
+<g font-size="26" font-weight="bold"><text x="56" y="162">Fazenda</text><text x="668" y="162">Akai Ville</text></g>
+<g font-size="19" text-anchor="end"><text x="612" y="162">46 × 46 → 62 × 62 m</text><text x="1224" y="162">38 × 38 → 50 × 50 m</text></g>
+<g transform="translate(56 186)"><use href="#base"/>
+<path class="p" d="M80 264Q18 244 48 131T227 33H363Q530 37 524 186L522 383Q517 492 383 512H221Q-5 505 48 336Z"/>
+<path class="r" d="M78 262H479M216 185V262M315 182V262M152 261V375M314 263V437M432 261V437M152 378L226 409"/>
+<use href="#house" x="151" y="136"/><use href="#house" x="216" y="202"/><use href="#house" x="315" y="179"/><use href="#house" x="424" y="201"/><use href="#house" x="194" y="335"/>
+<use href="#water" x="149" y="405"/><use href="#tree" x="223" y="391"/><use href="#tree" x="249" y="394"/><use href="#tree" x="235" y="418"/>
+<path d="M280 312h66m-66 14h66m-66 14h66" stroke="#af7952" stroke-width="10" stroke-linecap="round"/>
+<g class="t"><text x="151" y="168">Moinho</text><text x="216" y="235">Casa</text><text x="315" y="212">Celeiro</text><text x="423" y="233">Oficina</text><text x="194" y="367">Loja</text><text x="312" y="368">Horta</text><text x="425" y="365">Estufa</text><text x="149" y="461">Lago</text><text x="236" y="455">Pomar</text><text x="372" y="454">Terrenos</text><text x="409" y="290">Para a vila →</text></g>
+<g class="b"><rect x="175" y="16" width="206" height="35" rx="17" fill="#edf2c8"/><text x="278" y="40">Bosque do norte</text><rect x="164" y="498" width="228" height="35" rx="17" fill="#edf2c8"/><text x="278" y="522">Trilha das flores</text></g></g>
+<g transform="translate(668 186)"><use href="#base"/>
+<path class="p" d="M105 262C-29 175 80 37 224 37H350Q517 42 517 169V351Q507 494 326 521L278 470"/>
+<path class="r" d="M278 474V170M165 426L277 299L160 222M111 360L276 299L419 142M280 298H388V218M283 335L370 391"/>
+<circle cx="278" cy="295" r="69" fill="#e4cfae" stroke="#f7dfb5" stroke-width="8"/>
+<circle cx="278" cy="285" r="21" fill="#956a4d"/><path d="M278 258Q249 291 277 301Q302 295 284 270L280 284Z" fill="#fa893d"/>
+<use href="#house" x="278" y="159"/><use href="#house" x="157" y="160"/><use href="#house" x="404" y="136"/><use href="#house" x="390" y="261"/><use href="#house" x="135" y="329"/><use href="#water" x="160" y="413"/>
+<g class="t"><text x="157" y="192">Casas</text><text x="278" y="191">Estalagem</text><text x="403" y="168">Torre</text><text x="157" y="253">Memória</text><text x="278" y="329">Fogueira</text><text x="390" y="295">Feira</text><text x="134" y="361">Ferraria</text><text x="160" y="469">Pesca</text><text x="364" y="406">Fotos</text><text x="278" y="462">Portão</text></g>
+<g class="b"><rect x="175" y="19" width="206" height="35" rx="17" fill="#edf2c8"/><text x="278" y="43">Mirante da vila</text><rect x="143" y="503" width="270" height="35" rx="17" fill="#edf2c8"/><text x="278" y="527">Jardim da entrada</text></g></g>
+<path d="M57 789h50" stroke="#52775e" stroke-width="3" stroke-dasharray="7 6"/><path class="p" d="M360 789h50"/><rect x="718" y="781" width="47" height="16" rx="8" fill="#f0d69d"/>
+<g font-size="18"><text x="120" y="795">Limite atual aproximado</text><text x="426" y="795">Novo percurso sugerido</text><text x="782" y="795">Caminhos centrais</text><text x="56" y="841">A proposta mantém casas, lotes e locais de interação. O desenho mostra as ligações, sem escala exata.</text></g></svg>

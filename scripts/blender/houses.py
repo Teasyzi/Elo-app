@@ -216,7 +216,7 @@ def barge(name, roof, angle, dist, paint, w=.07, h=.2, part='top', down=.05, t1=
             stud(name + '-ponta', c + f * w * .4, f, h * .62, part, paint, h=.35, sides=14)
 
 
-def ridge(name, path, part='top', r=.11, step=.34):
+def ridge(name, path, part='top', r=.11, step=.34, paint=None):
     """Cumeeira: uma fila de telhas meia-cana."""
     P = np.asarray(path, float)
     long = np.linalg.norm(np.diff(P, axis=0), axis=1).sum()
@@ -225,7 +225,7 @@ def ridge(name, path, part='top', r=.11, step=.34):
     ts = np.array([(i + q) / k for i in range(k) for q in (0.0, .94)])
     pts = np.stack([np.interp(ts, f, P[:, a]) for a in range(3)], 1)
     fat = np.tile([r * 1.12, r * .92], k)
-    tube(name, pts, lambda t: (float(np.interp(t, np.linspace(0, 1, len(fat)), fat)),) * 2, part, wood('#f2f2f2', 0, tint=1, grain=.06), sides=8, tint='roof', sharp=40, dense=(.6, .8))
+    tube(name, pts, lambda t: (float(np.interp(t, np.linspace(0, 1, len(fat)), fat)),) * 2, part, paint or wood('#f2f2f2', 0, tint=1, grain=.06), sides=8, tint='roof', sharp=40, dense=(.6, .8))
 
 
 def ball(name, at, r, part, paint, **more):
@@ -323,23 +323,26 @@ def inside(st):
     stage(200, 0, 60)
     ghost_wall(1.3)
     half, y0, y1, bow = .36, .98, 1.86 - st.get('bow', 0), st.get('bow', 0)
-    opening('inside', half, y0, y1, bow, .015, wood(st['frame'], 1, grain=.07), width=.08, deep=.07, cross=st.get('cross', (1, 1)), curtain='#cfe9f5', name='por-dentro', kind='detail')
-    tube('varao', [(-.6, 2.03, .1), (0, 2.03, .1), (.6, 2.03, .1)], .016, 'inside', plain(st['mark'] if st.get('keystone') else '#6b4630'), sides=6, up=(0, 0, 1))
+    opening('inside', half, y0, y1, bow, .008, wood(st['frame'], 1, grain=.07), width=.08, deep=.034, cross=st.get('cross', (1, 1)), curtain='#cfe9f5', name='por-dentro', kind='detail')
+    rod, out = plain(st['mark'] if st.get('keystone') else '#6b4630'), .05  # out: distância do varão até a parede
+    tube('varao', [(-.6, 2.03, out), (0, 2.03, out), (.6, 2.03, out)], .013, 'inside', rod, sides=6, up=(0, 0, 1))
     c, d = rgb(st['cloth']), rgb(st['cloth']) * .55
     for s in (1, -1):
-        stud('varao-ponta', (s * .6, 2.03, .1), (s, 0, 0), .034, 'inside', plain(st['mark'] if st.get('keystone') else '#6b4630'), h=1, sides=8)
+        stud('varao-ponta', (s * .6, 2.03, out), (s, 0, 0), .028, 'inside', rod, h=1, sides=8)
+        block('varao-suporte', (s * .585, 2.03, out / 2), (.02, .03, out), 'inside', rod, axis=2)
         wide = curve([(0, .25), (.45, .12), (.55, .1), (.62, .12), (1, .2)])
 
         def hang(u, v, s=s):  # v = 0 em cima
             w = wide(v)
             x = .56 - w + w * (u if s > 0 else 1 - u)
-            return s * x, mix(2.02, .84, v), .1 + .02 * np.sin(u * 5 * TAU) * (1 - .5 * np.exp(-((v - .55) / .08) ** 2))
+            z = out + .003 + .011 * np.sin(u * 5 * TAU) * (1 - .5 * np.exp(-((v - .55) / .08) ** 2))
+            return s * x, mix(2.02, .84, v), mix(.016, z, smooth(0, .1, u if s < 0 else 1 - u))  # a beira de fora volta até a parede
 
         def fabric(q):
             col = c * (1 + .16 * np.cos(q.u * 5 * TAU))[:, None]
             col = blend(col, np.ones(3) * .92, .8 * smooth(.03, .02, np.abs(q.v - .95)))
             return shaded(q, blend(col, d, smooth(.03, .024, np.abs(q.v - .55)))), np.zeros(len(col))
-        grid('cortina', hang, 20, 7, 'inside', fabric, closed=False, solid=.014, dense=.8, inner=.2)
+        grid('cortina', hang, 20, 7, 'inside', fabric, closed=False, solid=.01, dense=.8, inner=.2)
 
 
 def ghost_wall(half, top=H):

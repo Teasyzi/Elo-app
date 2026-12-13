@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { RECANTO_GARDEN_DECOR } from '../shared/recanto-garden.js';
+import { RECANTO_TREE_IDS } from '../shared/recanto-perks.js';
+import { FARM_PIER, VILLAGE_PIER, pierHeight, pierStep } from '../src/recanto/pier.js';
+
+const read = file => readFileSync(new URL('../public/recanto/' + file, import.meta.url));
+function pack(name) {
+    const bytes = read('models/' + name + '.glb');
+    assert.equal(bytes.toString('ascii', 0, 4), 'glTF');
+    assert.equal(bytes.readUInt32LE(8), bytes.length);
+    const doc = JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12)));
+    const nodes = new Set(doc.scenes[doc.scene ?? 0].nodes.map(i => doc.nodes[i].name));
+    return { doc, nodes };
+}
+
+test('cenário do Blender inclui a fazenda e as peças móveis', () => {
+    const { nodes } = pack('farm');
+    for (const name of ['Barn', 'Shop', 'ChickenCoop', 'Silo', 'Windmill', 'WindmillSails', 'WaterTower',
+        'OpenBarn', 'Well', 'Lamp', 'LakeBench', 'Pier', 'Rowboat', 'FencePost', 'FenceRail', 'Sign', 'Stake',
+        'StakeRope', 'SellBox', 'Exchange', 'Coin', 'Mailbox', 'MailFlag', 'NoteBoard', 'Portal', 'VilaGate',
+        'WorkPad', 'Batedeira', 'BatedeiraSpin', 'Queijeira', 'QueijeiraSpin', 'Tear', 'TearSlide',
+        'ToolBench', 'Sprinkler', 'SprinklerHead', 'Greenhouse', 'Soil']) assert.ok(nodes.has(name), name);
+});
+
+test('quintal, pomar e vegetação usam modelos existentes com atributos de estação', () => {
+    const { nodes, doc } = pack('nature');
+    for (const def of Object.values(RECANTO_GARDEN_DECOR)) assert.ok(nodes.has(def.model), def.model);
+    for (const id of RECANTO_TREE_IDS) {
+        assert.ok(nodes.has('Orchard_' + id), id);
+        assert.ok(nodes.has('Fruits_' + id), id);
+    }
+    for (const name of ['Grass_1', 'Grass_2', 'Lily', 'Reeds']) assert.ok(nodes.has(name), name);
+    const leaves = doc.meshes.flatMap(m => m.primitives).filter(p => doc.materials[p.material].name === 'leaf');
+    assert.ok(leaves.length > 0);
+    for (const { attributes: a } of leaves) assert.equal(doc.accessors[a._LEAF].count, doc.accessors[a.POSITION].count);
+    for (const name of ['grass', 'earth', 'cobble']) assert.equal(read('textures/' + name + '.webp').toString('ascii', 8, 12), 'WEBP');
+});
+
+test('os dois píeres dão apoio sobre as tábuas e terminam antes da água aberta', () => {
+    for (const p of [FARM_PIER, VILLAGE_PIER]) {
+        const at = (dx, dz) => pierHeight(p, p.x + dx * p.scale, p.z + dz * p.scale);
+        assert.equal(at(0, 0), 0.155 * p.scale);
+        assert.ok(at(1.2, 0) > 0 && at(1.2, 0) < at(0, 0));
+        for (const [x, z] of [[1.5, 0], [-1.3, 0], [0, -0.5], [0, 0.5]]) assert.equal(at(x, z), 0);
+    }
+});
+
+test('andar no píer para nas cordas e permite voltar à margem', () => {
+    for (const p of [FARM_PIER, VILLAGE_PIER]) {
+        const end = pierStep(p, p.x, p.z, -2, 1);
+        assert.ok(pierHeight(p, end.x, end.z) > 0);
+        const shore = pierStep(p, end.x, end.z, 4, 0);
+        assert.equal(pierHeight(p, shore.x, shore.z), 0);
+    }
+});

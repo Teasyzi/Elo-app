@@ -50,7 +50,7 @@ const paperMaterials = new Map();
 const paperMaterial = (id, map) => { if (!paperMaterials.has(id)) paperMaterials.set(id, new THREE.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map })); return paperMaterials.get(id); };
 
 export function createHouses(ctx) {
-    const { scene, lambert, staticMeshes, getSave, persist, toast, sfx, root, onCoins, onBuilt } = ctx;
+    const { scene, lambert, ground, staticMeshes, getSave, persist, toast, sfx, root, onCoins, onBuilt } = ctx;
     const save = () => getSave();
     const furn = () => { const s = save(); if (!s.furn) s.furn = {}; return s.furn; };
     let assets = null, assetsPromise = null;
@@ -212,7 +212,7 @@ export function createHouses(ctx) {
                 shell.add(mat);
             }
             // Caminho de terra até a estrada, sempre em frente à porta.
-            if (plot.home) { const path = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.8).rotateX(-Math.PI / 2), lambert('#dcc391')); path.position.set(m.doorX, 0.01, m.d / 2 + 1.2); shell.add(path); }
+            if (plot.home) { const at = H.toWorld(m.doorX, m.d / 2 + 1.1); ground?.set('door', [{ kind: 'earth', line: [[at.x, at.z - 0.5], [at.x, at.z + 1.1]], w: 1.15 }]); }
             // Telhado simples, enquanto a fachada não chega; com ela, fica invisível e só segura a câmera.
             const cone = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4), out ? UNSEEN : lambert(m.roof || '#e0705e'));
             cone.rotation.y = Math.PI / 4;

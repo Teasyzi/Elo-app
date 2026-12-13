@@ -3,14 +3,14 @@
 
 import * as THREE from 'three';
 import { AREA_TEXT, RECANTO_TOOLS, RECANTO_TOOL_IDS, toolLevel } from '../../shared/recanto-tools.js';
-import { addSign } from './estate.js';
+import { addSign, clearGroup, thing } from './things.js';
 
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const price = n => Number(n).toLocaleString('pt-BR');
 export const TOOL_BENCH = { x: 15.9, z: -7 };
 
 export function createToolBench(ctx) {
-    const { scene, lambert, getSave, persist, toast, sfx, root, onCoins, onChange } = ctx;
+    const { scene, getSave, persist, toast, sfx, root, onCoins, onChange } = ctx;
     const save = () => getSave();
     const has = () => (save().builds || []).includes('galpao');
     const group = new THREE.Group();
@@ -18,24 +18,16 @@ export function createToolBench(ctx) {
     const colliders = [];
     let built = null;
 
-    const box = (w, h, d, color, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lambert(color)); m.position.set(x, y, z); m.castShadow = true; group.add(m); return m; };
     const sync = () => {
         const want = has();
         if (want === built) return;
         built = want;
-        group.traverse(o => { if (o.isMesh) { o.geometry?.dispose(); if (o.material?.map) o.material.map.dispose(); } });
-        group.clear();
+        clearGroup(group);
         colliders.length = 0;
         if (!want) return;
         const { x, z } = TOOL_BENCH;
-        // Bancada com tampo, pés e ferramentas em cima.
-        box(1.6, 0.1, 0.7, '#a0703f', x, 0.78, z);
-        [[-0.7, -0.28], [0.7, -0.28], [-0.7, 0.28], [0.7, 0.28]].forEach(([dx, dz]) => box(0.1, 0.78, 0.1, '#7c4f2c', x + dx, 0.39, z + dz));
-        box(0.08, 0.04, 0.9, '#c89a6a', x - 0.35, 0.86, z).rotation.y = 0.4;
-        box(0.26, 0.05, 0.18, '#94a3b8', x - 0.18, 0.86, z - 0.32).rotation.y = 0.4;
-        const can = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.26, 10), lambert('#38bdf8'));
-        can.position.set(x + 0.4, 0.96, z); group.add(can);
-        addSign(group, lambert, x, z - 0.9, ['FERRAMENTAS', 'Melhorar aqui'], '#1e3a8a');
+        thing('ToolBench', { x, z, group });
+        addSign(group, x, z - 0.9, ['FERRAMENTAS', 'Melhorar aqui'], '#1e3a8a');
         colliders.push({ type: 'box', minX: x - 0.85, maxX: x + 0.85, minZ: z - 1, maxZ: z + 0.4 });
     };
 

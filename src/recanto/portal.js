@@ -4,6 +4,7 @@
 // O fio que puxa o personagem até o portal (transição) também mora aqui: pullThread().
 
 import * as THREE from 'three';
+import { thing } from './things.js';
 
 const RED = new THREE.Color('#e11d48');
 
@@ -44,32 +45,14 @@ export const heartShape = () => {
     return s;
 };
 
-export function createPortal({ scene, lambert, x, z, staticMeshes }) {
+export function createPortal({ scene, x, z }) {
     const group = new THREE.Group();
     group.position.set(x, 0, z);
     scene.add(group);
     const R = 0.95, CY = 1.25;
 
-    // Base de pedra com degrau.
-    const stone = lambert('#cbd5e1');
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.35, 0.18, 24), stone);
-    base.position.y = 0.09;
-    const step = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.12, 24), lambert('#e2e8f0'));
-    step.position.y = 0.24;
-    group.add(base, step);
-    staticMeshes?.push(base, step);
-
-    // Anel de madeira clara (moldura) sobre dois pés.
-    const frameMat = new THREE.MeshLambertMaterial({ color: '#fde2e4' });
-    const frame = new THREE.Mesh(new THREE.TorusGeometry(R, 0.075, 12, 48), frameMat);
-    frame.position.y = CY;
-    group.add(frame);
-    [-1, 1].forEach(s => {
-        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.5, 8), frameMat);
-        foot.position.set(s * 0.55, 0.45, 0);
-        foot.rotation.z = s * 0.35;
-        group.add(foot);
-    });
+    // Degraus de pedra e o anel de cipó florido.
+    thing('Portal', { group });
 
     // Fio vermelho enrolado no anel (hélice em volta do toro).
     const threadMat = new THREE.MeshLambertMaterial({ color: RED, emissive: '#9f1239', emissiveIntensity: 0.7 });
