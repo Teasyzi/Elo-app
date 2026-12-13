@@ -2,7 +2,7 @@
 //
 // Cada tema existe para os dois corpos, com o mesmo preço e na mesma semana, para o casal poder combinar. Quem
 // compra usa a skin inteira ou só algumas partes (cabeça, corpo, pernas, pés) no guarda-roupa da casa.
-// Os modelos saem de scripts/characters/skins.mjs. Tema novo: acrescente lá e aqui.
+// Os modelos saem de scripts/recanto-painted.mjs. Cadastre o tema aqui e em scripts/blender/collections_elo.py.
 
 import { DAY_MS, RECANTO_WEEK_OFFSET_MS, WEEK_MS, recantoWeekIndex } from './recanto.js';
 

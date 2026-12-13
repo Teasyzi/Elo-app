@@ -1,4 +1,4 @@
-// As skins do Recanto que ainda não passaram pelo Blender (as outras estão em painted.mjs): tema → { make(k), both }. O nome, o emoji e o preço ficam em shared/recanto-skins.js.
+// Receitas antigas preservadas como referência. A loja usa os modelos de recanto-painted.mjs.
 
 import { CLASSIC } from './skins-classic.mjs';
 import { FANTASY } from './skins-fantasy.mjs';

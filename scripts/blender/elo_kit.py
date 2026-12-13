@@ -583,7 +583,7 @@ def spread(img, on, steps=8):
         on = on | new
 
 
-def finish(out, size=1024, samples=40, alpha=lambda metal: 1 - 0.5 * metal, extras=None):
+def finish(out, size=1024, samples=40, alpha=lambda metal: 1 - 0.5 * metal, extras=None, filter_light=False):
     """Arruma a textura, calcula a luz, pinta e grava <out>.json e <out>.png. alpha: o que o segundo valor da tinta vira."""
     unwrap(size)
     ob, tiles = build_objects()
@@ -591,6 +591,15 @@ def finish(out, size=1024, samples=40, alpha=lambda metal: 1 - 0.5 * metal, extr
     maps = bake(ob, size, dict(place=place_pass, param=param_pass, nor=normal_pass, light=light_pass), dict(light=samples))
     ids, img = np.round(maps['param'][..., 2]).astype(int), np.zeros((size, size, 4))
     img[..., 3] = 1
+    if filter_light:
+        # Suaviza apenas o ruído da iluminação, sem borrar a estampa nem cruzar a costura.
+        light = maps['light']
+        total, count = light * 4, np.full(ids.shape, 4, np.float32)
+        for offset in ((1,0), (-1,0), (0,1), (0,-1)):
+            mask = (ids == np.roll(ids, offset, (0,1))) & (ids != 0)
+            total += np.roll(light, offset, (0,1)) * mask[..., None]
+            count += mask
+        maps['light'] = total / count[..., None]
     for i, p in enumerate(PIECES):
         m = ids == i + 1
         if not m.any(): continue

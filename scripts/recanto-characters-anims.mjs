@@ -78,7 +78,7 @@ for (const body of ['m', 'f']) {
     const lowest = (map, points) => Math.min(...['L', 'R'].flatMap(s => points[s].map(p => map.get(`Foot${s}`).localToWorld(p.clone()).y)));
     const k = JOINTS.UpperLegL[1] / (rest.get('UpperLegL').p.y - ground); // comprimento das pernas: original → novo
 
-    const convert = (clip, ual) => {
+    const convert = (clip, ual, skirt = false) => {
         const mixer = new THREE.AnimationMixer(src);
         from.forEach((b, n) => { if (rest.has(n)) b.position.copy(rest.get(n).local); });
         const action = mixer.clipAction(clip); action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true; action.play();
@@ -104,6 +104,11 @@ for (const body of ['m', 'f']) {
             const forward = new V(0, 0, 1).applyQuaternion(pose.get('Chest').clone().multiply(rest.get('Chest').q.clone().invert()));
             for (const s of ['L', 'R']) { const turn = new Q().setFromAxisAngle(forward, (s === 'L' ? 1 : -1) * open); for (const part of ['UpperArm', 'LowerArm', 'Wrist']) pose.get(part + s).premultiply(turn); }
 
+            if (skirt) {
+                // Apoiar as mãos acima das pregas, sem mudar quadril, joelhos ou altura no banco.
+                const lift = new Q().setFromAxisAngle(new V(1, 0, 0), -0.31);
+                for (const n of ['LowerArmL', 'LowerArmR', 'WristL', 'WristR']) pose.get(n).premultiply(lift);
+            }
             const move = from.get('Body').getWorldPosition(new V()).sub(rest.get('Body').p).multiplyScalar(k);
             for (const n of BONES) { const up = PARENT[n]; to.get(n).quaternion.copy(up ? pose.get(up).clone().invert().multiply(pose.get(n)) : pose.get(n)); }
             const bodyBone = to.get('Body');
@@ -121,10 +126,17 @@ for (const body of ['m', 'f']) {
         }
         if (process.env.SOLAS) console.log(body, clip.name.padEnd(13), span.map(v => v.toFixed(3)).join(' a '));
         mixer.stopAllAction(); mixer.uncacheRoot(src);
-        return new THREE.AnimationClip(clip.name, clip.duration, [...[...tracks].map(([n, v]) => new THREE.QuaternionKeyframeTrack(`${n}.quaternion`, times, v)), new THREE.VectorKeyframeTrack('Body.position', times, height)]);
+        return new THREE.AnimationClip(skirt ? 'SitSkirt' : clip.name, clip.duration, [...[...tracks].map(([n, v]) => new THREE.QuaternionKeyframeTrack(`${n}.quaternion`, times, v)), new THREE.VectorKeyframeTrack('Body.position', times, height)]);
     };
     console.log(body, 'pernas', k.toFixed(3), 'ombro antigo', ((rest.get('UpperArmL').p.y - ground)).toFixed(3), 'novo', JOINTS.UpperArmL[1].toFixed(3));
-    const clips = [...(await load(`${body}-anims`)).animations.map(c => convert(c, false)), ...(await load(`${body}-anims-ual`)).animations.map(c => convert(c, true))];
+    const clips = [];
+    for (const ual of [false, true]) {
+        const source = await load(`${body}-anims${ual ? '-ual' : ''}`);
+        for (const clip of source.animations) {
+            clips.push(convert(clip, ual));
+            if (clip.name === 'Sit') clips.push(convert(clip, ual, true));
+        }
+    }
 
     // Enxada: pernas da "Chop", mãos na altura deste corpo.
     to.forEach((b, n) => { const r = model.userData.restPose.get(n); b.position.copy(r.p); b.quaternion.copy(r.q); });

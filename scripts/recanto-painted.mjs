@@ -17,11 +17,13 @@ import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { BONES, JOINTS, WEIGHTS, bodyFromWorld } from './characters/rig.mjs';
 import { blender, draft } from './blender/run.mjs';
-import { PAINTED } from './characters/painted.mjs';
+import { COLLECTION, PAINTED } from './characters/painted.mjs';
 
 const OUT = resolve(process.env.ELO_OUT || 'public/recanto/models/elo'), wanted = (process.argv[2] || '').split(',').filter(Boolean);
 const ERROR = 0.0012, HEAD_ERROR = 0.0007; // desvio máximo ao reduzir os triângulos (m); a cabeça é o que a loja mostra de perto
 
+const unknown = wanted.filter(name => !Object.hasOwn(PAINTED, name));
+if (unknown.length) throw new Error('Modelo ausente no catálogo: ' + unknown.join(', '));
 await Promise.all([MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
 
@@ -44,7 +46,9 @@ const reduce = (piece, weights, error) => {
 
 for (const [name, extras] of Object.entries(PAINTED)) {
     if (wanted.length && !wanted.includes(name)) continue;
-    await blender('make.py', name, [1024, draft ? 6 : 64], async base => {
+    // Cortes da coleção usam atlas compacto, com filtragem de luz por peça.
+    const compact = Object.hasOwn(COLLECTION, name);
+    await blender('make.py', name, [compact ? 768 : 1024, draft ? 6 : compact ? 8 : 64], async base => {
         const { pieces } = JSON.parse(await readFile(`${base}.json`, 'utf8')), image = sharp(`${base}.png`);
         const { data: pixels, info } = await image.clone().raw().toBuffer({ resolveWithObject: true });
         // Alfa a 100: sem perda no metal/fosco, que tem borda dura.

@@ -372,9 +372,13 @@ export async function buildEloCharacter(look, loadGltf, strict = false) {
     lod.addLevel(skin(shell, outline), 0); lod.addLevel(new THREE.Object3D(), OUTLINE_UNTIL);
     model.add(lod);
 
+    const clips = new Map(anims.animations.map(c => [c.name, c]));
+    // Vale a peça das pernas efetivamente carregada, mesmo quando a pessoa misturou skins.
+    const skirt = list.some(({ piece, only }) => piece.painted && (!only || only('legs')) &&
+        piece.parts.some(p => p.name === 'legs' && p.tone.some(i => piece.tones[i]?.sway)));
+    if (skirt && clips.has('SitSkirt')) clips.set('Sit', clips.get('SitSkirt'));
     return {
-        elo: true, body, model, bones, skeleton, face,
-        clips: new Map(anims.animations.map(c => [c.name, c])),
+        elo: true, body, model, bones, skeleton, face, clips,
         grips: new Map(Object.entries(grips).map(([id, g]) => [id, { q: new THREE.Quaternion(...g.q), p: new THREE.Vector3(...g.p) }])),
         sitPose: { height: sit.y - THIGH, back: -sit.z },
         setMotion: (time, amount) => { motion.eloTime.value = time; motion.eloMotion.value = amount; },

@@ -803,3 +803,10 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - Segundo bloco com 12 temas, 21 arquivos e 24 fotos novas da loja. Inclui roupas da realeza, trajes da Akai Ville e fantasias históricas.
 - Pele exposta acompanha o tom do avatar. Ajustados o avental medieval e a casaca do pirata. O gerador antigo agora preserva as skins convertidas.
 - Mesmos ids, preços e compras. Download por escolha, sem mudança nas Rules ou no Worker. Ver §28.36 de RECANTO-DO-ELO.
+
+### Recanto · Últimos 52 temas da loja no Blender (13/12/2026)
+
+- Concluídas as 104 opções restantes, com 75 modelos, 104 fotos, estampas, acessórios e cortes de roupa. Os 80 temas mantêm seus ids, preços, compras, rotação e combinação de peças.
+- Corrigida a posição das mãos ao sentar de saia. O provador usa a peça de pernas para escolher a pose. A estampa do Esqueleto agora distingue as mangas e as pernas.
+- Validado o download no navegador com save local de teste. A falha de rede não consumiu moedas. A compra do Pirata funcionou ao reconectar e nove arquivos voltaram pelo cache sem rede.
+- Build e 139 testes passaram (68 unitários, 41 do Worker e 30 das Rules). Pendente validação em aparelho físico. Sem publicação. Ver §28.37 de RECANTO-DO-ELO.

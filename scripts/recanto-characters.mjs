@@ -1,13 +1,13 @@
-// Recanto do Elo: gera os modelos do boneco próprio do jogo (cabeças, cabelos, barbas, óculos, roupas e skins).
+// Recanto do Elo: gera os modelos do boneco próprio do jogo (cabeças, cabelos, barbas, óculos, roupas).
 //
-// Uso: node scripts/recanto-characters.mjs [filtro]   (ex.: "head-long", "f-dress", "skin-king"; sem filtro gera
+// Uso: node scripts/recanto-characters.mjs [filtro]   (ex.: "head-long", "f-dress"; sem filtro gera
 // tudo, em vários processos ao mesmo tempo)
 //
 // Tudo é modelado por código em scripts/characters/ (sem arquivos de terceiros) e gravado comprimido em
 // public/recanto/models/elo/. Cada arquivo traz as malhas em metros, na pose de ligação, com ossos e pesos
 // (índices na ordem de BONES, em rig.mjs), o atributo _TONE (o número da cor na paleta gravada em extras.tones) e
 // _CLOTH: sombra de contato, distância da costura e onde a estampa pega (prints.mjs). A estampa vai como textura. O jogo (src/recanto/character-elo.js) junta as peças e pinta com as cores do avatar.
-// Nas skins (skin-<tema>[-m|-f].glb), extras.base e extras.hides dizem o que fazer com a cabeça do avatar.
+// Para as skins da loja, use scripts/recanto-painted.mjs (Blender).
 // As animações e o esqueleto saem de scripts/recanto-characters-anims.mjs.
 
 import { spawn } from 'node:child_process';
@@ -20,13 +20,11 @@ import { quantize, reorder } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { polygonize } from './characters/sdf.mjs';
 import { BONES, JOINTS, NECK_DROP, WEIGHTS, bodyToWorld, headToWorld } from './characters/rig.mjs';
-import { BEARDS, HEADS, headPiece, skull } from './characters/head.mjs';
+import { BEARDS, HEADS, headPiece } from './characters/head.mjs';
 import { MORE } from './characters/hair-more.mjs';
 import { GLASSES } from './characters/glasses.mjs';
 import { outfitPieces } from './characters/outfits.mjs';
-import { BASES, skinKit } from './characters/skin-kit.mjs';
-import { SKINS } from './characters/skins.mjs';
-import { PAINTED } from './characters/painted.mjs';
+import { BASES } from './characters/skin-kit.mjs';
 import { HEAD_SHADE, bakePrints, openness } from './characters/prints.mjs';
 import { kit } from './characters/outfits.mjs';
 import { ELO_FACE, ELO_HEADS_BY_BODY, ELO_OUTFITS } from '../src/recanto/elo-catalog.js';
@@ -118,7 +116,6 @@ const write = async (file, make, extras = {}) => {
     if (filter && !file.includes(filter)) return;
     if (shard && turn++ % Number(shard[2]) !== Number(shard[1])) return;
     const made = make(), pieces = made.filter(p => !p.decal);
-    const skin = file.startsWith('skin-'); // são muitas: um pouco mais leves que o avatar
     tones.length = 0;
     const doc = new Document().setLogger(new Logger(Logger.Verbosity.WARN)), buffer = doc.createBuffer(), scene = doc.createScene(file), nodes = new Map();
     const node = name => {
@@ -130,7 +127,7 @@ const write = async (file, make, extras = {}) => {
     pieces.forEach((piece, i) => {
         // Só esconde o que está dentro de peças da mesma parte: no jogo dá para misturar a parte de cima de uma
         // roupa com a de baixo de outra.
-        const built = buildPiece(piece, [...pieces.filter((p, j) => j !== i && p.part === piece.part), ...(piece.part === 'over' ? [{ shape: skull }] : [])], skin ? 1.3 : 1, dressed && [...pieces.filter(p => p !== piece), ...(piece.part === 'over' ? [] : occluders)]), tone = toneOf(piece);
+        const built = buildPiece(piece, pieces.filter((p, j) => j !== i && p.part === piece.part), 1, dressed && [...pieces.filter(p => p !== piece), ...(piece.part === 'over' ? [] : occluders)]), tone = toneOf(piece);
         for (const [name, index] of [['face', built.face], [piece.part || 'head', built.rest]]) {
             if (!index.length) continue;
             const g = node(name), moved = new Map();
@@ -161,7 +158,7 @@ const write = async (file, make, extras = {}) => {
         scene.addChild(doc.createNode(name).setMesh(doc.createMesh(name).addPrimitive(prim)));
     }
     scene.setExtras({ tones: [...tones], ...extras });
-    await doc.transform(reorder({ encoder: MeshoptEncoder }), quantize({ pattern: /^(POSITION|NORMAL|WEIGHTS_0|TEXCOORD_0)$/, quantizePosition: skin ? 12 : 14, quantizeNormal: skin ? 8 : 10, quantizeWeight: 8 }));
+    await doc.transform(reorder({ encoder: MeshoptEncoder }), quantize({ pattern: /^(POSITION|NORMAL|WEIGHTS_0|TEXCOORD_0)$/, quantizePosition: 14, quantizeNormal: 10, quantizeWeight: 8 }));
     doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
     const bytes = await io.writeBinary(doc);
     await writeFile(join(OUT, `${file}.glb`), bytes);
@@ -181,8 +178,4 @@ for (const [name, make] of Object.entries(BEARDS)) await write(`beard-${name}`, 
 for (const [name, make] of Object.entries(GLASSES)) await write(`glasses-${name}`, make);
 for (const body of ['m', 'f']) for (const name of ELO_OUTFITS[body]) await write(`${body}-${name}`, () => outfitPieces(body, name));
 for (const [name, make] of Object.entries(BASES)) await write(`base-${name}`, make);
-for (const [name, { both, make }] of Object.entries(SKINS)) {
-    if (PAINTED[name] || PAINTED[name + '-m']) continue;
-    for (const body of both ? ['m', 'f'] : ['']) { const extras = {}; await write(`skin-${name}${body && `-${body}`}`, () => { const kit = skinKit(body || 'm'); make(kit.k); Object.assign(extras, kit.extras); return kit.finish(); }, extras); }
-}
 console.log(`Total: ${Math.round(total / 1024)} KB`);

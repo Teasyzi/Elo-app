@@ -13,5 +13,11 @@ import elo_kit
 name, out, *rest = sys.argv[sys.argv.index('--') + 1:]
 elo_kit.reset()
 who = [name[-1]] if name[-2:] in ('-m', '-f') else []
-importlib.import_module(name[:-2] if who else name).build(*who)
-elo_kit.finish(os.path.abspath(out), *(int(v) for v in rest))
+theme = name[:-2] if who else name
+individual = os.path.isfile(os.path.join(HERE, 'skins', theme + '.py'))
+if individual:
+    importlib.import_module(theme).build(*who)
+else:
+    import atelier
+    atelier.build(theme, who[0] if who else 'm')
+elo_kit.finish(os.path.abspath(out), *(int(v) for v in rest), filter_light=not individual)

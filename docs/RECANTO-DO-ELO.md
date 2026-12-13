@@ -1112,3 +1112,14 @@ O segundo bloco reúne 12 temas e 24 opções da loja. Rei, príncipe, medieval,
 - A textura de uma peça de pele traz a sombra. O material em `character-elo.js` multiplica essa sombra pelo tom da pessoa. As peças que devem balançar continuam marcadas à parte.
 - O avental do vestido medieval acompanha as mesmas dobras da saia para evitar que o verde apareça por cima na corrida. O pirata leva a caveira na frente do chapéu e o cinto por dentro da casaca.
 - A geração das miniaturas exige o modelo selecionado. Se o download falhar, o estúdio interrompe a captura. No jogo, o avatar continua disponível quando uma skin falta.
+
+### 28.37 · Catálogo completo no Blender (13/12/2026)
+
+As 52 famílias restantes somam 75 GLBs e 104 opções. O catálogo completo tem 80 temas, 112 GLBs e 160 opções. Os 48 temas que compartilham o mesmo arquivo aproveitam também o mesmo download. As 160 miniaturas WebP ocupam 2,37 MiB. Os modelos somam 24,75 MiB e cada um varia de 118 a 484 KiB, arredondados para cima. O manifesto e a validação SHA-256 seguem §28.32.
+
+- **Gerar** com Blender 4.5 LTS e `npm run recanto:painted -- chef,wedding-f`. Sem filtro, o comando processa o catálogo inteiro. Para limitar a CPU em PowerShell use `$env:ELO_BLENDER_THREADS='6'`. Para provas use uma pasta existente em `ELO_OUT`. Com `ELO_DRAFT` ligado, a textura recebe menos amostras.
+- **Modelar** em `scripts/blender/collections_elo.py` (paleta, acessório, corte e motivo), `atelier.py` (montagem e pesos), `headwear.py` (cabeça) e `textiles.py` (estampas). Estas coleções usam atlas de 768 px e filtragem de luz por peça. As demais usam arquivos individuais em `scripts/blender/skins/`. O catálogo em `shared/recanto-skins.js` determina os nomes e as variantes. O gerador de roupas comuns deixou de produzir skins.
+- **Fotos** em `scripts/characters/photos.js`. Reiniciar o servidor local depois de recriar os arquivos para atualizar os hashes. Gerar as duas fotos mesmo quando o modelo é compartilhado.
+- **Sentar** usa a animação SitSkirt para pernas pintadas com tecido que balança. A pose levanta os antebraços para apoiar as mãos acima da saia, inclusive ao misturar partes. Para recalcular use `npm run recanto:characters-anims`.
+- **Conferir** com `npm test` no emulador. O teste em `tests/recanto-skins.test.mjs` decodifica todos os modelos do catálogo, verifica a textura, as quatro peças, os índices dos ossos e os pesos por vértice. No PC de casa, o JAR do Firestore 1.22.0 precisou de `-Duser.language=en -Duser.country=US` ao rodar diretamente com Java 21.
+- **Distribuição** exige commit e push dos modelos na branch antes de preparar a parte web do Android. O pacote aponta para a revisão Git que contém os modelos. Reforçar o teste em celular físico antes de publicar.

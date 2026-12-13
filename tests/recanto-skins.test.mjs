@@ -1,5 +1,10 @@
 // Skins do Recanto: catálogo × arquivos, loja da semana e montagem do personagem.
 import test from 'node:test';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder } from 'meshoptimizer';
+import { BONES } from '../scripts/characters/rig.mjs';
+import { PAINTED } from '../scripts/characters/painted.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { RECANTO_SKINS, RECANTO_SKIN_GROUPS, RECANTO_SKIN_IDS, RECANTO_SKIN_OFFERS, RECANTO_SKIN_RARITIES, recantoShopDaysLeft, recantoSkinBackInDays, recantoSkinOffers, recantoSkinRarity, recantoSkinsFor } from '../shared/recanto-skins.js';
@@ -84,4 +89,39 @@ test('raridade sai do preço e existe para todas as skins', () => {
     RECANTO_SKIN_IDS.forEach(id => { const r = recantoSkinRarity(id); assert.ok(RECANTO_SKIN_RARITIES[r], id); count[r] = (count[r] || 0) + 1; });
     assert.deepEqual(Object.keys(count).sort(), Object.keys(RECANTO_SKIN_RARITIES).sort());
     assert.equal(recantoSkinRarity('m-king'), recantoSkinRarity('f-king'));
+});
+
+test('modelos do Blender têm quatro peças, textura, tons e pesos utilizáveis pelo avatar', async () => {
+    await MeshoptDecoder.ready;
+    const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+    const files = new Set(Object.values(RECANTO_SKINS).map(skin => skin.file));
+    assert.deepEqual(new Set(Object.keys(PAINTED)), files);
+    for (const name of files) {
+        const root = (await io.read(`public/recanto/models/elo/skin-${name}.glb`)).getRoot();
+        const scene = root.listScenes()[0], { painted, tones, base = '', hides = [] } = scene.getExtras();
+        assert.equal(painted, true, name);
+        assert.equal(base, PAINTED[name].base || '', name);
+        assert.deepEqual(hides, PAINTED[name].hides || [], name);
+        const parts = scene.listChildren();
+        assert.deepEqual(parts.map(node => node.getName()).sort(), ['body', 'feet', 'legs', 'over'], name);
+        for (const node of parts) {
+            const part = name + ' ' + node.getName();
+            const mesh = node.getMesh().listPrimitives()[0];
+            const texture = mesh.getMaterial().getBaseColorTexture();
+            assert.equal(texture.getMimeType(), 'image/webp', part);
+            const count = mesh.getAttribute('POSITION').getCount();
+            assert.ok(count > 2 && mesh.getIndices().getCount() > 0, part);
+            assert.ok(mesh.getIndices().getArray().every(i => i < count), part);
+            for (const key of ['NORMAL', 'TEXCOORD_0', '_TONE', 'COLOR_0', 'JOINTS_0', 'WEIGHTS_0']) {
+                assert.equal(mesh.getAttribute(key).getCount(), count, part + ' ' + key);
+            }
+            assert.ok(mesh.getAttribute('_TONE').getArray().every(i => i < tones.length), part);
+            assert.ok(mesh.getAttribute('JOINTS_0').getArray().every(i => i < BONES.length), part);
+            const weights = mesh.getAttribute('WEIGHTS_0'), w = [];
+            for (let i = 0; i < count; i++) {
+                weights.getElement(i, w);
+                if (!(Math.abs(w[0] + w[1] + w[2] + w[3] - 1) < .01)) assert.fail(part + ' sem peso no vértice ' + i);
+            }
+        }
+    }
 });

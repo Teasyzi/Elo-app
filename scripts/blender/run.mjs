@@ -21,7 +21,7 @@ const program = () => {
 export const blender = async (script, name, args, use) => {
     const dir = await mkdtemp(join(tmpdir(), 'elo-')), base = join(dir, name);
     try {
-        execFileSync(program(), ['-b', '--factory-startup', '--python-exit-code', '1', '-P', `scripts/blender/${script}`, '--', name, base, ...args.map(String)], { stdio: ['ignore', 'ignore', 'inherit'] });
+        execFileSync(program(), ['-b', '--factory-startup', ...(process.env.ELO_BLENDER_THREADS ? ['-t', process.env.ELO_BLENDER_THREADS] : []), '--python-exit-code', '1', '-P', `scripts/blender/${script}`, '--', name, base, ...args.map(String)], { stdio: ['ignore', 'ignore', 'inherit'] });
         await use(base);
     } finally { await rm(dir, { recursive: true, force: true }); }
 };
