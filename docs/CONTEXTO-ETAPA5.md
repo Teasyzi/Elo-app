@@ -146,6 +146,8 @@ Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 37
 
 **Tamanho:** os modelos antigos de personagem (5,6 MB) só servem de reserva e de fonte das animações; dá para tirá-los do app se o usuário aprovar.
 
+**Plano geral aguardando o ok:** `docs/PLANO-RECANTO-VIVO.md` (loja por categorias e melhorias, casas por fora e por dentro, pesca, os dois ao vivo, jogo de ritmo e sons), com a ordem sugerida.
+
 **Para desenhar e aprovar:** Akai Ville viva (conversa em balão, personalidades, missões por amizade, pesca de verdade e itens para vender; inclui a #7), desenhada em `docs/AKAI-VILLE-PROPOSTA.md` e aguardando o ok; exterior das casas (#5); tirar o Recanto da BETA e liberar o câmbio.
 
 **Prontas na branch, para fechar depois de publicar:** #2, #3, #6, #8, #9, #10, #11 e #12.
