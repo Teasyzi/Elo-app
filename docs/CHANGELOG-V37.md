@@ -791,3 +791,4 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - **Animais:** galinha, vaca e alpaca novas, cada bicho de uma cor, com passo, pasto, pulo e carinho próprios. À noite deitam e dormem (§28.34).
 - **Corrigido no gerador:** textura que vazava entre peças iguais de tamanhos diferentes e pintura espremida na emenda de peças redondas.
 - Sem mudança no save, nas Rules ou no Worker. Testes: 67 unitários, Worker 41/41 e Rules 30/30. **Falta:** celular de verdade.
+- Este bloco está no commit `2209da2`, que saiu com a mensagem repetida do `3fa4bf9` (casas e cavaleiro).
