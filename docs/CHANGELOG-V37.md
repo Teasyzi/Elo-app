@@ -792,3 +792,8 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - **Corrigido no gerador:** textura que vazava entre peças iguais de tamanhos diferentes e pintura espremida na emenda de peças redondas.
 - Sem mudança no save, nas Rules ou no Worker. Testes: 67 unitários, Worker 41/41 e Rules 30/30. **Falta:** celular de verdade.
 - Este bloco está no commit `2209da2`, que saiu com a mensagem repetida do `3fa4bf9` (casas e cavaleiro).
+
+### Skins no Blender: os 15 bichinhos (13/12/2026, `feat/etapa5`, não publicado)
+- Gatinho, ursinho, coelhinho, panda, sapinho, dino, raposa, pinguim, tubarão, vaquinha, porquinho, pintinho, unicórnio, dragão e abelhinha refeitos como macacões de pelúcia, com fotos novas na loja (`docs/RECANTO-DO-ELO.md` §28.35). São 30 skins do catálogo, com os mesmos nomes, preços e ids.
+- **Corrigido:** barba cheia ou comprida atravessava a borda do capuz e do elmo. Agora fica curta por dentro.
+- Sem mudança no save, nas Rules ou no Worker. Testes: 67 unitários, Worker 41/41 e Rules 30/30. **Falta:** celular de verdade.

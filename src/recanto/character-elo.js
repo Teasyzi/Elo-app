@@ -46,7 +46,7 @@ const readPiece = (file, loadGltf) => {
                 g.dispose();
             });
             if (print) { print.wrapS = THREE.RepeatWrapping; print.anisotropy = 4; print.needsUpdate = true; }
-            return { tones, base, hides, parts, print };
+            return { tones, base, hides, painted, parts, print };
         });
         promise.catch(() => pieces.delete(file));
         pieces.set(file, promise);
@@ -92,7 +92,9 @@ export const choosePieces = async (look, loadGltf, strict = false) => {
     if (gear && base && !veil) add(['bald', 'buzz', 'balding', 'cornrows'].includes(under) ? headFile(under) : base === 'hat' ? `base-hat-${body}` : `base-${base}`);
     else add(headFile(under), gear && (name => name !== 'bow'));
     if (gear?.parts.some(p => p.name === 'over')) add(gearFile, name => name === 'over', base ? (veil ? 1.07 : 1) : HAIR_FIT[under] || 1);
-    if (body === 'm' && ELO_BEARDS.has(look.facialHair) && !hides.includes('beard')) add(`beard-${look.facialHair}`);
+    // Capuz fechado no queixo (skins do Blender): a barba cheia fica curta por dentro, senão atravessa a borda.
+    const beard = gear?.painted && base === 'hood' && ['beard', 'beardLong'].includes(look.facialHair) ? 'beardLight' : look.facialHair;
+    if (body === 'm' && ELO_BEARDS.has(beard) && !hides.includes('beard')) add(`beard-${beard}`);
     if (ELO_GLASSES.has(look.glasses) && !hides.includes('glasses')) add(`glasses-${look.glasses}`);
     return Promise.all(jobs);
 };

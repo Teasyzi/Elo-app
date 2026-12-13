@@ -1,4 +1,5 @@
-// Skins do Recanto: macacões de bichinho.
+// Skins do Recanto: macacões de bichinho. APOSENTADO: hoje são modelados no Blender (painted.mjs e scripts/blender/skins/)
+// e nada importa este arquivo; ficou só como consulta.
 
 import { cone, ellipsoid, mirror, smax, strand, union } from './sdf.mjs';
 import { near } from './outfits.mjs';

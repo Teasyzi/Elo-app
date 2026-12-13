@@ -1089,3 +1089,17 @@ Pedido do usuário: "Plantações e animais", no mesmo estilo do mapa.
 - **Sombra no Baixo:** mancha no chão, a mesma da pessoa.
 - **Mexer na forma:** as juntas ficam em `RIGS` (Blender) e vão dentro do arquivo. Osso novo precisa de um nome que `critters.js` conheça.
 - **Sobra:** `animal-cow.glb`, `animal-alpaca.glb` (692 KB) e `scripts/recanto-animals.mjs` não são mais usados. Ficaram no repositório até o usuário decidir, como o `vila.glb`.
+
+### 28.35 Skins no Blender, 1º bloco: os 15 bichinhos (13/12/2026)
+Pedido do usuário: "Skins, 1º bloco", no estilo do cavaleiro (§28.27).
+
+- **Quais:** gatinho, ursinho, coelhinho, panda, sapinho, dino, raposa, pinguim, tubarão, vaquinha, porquinho, pintinho, unicórnio, dragão e abelhinha. Um modelo serve aos dois corpos, então são 30 skins do catálogo. Nome, preço, raridade e ids não mudaram: quem já comprou continua com a skin.
+- **Como são:** macacão de pelúcia com capuz. O capuz tem a carinha do bicho costurada e abre para o rosto da pessoa; a roupa tem manga com punho, luvas e pés com almofadinha de coração, e o rabo balança.
+- **Código:** `scripts/blender/plush_kit.py` é a oficina da pelúcia (pelo, feltro, tricô, escamas, chifre, capuz, orelhas, rabos, dentes, laço, sino, cachecol). Cada bicho é um arquivo curto em `scripts/blender/skins/`. Bicho novo: criar o arquivo, pôr o nome na lista de `scripts/characters/painted.mjs` e rodar `npm run recanto:painted -- nome`.
+- **Pesos:** a regra `plush` (`scripts/characters/rig.mjs`) segura a barra do macacão quando a perna sobe e não deixa a barriga ir junto com o braço.
+- **Partes soltas:** cabeça, corpo, pernas e pés podem ser misturados com outras skins. O que fica escondido debaixo de outra peça é pintado sem sombra, para não aparecer manchado quando a pessoa usa só a calça, por exemplo.
+- **Cabelo:** com o capuz aparece só a franja (`base: 'hood'`); os óculos continuam por cima do rosto. Barba cheia ou comprida vira a curta dentro do capuz fechado (`character-elo.js`), senão atravessava a borda; vale também para o elmo do cavaleiro.
+- **Custo:** cada arquivo tem de 200 a 330 KB (3,5 MB os 15; os antigos tinham de 44 a 78 KB) e de 9,5 a 13,4 mil triângulos. O cavaleiro tem 484 KB e 26,5 mil. Continuam fora do APK e são baixadas uma a uma (§28.32).
+- **Provas:** `ELO_OUT=<pasta>` grava fora de `public/`, e o comando aceita vários nomes separados por vírgula.
+- **Sobra:** `scripts/characters/skins-animals.mjs` (as receitas antigas) não é mais importado por ninguém. Ficou até o usuário decidir.
+- **Faltam 64 skins** no estilo antigo.

@@ -66,6 +66,9 @@ test('personagem: sem skin, com uma parte só e com a skin inteira', async () =>
     assert.deepEqual(await build({ body: 'f', hair: 'long', top: 'dress', wear: { head: '', body: '', legs: '', feet: '' } }), ['f-dress', 'head-long-f']);
     assert.deepEqual(await build({ hair: 'curly', top: 'hoodie', wear: { legs: 'm-shark' } }), ['head-curly', 'm-hoodie', 'skin-shark']);
     assert.deepEqual(await build({ wear: { head: 'm-knight', body: 'm-knight', legs: 'm-knight', feet: 'm-knight' } }, { extras: { 'skin-knight': { base: 'hood' } } }), ['base-hood', 'skin-knight']);
+    // Barba comprida dentro de um capuz fechado fica curta; com a roupa do avatar, continua comprida.
+    assert.deepEqual(await build({ facialHair: 'beardLong', wear: { head: 'm-panda' } }, { extras: { 'skin-panda': { base: 'hood', painted: true } } }), ['beard-beardLight', 'skin-panda']);
+    assert.deepEqual(await build({ facialHair: 'beardLong', hair: 'shag' }), ['beard-beardLong', 'head-shag']);
 });
 
 test('personagem: skin que não baixa deixa a roupa e o cabelo do avatar', async () => {

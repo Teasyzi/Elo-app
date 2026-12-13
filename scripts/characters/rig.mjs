@@ -94,6 +94,12 @@ export const WEIGHTS = {
     mantle: (x, y) => { const k = smoothstep(0.4, 0.19, y) * 0.62, left = smoothstep(-0.1, 0.1, x); return [...scale(spine(y), 1 - k), ['LowerLegL', k * left], ['LowerLegR', k * (1 - left)]]; },
     foot: x => [[`Foot${x > 0 ? 'L' : 'R'}`, 1]],
     boot: (x, y) => (y > 0.11 ? leg(x, y) : [[`Foot${x > 0 ? 'L' : 'R'}`, 1]]),
+    // Macacão de pelúcia: a barriga não vai com o braço, e a barra acompanha as coxas.
+    plush: (x, y, z) => {
+        if (y < 0.5) return WEIGHTS.skirt(x, y, z);
+        const a = Math.abs(x), k = smoothstep(0.1, 0.155, a) * Math.max(smoothstep(0.66, 0.725, y), smoothstep(0.19, 0.21, a));
+        return k >= 1 ? arm(x) : k <= 0 ? spine(y) : [...scale(spine(y), 1 - k), ...scale(arm(x), k)];
+    },
     // Saia: segue o quadril em cima e as coxas na barra, mais na frente (cobre os joelhos ao sentar) que atrás.
     // Saia longa: do joelho para baixo segue a canela, para cair de novo quando a pessoa senta.
     skirt: (x, y, z) => {

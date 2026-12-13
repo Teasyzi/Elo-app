@@ -1,7 +1,7 @@
 // Recanto do Elo: skins modeladas e pintadas no Blender (scripts/blender/).
 //
-// Uso: node scripts/recanto-painted.mjs [filtro]   (Blender: ver scripts/blender/run.mjs). ELO_DRAFT=1 faz uma prova
-// rápida, com a luz mais granulada.
+// Uso: node scripts/recanto-painted.mjs [nome,nome...]   (Blender: ver scripts/blender/run.mjs). ELO_DRAFT=1 faz uma
+// prova rápida, com a luz mais granulada; ELO_OUT=<pasta> grava fora de public/.
 //
 // O Blender modela em metros, na proporção do jogo, calcula luz de contato e quinas e pinta a textura. Aqui entram os
 // ossos e pesos (os mesmos de rig.mjs), a redução das malhas e a gravação em public/recanto/models/elo/skin-*.glb.
@@ -18,8 +18,8 @@ import { BONES, JOINTS, WEIGHTS, bodyFromWorld } from './characters/rig.mjs';
 import { blender, draft } from './blender/run.mjs';
 import { PAINTED } from './characters/painted.mjs';
 
-const OUT = resolve('public/recanto/models/elo'), filter = process.argv[2] || '';
-const ERROR = 0.0012; // desvio máximo ao reduzir os triângulos (m)
+const OUT = resolve(process.env.ELO_OUT || 'public/recanto/models/elo'), wanted = (process.argv[2] || '').split(',').filter(Boolean);
+const ERROR = 0.0012, HEAD_ERROR = 0.0007; // desvio máximo ao reduzir os triângulos (m); a cabeça é o que a loja mostra de perto
 
 await Promise.all([MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
@@ -42,7 +42,7 @@ const reduce = (piece, weights, error) => {
 };
 
 for (const [name, extras] of Object.entries(PAINTED)) {
-    if (filter && !`skin-${name}`.includes(filter)) continue;
+    if (wanted.length && !wanted.includes(name)) continue;
     await blender('make.py', name, [1024, draft ? 6 : 64], async base => {
         const { pieces } = JSON.parse(await readFile(`${base}.json`, 'utf8')), image = sharp(`${base}.png`);
         const { data: pixels, info } = await image.clone().raw().toBuffer({ resolveWithObject: true });
@@ -56,7 +56,7 @@ for (const [name, extras] of Object.entries(PAINTED)) {
         let triangles = 0;
         for (const piece of pieces) {
             const count = piece.position.length / 3, weights = Array.from({ length: count }, (_, v) => weigh(piece, piece.position.slice(v * 3, v * 3 + 3)));
-            const index = reduce(piece, weights, ERROR), moved = new Map();
+            const index = reduce(piece, weights, piece.part === 'over' ? HEAD_ERROR : ERROR), moved = new Map();
             if (!nodes.has(piece.part)) nodes.set(piece.part, { position: [], normal: [], uv: [], joints: [], weights: [], tone: [], color: [], index: [] });
             const g = nodes.get(piece.part);
             triangles += index.length / 3;
