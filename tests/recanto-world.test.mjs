@@ -76,3 +76,13 @@ test('primeira rua de Akai Ville inclui a estalagem e as três barracas', () => 
     const { nodes } = pack('plaza');
     for (const id of ['AkaiInn', 'Harvest', 'Grove', 'Sunrise']) assert.ok(nodes.has(id), id);
 });
+
+test('vila do Blender traz os prédios, a praça e as peças que se mexem', () => {
+    const { nodes, doc } = pack('town');
+    for (const id of ['FlowerShop', 'Bakery', 'Forge', 'BellTower', 'TowerBell', 'TowerHour', 'TowerMinute', 'Mill', 'MillSails',
+        'Stable', 'Gazebo', 'FirePit', 'LogBench', 'TeaTable', 'MemoryTable', 'MarketCart', 'MarketCrates', 'FestoonPost',
+        'FestoonCord', 'FestoonBulb', 'NoticeBoard', 'PhotoStage', 'PhotoStool']) assert.ok(nodes.has(id), id);
+    // Onde encaixam os ponteiros do relógio, o sino e as pás (src/recanto/town.js).
+    const { extras } = doc.scenes[doc.scene ?? 0];
+    for (const id of ['clock', 'bell', 'millHub']) assert.equal(extras[id].length, 3, id);
+});

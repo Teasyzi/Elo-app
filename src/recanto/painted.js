@@ -14,7 +14,7 @@ const LEAVES = [
     [['#3a8f45', '#c6ee72'], ['#338640', '#b3e25f'], ['#86802f', '#e6d06a'], ['#4b8a72', '#c3e2c4']], // rasteira
     [['#15543a', '#6dbf4e'], ['#124d36', '#63b548'], ['#164c30', '#7db04a'], ['#17504a', '#7cba94']]  // laranjeira
 ];
-const shared = { uTime: { value: 0 }, uWind: { value: 0 }, uSnow: { value: 0 }, uLow: { value: LEAVES.map(() => new THREE.Color()) }, uHigh: { value: LEAVES.map(() => new THREE.Color()) } };
+const shared = { uTime: { value: 0 }, uWind: { value: 0 }, uSnow: { value: 0 }, uLow: { value: LEAVES.map(() => new THREE.Color()) }, uHigh: { value: LEAVES.map(() => new THREE.Color()) }, uFocus: { value: new THREE.Vector3() } };
 
 export const setSeason = season => {
     LEAVES.forEach((tones, i) => { shared.uLow.value[i].set(tones[season][0]); shared.uHigh.value[i].set(tones[season][1]); });
@@ -22,6 +22,8 @@ export const setSeason = season => {
 };
 export const setWind = (seconds, strength) => { shared.uTime.value = seconds; shared.uWind.value = strength; };
 export const snowLevel = shared.uSnow;
+// Para onde a câmera olha: a folhagem que fica na frente disso abre uma janela redonda.
+export const setFocus = (x, y, z) => shared.uFocus.value.set(x, y, z);
 setSeason(0);
 
 // Para cima (no mundo) e lugar no mundo: a neve pousa no que está deitado, com a borda quebrada.
@@ -34,25 +36,33 @@ const UP_VERTEX = `
 const SNOW = `
     float eloPatch(vec2 p) { return sin(p.x * 3.1 + sin(p.y * 2.3)) * 0.5 + sin(p.y * 4.7 + sin(p.x * 3.7) * 1.3) * 0.3 + sin((p.x + p.y) * 11.0) * 0.12; }`;
 const BOUNCE = '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= mix(vec3(1.5, 1.4, 1.36), vec3(1.08), clamp(dot(reflectedLight.directDiffuse, vec3(0.8)), 0.0, 1.0));'; // a luz que volta do chão clareia o lado da sombra
+// Neve num material que não é daqui (as casas): liga as variáveis e devolve a conta para juntar à cor.
+export const snowInto = (shader, amount, from = -1) => {
+    shader.uniforms.uSnow = shared.uSnow;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp; varying vec3 vAt;').replace('#include <project_vertex>', `${UP_VERTEX}\n#include <project_vertex>`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uSnow; varying float vUp; varying vec3 vAt;${SNOW}`);
+    return `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.98), uSnow * ${amount.toFixed(2)} * step(${from.toFixed(2)}, vAt.y) * smoothstep(0.5, 0.72, vUp + 0.16 * eloPatch(vAt.xz * 1.7 + vAt.y)));`;
+};
 const swap = (code, pairs) => pairs.reduce((c, [a, b]) => { if (!c.includes(a)) throw new Error(`painted.js: trecho não achado: ${a}`); return c.replace(a, b); }, code);
 
 // Pintura pronta. light: a malha traz a luz de contato e a cor (azulejos, que são neutros). snow: 0 não pega neve.
-export const paintedMaterial = (map, { name = 'detail', light = false, snow = 1, side = THREE.FrontSide } = {}) => {
+// sky: a malha diz o que está a céu aberto; debaixo de telhado não neva.
+export const paintedMaterial = (map, { name = 'detail', light = false, sky = false, snow = 1, side = THREE.FrontSide } = {}) => {
     const material = new THREE.MeshLambertMaterial({ name, map, side, shadowSide: light ? THREE.DoubleSide : null });
     material.onBeforeCompile = shader => {
         Object.assign(shader.uniforms, shared);
         shader.vertexShader = swap(shader.vertexShader, [
-            ['#include <common>', `#include <common>\nvarying float vUp; varying vec3 vAt;${light ? ' varying vec4 vLight; attribute vec4 _light;' : ''}`],
-            ['#include <project_vertex>', `${UP_VERTEX}${light ? '\nvLight = _light / 255.0;' : ''}\n#include <project_vertex>`]
+            ['#include <common>', `#include <common>\nvarying float vUp; varying vec3 vAt;${light ? ' varying vec4 vLight; attribute vec4 _light;' : ''}${sky ? ' varying float vSky; attribute float _sky;' : ''}`],
+            ['#include <project_vertex>', `${UP_VERTEX}${light ? '\nvLight = _light / 255.0;' : ''}${sky ? '\nvSky = _sky / 255.0;' : ''}\n#include <project_vertex>`]
         ]);
         shader.fragmentShader = swap(shader.fragmentShader, [
-            ['#include <common>', `#include <common>\nuniform float uSnow; varying float vUp; varying vec3 vAt;${light ? ' varying vec4 vLight;' : ''}${SNOW}`],
+            ['#include <common>', `#include <common>\nuniform float uSnow; varying float vUp; varying vec3 vAt;${light ? ' varying vec4 vLight;' : ''}${sky ? ' varying float vSky;' : ''}${SNOW}`],
             ['#include <map_fragment>', `vec4 eloPaint = texture2D(map, vMapUv); diffuseColor.rgb *= eloPaint.rgb;${light ? '\ndiffuseColor.rgb *= vLight.yzw * vLight.yzw * mix(vec3(0.42, 0.38, 0.52), vec3(1.0), vLight.x);' : ''}
-                float eloSnow = uSnow * ${snow.toFixed(2)} * smoothstep(0.5, 0.72, vUp + 0.16 * eloPatch(vAt.xz * 1.7 + vAt.y)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.98), eloSnow);`],
+                float eloSnow = uSnow * ${snow.toFixed(2)} * ${sky ? 'smoothstep(0.3, 0.7, vSky) * ' : ''}smoothstep(0.5, 0.72, vUp + 0.16 * eloPatch(vAt.xz * 1.7 + vAt.y)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.98), eloSnow);`],
             ['#include <lights_fragment_end>', BOUNCE]
         ]);
     };
-    material.customProgramCacheKey = () => `elo-painted-${light}-${snow}`;
+    material.customProgramCacheKey = () => `elo-painted-${light}-${sky}-${snow}`;
     return material;
 };
 
@@ -61,7 +71,7 @@ export const leafMaterial = map => {
     material.onBeforeCompile = shader => {
         Object.assign(shader.uniforms, shared);
         shader.vertexShader = swap(shader.vertexShader, [
-            ['#include <common>', `#include <common>\nattribute vec4 _leaf; uniform float uTime, uWind; uniform vec3 uLow[${LEAVES.length}], uHigh[${LEAVES.length}]; varying float vUp, vTone; varying vec3 vAt, vLow, vHigh;`],
+            ['#include <common>', `#include <common>\nattribute vec4 _leaf; uniform float uTime, uWind; uniform vec3 uLow[${LEAVES.length}], uHigh[${LEAVES.length}]; varying float vUp, vTone, vHold; varying vec3 vAt, vLow, vHigh;`],
             ['#include <project_vertex>', `
                 vec3 eloRoot = modelMatrix[3].xyz;
                 #ifdef USE_INSTANCING
@@ -71,15 +81,19 @@ export const leafMaterial = map => {
                 transformed.xz += vec2(0.035, 0.02) * eloGust * uWind * (_leaf.y / 255.0);
                 ${UP_VERTEX}
                 int eloSlot = int(_leaf.z + 0.5); float eloDice = fract(sin(dot(eloRoot.xz, vec2(12.99, 78.23))) * 43758.5);
-                vTone = _leaf.x / 200.0 * (0.93 + 0.14 * eloDice);
+                vTone = _leaf.x / 200.0 * (0.93 + 0.14 * eloDice); vHold = eloSlot == 4 ? 0.3 : 1.0; // rasteira: só um pouco de neve, senão some no chão branco
                 vLow = uLow[eloSlot]; vHigh = uHigh[eloSlot] * mix(vec3(0.94, 0.99, 0.9), vec3(1.05, 1.0, 0.92), eloDice);
                 #include <project_vertex>`]
         ]);
         shader.fragmentShader = swap(shader.fragmentShader, [
-            ['#include <common>', `#include <common>\nuniform float uSnow; varying float vUp, vTone; varying vec3 vAt, vLow, vHigh;${SNOW}`],
-            ['#include <map_fragment>', `vec4 eloPaint = texture2D(map, vMapUv); diffuseColor.a *= eloPaint.a;
+            ['#include <common>', `#include <common>\nuniform float uSnow; uniform vec3 uFocus; varying float vUp, vTone, vHold; varying vec3 vAt, vLow, vHigh;${SNOW}`],
+            ['#include <map_fragment>', `
+                vec3 eloRay = uFocus - cameraPosition, eloTo = vAt - cameraPosition; float eloFar = dot(eloTo, eloRay) / dot(eloRay, eloRay);
+                float eloGap = length(eloTo - eloRay * eloFar) / max(eloFar, 0.06), eloHide = smoothstep(0.93, 0.84, eloFar) * step(0.0, eloFar) * smoothstep(2.5, 1.5, eloGap);
+                if (eloHide > 0.02 && eloHide > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+                vec4 eloPaint = texture2D(map, vMapUv); diffuseColor.a *= eloPaint.a;
                 float eloLum = pow(eloPaint.r, 0.4545) * vTone; diffuseColor.rgb *= mix(vLow * (0.35 + eloLum), vHigh, smoothstep(0.24, 0.98, eloLum));
-                float eloSnow = uSnow * smoothstep(0.42, 0.8, vUp + 0.14 * eloPatch(vAt.xz * 2.2 + vAt.y) + (eloLum - 0.6) * 0.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.9, 0.98) * (0.8 + 0.28 * eloLum), eloSnow);`],
+                float eloSnow = uSnow * vHold * smoothstep(0.5, 0.86, vUp + 0.14 * eloPatch(vAt.xz * 2.2 + vAt.y) + (eloLum - 0.66) * 0.75); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.9, 0.98) * (0.8 + 0.28 * eloLum), eloSnow);`],
             // A normal é a da copa inteira, não a do cartão: os dois lados recebem a mesma luz.
             ['#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'],
             ['#include <lights_fragment_end>', BOUNCE]
@@ -90,18 +104,18 @@ export const leafMaterial = map => {
 };
 
 // Material de um pacote do Blender pelo nome, ou null se o modelo é de um pacote antigo.
-const OWN = { detail: map => paintedMaterial(map), leaf: leafMaterial };
-export const blenderMaterial = (name, map, lit) => {
-    if (OWN[name]) return OWN[name](map);
+export const blenderMaterial = (name, map, { _light: light, _sky: sky }) => {
+    if (name === 'detail') return paintedMaterial(map, { sky: !!sky });
+    if (name === 'leaf') return leafMaterial(map);
     if (name === 'glass') {
         const m = paintedMaterial(map, { name, snow: 0 });
         m.emissiveMap = map; m.emissive = new THREE.Color('#ffb454'); m.emissiveIntensity = 0;
         glasses.add(m);
         return m;
     }
-    if (!lit) return null;
+    if (!light) return null;
     map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 8; map.needsUpdate = true;
-    return paintedMaterial(map, { name, light: true });
+    return paintedMaterial(map, { name, light: true, sky: !!sky });
 };
 const glasses = new Set();
 export const setWorldLights = night => glasses.forEach(m => { m.emissiveIntensity = night ? 1.5 : 0; });

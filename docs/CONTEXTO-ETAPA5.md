@@ -146,15 +146,15 @@ Testes no emulador (13/12/2026): **Worker 41/41, Rules 30/30**; sem emulador: **
 
 **Ainda sem conferir na tela:** conversa, presente e pedido dos moradores; visita real entre duas contas; câmera livre ao atravessar o portal.
 
-**Desempenho (issues #4 e #13):** triângulos por quadro com os personagens novos: fazenda 558 mil no Médio e 1,1 milhão no Alto; vila 1,24 milhão no Médio e 1,78 milhão no Alto. Falta simplificar as árvores, esconder fazenda e vila uma da outra e cortar o que está fora da tela.
+**Desempenho (issues #4 e #13):** triângulos por quadro com os personagens novos: fazenda 558 mil no Médio e 1,1 milhão no Alto; vila 1,24 milhão no Médio e 1,78 milhão no Alto. **Atualização de 13/12/2026, com o mapa do Blender:** fazenda de 229 a 310 mil e vila de 260 a 421 mil no Médio. Falta medir em celular de verdade.
 
 **Tamanho:** os modelos antigos de personagem (5,6 MB) só servem de reserva e de fonte das animações; dá para tirá-los do app se o usuário aprovar.
 
 **Rules da loja nova:** publicadas em 13/12/2026 (§8). A conta já aceita `perks`, `gear` e energia até 150.
 
-**Plano geral, com o bloco 1 feito:** `docs/PLANO-RECANTO-VIVO.md` (Casa dos Sonhos, pesca, os dois ao vivo, jogo de ritmo, sons de ambiente e música), com a ordem sugerida. Feitos em 13/12/2026: loja, sons gravados (§28.24), skins com tecido (§28.25), casa editável (§28.26), o cavaleiro refeito no Blender (§28.27) e as casas por fora (§28.28).
+**Plano geral, com o bloco 1 feito:** `docs/PLANO-RECANTO-VIVO.md` (Casa dos Sonhos, pesca, os dois ao vivo, jogo de ritmo, sons de ambiente e música), com a ordem sugerida. Feitos em 13/12/2026: loja, sons gravados (§28.24), skins com tecido (§28.25), casa editável (§28.26), o cavaleiro refeito no Blender (§28.27), as casas por fora (§28.28), o mapa maior (§28.30), a Akai Ville inteira no Blender (§28.31) e as skins baixadas sob demanda (§28.32).
 
-**Esperando o usuário:** aprovar o estilo do cavaleiro novo. Só então refazer as outras skins no Blender, em blocos.
+**Estilo do Blender aprovado em 13/12/2026.** Faltam nesse estilo: plantações (`crops.glb`), animais, móveis e as outras 79 skins, em blocos. O repositório também é editado pelo Codex (ChatGPT) no mesmo computador: conferir `git status` e `git log` antes de começar.
 
 **Para desenhar e aprovar:** Akai Ville viva (conversa em balão, personalidades, missões por amizade, pesca de verdade e itens para vender; inclui a #7), desenhada em `docs/AKAI-VILLE-PROPOSTA.md` e aguardando o ok; tirar o Recanto da BETA e liberar o câmbio.
 

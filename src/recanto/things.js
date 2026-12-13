@@ -18,25 +18,26 @@ export const setThings = assets => { world = assets; waiting.splice(0).forEach(f
 export const setThingShadows = (cast, receive) => Object.assign(flags, { cast, receive });
 
 // Um objeto. Entra em `group`, se veio; senão, quem chamou adiciona.
-export const thing = (name, { x = 0, y = 0, z = 0, rotY = 0, scale = 1, group } = {}) => {
+// seeThrough: a câmera passa por ele (portões e enfeites altos e vazados).
+export const thing = (name, { x = 0, y = 0, z = 0, rotY = 0, scale = 1, group, seeThrough = false } = {}) => {
     const g = new THREE.Group();
     g.position.set(x, y, z); g.rotation.y = rotY; g.scale.setScalar(scale);
     whenReady(() => {
         const model = find(name);
         if (!model) return;
         const prop = makeProp(model, { scale: 1 });
-        prop.traverse(o => { if (o.isMesh) mark(o); });
+        prop.traverse(o => { if (o.isMesh) { mark(o); o.userData.seeThrough = seeThrough; } });
         g.add(prop);
     });
     group?.add(g);
     return g;
 };
 
-// Vários iguais de uma vez: [{ x, y, z, rotY, scale, long }]. long: estica no comprimento (cerca, corda).
+// Vários iguais de uma vez, pelo nome ou pelo modelo de outro pacote: [{ x, y, z, rotY, scale, long }]. long: estica no comprimento (cerca, corda).
 export const things = (name, items, group) => {
     const g = new THREE.Group();
     whenReady(() => {
-        const model = items.length && find(name);
+        const model = items.length && (typeof name === 'string' ? find(name) : name);
         if (!model) return;
         const inst = makeInstanced(model, items.length);
         inst.setItems(items.map(it => ({ scale: 1, ...it })));

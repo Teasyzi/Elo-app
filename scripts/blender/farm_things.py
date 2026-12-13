@@ -481,7 +481,7 @@ def soil():
     p = model('Soil')
 
     def furrow(u, v):
-        x, z = mix(-.48, .48, u), mix(.48, -.48, v)
+        x, z = mix(-.503, .503, u), mix(.503, -.503, v)  # encosta no quadrado vizinho
         edge = smooth(0, .12, v) * smooth(1, .88, v) * (.75 + .25 * smooth(0, .1, u) * smooth(1, .9, u))
         return x + .008 * np.sin(z * 31), -.02 + edge * (.085 + .03 * np.cos((v * 4 - .5) * TAU) + .006 * np.sin(x * 17 + z * 5)), z
 

@@ -1048,4 +1048,26 @@ O mapa mantém o terreno e os locais de interação. A expansão em [MAPA-RECANT
 
 O terreno andável da fazenda passou a 62 × 62 m e o da vila a 50 × 50 m. A decoração e as coordenadas salvas continuam no quintal original. A faixa externa de passeio inclui bosque, jardim, trilha de flores e mirante. Ver `outskirts.js` e `trails.js`.
 
-A estalagem e as bancas vêm de `scripts/blender/plaza.py` e `npm run recanto:world -- plaza`. O pacote é solicitado ao entrar na vila. Se faltar, a rua usa as peças anteriores de `vila.glb`. A torre, a ferraria, as moradias e os demais prédios da vila ainda são do pacote antigo.
+A estalagem e as bancas vêm de `scripts/blender/plaza.py` e `npm run recanto:world -- plaza`. O pacote é solicitado ao entrar na vila. O resto da vila veio na etapa seguinte (§28.31).
+
+### 28.31 Akai Ville inteira no Blender (13/12/2026)
+O usuário aprovou o estilo do Blender ("ficou muito melhor assim") e pediu para refazer todo o mapa por ele.
+
+- **Prédios novos:** floricultura da Lina, padaria do Téo (forno a lenha e vitrine), ferraria do Ivo (forja acesa), torre do sino, moinho, estábulo e coreto. Cada morador agora tem o seu lugar na vila.
+- **Praça e enfeites:** fogueira, bancos de tronco, cordões de luz em mastros, mesa de chá, mesa do jogo da memória, carroça, caixotes, mural com papéis e cantinho de fotos com painel pintado e arco de rosas.
+- **O que se mexe:** o relógio da torre marca a hora do jogo, o sino balança às 6h, 12h e 18h, as pás do moinho giram, a chama tremula e três chaminés soltam fumaça. À noite acendem janelas, lampiões, vitrines e as lâmpadas da praça.
+- **Código:** `scripts/blender/town.py` → `npm run recanto:world -- town` → `town.glb` (2 MB, baixado na primeira ida à vila). `src/recanto/town.js` guarda lugares, caixas de colisão, caminhos, placas e vegetação; `src/recanto/fire.js` desenha fogo e fumaça; `vila.js` ficou com ações, moradores e painéis.
+- **Mudar um prédio de lugar:** editar `PLACES` em `town.js` (posição, giro e caixas, medidas no próprio modelo). O mato sai sozinho da frente dos prédios, dos caminhos e dos pontos dos moradores. Caixa com altura também segura a câmera.
+- **Neve debaixo de telhado:** os modelos trazem `_SKY` (quanto do céu cada ponto enxerga, calculado em `glb.mjs`). A neve só pousa a céu aberto. Vale para fazenda, feira e vila. As casas usam altura mínima.
+- **Câmera:** a árvore que fica entre a câmera e o personagem abre uma janela redonda (`setFocus`, em `painted.js`). A neblina foi para mais longe, para o fundo aparecer no mapa maior.
+- **Custo da vila:** 260 a 421 mil triângulos e 109 a 181 chamadas por quadro no Baixo e no Médio (antes do Blender a vila passava de 1,2 milhão no Médio).
+- **Sobra:** `vila.glb` (1,1 MB) e `scripts/recanto-vila.mjs` não são mais usados. Ficaram no repositório até o usuário decidir.
+
+### 28.32 Skins baixadas quando a pessoa escolhe (13/12/2026)
+Pedido do usuário: deixar as skins fora do instalador e baixar conforme a escolha. Feito com o Codex e terminado aqui.
+
+- **APK:** leva o avatar básico e as 160 fotos do catálogo. Os 112 modelos `skin-*.glb` ficam de fora (`scripts/skin-assets.mjs`; `prepare-capacitor.mjs` confere).
+- **De onde vem:** no site, do próprio site. No APK, do GitHub, na revisão exata em que os modelos mudaram pela última vez. Uma atualização futura não muda um APK antigo. Antes de gerar o APK, as skins precisam estar com commit e push.
+- **Segurança:** cada arquivo é conferido por SHA-256 antes de usar e guardado no aparelho (`elo-skins-v1`). Depois disso abre sem internet.
+- **Na loja:** a compra só libera quando a prévia carrega. Sem internet, o botão vira "Tentar de novo" e nenhuma moeda sai. Na fazenda, a parte que não baixou usa a roupa do avatar, sem mexer no save.
+- **Código:** `src/recanto/skin-download.js`, `character-gltf.js`, `wardrobe.js`. Testes em `tests/recanto-download.test.mjs`; a queda de internet foi simulada no navegador.

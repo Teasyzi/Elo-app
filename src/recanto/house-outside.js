@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { snowInto } from './painted.js';
 
 const URL = `${import.meta.env.BASE_URL || '/'}recanto/models/houses/`;
 const DOOR_HALF = 0.57;       // metade da folha da porta (m)
@@ -17,12 +18,13 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const tinted = (map, name) => {
     const material = new THREE.MeshLambertMaterial({ name, map, vertexColors: true, shadowSide: name === 'roof' ? THREE.DoubleSide : null }); // a telha é uma folha só: sem os dois lados, vaza sol na sombra
     material.onBeforeCompile = shader => {
+        const snow = name === 'glass' ? '' : snowInto(shader, 1, 2.2); // só do alto do telhado para cima: a porta e o lado de dentro ficam secos
         shader.fragmentShader = shader.fragmentShader
             .replace('#include <map_fragment>', 'vec4 eloPaint = texture2D(map, vMapUv);\ndiffuseColor.rgb *= eloPaint.rgb;')
-            .replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vec3(1.0), vColor.rgb, clamp((1.0 - eloPaint.a) * 2.0, 0.0, 1.0)) * mix(vec3(0.4, 0.36, 0.5), vec3(1.0), vColor.a);')
+            .replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vec3(1.0), vColor.rgb, clamp((1.0 - eloPaint.a) * 2.0, 0.0, 1.0)) * mix(vec3(0.4, 0.36, 0.5), vec3(1.0), vColor.a);\n' + snow)
             .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= mix(vec3(1.62, 1.47, 1.4), vec3(1.1), clamp(dot(reflectedLight.directDiffuse, vec3(0.8)), 0.0, 1.0));'); // a fachada costuma ficar contra o sol: a luz que volta do chão clareia a sombra
     };
-    material.customProgramCacheKey = () => 'elo-house-v1';
+    material.customProgramCacheKey = () => `elo-house-${name === 'glass'}`;
     return material;
 };
 const glasses = new Set(); // vidros e lampiões de todas as casas: acendem juntos

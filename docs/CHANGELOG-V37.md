@@ -773,3 +773,15 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 ### Expansão do Recanto e primeira rua de Akai Ville (13/12/2026)
 - Trilhas pela fazenda e pela vila, bosque, jardim e mirante. A localização das casas e dos lotes foi mantida.
 - Estalagem e barracas de feira feitas no Blender. Trio, feira e pesca conferidos pelo rótulo de interação no jogo local. Falta medir no celular.
+
+### Akai Ville inteira no Blender (13/12/2026, `feat/etapa5`, não publicado)
+- **Sete prédios novos** (floricultura, padaria, ferraria, torre do sino, moinho, estábulo e coreto), praça com fogueira, bancos e cordões de luz, mural e cantinho de fotos refeitos (`docs/RECANTO-DO-ELO.md` §28.31).
+- O relógio marca a hora do jogo, o sino balança, o moinho gira e as chaminés soltam fumaça. À noite a vila toda acende.
+- **Inverno:** a neve não cai mais debaixo de telhado, os pinheiros ficaram inteiros e o telhado das casas ganhou neve.
+- **Corrigido:** árvore na frente da câmera escondia o personagem (agora abre uma janela) e a neblina apagava o fundo do mapa maior.
+- **Corrigido:** o jogo parava de desenhar com o painel do cantinho de fotos aberto. A pessoa não subia no palco, e pose e enquadramento não mudavam.
+- Sem mudança no save, nas Rules ou no Worker. Testes: 65 unitários, Worker 41/41 e Rules 30/30. **Falta:** celular de verdade.
+
+### Skins baixadas sob demanda (13/12/2026, `feat/etapa5`, não publicado)
+- Os 112 modelos de skin saíram do APK. Cada um é baixado quando a pessoa abre a prévia e fica guardado no aparelho (§28.32).
+- A compra só libera com a prévia pronta. Sem internet, dá para tentar de novo e as moedas ficam intactas.

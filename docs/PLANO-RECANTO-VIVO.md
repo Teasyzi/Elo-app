@@ -107,7 +107,8 @@ Ordem: 2 (melhora todas), 1 (as da lista A) e 3. Nada muda no save nem nos preç
 1. ✅ **Loja por categorias, melhorias e sons dos animais.**
    - ✅ **Skins com cara de Paint** (seção 7).
 2. ✅ **Casas por fora** (fachadas), cores de fora e partes da casa que mudam de lugar.
-   - ⏳ **Skins no Blender:** cavaleiro pronto; as outras esperam a aprovação do estilo.
+   - ✅ **Mapa no Blender:** fazenda, natureza, mapa maior e Akai Ville inteira.
+   - ⏳ **Ainda no estilo antigo:** plantações, animais, móveis e 79 skins (estilo do cavaleiro aprovado em 13/12/2026).
 3. **Pesca de verdade**, no lago e no píer, com peixes para vender.
 4. **Akai Ville viva** (`AKAI-VILLE-PROPOSTA.md`).
 5. **Casa dos Sonhos:** coleções, estrelas e mercador.

@@ -1,8 +1,8 @@
 // Recanto do Elo · Akai Ville (bloco E3): a vila, uma área separada da fazenda.
 //
 // Fica na mesma cena, longe da fazenda (VILA_ORIGIN, além da neblina e do alcance da câmera): entrar é
-// trocar a posição do jogador, os limites e as colisões, com uma transição curta. Os prédios vêm de
-// vila.glb (Medieval Village Pack, Quaternius, CC0), carregado só na primeira ida.
+// trocar a posição do jogador, os limites e as colisões, com uma transição curta. Os prédios e a praça são
+// montados em town.js, com modelos do Blender carregados só na primeira ida.
 //
 // Na vila: praça com fogueira, feira (preço do dia), mural (encomendas da semana), moradores (E4),
 // Trio da Colheita na estalagem (E5), pesca no píer e memória no gazebo (E6), interiores fechados e cantinho de fotos (E9).
@@ -14,8 +14,9 @@ import { buildTrails } from './trails.js';
 import { VILLAGE_PIER, pierHeight } from './pier.js';
 import { createWater } from './water.js';
 import { createGround } from './ground.js';
-import { loadVilaAssets, makeProp } from './world-assets.js';
-import { fitLine, paintedText, thing } from './things.js';
+import { loadVilaAssets } from './world-assets.js';
+import { FIRE, TOWN_ROADS, buildTown } from './town.js';
+import { fenceLine, fitLine, paintedText, thing, things } from './things.js';
 import { loadCharacter } from './character-gltf.js';
 import { buildCharacter } from './character.js';
 import { defaultRecantoLook } from './appearance.js';
@@ -32,8 +33,6 @@ import {
 
 export const VILA_ORIGIN = { x: 0, z: 170 };
 
-const S = 2; // escala dos prédios do pacote (vêm pequenos para o personagem de 1,55 m)
-
 // Pontos (coordenadas da vila; somadas a VILA_ORIGIN).
 const SPOTS = {
     gate: { x: 0, z: 17.6, r: 1.9 },
@@ -41,12 +40,11 @@ const SPOTS = {
     mural: { x: 2.4, z: 10.6, r: 1.8 },
     inn: { x: 0, z: -5, r: 1.8 },
     fishing: { x: -7.9, z: 13.3, r: 2.2 },
-    memory: { x: -9, z: -3.2, r: 2.2 },
-    photo: { x: 7, z: 10.2, r: 2.6 }
+    memory: { x: -9.6, z: -0.9, r: 2 },
+    photo: { x: 7, z: 10.2, r: 3.2 }
 };
 // Palco das fotos: onde a pessoa fica (à frente do centro) e a altura do piso.
 export const PHOTO_STAGE = { z: 0.95, y: 0.168 };
-const FIRE = { x: 0, z: 2 }; // fogueira da praça
 export const VILA_SPAWN = { x: VILA_ORIGIN.x, z: VILA_ORIGIN.z + 15.6 };
 
 // Portão da fazenda: no fim da estrada principal (lado leste).
@@ -56,7 +54,7 @@ const GATE_FACE = 0.065; // frente da tábua do nome (vila_gate, em scripts/blen
 // Portão da vila (dos dois lados): o nome e o fio vermelho embaixo (o "akai ito"), pintados na placa.
 const makeGate = label => {
     const g = new THREE.Group();
-    thing('VilaGate', { group: g });
+    thing('VilaGate', { group: g, seeThrough: true });
     [0, Math.PI].forEach(turn => {
         const text = paintedText(2.2, 0.66, 240, (c, w, h) => {
             fitLine(c, label, 104, w * 0.9, 800, "Georgia, 'Times New Roman', serif");
@@ -70,83 +68,16 @@ const makeGate = label => {
     return g;
 };
 
-// Mural da vila (placa com papéis).
-const makeBoard = lambert => {
-    const g = new THREE.Group();
-    const wood = lambert('#7c4a2a');
-    [-0.9, 0.9].forEach(x => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.2, 0.16), wood); p.position.set(x, 1.1, 0); p.castShadow = true; g.add(p); });
-    const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 320;
-    const c = canvas.getContext('2d');
-    c.fillStyle = '#b07a4a'; c.fillRect(0, 0, 512, 320);
-    c.fillStyle = '#5b3a22'; c.font = 'bold 44px Georgia, serif'; c.textAlign = 'center'; c.fillText('Mural', 256, 56);
-    [[40, 90, -0.05], [190, 100, 0.04], [340, 88, -0.02]].forEach(([x, y, r]) => {
-        c.save(); c.translate(x + 66, y + 95); c.rotate(r); c.fillStyle = '#fef3c7'; c.fillRect(-66, -95, 132, 190);
-        c.fillStyle = '#e11d48'; c.beginPath(); c.arc(0, -82, 8, 0, Math.PI * 2); c.fill();
-        c.fillStyle = 'rgba(91,58,34,.55)'; for (let k = 0; k < 6; k++) c.fillRect(-48, -56 + k * 24, 96 - (k % 2) * 30, 6);
-        c.restore();
-    });
-    const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace;
-    const board = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.3, 0.1), [wood, wood, wood, wood, new THREE.MeshLambertMaterial({ map: tex }), wood]);
-    board.position.set(0, 1.55, 0.06); board.castShadow = true; g.add(board);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 0.45), lambert('#b91c1c')); roof.position.set(0, 2.28, 0.05); g.add(roof);
-    return g;
-};
-
-const makePhotoCorner = lambert => {
-    const corner = new THREE.Group();
-    const wood = lambert('#9a6037'), trim = lambert('#f4d28b');
-    const box = (w, h, d, material, x, y, z) => {
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-        mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; corner.add(mesh);
-        return mesh;
-    };
-    box(4.8, 0.14, 1.9, wood, 0, 0.07, 0.5);
-    box(4.55, 0.035, 1.72, trim, 0, 0.15, 0.5);
-    box(0.22, 2.95, 0.22, wood, -2.16, 1.62, -0.12);
-    box(0.22, 2.95, 0.22, wood, 2.16, 1.62, -0.12);
-    box(4.6, 0.24, 0.3, wood, 0, 3.08, -0.12);
-    box(4.4, 0.08, 0.34, trim, 0, 2.92, -0.12);
-
-    const canvas = document.createElement('canvas'); canvas.width = 768; canvas.height = 512;
-    const c = canvas.getContext('2d'), sky = c.createLinearGradient(0, 0, 0, 512);
-    sky.addColorStop(0, '#c7e8ff'); sky.addColorStop(0.66, '#fce7cb'); sky.addColorStop(1, '#9bcf8c');
-    c.fillStyle = sky; c.fillRect(0, 0, 768, 512);
-    c.fillStyle = 'rgba(255,255,255,.88)';
-    [[96, 112, 48], [672, 134, 40]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); });
-    c.fillStyle = '#f7b2c7';
-    [[88, 360], [680, 330], [162, 420], [610, 430]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 13, 0, Math.PI * 2); c.fill(); });
-    c.fillStyle = '#234c3a'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = '900 70px Georgia, serif'; c.fillText(VILA_NAME, 384, 128);
-    c.font = '700 30px system-ui, sans-serif'; c.fillText('UM MOMENTO NOSSO', 384, 188);
-    c.strokeStyle = '#d62850'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath();
-    c.moveTo(175, 304); c.bezierCurveTo(290, 350, 475, 272, 592, 318); c.stroke();
-    c.fillStyle = '#e11d48';
-    const heart = (x, y, size) => {
-        c.save(); c.translate(x, y); c.scale(size, size); c.beginPath(); c.moveTo(0, 12); c.bezierCurveTo(-32, -8, -21, -34, 0, -18); c.bezierCurveTo(21, -34, 32, -8, 0, 12); c.fill(); c.restore();
-    };
-    heart(250, 395, 1.3); heart(518, 395, 1.3);
-    const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
-    const panel = new THREE.Mesh(new THREE.PlaneGeometry(4.05, 2.7), new THREE.MeshBasicMaterial({ map: texture }));
-    panel.position.set(0, 1.65, -0.28); corner.add(panel);
-
-    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), lambert('#f9a8d4'));
-    lantern.position.set(-1.86, 2.78, 0.03); corner.add(lantern);
-    const lantern2 = lantern.clone(); lantern2.material = lambert('#fde68a'); lantern2.position.x = 1.86; corner.add(lantern2);
-    // Banquinho da pose "Sentado" (só aparece nela). A altura e o lugar vêm do personagem.
-    const stool = new THREE.Group(); stool.name = 'photoStool'; stool.visible = false;
-    const part = (geo, material, y) => { const m = new THREE.Mesh(geo, material); m.position.y = y; m.castShadow = m.receiveShadow = true; stool.add(m); };
-    part(new THREE.CylinderGeometry(0.27, 0.27, 0.16, 20), lambert('#f48fb1'), 0.92);
-    part(new THREE.CylinderGeometry(0.25, 0.21, 0.84, 20), wood, 0.42);
-    stool.position.y = PHOTO_STAGE.y; corner.add(stool);
-
-    corner.position.set(SPOTS.photo.x, 0, SPOTS.photo.z);
-    return corner;
-};
-
 const pushOut = (player, c, R) => {
     if (c.type === 'circle') {
         const dx = player.x - c.x, dz = player.z - c.z, d = Math.hypot(dx, dz), min = c.r + R;
         if (d < min && d > 0.0001) { player.x = c.x + dx / d * min; player.z = c.z + dz / d * min; }
+        return;
+    }
+    if (c.type === 'turned') { // caixa girada: resolve no giro dela e volta
+        const k = Math.cos(c.rot), s = Math.sin(c.rot), dx = player.x - c.x, dz = player.z - c.z, p = { x: dx * k - dz * s, z: dx * s + dz * k };
+        pushOut(p, { minX: -c.hx, maxX: c.hx, minZ: -c.hz, maxZ: c.hz }, R);
+        player.x = c.x + p.x * k + p.z * s; player.z = c.z - p.x * s + p.z * k;
         return;
     }
     const minX = c.minX - R, maxX = c.maxX + R, minZ = c.minZ - R, maxZ = c.maxZ + R;
@@ -157,19 +88,17 @@ const pushOut = (player, c, R) => {
     }
 };
 
-// ctx: { scene, lambert, groundMat, worldGet(pack, name), save, invCount, invAdd, persist, updateCoins, sfx, toast,
+// ctx: { scene, worldGet(pack, name), save, invCount, invAdd, persist, updateCoins, sfx, toast,
 //        escapeText, clockNow, progressOrder, makeInstanced, root (para os modais) }
 export function createVila(ctx) {
-    const { scene, lambert } = ctx;
+    const { scene } = ctx;
     const O = VILA_ORIGIN;
     const group = new THREE.Group();
     group.position.set(O.x, 0, O.z);
     group.visible = false;
     scene.add(group);
     const colliders = [];
-    const glow = []; // materiais de janela (acendem à noite)
-    let fireLight = null, photoStool = null, ground = null, water = null;
-    const flames = [];
+    let fireLight = null, photoStool = null, ground = null, water = null, town = null;
     const villagers = RECANTO_VILLAGERS.map(person => ({
         person, character: null, placed: false, x: person.spots[0][0], z: person.spots[0][1], yaw: 0,
         idleFor: 0, nextGesture: 6 + Math.random() * 10
@@ -230,107 +159,34 @@ export function createVila(ctx) {
     ];
 
     const W = (x, z) => ({ x: O.x + x, z: O.z + z });
-    const addBox = (obj, shrink = 0.86) => {
-        obj.updateMatrixWorld(true);
-        const box = new THREE.Box3().setFromObject(obj);
-        const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
-        const hx = (box.max.x - box.min.x) / 2 * shrink, hz = (box.max.z - box.min.z) / 2 * shrink;
-        colliders.push({ type: 'box', minX: cx - hx, maxX: cx + hx, minZ: cz - hz, maxZ: cz + hz });
-    };
-
     const build = assets => {
-        const place = (name, x, z, { rot = 0, scale = S, solid = true, shrink } = {}) => {
-            const model = assets.get(name);
-            if (!model) return null;
-            const height = (model.box.max.y - model.box.min.y) * scale;
-            const prop = makeProp(model, { x, z, height, rotY: rot });
-            prop.traverse(o => {
-                if (!o.isMesh) return;
-                o.castShadow = o.receiveShadow = true;
-                if (/^Windows$/i.test(o.material.name) && !glow.includes(o.material)) glow.push(o.material);
-            });
-            group.add(prop);
-            if (solid) addBox(prop, shrink);
-            return prop;
-        };
-
         // Chão: grama, praça de pedra, caminhos de terra e o lago.
-        ground = createGround({ x: O.x, z: O.z, half: HALF, size: HALF * 2 + 50 });
+        ground = createGround({ x: O.x, z: O.z, half: HALF, size: HALF * 2 + 100 });
         group.add(ground.mesh);
         buildTrails(group, ground, colliders, O);
-        const shapes = [];
-        const road = (x1, z1, x2, z2, w) => shapes.push({ kind: 'earth', line: [[O.x + x1, O.z + z1], [O.x + x2, O.z + z2]], w });
-        road(0, 18.6, 0, 8, 2.4);            // portão → praça
-        road(0, -3.8, 0, -6.2, 2.4);         // praça → estalagem
-        road(7.2, -4.5, 7.2, 6.5, 3.4);      // chão da feira
-        road(-3.1, 7.6, -6.6, 14.4, 1.9);    // praça → píer
-        road(-5.8, 4.6, -10.4, 6.6, 1.8);    // praça → ferreiro
-        road(5.6, -3, 11, -9.4, 1.6);        // praça → torre do sino
+        const shapes = TOWN_ROADS.map(r => ({ kind: 'earth', line: r.line.map(([x, z]) => [O.x + x, O.z + z]), w: r.w }));
         ground.set('vila', [...shapes, { kind: 'cobble', x: O.x, z: O.z + 2, rx: 6.8 }, { kind: 'sand', x: O.x - 11, z: O.z + 15, rx: 4.95 }]);
         water = createWater({ x: -11, z: 15, rx: 4.2, rz: 4.2 });
         group.add(water.mesh);
         colliders.push({ type: 'circle', lake: true, x: O.x - 11, z: O.z + 15, r: 3.9 });
 
-        // Prédios.
-        const painted = (name, x, z, rotY = 0) => {
-            const model = assets.plaza(name);
-            if (!model) return false;
-            const prop = makeProp(model, { x, z, scale: 1, rotY });
-            prop.traverse(o => { if (o.isMesh) o.userData.thing = true; });
-            group.add(prop);
-            return true;
-        };
-        if (painted('AkaiInn', 0, -10)) {
-            colliders.push({ type: 'box', minX: O.x - 3.4, maxX: O.x + 3.4, minZ: O.z - 13, maxZ: O.z - 7 });
-            colliders.push({ type: 'box', minX: O.x - 1.6, maxX: O.x + 1.6, minZ: O.z - 7, maxZ: O.z - 6 });
-        } else place('Inn', 0, -10, { scale: 2.2 });
-        place('BellTower', 11.5, -12, { rot: -0.35 });
-        place('House2', -11, -11, { rot: 0.35 });
-        place('House3', -15.2, -3, { rot: -Math.PI / 2 });
-        place('Blacksmith', -13, 6.6, { rot: Math.PI / 2 });
-        place('Mill', 15.6, -1.5, { rot: -Math.PI / 2 });
-        place('Stable', 14.2, 13, { rot: -Math.PI / 2 });
-
-        // Praça: fogueira, bancos, poço e gazebo.
-        place('Bonfire', 0, 2, { scale: 3.2, solid: false });
-        colliders.push({ type: 'circle', x: O.x, z: O.z + 2, r: 0.75 });
-        place('Bench', -2.7, 2, { rot: Math.PI / 2, scale: 2.4, shrink: 0.7 });
-        place('Bench', 2.7, 2, { rot: -Math.PI / 2, scale: 2.4, shrink: 0.7 });
-        place('Bench', 0, -0.9, { rot: 0, scale: 2.4, shrink: 0.7 });
-        place('Well', 4.6, -4, { rot: -0.5, scale: 2.1 });
-        place('Gazebo', -5.8, -3.2, { rot: 0.3, scale: 2.7 });
-
-        // Feira: três barracas viradas para a praça, carroça, barris e caixotes.
-        for (const [name, z] of [['Harvest', -2.8], ['Grove', 1], ['Sunrise', 4.8]]) {
-            if (painted(name, 8.6, z, -Math.PI / 2)) {
-                colliders.push({ type: 'box', minX: O.x + 7.83, maxX: O.x + 9.45, minZ: O.z + z - 1.35, maxZ: O.z + z + 1.35 });
-            } else place('Stand2', 8.6, z, { rot: -Math.PI / 2, scale: 2.3 });
-        }
-        place('Cart', 10.6, 8, { rot: 0.4, scale: 2.3 });
-        [[10.2, -5.2], [10.8, -4.6], [10.1, 7.1]].forEach(([x, z]) => place('Barrel', x, z, { scale: 4.4 }));
-        [[10.4, 6.2], [10.9, 6.5], [10.6, 6.35, true]].forEach(([x, z]) => place('Crate', x, z, { scale: 4 }));
-        place('Cauldron', 4.2, -7, { scale: 3 });
-        [[11.4, 9.5], [11.8, 10.2], [12.2, 9.4]].forEach(([x, z]) => place('Hay', x, z, { scale: 5 }));
+        // Prédios, praça, mural e cantinho de fotos. O mato não nasce onde se passa, se conversa ou se joga.
+        const keep = [...Object.values(SPOTS).map(p => [p.x, p.z, 1.2]), ...RECANTO_VILLAGERS.flatMap(v => v.spots.map(([x, z]) => [x, z, 0.8]))];
+        town = buildTown({ group, assets, colliders, origin: O, photo: { ...SPOTS.photo, y: PHOTO_STAGE.y, stand: PHOTO_STAGE.z }, half: HALF, keep });
+        photoStool = town.photoStool;
 
         // Mesma escala de água e madeira usada na fazenda.
         thing('Pier', { ...VILLAGE_PIER, group });
         thing('Rowboat', { x: -12.4, z: 16, rotY: 0.6, group });
 
-        // Mural e portão de volta.
-        const board = makeBoard(lambert);
-        board.position.set(3.6, 0, 10.6); board.rotation.y = -Math.PI / 2;
-        group.add(board);
-        colliders.push({ type: 'box', minX: O.x + 3.45, maxX: O.x + 3.75, minZ: O.z + 9.6, maxZ: O.z + 11.6 });
+        // Portão de volta.
         const gate = makeGate('Fazenda');
         gate.position.set(0, 0, 18.4);
         group.add(gate);
-        const photoCorner = makePhotoCorner(lambert), ps = SPOTS.photo;
-        photoStool = photoCorner.getObjectByName('photoStool');
-        group.add(photoCorner);
-        colliders.push({ type: 'box', minX: O.x + ps.x - 2.4, maxX: O.x + ps.x + 2.4, minZ: O.z + ps.z - 0.45, maxZ: O.z + ps.z + 1.45 });
-
         // Cerca no sul (dos dois lados do portão) e árvores em volta.
-        for (let x = -18; x <= 18; x += 2.4) if (Math.abs(x) > 2 && Math.abs(x + 11) > 4.5) place('Fence', x, 18.6, { scale: 3.2, solid: false });
+        const posts = [], rails = [];
+        [[-19.2, -15.8], [-6.2, -1.9], [1.9, 19.2]].forEach(([a, b]) => fenceLine(posts, rails, a, 18.6, b, 18.6));
+        things('FencePost', posts, group); things('FenceRail', rails, group);
         const trees = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_4', 'CommonTree_5', 'Pine_1', 'Pine_2', 'Pine_3'];
         let seed = 77;
         const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -355,17 +211,9 @@ export function createVila(ctx) {
             group.userData.trees = [...(group.userData.trees || []), inst.group];
         });
 
-        // Fogo: luz e fumaça (só à noite a luz aparece de verdade).
+        // Luz da fogueira (só à noite aparece de verdade).
         fireLight = new THREE.PointLight('#ff9a3c', 0, 14, 1.6);
         group.add(fireLight);
-        // Chamas: três cones que tremem (laranja por fora, amarelo por dentro).
-        [['#f97316', 0.34, 0.95, 0], ['#fb923c', 0.24, 0.75, 0.16], ['#fde047', 0.16, 0.55, -0.1]].forEach(([color, r, h, dx]) => {
-            const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7).translate(0, h / 2, 0), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 }));
-            cone.position.set(dx, 0.12, 2 + dx * 0.6);
-            cone.userData.h = h;
-            group.add(cone);
-            flames.push(cone);
-        });
         built = true;
         loadVillagers();
     };
@@ -795,7 +643,7 @@ export function createVila(ctx) {
     let lastHour = -1, flick = 0;
     const update = (dt, { night, active, hour, time }) => {
         if (!built) return;
-        if (active) water.update(time, night);
+        if (active) { water.update(time, night); town.update(dt, time, night, ctx.clockNow()); }
         const slot = recantoVillagerSlot(hour);
         villagers.forEach(npc => {
             const character = npc.character;
@@ -832,8 +680,6 @@ export function createVila(ctx) {
             character.group.position.set(npc.x, 0, npc.z);
             character.update(dt, moving, moving ? Math.min(1, speed / 1.5) : 0, { gait: 'walk', speed: moving ? speed : 0, airborne: false });
         });
-        const lit = night ? 1 : 0;
-        glow.forEach(m => { m.emissive.set('#ffc46b'); m.emissiveIntensity = lit * 0.9; });
         if (fireLight) {
             flick += dt * 9;
             // No modo foto, à noite, a mesma luz vira o refletor do palco (uma luz a mais pesaria em toda a vila).
@@ -843,14 +689,9 @@ export function createVila(ctx) {
             if (studio) fireLight.intensity = 16;
             else fireLight.intensity = active ? (night ? 26 : 4) * (0.85 + Math.sin(flick) * 0.08 + Math.sin(flick * 2.3) * 0.06) : 0;
         }
-        flames.forEach((c, i) => {
-            c.scale.y = 0.8 + Math.sin(flick * (1.3 + i * 0.4) + i) * 0.14 + Math.sin(flick * 3.1 + i * 2) * 0.06;
-            c.scale.x = c.scale.z = 1 - (c.scale.y - 0.8) * 0.4;
-            c.rotation.y += dt * (0.8 + i * 0.5);
-        });
         // O sino da torre toca às 6h, ao meio-dia e às 18h (hora do jogo).
         if (active && hour !== lastHour) {
-            if (lastHour >= 0 && (hour === 6 || hour === 12 || hour === 18)) ctx.sfx('bell');
+            if (lastHour >= 0 && (hour === 6 || hour === 12 || hour === 18)) { ctx.sfx('bell'); town.ring(); }
             lastHour = hour;
         }
         if (!active) lastHour = -1;
@@ -878,6 +719,7 @@ export function createVila(ctx) {
             disposed = true;
             ground?.dispose();
             water?.dispose();
+            town?.dispose();
             stopFishing(); fishing = null;
             villagers.forEach(npc => {
                 if (!npc.character) return;

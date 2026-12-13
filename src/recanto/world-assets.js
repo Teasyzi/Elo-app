@@ -2,7 +2,7 @@
 //   crops.glb  → culturas (estágios 1–4, produto "Crop")
 //   nature.glb e farm.glb → árvores, flores, pedras, construções e objetos feitos no Blender (scripts/recanto-world.mjs)
 //   interior.glb → móveis, portas e janelas da casa por dentro (carregado só ao entrar)
-//   vila.glb     → Akai Ville (scripts/recanto-vila.mjs, carregado na primeira ida à vila)
+//   plaza.glb e town.glb → Akai Ville, também do Blender (carregados na primeira ida à vila)
 // Cada modelo é um nó com o nome original. Aqui viram "partes" (geometria + material + posição relativa),
 // usadas tanto em objetos únicos (makeProp) quanto em muitos iguais de uma vez (makeInstanced).
 
@@ -28,7 +28,7 @@ const loadPack = name => {
 // Material Lambert (mais leve) com a cor e a textura do original. Folhas com recorte continuam recortadas.
 const toLambert = (src, geometry) => {
     if (lambertCache.has(src)) return lambertCache.get(src);
-    const m = (src.map && blenderMaterial(src.name, src.map, !!geometry.attributes._light)) || new THREE.MeshLambertMaterial({
+    const m = (src.map && blenderMaterial(src.name, src.map, geometry.attributes)) || new THREE.MeshLambertMaterial({
         color: src.color?.clone() || new THREE.Color('#ffffff'),
         map: src.map || null,
         alphaTest: src.alphaTest || (src.transparent || src.map?.format === THREE.RGBAFormat ? 0.5 : 0),
@@ -89,15 +89,12 @@ export async function loadInteriorAssets() {
     return { get: name => modelParts(interior, name, { keepNode: true }) };
 }
 
-// Akai Ville (bloco E3): prédios e objetos da vila, carregados na primeira ida.
+// Akai Ville: prédios e objetos da vila, carregados na primeira ida.
 export async function loadVilaAssets() {
-    const [vila, plaza] = await Promise.all([loadPack('vila'), loadPack('plaza').catch(() => null)]);
-    vila.uuid = 'vila';
-    if (plaza) plaza.uuid = 'plaza';
-    return {
-        get: name => modelParts(vila, name, { keepNode: true }),
-        plaza: name => plaza && modelParts(plaza, name, { keepNode: true, real: true })
-    };
+    const [town, plaza] = await Promise.all([loadPack('town'), loadPack('plaza')]);
+    town.uuid = 'town'; plaza.uuid = 'plaza';
+    const from = pack => name => modelParts(pack, name, { keepNode: true, real: true });
+    return { town: from(town), plaza: from(plaza), extras: town.scene.userData }; // extras: onde encaixam os ponteiros, o sino e as pás
 }
 // Escala para o modelo ficar com a altura pedida, apoiado no chão (y = 0).
 export const fitToHeight = (model, height) => {

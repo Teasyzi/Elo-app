@@ -50,7 +50,7 @@ import {
 } from '../../shared/recanto-perks.js';
 import { FIELD_LEVELS, RECANTO_ADUBO, cellInRects, unlockedFieldRects } from '../../shared/recanto-farm.js';
 import { createGround, setGroundSeason } from './ground.js';
-import { setSeason, setWind, setWorldLights } from './painted.js';
+import { setFocus, setSeason, setWind, setWorldLights } from './painted.js';
 import { FARM_CORE } from './outskirts.js';
 import { FARM_PIER, VILLAGE_PIER, pierHeight, pierStep } from './pier.js';
 import { LAKE_BENCH, MAIN_ROAD, SCENERY_PATHS, SCENERY_RESERVED, WORLD_HALF, buildScenery } from './scenery.js';
@@ -214,7 +214,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     // ---------- Cena ----------
     const scene = new THREE.Scene();
     scene.background = SKY.day.clone();
-    scene.fog = new THREE.Fog(SKY.day.clone(), 20, 42);
+    scene.fog = new THREE.Fog(SKY.day.clone(), 27, 64);
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 90);
     const hemi = new THREE.HemisphereLight('#ffffff', '#6b8f4e', 1.4);
     const sun = new THREE.DirectionalLight('#fff4e0', 2.4);
@@ -229,7 +229,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const colliders = [];
     const staticMeshes = []; // projetam sombra só no nível Alto
 
-    const ground = createGround({ half: HALF_WORLD, size: 110 }); // caminhos, areia e canteiros são pintados nele (ground.js)
+    const ground = createGround({ half: HALF_WORLD, size: HALF_WORLD * 2 + 100 }); // caminhos, areia e canteiros são pintados nele (ground.js)
     scene.add(ground.mesh);
 
     // Caminhos de terra batida.
@@ -2438,10 +2438,11 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         syncFreeLook();
         if (wardrobe.isOpen) { wardrobe.render(renderer, dt); return; } // a fazenda para e o palco das skins usa a tela
         // Construção bloqueia as ações do personagem, mas precisa desenhar a grade,
-        // a prévia e os objetos enquanto a pessoa coloca, move ou gira as peças.
-        if (menuOpen() && !farmDecor.active && !benchmarking) return;
+        // a prévia e os objetos enquanto a pessoa coloca, move ou gira as peças. O modo foto também precisa do quadro vivo.
+        if (menuOpen() && !farmDecor.active && !photoMode && !benchmarking) return;
         update(dt, now / 1000);
         setWind(now / 1000, wind);
+        setFocus(player.x, (player.y || 0) + 0.95, player.z);
         draw();
 
         frames++;

@@ -229,10 +229,14 @@ def pine(part, height, base, wide, tiers, per, slot=2, seed=1):
         P = np.concatenate([ring * reach * .74 + (0, y - drop * .62, 0), np.tile([[0, y + drop * .5, 0]], (8, 1))])
         card(part, P, np.concatenate([ring + (0, .5, 0), ring + (0, .5, 0)]), place('dense', np.tile(us, 2), np.repeat([.05, .9], 8)), .38 + .12 * k, slot, [f for i in range(7) for f in ((i, i + 1, i + 8), (i + 1, i + 9, i + 8))], .4)
     top = base + (height - base) * .82
-    for a in (0, 1.05, 2.1):  # ponteira
-        s = np.array([math.cos(a), 0, math.sin(a)]) * .17
-        P = [(0, top - .2, 0) + s * 1.4, (0, top - .2, 0) - s * 1.4, (0, height, 0) - s * .12, (0, height, 0) + s * .12]
-        card(part, P, [s * 3 + (0, .5, 0), -s * 3 + (0, .5, 0), (0, 1, 0), (0, 1, 0)], place('bough', np.array([.95, .05, .42, .58]), np.array([.1, .1, .95, .95])), [.75, .75, 1, 1], slot, [(0, 1, 2), (0, 2, 3)], .8)
+    # Ponteira: três buquês curtos, cada vez menores, e um brotinho.
+    for k, (f, reach) in enumerate(((.06, .36), (.4, .26), (.7, .17))):
+        y = top + (height - top) * f
+        for i in range(5):
+            a = (i + .5 * (k % 2)) / 5 * TAU
+            o, side = np.array([math.sin(a), 0, math.cos(a)]), np.array([math.cos(a), 0, -math.sin(a)]) * reach * .5
+            P = [o * .02 + side * .35 + (0, y + reach * .95, 0), o * .02 - side * .35 + (0, y + reach * .95, 0), o * reach - side + (0, y - reach * .5, 0), o * reach + side + (0, y - reach * .5, 0)]
+            card(part, P, [o * .8 + (0, .5, 0)] * 4, place('bough', np.array([.7, .3, .05, .95]), np.array([.98, .98, .04, .04])), [.6, .6, .98, .98], slot, [(0, 1, 2), (0, 2, 3)], .8)
 
 
 def ribbon(part, base, turn, out, high, width, cell, slot, light=(.5, 1), steps=3, droop=.5, sway=1, wide_at=None, tilt=0.0):
