@@ -51,6 +51,7 @@ import {
 import { FIELD_LEVELS, RECANTO_ADUBO, cellInRects, unlockedFieldRects } from '../../shared/recanto-farm.js';
 import { createGround, setGroundSeason } from './ground.js';
 import { setSeason, setWind, setWorldLights } from './painted.js';
+import { FARM_CORE } from './outskirts.js';
 import { FARM_PIER, VILLAGE_PIER, pierHeight, pierStep } from './pier.js';
 import { LAKE_BENCH, MAIN_ROAD, SCENERY_PATHS, SCENERY_RESERVED, WORLD_HALF, buildScenery } from './scenery.js';
 import {
@@ -61,7 +62,7 @@ const FIELD = RECANTO_FIELD;
 // Centro da plantação inicial (3×3), para o tutorial apontar.
 const FIELD_START = { x: FIELD.x0 + (FIELD_LEVELS[0].i0 + FIELD_LEVELS[0].i1) / 2, z: FIELD.z0 + (FIELD_LEVELS[0].j0 + FIELD_LEVELS[0].j1) / 2 };
 const MAX_TILES = 260; // plantação principal (12×8) + plantações dos terrenos
-const HALF_WORLD = WORLD_HALF; // 23 (era 17): lago, pomar, cercado e celeiro aberto em volta (scenery.js)
+const HALF_WORLD = WORLD_HALF;
 const PLAYER_RADIUS = 0.25;
 // Andar e correr (Bloco E1): anda por padrão; Shift (computador) ou o botão 🏃 (celular) corre.
 const WALK_SPEED = 1.75;
@@ -297,7 +298,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const grassSpots = [];
     let grass = null, wind = 0; // os tufos entram quando os modelos chegam; o vento fica desligado no Baixo e no Médio
     for (let i = 0, tries = 0; i < GRASS_MAX && tries < 5000; tries++) {
-        const x = (rand() - 0.5) * 2 * HALF_WORLD, z = (rand() - 0.5) * 2 * HALF_WORLD;
+        const x = (rand() - 0.5) * 2 * FARM_CORE, z = (rand() - 0.5) * 2 * FARM_CORE;
         if (!isFree(x, z)) continue;
         if (inEquipmentArea(x, z)) { rand(); rand(); continue; } // pomar e estufa: o resto do cenário fica onde estava
         grassSpots.push({ x, z, rotY: rand() * 3, height: 0.2 + rand() * 0.2 });
@@ -433,7 +434,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         const scatter = (names, count, test, heightRange, collideR = 0) => {
             const byName = new Map(names.map(n => [n, []]));
             for (let i = 0, tries = 0; i < count && tries < count * 40; tries++) {
-                const x = (rand() - 0.5) * 2 * (HALF_WORLD + 2), z = (rand() - 0.5) * 2 * (HALF_WORLD + 2);
+                const x = (rand() - 0.5) * 2 * (FARM_CORE + 2), z = (rand() - 0.5) * 2 * (FARM_CORE + 2);
                 if (!test(x, z)) continue;
                 const name = names[Math.floor(rand() * names.length)];
                 const at = { x, z, height: heightRange[0] + rand() * (heightRange[1] - heightRange[0]), rotY: rand() * Math.PI * 2 };
@@ -451,9 +452,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 scene.add(inst.group);
             });
         };
-        const edge = (x, z) => (Math.abs(x) > HALF_WORLD - 3.5 || Math.abs(z) > HALF_WORLD - 3.5) && isFree(x, z, 0.6);
+        const edge = (x, z) => (Math.abs(x) > FARM_CORE - 3.5 || Math.abs(z) > FARM_CORE - 3.5) && isFree(x, z, 0.6);
         scatter(['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_4', 'CommonTree_5', 'Pine_1', 'Pine_2', 'Pine_3'], 74, edge, [3.6, 5.8], 0.55);
-        scatter(['CommonTree_2', 'CommonTree_4', 'Pine_2'], 10, (x, z) => Math.abs(x) < HALF_WORLD - 4 && Math.abs(z) < HALF_WORLD - 4 && isFree(x, z, 1.5), [3.4, 4.6], 0.55);
+        scatter(['CommonTree_2', 'CommonTree_4', 'Pine_2'], 10, (x, z) => Math.abs(x) < FARM_CORE - 4 && Math.abs(z) < FARM_CORE - 4 && isFree(x, z, 1.5), [3.4, 4.6], 0.55);
         scatter(['Bush_Common', 'Bush_Common_Flowers', 'Fern_1', 'Plant_1_Big'], 56, (x, z) => isFree(x, z, 0.3), [0.6, 1.1]);
         scatter(['Flower_3_Group', 'Flower_4_Group', 'Clover_1', 'Mushroom_Common'], 96, (x, z) => isFree(x, z, 0.1), [0.25, 0.45]);
         scatter(['Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3'], 16, (x, z) => isFree(x, z, 0.6), [0.5, 0.9], 0.45);

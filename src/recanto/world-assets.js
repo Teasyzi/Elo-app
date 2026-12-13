@@ -91,9 +91,13 @@ export async function loadInteriorAssets() {
 
 // Akai Ville (bloco E3): prédios e objetos da vila, carregados na primeira ida.
 export async function loadVilaAssets() {
-    const vila = await loadPack('vila');
+    const [vila, plaza] = await Promise.all([loadPack('vila'), loadPack('plaza').catch(() => null)]);
     vila.uuid = 'vila';
-    return { get: name => modelParts(vila, name, { keepNode: true }) };
+    if (plaza) plaza.uuid = 'plaza';
+    return {
+        get: name => modelParts(vila, name, { keepNode: true }),
+        plaza: name => plaza && modelParts(plaza, name, { keepNode: true, real: true })
+    };
 }
 // Escala para o modelo ficar com a altura pedida, apoiado no chão (y = 0).
 export const fitToHeight = (model, height) => {

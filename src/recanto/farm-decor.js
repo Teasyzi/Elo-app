@@ -9,9 +9,10 @@ import {
 import { RECANTO_PLOTS } from '../../shared/recanto-farm.js';
 import { RECANTO_HOUSES } from '../../shared/recanto-house.js';
 import { RECANTO_FIELD } from '../../shared/recanto.js';
-import { WORLD_HALF } from './scenery.js';
+import { FARM_CORE } from './outskirts.js';
 
-const BUILD_LIMIT = WORLD_HALF - 0.5;
+// O save do quintal usa células de meio metro no terreno original.
+const BUILD_LIMIT = FARM_CORE - 0.5;
 
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const price = value => Number(value).toLocaleString('pt-BR');
@@ -255,7 +256,7 @@ export function createFarmDecor(ctx) {
         if (!item || !RECANTO_GARDEN_DECOR[item.i]) return 'Esse objeto não está disponível.';
         if (!assetsReady || !itemModel(item.i)) return 'Carregando o modelo. Tente de novo em instantes.';
         const b = boxOf(item, 0.12);
-        if (b.minX < -BUILD_LIMIT || b.maxX > BUILD_LIMIT || b.minZ < -BUILD_LIMIT || b.maxZ > BUILD_LIMIT) return 'Fora dos limites do mapa.';
+        if (b.minX < -BUILD_LIMIT || b.maxX > BUILD_LIMIT || b.minZ < -BUILD_LIMIT || b.maxZ > BUILD_LIMIT) return 'Decore dentro do quintal, antes das trilhas.';
         const fieldBlocked = (getFieldRects?.() || []).some(r => {
             const field = { minX: RECANTO_FIELD.x0 + r.i0 - 0.58, maxX: RECANTO_FIELD.x0 + r.i1 + 0.58, minZ: RECANTO_FIELD.z0 + r.j0 - 0.58, maxZ: RECANTO_FIELD.z0 + r.j1 + 0.58 };
             return intersects(b, field);

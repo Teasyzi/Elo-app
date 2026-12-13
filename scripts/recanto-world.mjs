@@ -1,6 +1,6 @@
 // Recanto do Elo: o mapa modelado e pintado no Blender (scripts/blender/nature.py e farm.py).
 //
-// Uso: node scripts/recanto-world.mjs [nature|farm|ground]   (Blender: ver scripts/blender/run.mjs). ELO_DRAFT=1 faz uma prova rápida.
+// Uso: node scripts/recanto-world.mjs [nature|farm|ground|plaza]   (Blender: ver scripts/blender/run.mjs). ELO_DRAFT=1 faz uma prova rápida.
 //
 // Grava public/recanto/models/<arquivo>.glb, com um nó por modelo. Materiais (src/recanto/painted.js):
 //   detail  quadro pintado · glass  o mesmo quadro, aceso à noite · leaf  folhagem, com a cor da estação · os outros são
@@ -15,7 +15,7 @@ import { writeGlb } from './blender/glb.mjs';
 import { blender, draft } from './blender/run.mjs';
 
 const OUT = resolve('public/recanto/models'), filter = process.argv[2] || '';
-const PACKS = { nature: ['nature.py', 1024], farm: ['farm.py', 2048] };
+const PACKS = { nature: ['nature.py', 1024], farm: ['farm.py', 2048], plaza: ['plaza.py', 1024] };
 const byte = v => Math.max(0, Math.min(255, Math.round(v)));
 
 for (const [name, [script, size]] of Object.entries(PACKS)) {

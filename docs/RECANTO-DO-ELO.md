@@ -1035,7 +1035,7 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 
 ### 28.29 Fazenda e lagos no Blender (13/12/2026)
 
-O mapa mantém o terreno e os locais de interação. A expansão em [MAPA-RECANTO.svg](MAPA-RECANTO.svg) é uma proposta para a próxima etapa.
+O mapa mantém o terreno e os locais de interação. A expansão em [MAPA-RECANTO.svg](MAPA-RECANTO.svg) foi aprovada e implementada na etapa seguinte (§28.30).
 
 - `npm run recanto:world` refaz os dois pacotes GLB e os três pisos em WebP. Para gerar só uma parte, use `npm run recanto:world -- farm`, `-- nature` ou `-- ground`. Use Blender 4.5 LTS e o caminho de `scripts/blender/run.mjs`. A variável ELO_DRAFT serve para prévias locais. Deixe-a vazia ao gerar a versão final.
 - `npm run recanto:houses` gera as quatro casas, incluindo o conjunto de janela, cortina e suportes internos. As culturas e a mobília continuam separadas em `npm run recanto:crops` e `npm run recanto:interior`.
@@ -1043,3 +1043,9 @@ O mapa mantém o terreno e os locais de interação. A expansão em [MAPA-RECANT
 - `ground.js` combina os caminhos, a areia, a praça, os canteiros e o acesso à porta usando uma máscara por área. `painted.js` controla a estação e a iluminação, e `water.js` desenha os dois lagos. Os píeres de `pier.js` usam coordenadas locais em cada mapa. Ao alterar as tábuas no Blender, confira o apoio dos pés, a sombra, as cordas e a saída para a margem.
 - A vila continua com a arquitetura anterior. Recebeu piso, vegetação, portão, água, píer e barco. O jogador ainda pesca pela interação disponível na vila.
 - Testes em `tests/recanto-world.test.mjs` conferem os arquivos gerados, a vegetação do quintal e do pomar e os limites dos píeres. No navegador, verificar com fazenda inicial e ampliada, banco, lago nas quatro estações, viagem à vila e retorno. Medir novamente em aparelho físico antes de publicar.
+
+### 28.30 Trilhas e primeira rua de Akai Ville (13/12/2026)
+
+O terreno andável da fazenda passou a 62 × 62 m e o da vila a 50 × 50 m. A decoração e as coordenadas salvas continuam no quintal original. A faixa externa de passeio inclui bosque, jardim, trilha de flores e mirante. Ver `outskirts.js` e `trails.js`.
+
+A estalagem e as bancas vêm de `scripts/blender/plaza.py` e `npm run recanto:world -- plaza`. O pacote é solicitado ao entrar na vila. Se faltar, a rua usa as peças anteriores de `vila.glb`. A torre, a ferraria, as moradias e os demais prédios da vila ainda são do pacote antigo.

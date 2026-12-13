@@ -769,3 +769,7 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - Corrigida a abertura do jogo com o editor do quintal. O banco saiu de cima do píer e a faixa em frente ao assento ficou livre. Agora dá para caminhar pelos píeres da fazenda e da vila. A água tem espuma e congela no inverno.
 - Lotes de vegetação e plantações fora da câmera podem ser descartados pelo renderizador. O gerador antigo não sobrescreve os pacotes do Blender.
 - `npm test` no emulador local passou com 59 testes unitários, 41 do Worker e 30 das Rules. Sem mudança no formato de save. Falta validar no celular físico.
+
+### Expansão do Recanto e primeira rua de Akai Ville (13/12/2026)
+- Trilhas pela fazenda e pela vila, bosque, jardim e mirante. A localização das casas e dos lotes foi mantida.
+- Estalagem e barracas de feira feitas no Blender. Trio, feira e pesca conferidos pelo rótulo de interação no jogo local. Falta medir no celular.

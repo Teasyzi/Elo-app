@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { RECANTO_GARDEN_DECOR } from '../shared/recanto-garden.js';
 import { RECANTO_TREE_IDS } from '../shared/recanto-perks.js';
+import { FARM_CORE, FARM_HALF, VILLAGE_HALF, outskirts } from '../src/recanto/outskirts.js';
 import { FARM_PIER, VILLAGE_PIER, pierHeight, pierStep } from '../src/recanto/pier.js';
 
 const read = file => readFileSync(new URL('../public/recanto/' + file, import.meta.url));
@@ -54,4 +55,24 @@ test('andar no píer para nas cordas e permite voltar à margem', () => {
         const shore = pierStep(p, end.x, end.z, 4, 0);
         assert.equal(pierHeight(p, shore.x, shore.z), 0);
     }
+});
+
+test('expansão mantém o quintal e deixa as trilhas livres', () => {
+    assert.equal(FARM_CORE, 23);
+    for (const village of [false, true]) {
+        const { shapes, trees, lamps } = outskirts(village);
+        const line = shapes[0].line;
+        assert.deepEqual(line[0], line.at(-1));
+        for (const [x, z] of line) {
+            const edge = Math.max(Math.abs(x), Math.abs(z));
+            assert.ok(edge < (village ? VILLAGE_HALF : FARM_HALF));
+            assert.ok(edge > (village ? 19 : FARM_CORE));
+            for (const p of [...trees, ...lamps]) assert.ok(Math.hypot(p.x - x, p.z - z) > 1.2);
+        }
+    }
+});
+
+test('primeira rua de Akai Ville inclui a estalagem e as três barracas', () => {
+    const { nodes } = pack('plaza');
+    for (const id of ['AkaiInn', 'Harvest', 'Grove', 'Sunrise']) assert.ok(nodes.has(id), id);
 });

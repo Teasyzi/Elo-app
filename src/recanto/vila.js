@@ -9,6 +9,8 @@
 // À noite as janelas acendem e a fogueira ilumina a praça; o sino toca às 6h, 12h e 18h.
 
 import * as THREE from 'three';
+import { VILLAGE_HALF as HALF } from './outskirts.js';
+import { buildTrails } from './trails.js';
 import { VILLAGE_PIER, pierHeight } from './pier.js';
 import { createWater } from './water.js';
 import { createGround } from './ground.js';
@@ -29,7 +31,7 @@ import {
 } from '../../shared/recanto-trio.js';
 
 export const VILA_ORIGIN = { x: 0, z: 170 };
-const HALF = 19; // metade do lado andável
+
 const S = 2; // escala dos prédios do pacote (vêm pequenos para o personagem de 1,55 m)
 
 // Pontos (coordenadas da vila; somadas a VILA_ORIGIN).
@@ -255,6 +257,7 @@ export function createVila(ctx) {
         // Chão: grama, praça de pedra, caminhos de terra e o lago.
         ground = createGround({ x: O.x, z: O.z, half: HALF, size: HALF * 2 + 50 });
         group.add(ground.mesh);
+        buildTrails(group, ground, colliders, O);
         const shapes = [];
         const road = (x1, z1, x2, z2, w) => shapes.push({ kind: 'earth', line: [[O.x + x1, O.z + z1], [O.x + x2, O.z + z2]], w });
         road(0, 18.6, 0, 8, 2.4);            // portão → praça
@@ -269,7 +272,18 @@ export function createVila(ctx) {
         colliders.push({ type: 'circle', lake: true, x: O.x - 11, z: O.z + 15, r: 3.9 });
 
         // Prédios.
-        place('Inn', 0, -10, { scale: 2.2 });
+        const painted = (name, x, z, rotY = 0) => {
+            const model = assets.plaza(name);
+            if (!model) return false;
+            const prop = makeProp(model, { x, z, scale: 1, rotY });
+            prop.traverse(o => { if (o.isMesh) o.userData.thing = true; });
+            group.add(prop);
+            return true;
+        };
+        if (painted('AkaiInn', 0, -10)) {
+            colliders.push({ type: 'box', minX: O.x - 3.4, maxX: O.x + 3.4, minZ: O.z - 13, maxZ: O.z - 7 });
+            colliders.push({ type: 'box', minX: O.x - 1.6, maxX: O.x + 1.6, minZ: O.z - 7, maxZ: O.z - 6 });
+        } else place('Inn', 0, -10, { scale: 2.2 });
         place('BellTower', 11.5, -12, { rot: -0.35 });
         place('House2', -11, -11, { rot: 0.35 });
         place('House3', -15.2, -3, { rot: -Math.PI / 2 });
@@ -287,14 +301,14 @@ export function createVila(ctx) {
         place('Gazebo', -5.8, -3.2, { rot: 0.3, scale: 2.7 });
 
         // Feira: três barracas viradas para a praça, carroça, barris e caixotes.
-        place('Stand2', 8.6, -2.8, { rot: -Math.PI / 2, scale: 2.3 });
-        place('Stand1', 8.6, 1, { rot: 0, scale: 2.3 });
-        place('Stand2', 8.6, 4.8, { rot: -Math.PI / 2, scale: 2.3 });
+        for (const [name, z] of [['Harvest', -2.8], ['Grove', 1], ['Sunrise', 4.8]]) {
+            if (painted(name, 8.6, z, -Math.PI / 2)) {
+                colliders.push({ type: 'box', minX: O.x + 7.83, maxX: O.x + 9.45, minZ: O.z + z - 1.35, maxZ: O.z + z + 1.35 });
+            } else place('Stand2', 8.6, z, { rot: -Math.PI / 2, scale: 2.3 });
+        }
         place('Cart', 10.6, 8, { rot: 0.4, scale: 2.3 });
         [[10.2, -5.2], [10.8, -4.6], [10.1, 7.1]].forEach(([x, z]) => place('Barrel', x, z, { scale: 4.4 }));
         [[10.4, 6.2], [10.9, 6.5], [10.6, 6.35, true]].forEach(([x, z]) => place('Crate', x, z, { scale: 4 }));
-        place('Bags', 7.4, 1.6, { scale: 3, solid: false });
-        place('Package', 7.4, -2.2, { scale: 3, solid: false });
         place('Cauldron', 4.2, -7, { scale: 3 });
         [[11.4, 9.5], [11.8, 10.2], [12.2, 9.4]].forEach(([x, z]) => place('Hay', x, z, { scale: 5 }));
 
@@ -323,7 +337,9 @@ export function createVila(ctx) {
         const treeItems = new Map();
         for (let k = 0; k < 70; k++) {
             const a = rand() * Math.PI * 2, d = HALF + 2 + rand() * 8;
-            const x = Math.cos(a) * d, z = Math.sin(a) * d;
+            // Contorno quadrado deixa os quatro cantos do circuito livres.
+            const radius = d / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));
+            const x = Math.cos(a) * radius, z = Math.sin(a) * radius;
             if ((z > HALF && Math.abs(x) < 4) || Math.hypot(x + 11, z - 15) < 6) continue; // portão e lago
             const name = trees[Math.floor(rand() * trees.length)];
             if (!treeItems.has(name)) treeItems.set(name, []);
@@ -770,7 +786,7 @@ export function createVila(ctx) {
     const deckAt = p => pierHeight(VILLAGE_PIER, p.x - O.x, p.z - O.z);
     const collide = (player, R) => {
         player.x = Math.max(O.x - HALF, Math.min(O.x + HALF, player.x));
-        player.z = Math.max(O.z - HALF, Math.min(O.z + HALF - 0.6, player.z));
+        player.z = Math.max(O.z - HALF, Math.min(O.z + HALF, player.z));
         colliders.forEach(c => { if (!c.lake || !deckAt(player)) pushOut(player, c, R); });
         villagers.forEach(npc => { if (npc.character?.group.visible) pushOut(player, { type: 'circle', x: O.x + npc.x, z: O.z + npc.z, r: 0.34 }, R); });
     };

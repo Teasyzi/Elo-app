@@ -3,6 +3,8 @@
 // Os lugares ficam reservados (nada de árvore aleatória em cima) e os caminhos ligam tudo à estrada.
 
 import * as THREE from 'three';
+import { FARM_CORE } from './outskirts.js';
+import { buildTrails } from './trails.js';
 import { FARM_PIER } from './pier.js';
 import { thing } from './things.js';
 import { createWater } from './water.js';
@@ -16,7 +18,7 @@ const glowTexture = () => {
     return new THREE.CanvasTexture(c);
 };
 
-export const WORLD_HALF = 23; // metade do lado andável (era 17)
+export { FARM_HALF as WORLD_HALF } from './outskirts.js';
 
 const POND = { x: -15, z: 14, rx: 3.6, rz: 2.8 };
 // Banco do lago: meio do assento, altura do topo do assento, para onde se olha (o lago) e onde se fica de pé ao levantar.
@@ -24,7 +26,7 @@ export const LAKE_BENCH = { x: POND.x, z: POND.z + POND.rz + 1.45, rot: Math.PI,
 const LAMPS = [-19, -12.5, -3, 4.2, 15, 20.5].map(x => ({ x, z: -2.65 }));
 
 // Caminhos novos (x, z, largura, profundidade) e o trecho que substitui a estrada principal.
-export const MAIN_ROAD = [0, -1.6, WORLD_HALF * 2, 1.2];
+export const MAIN_ROAD = [0, -1.6, FARM_CORE * 2, 1.2];
 export const SCENERY_PATHS = [
     [-13, 4.6, 1.2, 11.2],                       // estrada → lago
     [17.5, 4.6, 1.2, 12.4],                      // estrada → terreno do leste
@@ -40,6 +42,7 @@ export const SCENERY_RESERVED = [
 export function buildScenery({ scene, colliders, ground }) {
     const group = new THREE.Group();
     scene.add(group);
+    buildTrails(group, ground, colliders);
 
     // Lago: areia, água, píer, barquinho e banco.
     ground.set('lake', [{ kind: 'sand', x: POND.x, z: POND.z, rx: POND.rx + 0.75, rz: POND.rz + 0.75 }]);
