@@ -2,11 +2,10 @@
 //   loadCharacter(look) → Promise<{ group, update(dt, moving, intensity), setMood(mood), swing(), dispose() }>
 // (mesma interface do personagem provisório, character.js)
 //
-// Há dois modelos. O boneco próprio do jogo (character-elo.js) é o padrão. Quem veste alguma skin da loja usa
-// ainda o Ultimate Modular Men/Women (Quaternius, CC0; scripts/recanto-assets.mjs), até as skins ganharem a
-// versão nova. No modular, cada roupa tem 4 partes (cabeça, corpo, pernas, pés) com o mesmo esqueleto, então dá para usar a
-// cabeça (cabelo) de uma roupa no corpo de outra. As cores vêm do avatar, pelos nomes dos materiais.
+// O personagem do Elo usa as skins sob demanda. O modular antigo é reserva
+// se o modelo base falhar. A prévia exige o visual escolhido por inteiro.
 
+import { skinBytes } from './skin-download.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -82,7 +81,10 @@ const hoeBaked = new Map();
 const cache = new Map();
 const loadGltf = file => {
     if (!cache.has(file)) {
-        const promise = loader.loadAsync(`${MODELS_URL}${file}.glb`);
+        const url = `${MODELS_URL}${file}.glb`;
+        const promise = file.startsWith('elo/skin-')
+            ? skinBytes(file.slice(4) + '.glb', url).then(bytes => loader.parseAsync(bytes, ''))
+            : loader.loadAsync(url);
         promise.catch(() => cache.delete(file));
         cache.set(file, promise);
     }
@@ -265,8 +267,9 @@ const ownMaterials = (root, { lighted = false } = {}) => {
     return [...bySource.values()];
 };
 
-export async function loadCharacter(look) {
-    try { return controlCharacter(await buildEloCharacter(look, loadGltf)); } catch (error) {
+export async function loadCharacter(look, { strict = false } = {}) {
+    try { return controlCharacter(await buildEloCharacter(look, loadGltf, strict)); } catch (error) {
+        if (strict) throw error;
         console.warn('Recanto: boneco do Elo indisponível, usando o modelo antigo', error);
         return controlCharacter(await buildModular(look));
     }

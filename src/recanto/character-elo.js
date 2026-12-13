@@ -63,7 +63,7 @@ const HAIR_FIT = { spiky: 1.2, quiff: 1.22, side: 1.17, wavy: 1.16, ponytail: 1.
 const HEAD_CENTRE = [0, 1.308, 0.008]; // m, na proporção do jogo
 
 // Lista do que montar: { piece, only(parte), scale }.
-export const choosePieces = async (look, loadGltf) => {
+export const choosePieces = async (look, loadGltf, strict = false) => {
     const body = look.body === 'f' ? 'f' : 'm', read = file => readPiece(file, loadGltf);
     const top = ELO_OUTFITS[body].includes(look.top) ? look.top : 'tshirt', hair = ELO_HEADS.has(look.hair) ? look.hair : 'short';
     const headFile = name => `head-${name}${ELO_HEADS_BY_BODY.has(name) ? `-${body}` : ''}`;
@@ -71,11 +71,21 @@ export const choosePieces = async (look, loadGltf) => {
 
     // Corpo, pernas e pés: cada parte vem da skin vestida ou da roupa do avatar.
     const files = new Map();
-    // Skin que não baixou (sem internet) não derruba o personagem: aquela parte fica com a roupa do avatar.
-    for (const part of ['body', 'legs', 'feet']) { const skin = skinOf(look, part), file = skin && await read(skin).then(() => skin, () => '') || `${body}-${top}`; files.set(file, [...(files.get(file) || []), part]); }
+    // Uma requisição por arquivo mesmo se as quatro partes forem da mesma skin.
+    // Na fazenda, usar o avatar nas partes indisponíveis sem alterar o save.
+    const wanted = [...new Set(['head', 'body', 'legs', 'feet'].map(part => skinOf(look, part)).filter(Boolean))];
+    const available = new Map();
+    await Promise.all(wanted.map(async file => {
+        try { available.set(file, await read(file)); }
+        catch (error) { if (strict) throw error; }
+    }));
+    for (const part of ['body', 'legs', 'feet']) {
+        const skin = skinOf(look, part), file = available.has(skin) ? skin : `${body}-${top}`;
+        files.set(file, [...(files.get(file) || []), part]);
+    }
     files.forEach((parts, file) => add(file, name => parts.includes(name)));
 
-    const gearFile = skinOf(look, 'head'), gear = gearFile ? await read(gearFile).catch(() => null) : null, base = gear?.base || '', hides = gear?.hides || [];
+    const gearFile = skinOf(look, 'head'), gear = available.get(gearFile), base = gear?.base || '', hides = gear?.hides || [];
     // Quem usa véu continua de véu com qualquer skin: a peça vai por cima dele.
     const veil = hair === 'hijab', under = gear && (hair === 'hat' || hair === 'beanie') ? (body === 'f' ? 'bob' : 'short') : hair;
     // Careca, calvo, nagô e cabelo raspado cabem embaixo de qualquer chapéu ou capuz, sem franja aparecendo.
@@ -323,9 +333,9 @@ const cloneBones = (node, bones) => {
 };
 
 // Devolve o que o controlador de animações (character-gltf.js) precisa: modelo, ossos, animações e rosto.
-export async function buildEloCharacter(look, loadGltf) {
+export async function buildEloCharacter(look, loadGltf, strict = false) {
     const body = look.body === 'f' ? 'f' : 'm';
-    const [anims, list] = await Promise.all([loadGltf(`elo/${body}-anims`), choosePieces(look, loadGltf)]);
+    const [anims, list] = await Promise.all([loadGltf(`elo/${body}-anims`), choosePieces(look, loadGltf, strict)]);
     const { bones: order, grips, sit } = anims.scene.userData;
     const bones = new Map(), model = new THREE.Group();
     model.add(cloneBones(anims.scene.getObjectByName('Root'), bones));

@@ -44,9 +44,12 @@ export function createWardrobe(ctx) {
     const $ = name => el.querySelector(`[data-dress="${name}"]`);
 
     // O que está no palco: a skin inteira, o visual do avatar ou uma mistura, e o que dá para fazer com ele.
+    let previewId = 0, status = 'ready';
     const picked = () => {
         const id = draft.head || '', whole = same(draft, all(id));
         const base = !whole ? { name: 'Sua mistura', rarity: '' } : id ? { id, name: RECANTO_SKINS[id].name, rarity: recantoSkinRarity(id) } : { name: 'Meu visual', rarity: '' };
+        if (status === 'loading') return { ...base, label: 'Carregando…', icon: 'ph-spinner' };
+        if (status === 'failed') return { ...base, label: 'Tentar de novo', icon: 'ph-arrow-clockwise', run: () => preview() };
         if (same(draft, worn()) && tab === 'me' && whole && !id) return { ...base, label: 'Pronto', icon: 'ph-check', run: () => close() };
         if (same(draft, worn())) return { ...base, label: 'Usando', icon: 'ph-check-circle' };
         if (RECANTO_WEAR_PARTS.every(p => has(draft[p]))) return { ...base, label: 'Vestir', icon: 'ph-t-shirt', run: wear };
@@ -138,7 +141,16 @@ export function createWardrobe(ctx) {
             c.setAttribute('aria-pressed', on);
         });
     };
-    const preview = quiet => stage?.show({ ...save().look, wear: { ...draft } }, picked().rarity, quiet);
+    const preview = async quiet => {
+        const id = ++previewId, current = stage;
+        if (!current) return;
+        if (!quiet) { status = 'loading'; renderPick(); } // arrastando a cor, o botão não pisca
+        const shown = await current.show({ ...save().look, wear: { ...draft } }, picked().rarity, quiet);
+        if (stage !== current || id !== previewId) return;
+        status = shown ? 'ready' : 'failed';
+        if (!shown) toast('Não deu para carregar a prévia. Confira sua conexão e tente de novo.');
+        renderPick();
+    };
     const setView = name => {
         stage?.view(name);
         const b = $('zoom'), face = name === 'face';
@@ -254,7 +266,10 @@ export function createWardrobe(ctx) {
             if (!stage || (id && RECANTO_SKINS[id]?.body !== body())) return;
             sfx('select');
             const next = slotPart() ? { ...draft, [part]: id } : all(id);
-            if (same(next, draft)) return;
+            if (same(next, draft)) {
+                if (status === 'failed') preview();
+                return;
+            }
             draft = next;
             renderPick(); preview();
         },

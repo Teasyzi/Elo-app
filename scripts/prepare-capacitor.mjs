@@ -15,6 +15,12 @@ for (const file of required) {
   if (!existsSync(`www/${file}`)) throw new Error(`Asset obrigatório ausente no APK: www/${file}`);
 }
 
+const models = await readdir('www/recanto/models/elo');
+if (models.some(file => /^skin-.*\.glb$/.test(file))) throw new Error('Modelos sob demanda entraram no APK.');
+if (!models.includes('m-anims.glb') || !existsSync('www/recanto/skins/m-knight.webp')) {
+  throw new Error('O APK deve conter o avatar básico e as fotos do catálogo.');
+}
+
 const nativeIndex = await readFile('www/index.html', 'utf8');
 if (!nativeIndex.includes(`versionCode: ${versionCode}`)) throw new Error('window.__ELO_BUILD_INFO__ não foi injetado em www/index.html');
 

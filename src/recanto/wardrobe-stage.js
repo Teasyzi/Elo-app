@@ -67,12 +67,16 @@ export function createWardrobeStage({ host, slot }) {
         const mine = ++token;
         clearTimeout(slow);
         slow = setTimeout(() => slot.classList.add('is-loading'), 250);
-        return loadCharacter(look).then(next => {
+        return loadCharacter(look, { strict: true }).then(next => {
             if (gone || mine !== token) { next.dispose(); return; }
             if (char) { scene.remove(char.group); char.dispose(); if (!quiet) pop = 0; }
             char = next; base = char.group.scale.x;
             scene.add(char.group);
-        }).catch(error => { console.warn('Recanto: prévia indisponível', error); }).finally(() => {
+            return true;
+        }).catch(error => {
+            console.warn('Recanto: prévia indisponível', error);
+            return false;
+        }).finally(() => {
             if (mine !== token) return;
             clearTimeout(slow);
             slot.classList.remove('is-loading');

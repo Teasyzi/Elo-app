@@ -1,3 +1,4 @@
+import { androidPublic, skinManifest } from './scripts/skin-assets.mjs';
 import { defineConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import { eloServiceWorker, eloAndroidBuild, eloPhosphorWoff2, eloRootFiles } from './scripts/vite-plugins.mjs';
@@ -9,8 +10,10 @@ export default defineConfig(({ mode }) => {
   return {
     // Caminhos relativos: funciona em https://<user>.github.io/Elo-app/ e dentro do APK.
     base: './',
-    plugins: [eloPhosphorWoff2(), tailwindcss(), eloRootFiles(), eloServiceWorker(), android && eloAndroidBuild()].filter(Boolean),
+    define: { __ELO_SKINS__: JSON.stringify(skinManifest(android)) },
+    plugins: [android && androidPublic(), eloPhosphorWoff2(), tailwindcss(), eloRootFiles(), eloServiceWorker(), android && eloAndroidBuild()].filter(Boolean),
     build: {
+      copyPublicDir: !android,
       outDir: android ? 'www' : 'dist',
       emptyOutDir: true,
       assetsDir: 'assets',
