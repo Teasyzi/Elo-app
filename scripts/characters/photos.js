@@ -40,7 +40,7 @@ export async function skinPhoto(id) {
     const { renderer, scene } = studio, skin = RECANTO_SKINS[id];
     const n = [...skin.theme].reduce((sum, c) => sum + c.charCodeAt(0), 0), [tone, hairColor] = FACES[n % FACES.length];
     const hair = skin.body === 'f' ? ['long', 'bob', 'bun'][n % 3] : ['short', 'curly'][n % 2];
-    const char = await loadCharacter({ ...defaultRecantoLook(), body: skin.body, hair, hairColor, skin: tone, wear: Object.fromEntries(RECANTO_WEAR_PARTS.map(part => [part, id])) });
+    const char = await loadCharacter({ ...defaultRecantoLook(), body: skin.body, hair, hairColor, skin: tone, wear: Object.fromEntries(RECANTO_WEAR_PARTS.map(part => [part, id])) }, { strict: true });
     scene.add(char.group);
     char.group.rotation.y = 0.32;
     for (let i = 0; i < 6; i++) char.update(1 / 30, false);

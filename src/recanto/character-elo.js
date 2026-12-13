@@ -131,7 +131,9 @@ const assemble = (list, look) => {
             c.toArray(color, (v0 + i) * 3);
             // Tecido: sombra, costura, estampa e tipo (meio = pano, cheio = pelúcia). uv.x: de qual arquivo vem a estampa.
             if (part.paint) { // pintada no Blender: a cor e o metal vêm da textura; aqui vai só qual delas
-                color.set(part.paint.subarray(i * 3, i * 3 + 3), (v0 + i) * 3); cloth.set([127, slot * 16, 0, -127], (v0 + i) * 4);
+                // Pele: a textura traz só a sombra, e a cor do ponto é a do avatar.
+                if (!tone.slot) color.set(part.paint.subarray(i * 3, i * 3 + 3), (v0 + i) * 3);
+                cloth.set([127, slot * 16, 0, tone.slot ? -90 : -127], (v0 + i) * 4);
                 fx[(v0 + i) * 3 + 1] = tone.sway ? THREE.MathUtils.clamp((0.74 - y) * 2.8, 0, 1) : 0;
                 continue;
             }
@@ -195,7 +197,7 @@ const printCode = count => (!count ? '' : `
     // Peça pintada no Blender: a textura já traz cor, sombra de contato e quinas.
     if (vCloth.w < -0.5) {
         vec4 eloCoat = ${pick(count, 'vCloth.y * 7.9375', 'vPaint')};
-        diffuseColor.rgb = eloCoat.rgb;
+        diffuseColor.rgb = eloCoat.rgb * (vCloth.w > -0.85 ? diffuseColor.rgb : vec3(1.0));
         eloCoated = clamp((1.0 - eloCoat.a) * 2.0, 0.0, 1.0);
     }`);
 const ARM_HEIGHT = '0.9972'; // altura do braço na pose de ligação (m)
@@ -270,7 +272,7 @@ const shade = (material, motion, prints = []) => {
                 outgoingLight = mix(outgoingLight, diffuseColor.rgb * 1.3 + 0.06, max(-eloMatter, 0.0));
                 #include <opaque_fragment>`);
     };
-    material.customProgramCacheKey = () => `elo-character-v6-${prints.length}`;
+    material.customProgramCacheKey = () => `elo-character-v7-${prints.length}`;
 };
 // Armação: acetato ou metal, com um reflexo do céu que não depende da posição do sol.
 const frameMaterial = () => {

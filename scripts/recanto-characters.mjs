@@ -26,6 +26,7 @@ import { GLASSES } from './characters/glasses.mjs';
 import { outfitPieces } from './characters/outfits.mjs';
 import { BASES, skinKit } from './characters/skin-kit.mjs';
 import { SKINS } from './characters/skins.mjs';
+import { PAINTED } from './characters/painted.mjs';
 import { HEAD_SHADE, bakePrints, openness } from './characters/prints.mjs';
 import { kit } from './characters/outfits.mjs';
 import { ELO_FACE, ELO_HEADS_BY_BODY, ELO_OUTFITS } from '../src/recanto/elo-catalog.js';
@@ -181,6 +182,7 @@ for (const [name, make] of Object.entries(GLASSES)) await write(`glasses-${name}
 for (const body of ['m', 'f']) for (const name of ELO_OUTFITS[body]) await write(`${body}-${name}`, () => outfitPieces(body, name));
 for (const [name, make] of Object.entries(BASES)) await write(`base-${name}`, make);
 for (const [name, { both, make }] of Object.entries(SKINS)) {
+    if (PAINTED[name] || PAINTED[name + '-m']) continue;
     for (const body of both ? ['m', 'f'] : ['']) { const extras = {}; await write(`skin-${name}${body && `-${body}`}`, () => { const kit = skinKit(body || 'm'); make(kit.k); Object.assign(extras, kit.extras); return kit.finish(); }, extras); }
 }
 console.log(`Total: ${Math.round(total / 1024)} KB`);

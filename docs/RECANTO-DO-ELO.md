@@ -1103,3 +1103,12 @@ Pedido do usuário: "Skins, 1º bloco", no estilo do cavaleiro (§28.27).
 - **Provas:** `ELO_OUT=<pasta>` grava fora de `public/`, e o comando aceita vários nomes separados por vírgula.
 - **Sobra:** `scripts/characters/skins-animals.mjs` (as receitas antigas) não é mais importado por ninguém. Ficou até o usuário decidir.
 - **Faltam 64 skins** no estilo antigo.
+
+### 28.36 · História e lendas no Blender (13/12/2026)
+
+O segundo bloco reúne 12 temas e 24 opções da loja. Rei, príncipe, medieval, grego, yukata, Akai, faraó, pirata e caubói têm dois arquivos por tema. Viking, samurai e ninja usam uma malha por tema para os dois corpos. Os mesmos ids continuam valendo nas compras e no guarda-roupa.
+
+- Os moldes em `scripts/blender/wear_kit.py` recebem as medidas do corpo. Os scripts em `scripts/blender/skins` combinam moldes e tecidos. Por exemplo, `npm run recanto:painted -- pirate-m,pirate-f,ninja` refaz os três arquivos indicados.
+- A textura de uma peça de pele traz a sombra. O material em `character-elo.js` multiplica essa sombra pelo tom da pessoa. As peças que devem balançar continuam marcadas à parte.
+- O avental do vestido medieval acompanha as mesmas dobras da saia para evitar que o verde apareça por cima na corrida. O pirata leva a caveira na frente do chapéu e o cinto por dentro da casaca.
+- A geração das miniaturas exige o modelo selecionado. Se o download falhar, o estúdio interrompe a captura. No jogo, o avatar continua disponível quando uma skin falta.

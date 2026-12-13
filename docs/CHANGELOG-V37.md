@@ -797,3 +797,9 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - Gatinho, ursinho, coelhinho, panda, sapinho, dino, raposa, pinguim, tubarão, vaquinha, porquinho, pintinho, unicórnio, dragão e abelhinha refeitos como macacões de pelúcia, com fotos novas na loja (`docs/RECANTO-DO-ELO.md` §28.35). São 30 skins do catálogo, com os mesmos nomes, preços e ids.
 - **Corrigido:** barba cheia ou comprida atravessava a borda do capuz e do elmo. Agora fica curta por dentro.
 - Sem mudança no save, nas Rules ou no Worker. Testes: 67 unitários, Worker 41/41 e Rules 30/30. **Falta:** celular de verdade.
+
+### Recanto · História e lendas no Blender (13/12/2026)
+
+- Segundo bloco com 12 temas, 21 arquivos e 24 fotos novas da loja. Inclui roupas da realeza, trajes da Akai Ville e fantasias históricas.
+- Pele exposta acompanha o tom do avatar. Ajustados o avental medieval e a casaca do pirata. O gerador antigo agora preserva as skins convertidas.
+- Mesmos ids, preços e compras. Download por escolha, sem mudança nas Rules ou no Worker. Ver §28.36 de RECANTO-DO-ELO.

@@ -6,6 +6,7 @@
 // O Blender modela em metros, na proporção do jogo, calcula luz de contato e quinas e pinta a textura. Aqui entram os
 // ossos e pesos (os mesmos de rig.mjs), a redução das malhas e a gravação em public/recanto/models/elo/skin-*.glb.
 // extras.painted avisa o jogo (src/recanto/character-elo.js) que a cor vem da textura: no alfa, 1 é fosco e 0,5 é metal.
+// Peça com tint='skin' é pintada de branco, só com a sombra: o jogo multiplica pela cor de pele do avatar.
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -51,7 +52,7 @@ for (const [name, extras] of Object.entries(PAINTED)) {
         const colorAt = (u, v) => { const x = Math.min(info.width - 1, Math.max(0, Math.round(u * info.width))), y = Math.min(info.height - 1, Math.max(0, Math.round(v * info.height))); return pixels.subarray((y * info.width + x) * info.channels, (y * info.width + x) * info.channels + 3); };
 
         const doc = new Document().setLogger(new Logger(Logger.Verbosity.WARN)), buffer = doc.createBuffer(), scene = doc.createScene(`skin-${name}`), nodes = new Map();
-        const tones = [{ hex: '#ffffff' }, { hex: '#ffffff', sway: 1 }]; // o segundo balança com o movimento (capa e saia)
+        const tones = [{ hex: '#ffffff' }, { hex: '#ffffff', sway: 1 }, { slot: 'skin' }]; // o segundo balança com o movimento (capa e saia); o terceiro recebe a cor de pele do avatar
         const tally = {}; // na prova: triângulos por peça, depois e antes da redução
         let triangles = 0;
         for (const piece of pieces) {
@@ -65,7 +66,7 @@ for (const [name, extras] of Object.entries(PAINTED)) {
                 if (!moved.has(v)) {
                     moved.set(v, g.tone.length);
                     const uv = piece.uv.slice(v * 2, v * 2 + 2);
-                    g.position.push(...piece.position.slice(v * 3, v * 3 + 3)); g.normal.push(...piece.normal.slice(v * 3, v * 3 + 3)); g.uv.push(...uv); g.tone.push(piece.sway ? 1 : 0);
+                    g.position.push(...piece.position.slice(v * 3, v * 3 + 3)); g.normal.push(...piece.normal.slice(v * 3, v * 3 + 3)); g.uv.push(...uv); g.tone.push(piece.tint === 'skin' ? 2 : piece.sway ? 1 : 0);
                     g.color.push(...[...colorAt(...uv)].map(c => Math.round((c / 255) ** 2.2 * 255)), 255); // cor do contorno (linear)
                     for (let q = 0; q < 4; q++) { const [bone, w] = weights[v][q] || ['Root', 0]; g.joints.push(BONES.indexOf(bone)); g.weights.push(w); }
                 }
