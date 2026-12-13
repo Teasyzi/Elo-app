@@ -715,3 +715,14 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - Só acrescentam permissões: a versão publicada do app (0.9.2-rc6) continua salvando como antes.
 - Conferido: as Rules do ar foram comparadas antes (iguais a `bca31eb`) e depois (iguais às da branch); Worker 41/41 e Rules 29/29 no emulador.
 - Site, APK, Worker e índices não mudaram.
+
+## Recanto — tela de skins, câmera e nomes dos animais (13/12/2026)
+- **Tela de skins nova** (guarda-roupa da casa): o personagem aparece grande num pedestal, de frente, e gira ao arrastar ou com as setas. Tocar numa skin mostra a prévia nele, sem gastar nada; o botão grande embaixo compra ou veste. Abas **Loja**, **Catálogo**, **Minhas** (inteira ou por parte) e **Rosto**.
+  - O cartão e o fundo mudam de cor pela raridade (Comum, Rara, Épica, Lendária), que sai do preço: até 1.900, de 2.000, de 2.500 e de 3.000 moedas em diante.
+  - Usa o mesmo renderer do jogo (a fazenda para enquanto a tela está aberta). Código em `wardrobe.js` e `wardrobe-stage.js`; saiu o painel antigo do `game.js`.
+- **Câmera (computador):** segurar o botão **direito** e arrastar gira de novo. Clicar com o direito continua sendo a ação, agora ao soltar o botão.
+- **Câmera (computador e celular):** girar em puxões rápidos não faz mais a vista voltar sozinha ao padrão. Só dois toques parados voltam.
+- **Câmera livre (tecla C):** uma tela aberta solta o mouse e, ao fechar, o modo volta sozinho. Também continua ligado ao atravessar o portal. Se o navegador não deixar prender de novo, um aviso pede um clique na tela. Esc continua saindo do modo.
+- **Nomes dos animais:** quem compra escolhe o nome (com sugestão e sorteio), e o lápis no painel troca o nome de quem já mora lá. Até 14 letras, sem repetir na mesma fazenda, porque a visita e o Worker acham o animal pelo nome. A personalidade passa a ser guardada no animal (`t`) e não muda com o nome.
+- **Testes:** sintaxe, build, unitários 33/33, Worker 41/41 e Rules 29/29 (as Rules não mudaram). Na tela: 1280×720 e 812×375, no Médio, no Baixo e no Ultra; a câmera livre e os botões do mouse num Edge de verdade, com cliques e teclas reais.
+- **Falta:** celular de verdade; câmera livre ao atravessar o portal.

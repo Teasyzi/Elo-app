@@ -102,6 +102,9 @@ export const RECANTO_SKINS = Object.fromEntries(['m', 'f'].flatMap(body => THEME
 export const RECANTO_SKIN_IDS = Object.keys(RECANTO_SKINS);
 export const RECANTO_WEAR_PARTS = ['head', 'body', 'legs', 'feet'];
 export const recantoSkinsFor = body => RECANTO_SKIN_IDS.filter(id => RECANTO_SKINS[id].body === body);
+// Raridade: sai do preço e só muda a cor do cartão e do fundo na tela de skins.
+export const RECANTO_SKIN_RARITIES = { comum: 'Comum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária' };
+export const recantoSkinRarity = id => { const price = RECANTO_SKINS[id]?.price || 0; return price >= 3000 ? 'lendaria' : price >= 2500 ? 'epica' : price >= 2000 ? 'rara' : 'comum'; };
 
 // ---------- Loja da semana ----------
 // Toda segunda (00:00 de Brasília) entram RECANTO_SKIN_OFFERS temas, iguais para todo mundo.

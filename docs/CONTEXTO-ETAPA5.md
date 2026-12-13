@@ -55,7 +55,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `ab3ebe1` | **Recanto bloco D3**: caixa de correio, placa de recados, presentes, bilhetes e notificação da visita |
 | 10/12 | **Recanto bloco E1 + E2**: animações da UAL, ferramenta na mão, caixote, andar/correr, câmera livre, ver de frente, sentar e qualidade Ultra (§28 do RECANTO-DO-ELO.md) |
 
-Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 27/27** (`npm run test:unit`). O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
+Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 33/33** (`npm run test:unit`). O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
 ## 3. Backlog
 - 🟢 **Amizades (primeira leva feita, parte 19 no changelog).** Ideias da próxima leva, ainda não aprovadas:
@@ -138,8 +138,9 @@ Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 27
 **Quebrado:**
 - **Atualização obrigatória do APK** não obriga: `minimumVersionCode` não é lido por `src/android/android-distribution-v36-12.js`.
 - **Dois aparelhos abertos ao mesmo tempo:** vale a última gravação.
+- **Esc** no painel dos animais, dos terrenos, da bancada, das máquinas ou dos móveis sai do Recanto em vez de fechar o painel (`onKeyDown` em `game.js`; visto no código em 13/12/2026, falta o ok para corrigir).
 
-**Ainda sem conferir na tela:** conversa, presente e pedido dos moradores; visita real entre duas contas.
+**Ainda sem conferir na tela:** conversa, presente e pedido dos moradores; visita real entre duas contas; câmera livre ao atravessar o portal.
 
 **Desempenho (issues #4 e #13):** triângulos por quadro com os personagens novos: fazenda 558 mil no Médio e 1,1 milhão no Alto; vila 1,24 milhão no Médio e 1,78 milhão no Alto. Falta simplificar as árvores, esconder fazenda e vila uma da outra e cortar o que está fora da tela.
 

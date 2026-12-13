@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
-import { RECANTO_SKINS, RECANTO_SKIN_GROUPS, RECANTO_SKIN_IDS, RECANTO_SKIN_OFFERS, recantoShopDaysLeft, recantoSkinBackInDays, recantoSkinOffers, recantoSkinsFor } from '../shared/recanto-skins.js';
+import { RECANTO_SKINS, RECANTO_SKIN_GROUPS, RECANTO_SKIN_IDS, RECANTO_SKIN_OFFERS, RECANTO_SKIN_RARITIES, recantoShopDaysLeft, recantoSkinBackInDays, recantoSkinOffers, recantoSkinRarity, recantoSkinsFor } from '../shared/recanto-skins.js';
 import { cleanWear } from '../src/recanto/farm-model.js';
 import { choosePieces } from '../src/recanto/character-elo.js';
 
@@ -74,4 +74,11 @@ test('personagem: skin que não baixa deixa a roupa e o cabelo do avatar', async
 
 test('só veste skin comprada e do próprio corpo', () => {
     assert.deepEqual(cleanWear({ head: 'm-king', body: 'f-witch', legs: 'm-ninja', feet: 'x' }, ['m-king', 'f-witch'], 'm'), { head: 'm-king', body: '', legs: '', feet: '' });
+});
+
+test('raridade sai do preço e existe para todas as skins', () => {
+    const count = {};
+    RECANTO_SKIN_IDS.forEach(id => { const r = recantoSkinRarity(id); assert.ok(RECANTO_SKIN_RARITIES[r], id); count[r] = (count[r] || 0) + 1; });
+    assert.deepEqual(Object.keys(count).sort(), Object.keys(RECANTO_SKIN_RARITIES).sort());
+    assert.equal(recantoSkinRarity('m-king'), recantoSkinRarity('f-king'));
 });

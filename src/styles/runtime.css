@@ -1275,29 +1275,86 @@ body[data-elo-tab="chat"] .elo-chat-voucher p { font-size:12px!important; }
 .recanto-skin.is-offer .recanto-skin-emoji{background:#fce7f3}
 .recanto-skin-owned{font-size:.62rem;font-weight:900;color:#16a34a;white-space:nowrap}
 .recanto-skin-soon{font-size:.6rem;font-weight:800;color:#94a3b8;white-space:nowrap}
-.recanto-skin-photo{position:relative;display:block;width:100%;aspect-ratio:3/4;border-radius:.7rem;overflow:hidden;background:linear-gradient(180deg,#eef6ff,#fdf2f8)}
-.recanto-skin-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}
-.recanto-skin-photo img.is-ready{opacity:1}
-.recanto-skin-photo img.is-ready+i{display:none}
-.recanto-skin-photo i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:1.7rem;animation:recanto-skin-wait .2s .3s both}
-.recanto-skin-photo i:only-child{animation:none}
-@keyframes recanto-skin-wait{from{opacity:0}to{opacity:1}}
-.recanto-skin-photo.is-head img{transform:scale(1.9);transform-origin:50% 12%}
-.recanto-skin-photo.is-body img{transform:scale(2);transform-origin:50% 54%}
-.recanto-skin-photo.is-legs img{transform:scale(2);transform-origin:50% 84%}
-.recanto-skin-photo.is-feet img{transform:scale(2.6);transform-origin:50% 100%}
-.recanto-skin-grid,.recanto-looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.4rem,1fr));gap:.4rem}
-.recanto-skin-card,.recanto-look{display:flex;flex-direction:column;align-items:center;gap:.18rem;min-width:0;padding:.3rem .3rem .4rem;border-radius:.9rem;border:1px solid #e2e8f0;background:#f8fafc;text-align:center}
-.recanto-skin-card.is-offer{border-color:#f9a8d4;background:linear-gradient(160deg,#fdf2f8,#fff)}
-.recanto-skin-card b,.recanto-look b{width:100%;font-size:.64rem;line-height:1.15;font-weight:900;color:#0f172a;overflow-wrap:anywhere}
-.recanto-skin-card small{font-size:.58rem;font-weight:700;color:#64748b}
-.recanto-skin-card .recanto-pill{padding:.3rem .5rem;font-size:.64rem;white-space:nowrap}
-.recanto-look.is-active{border-color:#db2777;background:#fdf2f8;box-shadow:0 0 0 1px #db2777}
-.recanto-skin-groups{margin-bottom:.45rem}
-.recanto-skin-parts{flex-wrap:nowrap;gap:.25rem;margin-bottom:.45rem}
-.recanto-skin-parts .recanto-pill{flex:1 1 auto;padding-left:.35rem;padding-right:.35rem}
-@media (pointer:coarse){.recanto-skin-groups{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.recanto-skin-groups .recanto-pill{flex:none}}
 @media (orientation:portrait){.recanto-wardrobe{width:min(21rem,100%)}.recanto-modal.is-side{place-items:end center;background:linear-gradient(180deg,transparent 35%,rgba(15,23,42,.35))}.recanto-wardrobe{max-height:58%}}
+/* ===== Recanto · Tela de skins (wardrobe.js) =====
+   Personagem grande num pedestal de um lado, cartões do outro. O fundo é desenhado no canvas do jogo, na cor da
+   raridade da skin escolhida; aqui ficam só as peças por cima. Amarelo = o que está escolhido e o botão principal. */
+.recanto-root.is-dressing>:not(.recanto-canvas-host,.recanto-dress,.recanto-toast,.recanto-rotate,.recanto-fade){display:none!important}
+.recanto-dress{--ink:#2a1052;--sun:#ffd93b;--sun-lo:#e0a100;position:absolute;inset:0;z-index:3;display:grid;grid-template:"title top" auto "slot panel" minmax(0,1fr) "pick panel" auto/minmax(0,2fr) minmax(0,3fr);gap:.5rem .9rem;color:#fff;
+  padding:max(.6rem,env(safe-area-inset-top,0px)) max(.8rem,env(safe-area-inset-right,0px)) max(.6rem,env(safe-area-inset-bottom,0px)) max(.8rem,env(safe-area-inset-left,0px))}
+.recanto-dress.is-hidden{display:none}
+.recanto-dress button{min-height:0;border:0;color:inherit;font:inherit;touch-action:manipulation}
+.recanto-dress button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.recanto-dress [data-rarity]{--hi:#ffc4dd;--mid:#f0569b;--lo:#a51d74}
+.recanto-dress [data-rarity="comum"]{--hi:#a9f0b4;--mid:#34b565;--lo:#13734f}
+.recanto-dress [data-rarity="rara"]{--hi:#9adcff;--mid:#2f8ff5;--lo:#1c48bd}
+.recanto-dress [data-rarity="epica"]{--hi:#e6bdff;--mid:#a24df0;--lo:#561aa8}
+.recanto-dress [data-rarity="lendaria"]{--hi:#ffe89a;--mid:#ff9d1f;--lo:#d1481a}
+.recanto-dress-title{grid-area:title;display:flex;align-items:center;gap:.7rem;min-width:0}
+.recanto-dress-title h2{margin:0;font-size:clamp(1.15rem,2.5vw,2.1rem);line-height:1;font-weight:900;letter-spacing:-.02em;white-space:nowrap;transform:rotate(-2.5deg);text-shadow:0 .12em 0 var(--ink)}
+.recanto-dress .recanto-dress-round{flex:none;width:2.6rem;height:2.6rem;border-radius:50%;display:grid;place-items:center;font-size:1.15rem;background:#fff;color:var(--ink);box-shadow:0 .2rem 0 rgba(42,16,82,.45)}
+.recanto-dress .recanto-dress-round:active,.recanto-dress .recanto-dress-go:active{transform:translateY(.15rem);box-shadow:none}
+.recanto-dress-top{grid-area:top;display:flex;align-items:center;justify-content:space-between;gap:.6rem;min-width:0}
+.recanto-dress-top nav{display:flex;gap:.15rem;padding:.22rem;border-radius:999px;background:var(--ink)}
+.recanto-dress-top nav button{display:flex;align-items:center;gap:.35rem;padding:.45rem .8rem;border-radius:999px;background:none;font-size:.78rem;font-weight:900;color:#d9c8f5}
+.recanto-dress-top nav button i{font-size:1rem}
+.recanto-dress-top nav button.is-active{background:var(--sun);color:var(--ink)}
+.recanto-dress-coins{flex:none;padding:.5rem .85rem;border-radius:999px;background:#fff;color:var(--ink);font-size:.82rem;font-weight:900;font-variant-numeric:tabular-nums}
+.recanto-dress-slot{grid-area:slot;position:relative;min-height:0;cursor:grab;touch-action:none}
+.recanto-dress-slot:active{cursor:grabbing}
+.recanto-dress-hint{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;align-items:center;gap:.35rem;padding:.25rem .7rem;border-radius:999px;background:rgba(42,16,82,.62);font-size:.68rem;font-weight:800;white-space:nowrap;pointer-events:none;transition:opacity .3s}
+.recanto-dress-slot.is-turned .recanto-dress-hint{opacity:0}
+.recanto-dress .recanto-dress-round.is-zoom{position:absolute;right:.2rem;top:.2rem}
+.recanto-dress-wait{position:absolute;left:50%;top:42%;margin-left:-1rem;font-size:2rem;opacity:0;pointer-events:none}
+.recanto-dress-slot.is-loading .recanto-dress-wait{opacity:1;animation:spin 1s linear infinite}
+.recanto-dress-pick{grid-area:pick;display:flex;flex-direction:column;align-items:center;gap:.45rem}
+.recanto-dress-name{display:flex;align-items:center;justify-content:center;gap:.6rem;max-width:100%;padding:.3rem .45rem .3rem 1rem;border-radius:999px;background:var(--ink)}
+.recanto-dress-name b:only-child{padding-right:.55rem}
+.recanto-dress-name b{font-size:clamp(1.05rem,2vw,1.6rem);line-height:1.15;font-weight:900;letter-spacing:-.01em}
+.recanto-dress-name span{padding:.25rem .65rem;border-radius:999px;background:var(--lo);font-size:.7rem;font-weight:800;white-space:nowrap}
+.recanto-dress-cta{display:flex;align-items:center;justify-content:center;gap:.6rem;width:100%}
+.recanto-dress .recanto-dress-go{min-width:min(13.5rem,70%);padding:.65rem 1.2rem;border-radius:1rem;display:flex;align-items:center;justify-content:center;gap:.45rem;background:var(--sun);color:var(--ink);font-size:.98rem;font-weight:900;box-shadow:0 .28rem 0 var(--sun-lo);white-space:nowrap}
+.recanto-dress .recanto-dress-go:disabled{background:#fff;color:#6b5a86;box-shadow:0 .28rem 0 rgba(42,16,82,.35);transform:none}
+.recanto-dress-panel{grid-area:panel;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:.75rem .8rem .9rem;border-radius:1.5rem;background:rgba(42,16,82,.82);scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}
+.recanto-dress-line{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;margin:0 .15rem .5rem}
+.recanto-dress-line b{font-size:.95rem;font-weight:900}
+.recanto-dress-line span{font-size:.74rem;font-weight:700;color:#d9c8f5}
+.recanto-dress-note{margin:.7rem .15rem 0;font-size:.7rem;font-weight:600;color:#d9c8f5}
+.recanto-dress-chips{display:flex;gap:.35rem;margin-bottom:.65rem;flex-wrap:wrap}
+.recanto-dress .recanto-dress-chip{flex:none;display:flex;align-items:center;gap:.35rem;padding:.42rem .75rem;border-radius:999px;background:rgba(255,255,255,.14);font-size:.74rem;font-weight:800;white-space:nowrap}
+.recanto-dress .recanto-dress-chip.is-active{background:#fff;color:var(--ink)}
+.recanto-dress-chip span{width:1.1rem;height:1.1rem;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}
+.recanto-dress-chips.is-wrap{margin-bottom:.9rem}
+.recanto-dress-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.4rem,1fr));gap:.65rem}
+.recanto-dress .recanto-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:0 0 .4rem;border-radius:1.1rem;background:radial-gradient(circle at 50% 34%,var(--hi),var(--mid) 62%,var(--lo) 115%);text-align:center;transition:transform .12s}
+.recanto-card-photo{position:relative;display:block;aspect-ratio:1/1.02;border-radius:1.1rem 1.1rem 0 0;overflow:hidden}
+.recanto-card-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 10%;opacity:0}
+.recanto-card-photo img.is-ready{opacity:1}
+.recanto-card-photo img.is-ready+i{display:none}
+.recanto-card-photo i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:2rem;animation:recanto-card-wait .2s .3s both}
+.recanto-card-photo i.is-fixed{font-size:3rem;animation:none}
+@keyframes recanto-card-wait{from{opacity:0}to{opacity:1}}
+.recanto-card-photo.is-head img{transform:scale(1.5);transform-origin:50% 12%}
+.recanto-card-photo.is-body img{transform:scale(1.5);transform-origin:50% 78%}
+.recanto-card-photo.is-legs img{object-position:50% 100%;transform:scale(1.5);transform-origin:50% 88%}
+.recanto-card-photo.is-feet img{object-position:50% 100%;transform:scale(2);transform-origin:50% 100%}
+.recanto-card b{padding:0 .35rem;font-size:.76rem;line-height:1.12;font-weight:900;overflow-wrap:anywhere;text-shadow:0 .08em 0 var(--lo)}
+.recanto-card small{display:block;margin-top:.12rem;font-size:.68rem;font-weight:800;text-shadow:0 .08em 0 var(--lo)}
+.recanto-card.is-away .recanto-card-photo{filter:saturate(.45) brightness(.82)}
+.recanto-card em{position:absolute;right:.35rem;top:.35rem;width:1.45rem;height:1.45rem;border-radius:50%;display:none;place-items:center;background:#fff;color:#13734f;font-size:.85rem}
+.recanto-card.is-worn em{display:grid}
+.recanto-dress .recanto-card.is-picked{outline:4px solid var(--sun);outline-offset:0;transform:scale(1.03);z-index:1}
+.recanto-dress .recanto-card.is-picked:focus-visible{outline-color:#fff}
+.recanto-dress-empty{display:grid;justify-items:center;align-content:center;gap:.5rem;min-height:100%;text-align:center}
+.recanto-dress-empty b{font-size:1.05rem;font-weight:900}
+.recanto-dress-empty span{max-width:18rem;font-size:.8rem;color:#d9c8f5}
+@media (pointer:fine){.recanto-dress .recanto-card:hover:not(.is-picked){transform:translateY(-.15rem)}}
+@media (pointer:coarse),(max-height:480px){.recanto-dress-chips:not(.is-wrap){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-.2rem;margin-right:-.2rem;padding:0 .2rem}}
+@media (max-height:480px){.recanto-dress{gap:.35rem .7rem}.recanto-dress .recanto-dress-round{width:2.5rem;height:2.5rem;font-size:1.05rem}.recanto-dress-slot{grid-row:1 / 3;margin-bottom:-.9rem}.recanto-dress-title{z-index:1;justify-self:start}.recanto-dress-title h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.recanto-dress-hint{bottom:1.1rem}.recanto-dress-pick{z-index:1}.recanto-dress-pick{gap:.3rem}.recanto-dress .recanto-dress-go{padding:.5rem 1rem;font-size:.86rem}.recanto-dress-top nav button{padding:.4rem .6rem;font-size:.72rem}.recanto-dress-coins{padding:.42rem .65rem;font-size:.74rem}.recanto-dress-panel{padding:.6rem .65rem .7rem;border-radius:1.2rem}.recanto-dress-grid{grid-template-columns:repeat(auto-fill,minmax(5.7rem,1fr));gap:.5rem}}
+@media (min-width:1100px) and (min-height:600px){.recanto-dress{gap:.8rem 1.4rem;padding:1.1rem 1.4rem}.recanto-dress-grid{grid-template-columns:repeat(auto-fill,minmax(8.2rem,1fr));gap:.85rem}.recanto-dress-panel{padding:1.1rem 1.2rem}.recanto-card b{font-size:.9rem}.recanto-card small{font-size:.78rem}.recanto-dress-top nav button{padding:.6rem 1.1rem;font-size:.92rem}.recanto-dress-coins{font-size:.95rem}.recanto-dress .recanto-dress-go{padding:.85rem 1.6rem;font-size:1.15rem}}
+@media (min-height:620px){.recanto-dress-grid.is-week{grid-template-columns:repeat(3,minmax(0,1fr))}.recanto-dress-grid.is-week .recanto-card-photo{aspect-ratio:1/.92}}
+@media (max-aspect-ratio:1/1){.recanto-dress{grid-template:"title" auto "slot" minmax(0,1fr) "pick" auto "top" auto "panel" minmax(0,1.1fr)/minmax(0,1fr)}.recanto-dress-top{flex-wrap:wrap}}
+@media (prefers-reduced-motion:reduce){.recanto-dress .recanto-card,.recanto-dress .recanto-dress-round,.recanto-dress .recanto-dress-go{transition:none}}
 
 /* Recanto · casa por dentro (bloco C2): botão Decorar, barra do modo decorar e catálogo */
 .recanto-decor-btn{position:absolute;right:max(1.3rem,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 6.8rem);width:auto;height:2.4rem;padding:0 .9rem;gap:.35rem;display:flex;align-items:center;font-size:.72rem;font-weight:900;background:linear-gradient(145deg,#f472b6,#db2777);color:#fff;box-shadow:0 6px 16px rgba(219,39,119,.4);z-index:2}
@@ -1334,11 +1391,21 @@ body[data-elo-tab="chat"] .elo-chat-voucher p { font-size:12px!important; }
 /* Recanto: animais (animals.js) */
 .recanto-slot.is-gold{background:linear-gradient(135deg,#fef9c3,#fde68a);box-shadow:0 0 0 2px #facc15 inset}
 .recanto-animal-count{display:inline;font-size:.6rem;color:#64748b;font-weight:800}
-.recanto-animal-row{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:.15rem .5rem;padding:.4rem .6rem;border-radius:.8rem;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:.3rem}
+.recanto-animal-row{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:.15rem .5rem;padding:.4rem .6rem;border-radius:.8rem;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:.3rem}
 .recanto-animal-row span{grid-row:span 2;font-size:1.2rem}
 .recanto-animal-row b{font-size:.75rem;color:#0f172a}
 .recanto-animal-row em{font-style:normal;font-size:.7rem;color:#ec4899;letter-spacing:.05em}
 .recanto-animal-row small{grid-column:2 / 4;font-size:.6rem;color:#64748b}
+.recanto-animal-row .recanto-btn,.recanto-animal-naming .recanto-btn{min-height:0;width:2.5rem;height:2.5rem;color:#db2777}
+.recanto-animal-row .recanto-btn{grid-column:4;grid-row:1 / span 2}
+.recanto-animal-naming .recanto-settings-head{justify-content:flex-start;gap:.6rem;text-align:left}
+.recanto-animal-name-row{display:flex;align-items:center;gap:.5rem;margin-top:.7rem}
+.recanto-animal-name-row span{font-size:2rem;line-height:1}
+.recanto-animal-name-row input{flex:1;min-width:0;padding:.6rem .8rem;border-radius:.9rem;border:2px solid #f9a8d4;background:#fffbeb;color:#422006;font-family:inherit;font-size:1rem;font-weight:800;line-height:1.2;outline:none;user-select:text;-webkit-user-select:text}
+.recanto-animal-name-row input:focus{border-color:#db2777;box-shadow:0 0 0 3px rgba(219,39,119,.15)}
+.recanto-animal-name-row .recanto-btn{flex:none;font-size:1.2rem}
+.recanto-animal-name-note{display:block;min-height:1.1rem;margin:.3rem 0;font-size:.68rem;font-weight:700;color:#be123c}
+.recanto-animal-name-ok{width:100%;padding:.6rem .8rem;font-size:.8rem}
 /* Recanto: transição do portal (travel.js) */
 .recanto-travel{position:fixed;inset:0;z-index:2147483000;pointer-events:all;opacity:0;transition:opacity .35s ease}
 .recanto-travel.is-on{opacity:1}

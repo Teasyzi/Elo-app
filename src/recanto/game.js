@@ -10,9 +10,6 @@ import {
     recantoClockLabel, recantoCropProgress, recantoCropStage, recantoDailyOrders, recantoDayFraction, recantoEnergyNow,
     recantoOrderDay, recantoOrderMatches, recantoSeasonIndex, recantoSeasonName, recantoSeedsForSeason
 } from '../../shared/recanto.js';
-import {
-    RECANTO_SKINS, RECANTO_SKIN_GROUPS, RECANTO_SKIN_OFFERS, RECANTO_WEAR_PARTS, recantoShopDaysLeft, recantoSkinBackInDays, recantoSkinOffers, recantoSkinsFor
-} from '../../shared/recanto-skins.js';
 import { createRecantoAudio } from './audio.js';
 import { buildCharacter } from './character.js';
 import { loadCharacter, setCharacterLight, setClothingMotionEnabled } from './character-gltf.js';
@@ -22,12 +19,13 @@ import { closeRecantoShowcase, openRecantoShowcase } from './showcase.js';
 import { defaultRecantoLook, lookFromAvatar } from './appearance.js';
 import { isRecantoFullscreen, toggleRecantoFullscreen } from './immersive.js';
 import { openFarm } from './farm-gate.js';
-import { cleanWear, createFarmSaver, emptyDaily, invAdd, invCount, loadExchangeLedger, loadFarm, migrateFarmState, newFarmState } from './farm-state.js';
+import { createFarmSaver, emptyDaily, invAdd, invCount, loadExchangeLedger, loadFarm, migrateFarmState, newFarmState } from './farm-state.js';
 import { callRecanto } from '../core/worker-client.js';
 import { RECANTO_WORKSHOP } from '../../shared/recanto-machines.js';
 import { isAdminSandboxActive } from '../admin/admin.js';
 import { loadWorldAssets, makeInstanced, makeProp } from './world-assets.js';
 import { HOUSE_CAMERA, createHouses } from './house.js';
+import { createWardrobe } from './wardrobe.js';
 import { createFarmDecor } from './farm-decor.js';
 import { ESTATE_RESERVED, createEstate, inAnyPlot } from './estate.js';
 import { createAnimals } from './animals.js';
@@ -50,7 +48,6 @@ import {
 } from './quality.js';
 
 const FIELD = RECANTO_FIELD;
-const SKIN_PHOTOS_URL = `${import.meta.env.BASE_URL || '/'}recanto/skins/`;
 // Centro da plantação inicial (3×3), para o tutorial apontar.
 const FIELD_START = { x: FIELD.x0 + (FIELD_LEVELS[0].i0 + FIELD_LEVELS[0].i1) / 2, z: FIELD.z0 + (FIELD_LEVELS[0].j0 + FIELD_LEVELS[0].j1) / 2 };
 const MAX_TILES = 260; // plantação principal (12×8) + plantações dos terrenos
@@ -102,6 +99,7 @@ const SPOTS = {
 };
 
 let G = null;
+let carryFreeLook = false; // a câmera livre estava ligada ao atravessar o portal
 
 const smooth = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 const escapeText = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -174,7 +172,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         <div class="recanto-modal is-hidden" data-recanto="exchange"></div>
         <div class="recanto-modal is-hidden" data-recanto="vila"></div>
         <div class="recanto-fade" data-recanto="fade"><b></b></div>
-        <div class="recanto-modal is-side is-hidden" data-recanto="wardrobe"></div>
+        <div class="recanto-dress is-hidden" data-recanto="wardrobe"></div>
         <div class="recanto-loading" data-recanto="loading"><i class="ph-bold ph-spinner"></i> Preparando a fazenda…</div>
         <div class="recanto-rotate is-hidden" data-recanto="rotate">
             <i class="ph-bold ph-device-rotate"></i>
@@ -880,9 +878,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     let shopOpen = false;
     let ordersOpen = false;
     let exchangeOpen = false;
-    let wardrobeOpen = false;
-    let wardrobeTab = 'shop', wardrobeGroup = '', wardrobePart = '';
-    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobeOpen || !!house?.panelOpen || !!farmDecor?.active || !!photoMode || !!estate?.open || !!animals?.open || !!toolBench?.open || !!workshop?.open || !!mailbox?.open || !!vila?.open;
+    const menuOpen = () => settingsOpen || shopOpen || ordersOpen || exchangeOpen || wardrobe.isOpen || !!house?.panelOpen || !!farmDecor?.active || !!photoMode || !!estate?.open || !!animals?.open || !!toolBench?.open || !!workshop?.open || !!mailbox?.open || !!vila?.open;
     let fps = 0;
     const cloudLabel = () => (cloudStatus === 'on' ? '☁️ Salvo na sua conta' : cloudStatus === 'denied' ? '📱 Salvo só neste aparelho (sua conta recusou a gravação)' : cloudStatus === 'conflict' ? '📱 Salvo só neste aparelho (sua conta tem outra fazenda)' : '📱 Salvo neste aparelho (sem conexão com a nuvem)');
     const renderSettings = () => {
@@ -956,102 +952,16 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         el.classList.remove('is-hidden');
     };
 
-    // ---------- Guarda-roupa e loja semanal de skins (Fase 2, bloco C) ----------
-    const myBody = () => (save.look?.body === 'f' ? 'f' : 'm');
-    const wearNow = () => cleanWear(save.look?.wear, save.skins || [], myBody());
-    const PART_LABEL = { head: 'Cabeça', body: 'Corpo', legs: 'Pernas', feet: 'Pés' };
-    // Miniatura da skin (scripts/characters/photos.js); o emoji só aparece se ela demorar ou não carregar.
-    $('wardrobe').addEventListener('load', e => e.target.classList.add('is-ready'), true);
-    const skinPhoto = (id, part = '') => `<span class="recanto-skin-photo ${part ? `is-${part}` : ''}"><img src="${SKIN_PHOTOS_URL}${id}.webp" alt="" loading="lazy" decoding="async"><i>${RECANTO_SKINS[id].emoji}</i></span>`;
-    const skinCard = (id, { offer = false } = {}) => {
-        const sk = RECANTO_SKINS[id], price = `🪙 ${sk.price.toLocaleString('pt-BR')}`;
-        const owned = (save.skins || []).includes(id), missing = sk.price - save.coins;
-        let foot;
-        if (owned) foot = '<span class="recanto-skin-owned"><i class="ph-bold ph-check"></i> Sua</span>';
-        else if (offer) foot = `<button class="recanto-pill is-active" ${missing > 0 ? 'disabled' : ''} data-click="recantoBuySkin('${id}')" aria-label="Comprar ${escapeText(sk.name)}">${price}</button>${missing > 0 ? `<small>Faltam 🪙 ${missing.toLocaleString('pt-BR')}</small>` : ''}`;
-        else { const back = recantoSkinBackInDays(id, clockNow()); foot = `<small>${price}</small><span class="recanto-skin-soon">${back ? `volta em ${back} ${back === 1 ? 'dia' : 'dias'}` : 'à venda agora'}</span>`; }
-        return `<div class="recanto-skin-card ${offer ? 'is-offer' : ''} ${owned ? 'is-owned' : ''}">${skinPhoto(id)}<b>${escapeText(sk.name)}</b>${foot}</div>`;
-    };
-    const renderWardrobe = () => {
-        const el = $('wardrobe');
-        if (!wardrobeOpen) { el.classList.add('is-hidden'); return; }
-        const body = myBody();
-        const owned = (save.skins || []).filter(id => RECANTO_SKINS[id]?.body === body);
-        const wear = wearNow();
-        const tab = (id, label) => `<button class="recanto-pill ${wardrobeTab === id ? 'is-active' : ''}" data-click="recantoWardrobeTab('${id}')">${label}</button>`;
-        const look = save.look || {};
-        const facePills = (key, options) => `<div class="recanto-pills">${options.map(([value, label]) => `<button class="recanto-pill ${(look[key] || '') === value ? 'is-active' : ''}" data-click="recantoFace('${key}','${value}')">${label}</button>`).join('')}</div>`;
-        const faceColors = (key, options) => `<div class="recanto-pills">${options.map(([value, label]) => `<button class="recanto-pill ${(look[key] || '') === value ? 'is-active' : ''}" title="${label}" aria-label="${label}" data-click="recantoFace('${key}','${value}')"><span style="display:inline-block;width:17px;height:17px;border-radius:50%;vertical-align:middle;background:${value};border:1px solid rgba(255,255,255,.45)"></span> ${label}</button>`).join('')}</div>`;
-        let content;
-        if (wardrobeTab === 'shop') {
-            const offers = recantoSkinOffers(body, clockNow()), days = recantoShopDaysLeft(clockNow()), all = recantoSkinsFor(body);
-            const group = RECANTO_SKIN_GROUPS[wardrobeGroup] ? wardrobeGroup : Object.keys(RECANTO_SKIN_GROUPS)[0];
-            content = `
-                <p class="recanto-settings-label">Esta semana · troca em ${days} ${days === 1 ? 'dia' : 'dias'}</p>
-                <div class="recanto-skin-grid">${offers.map(id => skinCard(id, { offer: true })).join('')}</div>
-                <p class="recanto-settings-label">Catálogo · você tem ${owned.length} de ${all.length}</p>
-                <div class="recanto-pills recanto-skin-groups">${Object.entries(RECANTO_SKIN_GROUPS).map(([id, label]) => `<button class="recanto-pill ${group === id ? 'is-active' : ''}" data-click="recantoSkinGroup('${id}')">${label}</button>`).join('')}</div>
-                <div class="recanto-skin-grid">${all.filter(id => RECANTO_SKINS[id].group === group).map(id => skinCard(id)).join('')}</div>
-                <p class="recanto-settings-note">Toda segunda entram ${RECANTO_SKIN_OFFERS} skins, os mesmos temas para os dois corpos e para todo mundo. Pague com moedas da fazenda.</p>`;
-        } else if (wardrobeTab === 'face') {
-            content = `
-                <p class="recanto-settings-label">Tom de pele</p>
-                ${faceColors('skin', [['#f7d8c0','Claro'],['#edb98a','Pêssego'],['#c9875b','Dourado'],['#9b5e3c','Moreno'],['#663b2c','Escuro']])}
-                <p class="recanto-settings-label">Cor dos olhos</p>
-                ${faceColors('eyeColor', [['#59402f','Castanho'],['#27715d','Verde'],['#3979ad','Azul'],['#98733c','Mel'],['#6b7280','Cinza']])}
-                <p class="recanto-settings-label">Olhos</p>
-                ${facePills('eyes', [['default','Normal'],['happy','Felizes'],['hearts','Corações'],['wink','Piscando'],['surprised','Surpresos'],['squint','Apertados'],['closed','Fechados']])}
-                <p class="recanto-settings-label">Boca</p>
-                ${facePills('mouth', [['smile','Sorriso'],['serious','Neutra'],['open','Aberta'],['tongue','Língua']])}
-                <p class="recanto-settings-label">Sobrancelhas</p>
-                ${facePills('browStyle', [['soft','Suaves'],['natural','Naturais'],['defined','Marcadas']])}
-                <p class="recanto-settings-label">Sardas</p>
-                ${facePills('freckles', [['none','Sem sardas'],['few','Poucas'],['many','Mais sardas']])}
-                <p class="recanto-settings-label">Bochechas</p>
-                ${facePills('blush', [['none','Sem cor'],['soft','Leves'],['strong','Rosadas']])}
-                <p class="recanto-settings-note">As mudanças aparecem no personagem e ficam salvas na sua fazenda.</p>`;
-        } else {
-            // '' = visual inteiro; ou só uma parte, para misturar.
-            const part = RECANTO_WEAR_PARTS.includes(wardrobePart) ? wardrobePart : '';
-            const wearing = id => (part ? (wear[part] || '') === id : RECANTO_WEAR_PARTS.every(p => (wear[p] || '') === id));
-            const pick = id => (part ? `recantoWearPart('${part}','${id}')` : `recantoWearAll('${id}')`);
-            content = owned.length ? `
-                <div class="recanto-pills recanto-skin-parts">${[['', 'Inteiro'], ...Object.entries(PART_LABEL)].map(([id, label]) => `<button class="recanto-pill ${part === id ? 'is-active' : ''}" data-click="recantoWearSlot('${id}')">${label}</button>`).join('')}</div>
-                <div class="recanto-looks">
-                    <button class="recanto-look ${wearing('') ? 'is-active' : ''}" data-click="${pick('')}"><span class="recanto-skin-photo"><i>🧑‍🌾</i></span><b>Meu visual</b></button>
-                    ${owned.map(id => `<button class="recanto-look ${wearing(id) ? 'is-active' : ''}" data-click="${pick(id)}">${skinPhoto(id, part)}<b>${escapeText(RECANTO_SKINS[id].name)}</b></button>`).join('')}
-                </div>
-                <p class="recanto-settings-note">Pele e cabelo seguem o seu avatar. "Meu visual" usa a roupa do avatar. Escolha uma parte para misturar skins.</p>`
-                : '<p class="recanto-settings-note">Você ainda não tem skins. Compre na loja da semana para usar e misturar as partes aqui.</p>';
-        }
-        // A lista não volta ao começo quando algo muda na mesma aba.
-        const view = `${wardrobeTab}:${wardrobeTab === 'wear' ? wardrobePart : ''}`, scroll = el.dataset.view === view ? el.querySelector('.recanto-wardrobe-body')?.scrollTop || 0 : 0;
-        el.innerHTML = `
-            <div class="recanto-modal-card recanto-wardrobe">
-                <div class="recanto-settings-head"><div><p class="recanto-eyebrow">Casa</p><b>Você tem 🪙 ${save.coins.toLocaleString('pt-BR')}</b></div>
-                <button class="recanto-btn is-small" data-click="recantoCloseWardrobe()"><i class="ph-bold ph-x"></i></button></div>
-                <div class="recanto-pills is-center">${tab('shop', '🛍️ Loja')}${tab('wear', '👕 Roupas')}${tab('face', '🙂 Rosto')}</div>
-                <div class="recanto-wardrobe-body">${content}</div>
-            </div>`;
-        el.classList.remove('is-hidden');
-        el.dataset.view = view;
-        el.querySelector('.recanto-wardrobe-body').scrollTop = scroll;
-        const groups = el.querySelector('.recanto-skin-groups'), chosen = groups?.querySelector('.is-active'); // no celular a faixa de categorias corre para o lado
-        if (chosen) groups.scrollLeft = chosen.offsetLeft - groups.offsetLeft - (groups.clientWidth - chosen.clientWidth) / 2;
-    };
-    const applyWear = wear => {
-        if (!save.look) return;
-        save.look = { ...save.look, wear: cleanWear(wear, save.skins || [], myBody()) };
-        persist();
-        setCharacter(save.look);
-        renderWardrobe();
-    };
+    // ---------- Guarda-roupa: tela de skins (wardrobe.js) ----------
+    const wardrobe = createWardrobe({
+        el: $('wardrobe'), root, host, getSave: () => save, persist: () => persist(), sfx, toast, now: () => clockNow(),
+        onCoins: () => updateCoins(), setCharacter: look => setCharacter(look), keys: () => input.keys,
+        // No Ultra quem suaviza as bordas é o pós-processamento, que esta tela não usa: desenha maior enquanto está aberta.
+        onToggle: open => { if (preset.post) renderer.setPixelRatio(Math.max(open ? 2 : 0, viewportPixelRatio(host.clientWidth || 1, host.clientHeight || 1))); }
+    });
     const openWardrobe = () => {
-        wardrobeOpen = true; wardrobePart = '';
-        wardrobeTab = (save.skins || []).some(id => RECANTO_SKINS[id]?.body === myBody()) ? 'wear' : 'shop';
-        player.dir.set(0, 0, 1); // vira para a câmera, para ver a roupa
-        renderWardrobe();
-        sfx('open');
+        player.dir.set(0, 0, 1); // na fazenda, fica de frente para quando a tela fechar
+        wardrobe.open();
     };
 
     // ---------- Pedidos do dia ----------
@@ -1251,7 +1161,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             if (photoMode) { closePhotoMode(); return; }
             if (farmDecor.active) { farmDecor.done(); return; }
             if (isRecantoFullscreen()) toggleRecantoFullscreen();
-            else if (wardrobeOpen) window.recantoCloseWardrobe();
+            else if (wardrobe.isOpen) window.recantoCloseWardrobe();
             else if (mailbox.open) mailbox.close();
             else if (vila.open) vila.close();
             else if (shopOpen) window.recantoCloseShop();
@@ -1261,6 +1171,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             else window.recantoClose();
             return;
         }
+        if (wardrobe.isOpen && (e.code === 'Space' || e.code === 'Enter')) return; // aperta o botão em foco
         if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) window.recantoJump(); return; }
         if (e.code === 'KeyE' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) window.recantoAction(); return; }
         const digit = /^Digit([1-9])$/.exec(e.code);
@@ -1292,15 +1203,17 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         return farmDecor.floorPoint(ndc, camera);
     };
     const onCamDown = e => {
+        if (freeLookWait && e.pointerType === 'mouse') { freeLookWait = false; setFreeLook(true); return; }
         if (freeLook && e.pointerType === 'mouse') { if (e.button === 0) G?.doAction(); return; }
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) return;
+        cam.right = e.pointerType === 'mouse' && e.button === 2; // o direito só gira: não arrasta nem coloca móveis
         cam.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         try { host.setPointerCapture?.(e.pointerId); } catch (_) { /* ponteiro já solto */ }
         if (cam.pointers.size === 1) {
             const now = performance.now();
-            if (now - cam.lastTap < 300 && !house.decorating && !farmDecor.active && !photoMode) resetCam();
-            cam.down = { x: e.clientX, y: e.clientY, t: now };
-            cam.lastTap = now;
+            if (now - cam.lastTap < 300 && !cam.right && !house.decorating && !farmDecor.active && !photoMode) resetCam();
+            cam.down = { x: e.clientX, y: e.clientY, t: now, far: 0 };
+            cam.lastTap = 0;
         }
         if (cam.pointers.size === 2) { const [a, b] = [...cam.pointers.values()]; cam.pinch = Math.hypot(a.x - b.x, a.y - b.y); }
     };
@@ -1313,8 +1226,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         const cur = { x: e.clientX, y: e.clientY };
         cam.pointers.set(e.pointerId, cur);
         if (cam.pointers.size === 1) {
-            if (farmDecor.placing) farmDecor.moveTo(pointFromScreen(cur.x, cur.y));
-            else if (farmDecor.active && !farmDecor.panelOpen && cam.down && cam.pointers.has(e.pointerId)
+            if (cam.down) cam.down.far = Math.max(cam.down.far, Math.hypot(cur.x - cam.down.x, cur.y - cam.down.y));
+            if (farmDecor.placing && !cam.right) farmDecor.moveTo(pointFromScreen(cur.x, cur.y));
+            else if (!cam.right && farmDecor.active && !farmDecor.panelOpen && cam.down && cam.pointers.has(e.pointerId)
                 && Math.hypot(cur.x - cam.down.x, cur.y - cam.down.y) > 8
                 && farmDecor.beginDrag(pointFromScreen(cam.down.x, cam.down.y))) {
                 farmDecor.moveTo(pointFromScreen(cur.x, cur.y));
@@ -1331,9 +1245,19 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             cam.pinch = d;
         }
     };
-    // Computador: o botão direito faz a ação de onde você está, como o Enter. É "mousedown" (e não
-    // "pointerdown") para valer também com o botão esquerdo segurado, girando a câmera.
-    const onRightClick = e => { if (e.button === 2) window.recantoAction(); };
+    // Computador: clicar com o botão direito faz a ação de onde você está, como o Enter; segurar e arrastar gira a
+    // câmera. Com a câmera livre, ou já girando com o esquerdo, age na hora ("mousedown" vale com outro botão segurado).
+    let rightClick = false;
+    const onRightClick = e => {
+        if (e.button !== 2) return;
+        if (freeLook || (e.buttons & 1)) window.recantoAction();
+        else rightClick = true;
+    };
+    const onRightUp = e => {
+        if (e.button !== 2 || !rightClick) return;
+        rightClick = false;
+        if ((cam.down?.far || 0) < 6) window.recantoAction();
+    };
     const onContextMenu = e => e.preventDefault();
     const onLockedMove = e => {
         if (document.pointerLockElement !== host) return;
@@ -1343,13 +1267,24 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const releaseLock = () => { if (document.pointerLockElement === host) document.exitPointerLock?.(); };
     // Câmera livre (V37): liga com o botão 🖱️ ou a tecla C; o mouse fica preso e só de mexer a câmera gira.
     // Os dois botões fazem a ação de onde você está (como o Enter). Esc solta o mouse.
-    let freeLook = false, lockReleasedAt = 0;
-    const setFreeLook = on => {
+    // Uma tela aberta solta o mouse para clicar nela e, ao fechar, o modo volta sozinho (syncFreeLook, a cada quadro).
+    // `freeLookWait`: o navegador não deixou prender de novo sem um clique; o próximo clique na fazenda prende.
+    let freeLook = false, lockReleasedAt = 0, freeLookBack = carryFreeLook, freeLookWait = false;
+    carryFreeLook = false;
+    const lockFailed = back => {
+        freeLook = false;
+        syncFreeLookBtn();
+        freeLookWait = back;
+        toast(back ? '🖱️ Clique na tela para voltar à câmera livre' : 'Este navegador não deixou prender o mouse.');
+    };
+    const setFreeLook = (on, back = false) => {
+        freeLookWait = false;
         if (on === freeLook) return;
         if (on) {
             if (menuOpen() || tour) return;
             freeLook = true;
-            try { const p = host.requestPointerLock?.(); p?.catch?.(() => { freeLook = false; syncFreeLookBtn(); toast('Este navegador não deixou prender o mouse.'); }); }
+            freeLookQuiet = back;
+            try { const p = host.requestPointerLock?.(); p?.catch?.(() => { if (freeLook) lockFailed(back); }); }
             catch (_) { freeLook = false; }
         } else {
             freeLook = false;
@@ -1357,20 +1292,31 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         }
         syncFreeLookBtn();
     };
+    let freeLookQuiet = false; // voltou sozinho: sem repetir o aviso
+    const syncFreeLook = () => {
+        const busy = menuOpen() || !!tour;
+        if (busy && freeLook) { setFreeLook(false); freeLookBack = true; }
+        else if (!busy && freeLookBack && !traveling && player.char) { freeLookBack = false; setFreeLook(true, true); }
+    };
     const syncFreeLookBtn = () => $('freeLook')?.classList.toggle('is-active', freeLook);
     const onLockChange = () => {
         const locked = document.pointerLockElement === host;
         if (!locked) lockReleasedAt = performance.now();
-        if (freeLook && locked) toast('🖱️ Câmera livre · clique faz a ação · Esc sai');
+        if (locked && !freeLook) { releaseLock(); return; } // uma tela abriu antes de o mouse prender
+        if (locked && !freeLookQuiet) toast('🖱️ Câmera livre · clique faz a ação · Esc sai');
         if (freeLook && !locked) { freeLook = false; syncFreeLookBtn(); }
     };
     document.addEventListener('pointerlockchange', onLockChange);
     host.addEventListener('contextmenu', onContextMenu);
     document.addEventListener('mousemove', onLockedMove);
     host.addEventListener('mousedown', onRightClick);
+    window.addEventListener('mouseup', onRightUp);
     const onCamUp = e => {
         const wasSingle = cam.pointers.size === 1 && cam.pointers.has(e.pointerId);
         cam.pointers.delete(e.pointerId); if (cam.pointers.size < 2) cam.pinch = 0;
+        // Só conta como toque (dois seguidos voltam ao padrão) quem não arrastou: girar em puxões rápidos não volta.
+        if (wasSingle && !cam.right && e.type === 'pointerup' && cam.down && cam.down.far < 8 && performance.now() - cam.down.t < 300) cam.lastTap = performance.now();
+        if (wasSingle && cam.right) return;
         if (wasSingle && farmDecor.placing && e.type === 'pointerup') {
             farmDecor.moveTo(pointFromScreen(e.clientX, e.clientY));
             farmDecor.confirm();
@@ -1415,7 +1361,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         return [
             { title: 'Bem-vindo ao Recanto! 🌱', text: 'Esta é a fazenda de vocês dois: plante, colha, cuide dos animais e visite a fazenda do seu amor. Está em BETA: pode ter falhas, mas seu progresso fica salvo.' },
             { title: 'Como andar', text: fine
-                ? 'Ande com WASD (ou as setas). Chegando perto de algo, um rótulo aparece em cima dele: use com o botão direito do mouse ou Enter. Arraste com o botão esquerdo para girar a câmera; a rodinha aproxima. O botão 🖱️ lá em cima (ou a tecla C) liga a câmera livre: é só mexer o mouse, e o Esc sai.'
+                ? 'Ande com WASD (ou as setas). Chegando perto de algo, um rótulo aparece em cima dele: use com o botão direito do mouse ou Enter. Segure um botão do mouse e arraste para girar a câmera; a rodinha aproxima. O botão 🖱️ lá em cima (ou a tecla C) liga a câmera livre: é só mexer o mouse, e o Esc sai.'
                 : 'Ande com o joystick no canto. Arraste a tela para girar a câmera e use dois dedos para aproximar. Chegando perto de algo, um rótulo aparece em cima dele: toque no botão grande para usar.' },
             { title: 'Plantação', at: FIELD_START, text: 'O ciclo é: arar a terra, plantar, regar e colher quando estiver pronto. A sua primeira plantação já está pronta para colher! Cada ação gasta energia ⚡ (a barra lá em cima), que volta com o tempo ou comendo o que você colheu.' },
             { title: 'Loja de sementes', at: SPOTS.shop, text: 'Compre sementes com moedas 🪙. Trigo, amora e arroz crescem em minutos e servem para começar; as outras levam horas e rendem mais. Cada estação tem as suas.' },
@@ -1456,7 +1402,6 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
     const startTour = () => {
         if (visiting || !player.char || tour) return;
-        setFreeLook(false);
         settingsOpen = false; renderSettings();
         tour = { i: 0, steps: tourSteps(), focus: null };
         renderTour();
@@ -2414,6 +2359,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         const dt = Math.min(0.1, (now - last) / 1000);
         if (benchmarking && now - bench.start > 800 && now - last < 200) bench.samples.push(now - last);
         last = now;
+        syncFreeLook();
+        if (wardrobe.isOpen) { wardrobe.render(renderer, dt); return; } // a fazenda para e o palco das skins usa a tela
         // Construção bloqueia as ações do personagem, mas precisa desenhar a grade,
         // a prévia e os objetos enquanto a pessoa coloca, move ou gira as peças.
         if (menuOpen() && !farmDecor.active && !benchmarking) return;
@@ -2460,7 +2407,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 if (len > 0.05) player.dir.set(dx / len, 0, dz / len);
             }
             a.run();
-            if (freeLook && menuOpen()) setFreeLook(false); // janela aberta: o mouse volta para clicar nela
+            syncFreeLook(); // janela aberta: o mouse volta para clicar nela
             const anim = a.anim === undefined ? ACTION_ANIM[a.kind] : a.anim;
             if (anim) { if (player.char?.act) player.char.act(anim.name, anim); else player.char?.swing(); }
             persist();
@@ -2510,6 +2457,10 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         animalBuy(id) { animals.buy(id); },
         buyFeed(n) { animals.buyFeed(n); renderShop(); },
         animalsClose() { animals.close(); },
+        animalRename(i) { animals.rename(i); },
+        animalNameDice() { animals.dice(); },
+        animalNameSave() { animals.saveName(); },
+        animalNameBack() { animals.back(); },
         chickenChaseStart() { animals.startChickenChase(); },
         chickenChaseFinish() { animals.finishChickenChase(); },
         buyAdubo(n) {
@@ -2533,44 +2484,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         gardenCancel() { farmDecor.cancel(); },
         gardenMove() { farmDecor.moveSel(); },
         gardenStore() { farmDecor.storeSel(); },
-        closeWardrobe() { wardrobeOpen = false; renderWardrobe(); sfx('close'); },
-        skinGroup(id) { wardrobeGroup = id; renderWardrobe(); sfx('select'); },
-        wearSlot(part) { wardrobePart = part; renderWardrobe(); sfx('select'); },
-        wardrobeTab(id) { wardrobeTab = ['wear', 'face'].includes(id) ? id : 'shop'; renderWardrobe(); sfx('select'); },
-        faceOption(key, value) {
-            if (!save.look) return;
-            const allowed = {
-                skin: /^#[0-9a-f]{6}$/i,
-                eyeColor: /^#[0-9a-f]{6}$/i,
-                eyes: /^(default|happy|hearts|wink|surprised|squint|closed)$/,
-                mouth: /^(smile|serious|open|tongue)$/,
-                browStyle: /^(soft|natural|defined)$/,
-                freckles: /^(none|few|many)$/,
-                blush: /^(none|soft|strong)$/
-            };
-            if (!allowed[key]?.test(value)) return;
-            save.look = { ...save.look, [key]: value };
-            persist();
-            setCharacter(save.look);
-            renderWardrobe();
-            sfx('select');
-        },
-        buySkin(id) {
-            const sk = RECANTO_SKINS[id];
-            if (!sk || sk.body !== myBody() || !recantoSkinOffers(myBody(), clockNow()).includes(id)) { sfx('error'); toast('Essa skin não está à venda esta semana'); return; }
-            if ((save.skins || []).includes(id)) return;
-            if (save.coins < sk.price) { sfx('error'); toast('Moedas insuficientes'); return; }
-            save.coins -= sk.price;
-            save.skins = [...(save.skins || []), id];
-            updateCoins();
-            sfx('buy');
-            player.char?.setMood('wave');
-            wardrobeTab = 'wear'; wardrobePart = '';
-            applyWear({ head: id, body: id, legs: id, feet: id });
-            toast(`${sk.emoji} Skin ${sk.name} comprada! Já está usando.`);
-        },
-        wearAll(id) { applyWear(Object.fromEntries(RECANTO_WEAR_PARTS.map(p => [p, id || '']))); sfx('select'); },
-        wearPart(part, id) { if (!RECANTO_WEAR_PARTS.includes(part)) return; applyWear({ ...wearNow(), [part]: id || '' }); sfx('select'); },
+        closeWardrobe() { wardrobe.close(); },
+        wardrobe,
         exchangeRetry() {
             if (!exchangeOpen || ex.loading || ex.busy) return;
             if (cloudStatus === 'conflict') reopenFarm(); else openExchange();
@@ -2742,6 +2657,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             sfx('select');
         },
         close({ travel = false } = {}) {
+            carryFreeLook = travel && (freeLook || freeLookBack); // atravessar o portal não sai da câmera livre
             cancelAnimationFrame(raf);
             ownerNpc?.dispose();
             vila.dispose();
@@ -2770,6 +2686,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             host.removeEventListener('contextmenu', onContextMenu);
             document.removeEventListener('mousemove', onLockedMove);
             host.removeEventListener('mousedown', onRightClick);
+            window.removeEventListener('mouseup', onRightUp);
             document.removeEventListener('pointerlockchange', onLockChange);
             releaseLock();
             document.removeEventListener('fullscreenchange', onFullscreenChange);
@@ -2882,13 +2799,14 @@ window.recantoTourSkip = () => G?.endTour();
 window.recantoToggleFreeLook = () => G?.toggleFreeLook();
 window.recantoOpenWardrobe = () => G?.openWardrobe();
 window.recantoCloseWardrobe = () => G?.closeWardrobe();
-window.recantoWardrobeTab = id => G?.wardrobeTab(id);
-window.recantoFace = (key, value) => G?.faceOption(key, value);
-window.recantoBuySkin = id => G?.buySkin(id);
-window.recantoSkinGroup = id => G?.skinGroup(id);
-window.recantoWearSlot = part => G?.wearSlot(part);
-window.recantoWearAll = id => G?.wearAll(id);
-window.recantoWearPart = (part, id) => G?.wearPart(part, id);
+window.recantoWardrobeTab = id => G?.wardrobe.setTab(id);
+window.recantoFace = (key, value) => G?.wardrobe.face(key, value);
+window.recantoSkinGroup = id => G?.wardrobe.setGroup(id);
+window.recantoWearSlot = part => G?.wardrobe.setPart(part);
+window.recantoSkinTry = id => G?.wardrobe.tryOn(id);
+window.recantoSkinUndo = () => G?.wardrobe.undo();
+window.recantoSkinConfirm = () => G?.wardrobe.confirm();
+window.recantoSkinZoom = () => G?.wardrobe.zoom();
     window.recantoTestEnterHouse = () => G?.testEnterHouse();
 window.recantoTestVisit = () => recantoTestTools() && G?.testVisit();
 window.recantoMailClose = () => G?.mailbox.close();
@@ -2904,6 +2822,10 @@ window.recantoToolsClose = () => G?.toolsClose();
 window.recantoAnimalBuy = id => G?.animalBuy(id);
 window.recantoBuyFeed = n => G?.buyFeed(n);
 window.recantoAnimalsClose = () => G?.animalsClose();
+window.recantoAnimalRename = i => G?.animalRename(i);
+window.recantoAnimalNameDice = () => G?.animalNameDice();
+window.recantoAnimalNameSave = () => G?.animalNameSave();
+window.recantoAnimalNameBack = () => G?.animalNameBack();
 window.recantoChickenChaseStart = () => G?.chickenChaseStart();
 window.recantoChickenChaseFinish = () => G?.chickenChaseFinish();
 window.recantoEstateBuild = what => G?.estateBuild(what);

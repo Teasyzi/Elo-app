@@ -10,7 +10,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import {
     RECANTO_ANIMALS, RECANTO_ANIMAL_AREAS, RECANTO_ANIMAL_HEARTS_MAX, RECANTO_ANIMAL_IDS, RECANTO_FEED, RECANTO_GOLD_CHANCE_PER_HEART,
-    animalHearts, animalName, animalProgress, productInfo
+    RECANTO_ANIMAL_NAME_MAX, RECANTO_ANIMAL_TRAITS, animalHearts, animalNameTaken, animalProgress, cleanAnimalName, productInfo, suggestAnimalName
 } from '../../shared/recanto-animals.js';
 import { RECANTO_BUILDINGS } from '../../shared/recanto-farm.js';
 import { cleanVila } from '../../shared/recanto-vila.js';
@@ -39,6 +39,7 @@ const PERSONALITIES = [
     { id: 'calm', label: 'Tranquila', emoji: '🌙' }
 ];
 const animalPersonality = animal => {
+    if (animal?.t) return PERSONALITIES.find(p => p.id === animal.t) || PERSONALITIES[0];
     const key = `${animal?.s || ''}:${animal?.n || ''}`;
     let hash = 2166136261;
     for (let i = 0; i < key.length; i++) hash = Math.imul(hash ^ key.charCodeAt(i), 16777619);
@@ -400,7 +401,7 @@ export function createAnimals(ctx) {
     root.insertAdjacentHTML('beforeend', '<div class="recanto-chicken-chase is-hidden" data-recanto="chickenChase"></div>');
     const chaseEl = root.querySelector('[data-recanto="chickenChase"]');
     let openHome = '';
-    const open = home => { openHome = home; render(); sfx('open'); };
+    const open = home => { openHome = home; naming = null; render(); sfx('open'); };
     const renderChickenChase = () => {
         if (!chickenChase) { chaseEl.classList.add('is-hidden'); chaseEl.innerHTML = ''; return; }
         chaseEl.innerHTML = `<div class="recanto-chicken-chase-card"><div><b>🐔 Galinhas pegas: ${chickenChase.caught.size}/${chickenChase.target}</b><span>⏱ <i data-chase-time>${Math.ceil(chickenChase.remaining)}</i>s</span></div>
@@ -409,12 +410,12 @@ export function createAnimals(ctx) {
         chaseEl.classList.remove('is-hidden');
     };
     const cancelChickenChase = () => { chickenChase = null; renderChickenChase(); };
-    const close = () => { openHome = ''; render(); cancelChickenChase(); };
+    const close = () => { openHome = ''; naming = null; render(); cancelChickenChase(); };
     const startChickenChase = () => {
         const chickens = ents.filter(e => e.a.s === 'chicken');
         if (!chickens.length) { sfx('error'); toast('Compre uma galinha para começar a brincadeira.'); return; }
         chickenChase = { remaining: 25, target: Math.min(3, chickens.length), caught: new Set() };
-        openHome = ''; render(); renderChickenChase(); sfx('select');
+        openHome = ''; naming = null; render(); renderChickenChase(); sfx('select');
     };
     const finishChickenChase = () => {
         if (!chickenChase) return;
@@ -436,8 +437,57 @@ export function createAnimals(ctx) {
         burst(at, 'eat', 0.7); sfx('claim'); renderChickenChase();
         if (chickenChase.caught.size >= chickenChase.target) finishChickenChase();
     };
+    // Escolher o nome: { s: espécie } ao comprar ou { a: animal } para trocar o nome de quem já mora aqui.
+    let naming = null;
+    const nameProblem = name => !name ? 'Escreva um nome' : animalNameTaken(name, list(), naming?.a) ? `Você já tem ${name}. Escolha outro nome.` : '';
+    const renderNaming = () => {
+        const a = naming.a, id = a ? a.s : naming.s, d = RECANTO_ANIMALS[id];
+        el.innerHTML = `
+            <div class="recanto-modal-card recanto-estate recanto-animal-naming">
+                <div class="recanto-settings-head"><button class="recanto-btn is-small" data-click="recantoAnimalNameBack()" aria-label="Voltar"><i class="ph-bold ph-arrow-left"></i></button>
+                <b>${a ? `Trocar o nome de ${esc(a.n)}` : `Como vai se chamar a sua ${esc(d.name.toLowerCase())}?`}</b></div>
+                <div class="recanto-animal-name-row"><span>${d.emoji}</span>
+                    <input data-recanto="animalName" type="text" maxlength="${RECANTO_ANIMAL_NAME_MAX}" value="${esc(a ? a.n : suggestAnimalName(id, list()))}" aria-label="Nome" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" data-enter="recantoAnimalNameSave()">
+                    <button class="recanto-btn is-small" data-click="recantoAnimalNameDice()" aria-label="Sortear um nome" title="Sortear um nome"><i class="ph-bold ph-dice-five"></i></button></div>
+                <small class="recanto-animal-name-note" data-recanto="animalNameNote" aria-live="polite"></small>
+                <button class="recanto-pill is-active recanto-animal-name-ok" data-click="recantoAnimalNameSave()">${a ? 'Salvar nome' : `Comprar por 🪙 ${price(d.price)}`}</button>
+            </div>`;
+        el.classList.remove('is-hidden');
+        const input = nameInput();
+        input.addEventListener('input', () => note(''));
+        input.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); back(); } });
+        // No computador já dá para digitar; no celular o teclado só abre quando tocar no nome (a sugestão já serve).
+        if (window.matchMedia?.('(pointer: fine)').matches) setTimeout(() => { nameInput()?.focus(); nameInput()?.select(); }, 60);
+    };
+    const nameInput = () => el.querySelector('[data-recanto="animalName"]');
+    const note = text => { const n = el.querySelector('[data-recanto="animalNameNote"]'); if (n) n.textContent = text; };
+    const dice = () => {
+        const input = nameInput(); if (!input) return;
+        input.value = suggestAnimalName(naming.a ? naming.a.s : naming.s, list(), input.value);
+        note(''); sfx('select');
+    };
+    const rename = i => { const a = list()[i]; if (!a) return; naming = { a }; render(); sfx('select'); };
+    const back = () => { if (!naming) { close(); return; } naming = null; render(); sfx('select'); };
+    const saveName = () => {
+        const input = nameInput(); if (!naming || !input) return;
+        const name = cleanAnimalName(input.value), problem = nameProblem(name);
+        if (problem) { sfx('error'); note(problem); input.focus(); return; }
+        if (!naming.a) { const id = naming.s; naming = null; buyNamed(id, name); return; }
+        const a = naming.a, before = a.n;
+        naming = null;
+        if (name !== before) {
+            a.t = animalPersonality(a).id; // a personalidade saía do nome: guarda a de hoje para não mudar junto
+            const ent = ents.find(e => e.a === a);
+            a.n = name;
+            if (ent) ent.key = `${a.s}:${name}`;
+            persist(); sync();
+            toast(`${RECANTO_ANIMALS[a.s].emoji} ${before} agora se chama ${name}`);
+        }
+        sfx('claim'); render();
+    };
     const render = () => {
         if (!openHome) { el.classList.add('is-hidden'); return; }
+        if (naming) { renderNaming(); return; }
         const s = save(), b = RECANTO_BUILDINGS[openHome], now = Date.now(), day = today();
         const species = RECANTO_ANIMAL_IDS.filter(id => RECANTO_ANIMALS[id].home === openHome);
         const buyRows = species.map(id => {
@@ -447,10 +497,12 @@ export function createAnimals(ctx) {
                 <small>${prod.emoji} ${esc(prod.name)} a cada ${left(d.prodMs)} · come ${d.feed} ${RECANTO_FEED.emoji} · vende por 🪙 ${prod.sellPrice}</small></div>
                 ${n >= d.max ? '<span class="recanto-skin-owned">Cheio</span>' : `<button class="recanto-pill is-active" ${can ? '' : 'disabled'} data-click="recantoAnimalBuy('${id}')">🪙 ${price(d.price)}</button>`}</div>`;
         }).join('');
-        const mine = list().filter(a => RECANTO_ANIMALS[a.s].home === openHome).map(a => {
+        const mine = list().map((a, i) => {
+            if (RECANTO_ANIMALS[a.s].home !== openHome) return '';
             const d = RECANTO_ANIMALS[a.s], h = animalHearts(a, day);
             const trait = animalPersonality(a);
-            return `<div class="recanto-animal-row"><span>${d.emoji}</span><b>${esc(a.n)}</b><em>${hearts(h)}</em><small>${trait.emoji} ${trait.label} · ${esc(statusText(a, now))}${a.p === day ? ' · 💗 hoje' : ''}</small></div>`;
+            return `<div class="recanto-animal-row"><span>${d.emoji}</span><b>${esc(a.n)}</b><em>${hearts(h)}</em><small>${trait.emoji} ${trait.label} · ${esc(statusText(a, now))}${a.p === day ? ' · 💗 hoje' : ''}</small>
+                <button class="recanto-btn is-small" data-click="recantoAnimalRename(${i})" aria-label="Trocar o nome de ${esc(a.n)}" title="Trocar o nome"><i class="ph-bold ph-pencil-simple"></i></button></div>`;
         }).join('') || '<p class="recanto-estate-text">Nenhum ainda. Compre o primeiro aqui em cima.</p>';
         const feed = invCount(s, RECANTO_FEED.key);
         const chickenCount = list().filter(a => a.s === 'chicken').length;
@@ -471,14 +523,18 @@ export function createAnimals(ctx) {
             </div>`;
         el.classList.remove('is-hidden');
     };
-    const buy = id => {
+    const canBuy = id => {
         const s = save(), d = RECANTO_ANIMALS[id];
-        if (!d || !has(d.home)) return;
-        if (list().filter(a => a.s === id).length >= d.max) return;
-        if (s.coins < d.price) { sfx('error'); toast(`Faltam 🪙 ${price(d.price - s.coins)}`); return; }
+        if (!d || !has(d.home) || list().filter(a => a.s === id).length >= d.max) return false;
+        if (s.coins < d.price) { sfx('error'); toast(`Faltam 🪙 ${price(d.price - s.coins)}`); return false; }
+        return true;
+    };
+    const buy = id => { if (!canBuy(id)) return; naming = { s: id }; render(); sfx('select'); }; // primeiro o nome
+    const buyNamed = (id, name) => {
+        if (!canBuy(id)) { render(); return; }
+        const s = save(), d = RECANTO_ANIMALS[id];
         s.coins -= d.price; onCoins(); sfx('buy');
-        const name = animalName(id, list().map(a => a.n));
-        list().push({ s: id, n: name, h: 0, f: 0, p: 0 });
+        list().push({ s: id, n: name, h: 0, f: 0, p: 0, t: RECANTO_ANIMAL_TRAITS[Math.floor(Math.random() * RECANTO_ANIMAL_TRAITS.length)] });
         persist(); sync(); render();
         toast(`${d.emoji} ${name} chegou! Dê ração ${RECANTO_FEED.emoji} para ela produzir.`);
     };
@@ -490,7 +546,7 @@ export function createAnimals(ctx) {
 
     sync();
     return {
-        colliders, sync, update, actionAt, visitActionAt, buy, buyFeed, close, render, startChickenChase, finishChickenChase,
+        colliders, sync, update, actionAt, visitActionAt, buy, buyFeed, rename, dice, saveName, back, close, render, startChickenChase, finishChickenChase,
         get open() { return !!openHome; },
         get count() { return ents.length; },
         preload: () => Promise.all(['cow', 'alpaca'].map(loadModel)).catch(() => {})

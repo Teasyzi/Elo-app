@@ -531,6 +531,7 @@ Ordem combinada: primeiro o polimento (A), depois o câmbio (B), o guarda-roupa 
 
 ## 17. Fase 2, bloco C: guarda-roupa e loja semanal de skins
 > **Atualizado no §28.17 (12/12/2026):** agora são 160 skins, 6 temas por semana, fotos e até 300 skins no save.
+> **Atualizado no §28.18 (13/12/2026):** o painel lateral virou uma tela cheia com prévia no personagem.
 
 Decisões do usuário: **moedas da fazenda** e **loja semanal**.
 - **Onde (mudou no §18: agora o guarda-roupa é um móvel dentro de casa):** na porta da casa aparecia o botão **Guarda-roupa** (`SPOTS.house`). Abre um painel na lateral (no celular deitado, o personagem continua visível à esquerda) com as abas Loja, Roupas e Rosto:
@@ -732,11 +733,12 @@ Escolhido pelo usuário depois do D2 ("Sim, D3").
 
 ## Computador e rótulos (V37, 09/12/2026)
 - **Mudou em 12/12/2026:** clicar não anda mais e o botão direito usa a ação (issue #3); as duas linhas abaixo ficam como histórico.
+- **Mudou em 13/12/2026:** clicar com o direito usa a ação; segurar e arrastar gira a câmera, sem prender o mouse.
 - **Clique do mouse:** clicar no chão faz o personagem andar até lá; clicar num objeto (quadrado da plantação, caixa de correio, placa, loja, poço, caixa de venda, câmbio, portal, animais, máquinas, placas de terreno) anda até ele e faz a ação ao chegar. No quadrado da plantação só age no quadrado clicado. Teclado/joystick cancelam a caminhada. Só para mouse (`pointerType === 'mouse'`); no celular o toque continua girando a câmera.
 - **Câmera:** segurar o botão direito prende o mouse (Pointer Lock) e mexer gira a câmera; se o navegador não deixar prender, arrastar com o botão direito gira do mesmo jeito. Arrastar com o esquerdo e a rodinha continuam como antes.
 - **Rótulo em cima do objeto:** o texto que ficava embaixo do botão de ação agora flutua pequeno em cima do objeto, só quando o personagem está perto (na plantação, só parado). Cada ação leva o ponto do objeto em `at` (módulos `mailbox`, `animals`, `tools`, `machines`, `estate`; lugares fixos via `withSpot` em `game.js`).
 - Testado no ADM Sandbox (1024×640): clique na caixa de correio e na placa (anda até lá e abre "Ler recados"), botão direito sem erro.
-- **Câmera livre (computador):** botão 🖱️ no topo (só aparece com mouse) ou tecla **C**. O mouse fica preso (Pointer Lock) e só de mexer a câmera gira; clique esquerdo faz a ação de onde o personagem está; **Esc** solta o mouse (e não fecha o Recanto). Abrir uma janela (loja, correio…) solta o mouse sozinho.
+- **Câmera livre (computador):** botão 🖱️ no topo (só aparece com mouse) ou tecla **C**. O mouse fica preso (Pointer Lock) e só de mexer a câmera gira; clique esquerdo faz a ação de onde o personagem está; **Esc** solta o mouse (e não fecha o Recanto). Abrir uma janela (loja, correio…) solta o mouse sozinho e, ao fechar, ele volta a ficar preso (`syncFreeLook`, 13/12/2026).
 - **Tutorial:** passeio guiado na primeira vez em cada aparelho (`localStorage` `elo-recanto-tour-v1:{uid}`; não grava na nuvem nem passa pelas Rules). 11 passos: boas-vindas, controles (texto diferente para mouse e toque), plantação/energia, loja, poço, venda e pedidos, moedas e câmbio, casa/correio/recados, portal, crescer a fazenda, fim. A câmera desliza até cada lugar com um ⬇ em cima; joystick, hotbar e ação somem durante o passeio. Rever: Configurações → "📖 Ver tutorial de novo". Em telas baixas (celular deitado) o cartão fica no canto direito.
 - Testado no ADM Sandbox (1024×640 e 812×375): o tutorial abre sozinho, navega, marca como visto e devolve os controles; a câmera livre mostra aviso quando o navegador não deixa prender o mouse (o painel de testes não deixa; conferir no navegador de verdade).
 
@@ -923,3 +925,16 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 - **Materiais:** `METAL` (brilho) e `GLOW` (aceso de noite), marcados por cor.
 - **Skin nova:** (1) desenhe em `skins-*.mjs`; (2) acrescente a linha em `THEMES`; (3) `node scripts/recanto-characters.mjs skin-<tema>`; (4) gere a miniatura com `scripts/characters/photos.js` (roda no navegador, com o servidor de desenvolvimento) e salve em `public/recanto/skins/<id>.webp`; (5) `npm run test:unit` confere se falta ou sobra arquivo.
 - **Cuidados aprendidos:** peça escondida é cortada só dentro da mesma parte, porque as partes se misturam; calça afina dentro do cano da bota; saia de vestido pertence às pernas.
+
+### 28.18 Tela de skins (13/12/2026)
+- **Pedido do usuário:** ao abrir o guarda-roupa, ver o personagem de frente, girar para os lados, clicar numa skin e ver a prévia, com um layout no espírito do Fall Guys. Só a organização serviu de referência; cores, pedestal e peças são nossos.
+- **Onde:** `src/recanto/wardrobe.js` (abas, cartões, compra) e `src/recanto/wardrobe-stage.js` (palco 3D). Saiu do `game.js`.
+- **Prévia:** `draft` é a roupa no palco; nada é salvo até **Vestir** ou **Comprar por 🪙**. Em **Minhas**, escolher uma parte troca só ela, e dá para montar várias partes antes de vestir. Trocar para **Minhas** ou **Rosto** com uma skin ainda não comprada volta para a roupa de agora. A seta ao lado do botão também desfaz.
+- **Palco:** cena própria desenhada com o renderer do jogo (`wardrobe.render` no laço principal), sem segundo contexto WebGL. `setViewOffset` põe o personagem no meio do pedaço livre da tela. O botão no canto alterna entre corpo inteiro e rosto; um toque no personagem faz ele acenar. No Ultra a tela é desenhada em 2×, porque o pós-processamento (que suaviza as bordas) não entra aqui.
+- **Raridade** (`recantoSkinRarity`, `shared/recanto-skins.js`): só visual, sai do preço.
+- **Cartão "Meu visual":** a foto é tirada na hora, do avatar da pessoa (`stage.portrait`).
+- **Celular deitado:** o título some e o personagem usa a altura toda.
+
+### 28.19 Nomes dos animais (13/12/2026)
+- Regras em `shared/recanto-animals.js`: `cleanAnimalName` (14 letras, até 20 unidades para não cortar emoji), `animalNameTaken` (sem repetir, nem entre espécies) e `suggestAnimalName` (o dado).
+- `t` guarda a personalidade (`RECANTO_ANIMAL_TRAITS`), sorteada na compra. Nos animais antigos ela saía do nome; na primeira troca de nome, a atual é guardada.

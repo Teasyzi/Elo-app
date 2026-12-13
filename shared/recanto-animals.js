@@ -46,14 +46,32 @@ export const RECANTO_ANIMAL_AREAS = {
 };
 
 const NAMES = {
-    chicken: ['Pipoca', 'Cocada', 'Pintada', 'Gema', 'Paçoca', 'Canjica', 'Farofa', 'Quindim'],
-    cow: ['Mimosa', 'Estrela', 'Malhada', 'Bonina', 'Pitanga', 'Jabuticaba'],
-    alpaca: ['Nuvem', 'Algodão', 'Fofura', 'Caramelo', 'Pompom', 'Marshmallow']
+    chicken: ['Pipoca', 'Cocada', 'Pintada', 'Gema', 'Paçoca', 'Canjica', 'Farofa', 'Quindim', 'Pimenta', 'Dondoca', 'Cacau', 'Polenta'],
+    cow: ['Mimosa', 'Estrela', 'Malhada', 'Bonina', 'Pitanga', 'Jabuticaba', 'Margarida', 'Amora', 'Princesa', 'Brigadeiro'],
+    alpaca: ['Nuvem', 'Algodão', 'Fofura', 'Caramelo', 'Pompom', 'Marshmallow', 'Lua', 'Floquinho', 'Mel', 'Cafuné']
 };
 export const animalName = (species, taken = []) => {
     const list = NAMES[species] || ['Bichinho'];
     return list.find(n => !taken.includes(n)) || `${list[0]} ${taken.length + 1}`;
 };
+// Nome escolhido pelo jogador: até 14 letras (um emoji vale uma), sem quebras nem espaços repetidos.
+// O save e o Worker guardam no máximo 20 unidades; o laço evita cortar um emoji ao meio.
+export const RECANTO_ANIMAL_NAME_MAX = 14;
+export const cleanAnimalName = v => {
+    const chars = [...(typeof v === 'string' ? v : '').replace(/\s+/g, ' ').replace(/[\p{Cc}\p{Cf}]/gu, '').trim()].slice(0, RECANTO_ANIMAL_NAME_MAX);
+    while (chars.join('').length > 20) chars.pop();
+    return chars.join('').trim();
+};
+// Dois animais não podem ter o mesmo nome, nem de espécies diferentes: a visita e o Worker acham o animal pelo nome.
+export const animalNameTaken = (name, animals, except = null) => (animals || []).some(a => a !== except && a.n.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'));
+// Sugestão sorteada entre os nomes livres da espécie (o dado do painel).
+export const suggestAnimalName = (species, animals, current = '') => {
+    const free = (NAMES[species] || []).filter(n => n !== current && !animalNameTaken(n, animals));
+    return free.length ? free[Math.floor(Math.random() * free.length)] : animalName(species, (animals || []).map(a => a.n));
+};
+
+// Personalidade: sorteada na compra e guardada em `t`. Sem ela (animais antigos), sai do nome.
+export const RECANTO_ANIMAL_TRAITS = ['curious', 'playful', 'affectionate', 'calm'];
 
 // ♥ de hoje, contando os dias sem carinho (dia = dia dos pedidos, 00:00 de Brasília).
 export const animalHearts = (a, today) => {
@@ -86,7 +104,8 @@ export const cleanAnimals = raw => {
             n: typeof a.n === 'string' && a.n ? a.n.slice(0, 20) : animalName(a.s, out.map(o => o.n)),
             h: Math.max(0, Math.min(RECANTO_ANIMAL_HEARTS_MAX, a.h | 0)),
             f: Number.isFinite(a.f) && a.f > 0 ? a.f : 0,
-            p: Number.isInteger(a.p) && a.p > 0 ? a.p : 0
+            p: Number.isInteger(a.p) && a.p > 0 ? a.p : 0,
+            ...(RECANTO_ANIMAL_TRAITS.includes(a.t) ? { t: a.t } : {})
         });
     });
     return out;
