@@ -1,8 +1,8 @@
 // Skins do Recanto: história e lendas.
 
 import { box, cone, ellipsoid, mirror, smax, smoothstep, strand, union } from './sdf.mjs';
-import { band, heart, near } from './outfits.mjs';
-import { GOLD, METAL, any, bar, blossom, disc, lines, marks, onSleeves, rect, sprinkled, star } from './skin-kit.mjs';
+import { band, near } from './outfits.mjs';
+import { GOLD, METAL, any, bar, blossom, disc, marks, onSleeves, rect, sprinkled, star } from './skin-kit.mjs';
 
 const STEEL = '#b4bfce', CREAM = '#fff3df', DARK = '#2b2733', BROWN = '#7a4e2c';
 // Tiras de armadura penduradas na cintura.
@@ -13,18 +13,8 @@ const tassets = (k, color, { top = 0.53, hem = 0.36, r1 = 0.178, gaps = 5, extra
 // Cadarço em X no peito.
 const lacing = (k, ys, g, color, w = 0.024) => { for (const y of ys) k.front(any(bar(-w, y - 0.013, w, y + 0.013, 0.005), bar(-w, y + 0.013, w, y - 0.013, 0.005)), g, color, [0, y], w + 0.014); };
 
+// O cavaleiro é modelado no Blender: scripts/blender/skins/knight.py (ver painted.mjs).
 export const LEGENDS = {
-    knight: { make: k => {
-        const red = '#c7374a', blue = '#33508f';
-        k.gear.hood(STEEL, { size: 1.05, open: [0.205, 0.14], y: 1.1, drape: false, extra: METAL, hides: ['glasses'] });
-        k.gear.hoodPrint(rect(0, 1.36, 0.016, 0.12), GOLD, { size: 1.05, g: 0.012, c: [0, 1.36], r: 0.15, extra: METAL });
-        const rim = ellipsoid([0, 1.15, -0.018], [0.326, 0.323, 0.315]), hole = ellipsoid([0, 1.1, 0.27], [0.205, 0.14, 0.26]), edge = ellipsoid([0, 1.1, 0.27], [0.235, 0.168, 0.29]);
-        k.gear.over((x, y, z) => smax(smax(rim(x, y, z), edge(x, y, z), 0.006), -hole(x, y, z), 0.01), { min: [-0.3, 0.88, 0.1], max: [0.3, 1.32, 0.36] }, GOLD, 0.0115, METAL);
-        k.gear.over(strand([[0, 1.44, 0.06], [0, 1.6, 0.0], [0, 1.64, -0.14], [0, 1.5, -0.33], [0, 1.32, -0.42]], 0.05, 0.03, 12), { min: [-0.09, 1.22, -0.5], max: [0.09, 1.72, 0.14] }, red, 0.0125);
-        k.long(STEEL, { g: 0.018, r0: 0.068, r1: 0.056, hand: '#8c97a8', extra: METAL }); k.plate(STEEL, { y0: 0.56, y1: 0.81, g: 0.036, extra: METAL }); k.front(heart(0, 0.7, 0.07), 0.042, red, [0, 0.69], 0.07);
-        k.shoulders(STEEL, { r: [0.068, 0.052, 0.076], x: 0.158, extra: METAL }); k.shoulders(GOLD, { r: [0.05, 0.02, 0.079], x: 0.158, y: 0.772, extra: METAL }); k.bracers(STEEL, { x: 0.3, w: 0.045, r: 0.062, extra: METAL }); k.bracers(GOLD, { x: 0.342, w: 0.008, r: 0.066, extra: METAL });
-        tassets(k, STEEL, { extra: METAL }); k.belt(BROWN, GOLD, { y: 0.54, g: 0.044 }); k.cape(blue); k.pants('#5d6a80', { hem: 0.12, r1: 0.06 }); k.tallBoots(STEEL, '#7a8699', { top: 0.24, cuff: GOLD, extra: METAL });
-    } },
     viking: { make: k => {
         const fur = '#b08a62', leather = '#8a5a34';
         k.gear.crownCap(STEEL, { r: 0.284, h: 0.2, extra: METAL }); k.gear.ribbon(GOLD, { r: 0.292, h: 0.21, y: 1.295, half: 0.02, extra: METAL });

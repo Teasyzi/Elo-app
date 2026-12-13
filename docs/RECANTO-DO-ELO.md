@@ -1008,3 +1008,27 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 - **Tapete, caminho de terra, correio e placa de recados** acompanham a porta, e o poste que ficaria na frente vai para o lado (`mailbox.place`, `scenery.clearDoor`).
 - **Código:** `shared/recanto-house-plan.js` (planta, lugares, regras e save), `src/recanto/house-finishes.js` (10 pisos e 12 papéis desenhados em canvas), `src/recanto/house.js` (tela e modelo).
 - **Save:** `plots.<terreno>.pl.<modelo>`, uma planta por modelo de casa. Campo inválido volta ao padrão. As Rules de hoje já aceitam. **Versão antiga do app apaga a planta** ao gravar, porque não conhece o campo.
+
+### 28.27 Skins modeladas no Blender: o cavaleiro é a amostra (13/12/2026)
+- **Por quê:** o usuário achou que as skins pioraram com a estampa pintada (§28.25) e pediu uma forma melhor. Autorizou baixar o **Blender 4.5 LTS** (blender.org, gratuito) e combinou: primeiro só o cavaleiro, e **as outras só depois de ele aprovar o estilo**.
+- **Como funciona:** um script em Python modela peça por peça, o Blender calcula luz de contato e quinas, e a pintura sai numa textura de 1024 × 1024. Antes, a forma era um cálculo (SDF) com malha grossa e a cor vinha por ponto.
+- **Onde:** `scripts/blender/elo_kit.py` (oficina: formas, textura, luz), `paints.py` (aço, ouro, tecido, couro, matelassê, esmalte) e `skins/knight.py`. `scripts/recanto-painted.mjs` põe os ossos, reduz a malha e grava `skin-<nome>.glb`. A lista fica em `scripts/characters/painted.mjs`.
+- **No jogo:** `extras.painted` avisa o `character-elo.js` que a cor vem da textura; no alfa, 1 é fosco e 0,5 é metal, que ganha reflexo.
+- **Custo:** 484 KB e 26,5 mil triângulos (a antiga tinha 74 KB). As 80 skins nesse nível somariam mais de 35 MB no APK: antes de fazer todas, diminuir cada arquivo ou deixar fora do APK e baixar só quando alguém for usar.
+- **Refazer:** `npm run recanto:painted -- knight` (cerca de 1 minuto). `ELO_DRAFT=1` faz uma prova rápida. O Blender só é preciso para refazer modelos; quem roda ou publica o app não precisa dele.
+
+### 28.28 Casas por fora (13/12/2026, issue #5)
+- **Quatro fachadas próprias**, com telha em degrau, varanda, floreiras, lampiões, cordão de luzes e chaminé com fumaça:
+  - **Casinha:** conto de fadas, com telha escama, telhado curvo, água-furtada e reboco com tijolinhos.
+  - **Chalé:** toras, telhado alto, sacada com flores e coração no alto.
+  - **Casa de campo:** tábuas claras, ardósia, duas águas-furtadas e varanda em toda a frente.
+  - **Casarão:** pedra e reboco, duas torrinhas, frontão, colunas e sacada.
+- **Porta de verdade:** abre quando alguém chega perto. Por dentro, as janelas ganharam cortina e varão.
+- **À noite:** janelas, lampiões e cordão acendem, com um clarão na entrada. É desenho, não luz nova.
+- **Cor da porta e das venezianas:** 10 cores em **Decorar → Cores** (campo `c` da planta; `HOUSE_DOOR_COLORS`). As Rules de hoje já aceitam.
+- **Janelas na frente:** entraram no padrão dos quatro modelos. Casa que já tinha planta salva fica como está; dá para acrescentar em **Paredes**.
+- **Porta empurra janela** (`moveDoor`): mudar a porta para cima de uma janela leva a janela ao lugar livre mais perto.
+- **Postes de luz** saem da frente da casa inteira, não só da porta.
+- **Código:** `scripts/blender/houses.py` (modelos) e `tiles.py` (telhas e paredes que se repetem) → `npm run recanto:houses` → `public/recanto/models/houses/<casa>.glb` → `src/recanto/house-outside.js` (montagem, cores, porta, luzes e fumaça). As partes são soltas (telhado, varanda, coluna, batente, folha, janela) porque a porta e as janelas mudam de lugar.
+- **Cuidado aprendido:** o WebP descarta a cor onde o alfa é zero; por isso a máscara de cor vai de 0,5 a 1.
+- **Custo:** de 350 a 575 KB por casa, baixados só quando ela aparece. No chalé, no Médio: 195 chamadas de desenho contra 204 da casa antiga, e 20 mil triângulos a mais (4%). Enquanto o arquivo não chega, aparece a casa simples.

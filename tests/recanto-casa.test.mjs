@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RECANTO_HOUSES, cleanHouseOnPlot } from '../shared/recanto-house.js';
-import { defaultPlan, fitsWall, lockedRooms, packPlan, planOf, readPlan, wallSlots } from '../shared/recanto-house-plan.js';
+import { HOUSE_DOOR_COLORS, defaultPlan, fitsWall, lockedRooms, moveDoor, packPlan, planOf, readPlan, wallSlots } from '../shared/recanto-house-plan.js';
 import { refusedGifts, visitPayload } from '../shared/recanto-visits.js';
 
 const campo = RECANTO_HOUSES.campo;
@@ -37,6 +37,25 @@ test('peças não saem da parede, não se encostam e respeitam a parede que cruz
         assert.equal(wallSlots(campo, next, kind).some(o => o.wall === s.wall && o.pos === s.pos), false);
         assert.deepEqual(readPlan(campo, packPlan(next)), next);
     }
+});
+
+test('a porta empurra a janela que está no caminho para o lugar livre mais perto', () => {
+    const plan = defaultPlan(campo), front = p => p.windows.filter(w => w.wall === 'f').map(w => w.pos).sort((a, b) => a - b);
+    for (const { pos } of wallSlots(campo, plan, 'door', { index: 0 })) {
+        const next = moveDoor(campo, plan, pos);
+        assert.equal(next.door, pos);
+        assert.ok(front(next).length >= front(plan).length - 1);
+        assert.deepEqual(readPlan(campo, packPlan(next)), next); // tudo cabe: o save não perde nada
+    }
+    assert.deepEqual(front(moveDoor(campo, plan, -3)), front(plan));
+    assert.deepEqual(plan, defaultPlan(campo));
+});
+
+test('a cor da porta é do casal; cor fora da lista não entra', () => {
+    const plan = { ...defaultPlan(campo), entry: HOUSE_DOOR_COLORS[1][0] };
+    assert.equal(planOf(campo, readPlan(campo, packPlan(plan))).door, HOUSE_DOOR_COLORS[1][0]);
+    assert.equal(readPlan(campo, { c: 'url(x)' }).entry, campo.door);
+    for (const model of Object.values(RECANTO_HOUSES)) assert.ok(HOUSE_DOOR_COLORS.some(([c]) => c === model.door));
 });
 
 test('save estragado não derruba a casa', () => {

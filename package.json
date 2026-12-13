@@ -18,6 +18,8 @@
     "recanto:world": "node scripts/recanto-world-assets.mjs ../assets-work",
     "recanto:anims": "node scripts/recanto-anims.mjs ../assets-work",
     "recanto:characters": "node scripts/recanto-characters.mjs",
+    "recanto:painted": "node scripts/recanto-painted.mjs",
+    "recanto:houses": "node scripts/recanto-houses.mjs",
     "recanto:characters-anims": "node scripts/recanto-characters-anims.mjs",
     "recanto:sounds": "node scripts/recanto-sounds.mjs ../assets-work/sounds",
     "recanto:vila": "node scripts/recanto-vila.mjs ../assets-quaternius"

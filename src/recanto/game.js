@@ -770,11 +770,12 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
 
     // ---------- Casa (fachada e por dentro) ----------
     let mailbox = null; // criado mais abaixo, ao lado da porta
+    const clearFront = () => { const door = house.doorOf('p1'); if (door) scenery.clearDoor(door); };
     const house = createHouses({
         scene, lambert, staticMeshes, root, toast, sfx, persist,
         getSave: () => save,
         onCoins: () => { coinHold = 0; },
-        onBuilt: () => { if (renderer) applyShadowFlags(); if (mailbox) { mailbox.place(); scenery.clearDoor(house.doorOf('p1')?.x ?? -8.8); occludersAge = Infinity; } } // paredes novas: sombra, correio e câmera
+        onBuilt: () => { if (renderer) applyShadowFlags(); if (mailbox) { mailbox.place(); clearFront(); occludersAge = Infinity; } } // paredes novas: sombra, correio e câmera
     });
     house.preload().catch(e => console.warn('Recanto: móveis indisponíveis', e));
     let fieldRects = unlockedFieldRects(save);
@@ -821,7 +822,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     staticMeshes.push(...equipment.groups);
     equipment.sync();
     // Caixa de correio e placa de recados (bloco D3), ao lado da porta da casa principal.
-    scenery.clearDoor(house.doorOf('p1')?.x ?? -8.8);
+    clearFront();
     mailbox = createMailbox({
         scene, lambert, root, sfx, toast, house, visiting, invAdd, fx, slotFor, persist,
         getSave: () => save,
@@ -1858,7 +1859,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const refreshOccluders = () => {
         occluders = [];
         scene.traverse(o => {
-            if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.userData.character || o.userData.crop || o.userData.glass || o.isSprite) return;
+            if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.userData.character || o.userData.crop || o.userData.glass || o.userData.seeThrough || o.isSprite) return;
             occBox.setFromObject(o);
             const tall = occBox.max.y - occBox.min.y >= 1.1 && occBox.max.y >= 1.5;
             const wide = Math.max(occBox.max.x - occBox.min.x, occBox.max.z - occBox.min.z) >= 0.8;

@@ -13,7 +13,8 @@ import {
     RECANTO_FURNITURE, RECANTO_FURNITURE_IDS, RECANTO_HOUSES, RECANTO_HOUSE_IDS, housesHaveWardrobe
 } from '../../shared/recanto-house.js';
 import { RECANTO_PLOTS, plotSize } from '../../shared/recanto-farm.js';
-import { GAP_TYPES, HOUSE_FLOORS, HOUSE_PAPERS, HOUSE_ROOF_COLORS, HOUSE_WALL_COLORS, lockedRooms, packPlan, planOf, readPlan, wallSlots, wallsOf } from '../../shared/recanto-house-plan.js';
+import { GAP_TYPES, HOUSE_DOOR_COLORS, HOUSE_FLOORS, HOUSE_PAPERS, HOUSE_ROOF_COLORS, HOUSE_WALL_COLORS, lockedRooms, moveDoor, packPlan, planOf, readPlan, wallSlots, wallsOf } from '../../shared/recanto-house-plan.js';
+import { dressHouse, loadOutside, outsideOf, setHouseLights } from './house-outside.js';
 import { badgeMaterial, finishSample, floorTexture, paperTexture } from './house-finishes.js';
 
 export const HOUSE_CAMERA = new THREE.Vector3(0, 10.5, 6.4);
@@ -21,6 +22,7 @@ const WALL_T = 0.16;
 const WALL_LOW = 0.3;
 const PLAYER_R = 0.25;
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const UNSEEN = new THREE.MeshBasicMaterial({ visible: false });
 const price = n => Number(n).toLocaleString('pt-BR');
 export const houseFitsPlot = (model, plotId) => { const s = plotSize(plotId); return model.w <= s.w + 0.01 && model.d <= s.d + 0.01; };
 
@@ -121,10 +123,12 @@ export function createHouses(ctx) {
             group.position.set(H.cx, 0, H.cz);
         };
         H.buildShell = () => {
-            disposeGroup(shell); disposeGroup(roof);
+            disposeGroup(shell); disposeGroup(roof); H.out?.dispose();
             H.walls = []; H.shellColliders = [];
             H.place();
-            const m = model();
+            const m = model(), kit = outsideOf(data().m);
+            if (!kit) loadOutside(data().m).then(() => { if (!H.gone) H.rebuild(); }, e => console.warn('Recanto: fachada indisponível', e)); // até chegar, a casa simples
+            const out = H.out = kit && dressHouse(kit, m, { wall: m.wall, roof: m.roof, door: m.door }, WALL_T / 2);
             const base = new THREE.Mesh(new THREE.BoxGeometry(m.w + 0.5, 0.12, m.d + 0.5), lambert('#d6c3a5'));
             base.position.y = -0.04;
             shell.add(base);
@@ -154,6 +158,11 @@ export function createHouses(ctx) {
                     if (seg.axis === 'x') holder.position.set(c, 0, seg.at); else holder.position.set(seg.at, 0, c);
                     wg.add(holder);
                     list.push({ wall, cap });
+                    if (out && seg.side !== 'inner') { // a parede de fora: pedra no pé, reboco, toras ou tábuas
+                        const sheet = out.wallSheet(seg.side, p0 - WALL_T / 2, p1 + WALL_T / 2), off = (WALL_T / 2 + 0.006) * (seg.at < 0 ? -1 : 1);
+                        sheet.position.set(seg.axis === 'x' ? 0 : off, 0, seg.axis === 'x' ? off : 0);
+                        holder.add(sheet); list.push({ wall: sheet, cap: new THREE.Object3D() });
+                    }
                     // Papel de parede: uma folha por cômodo, do lado de dentro.
                     [1, -1].forEach(face => m.rooms.forEach(r => {
                         const paper = paperTexture(r.paper), x = seg.axis === 'x';
@@ -173,15 +182,15 @@ export function createHouses(ctx) {
                         ? { minX: c - half, maxX: c + half, minZ: seg.at - WALL_T / 2, maxZ: seg.at + WALL_T / 2 }
                         : { minX: seg.at - WALL_T / 2, maxX: seg.at + WALL_T / 2, minZ: c - half, maxZ: c + half });
                 });
-                // Janelas: uma de cada lado da parede (dentro e fora).
                 const wins = [];
                 // Batentes dos vãos; a travessa de cima some com a parede baixa.
-                seg.gaps.forEach(([pos, width]) => {
+                if (out && seg.side === 'front') { wg.add(out.entrance); wins.push(out.entrance); } else seg.gaps.forEach(([pos, width]) => {
                     const put = (mesh, along, y = 0) => { mesh.position.set(seg.axis === 'x' ? along : seg.at, y, seg.axis === 'x' ? seg.at : along); wg.add(mesh); return mesh; }, box = (l, h) => (seg.axis === 'x' ? new THREE.BoxGeometry(l, h, WALL_T + 0.08) : new THREE.BoxGeometry(WALL_T + 0.08, h, l));
                     for (const e of [-1, 1]) list.push({ wall: put(new THREE.Mesh(box(0.08, 1).translate(0, 0.5, 0), capMat), pos + e * (width / 2 - 0.02)), cap: new THREE.Object3D() });
                     wins.push(put(new THREE.Mesh(box(width + 0.06, 0.16), capMat), pos, HOUSE_WALL_HEIGHT - 0.06));
                 });
-                m.windows.filter(([, side]) => side === seg.side).forEach(([pos]) => {
+                // Janelas: uma de cada lado da parede (dentro e fora).
+                if (!out) m.windows.filter(([, side]) => side === seg.side).forEach(([pos]) => {
                     const inward = seg.side === 'back' ? 0 : seg.side === 'left' ? Math.PI / 2 : seg.side === 'right' ? -Math.PI / 2 : Math.PI;
                     [1, -1].forEach(face => {
                         const off = (WALL_T / 2 + 0.02) * face;
@@ -192,22 +201,29 @@ export function createHouses(ctx) {
                         if (win) { wg.add(win); wins.push(win); }
                     });
                 });
+                const panes = out?.windows(seg.side);
+                if (panes) { wg.add(panes); wins.push(panes); }
                 shell.add(wg);
                 H.walls.push({ ...seg, list, wins, h: HOUSE_WALL_HEIGHT });
             });
-            const mat = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.03, 0.6), lambert('#b45309'));
-            mat.position.set(m.doorX, 0.03, m.d / 2 + 0.45);
-            shell.add(mat);
+            if (!out) {
+                const mat = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.03, 0.6), lambert('#b45309'));
+                mat.position.set(m.doorX, 0.03, m.d / 2 + 0.45);
+                shell.add(mat);
+            }
             // Caminho de terra até a estrada, sempre em frente à porta.
             if (plot.home) { const path = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.8).rotateX(-Math.PI / 2), lambert('#dcc391')); path.position.set(m.doorX, 0.01, m.d / 2 + 1.2); shell.add(path); }
-            // Telhado: pirâmide de 4 lados um pouco maior que a casa.
-            const cone = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4), lambert(m.roof || '#e0705e'));
+            // Telhado simples, enquanto a fachada não chega; com ela, fica invisível e só segura a câmera.
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4), out ? UNSEEN : lambert(m.roof || '#e0705e'));
             cone.rotation.y = Math.PI / 4;
             const rh = m.tall ? 2.1 : 1.6;
             cone.scale.set((m.w + 0.6) / Math.SQRT2, rh, (m.d + 0.6) / Math.SQRT2);
             cone.position.y = HOUSE_WALL_HEIGHT + rh / 2;
             roof.add(cone);
-            if (m.price >= 15000) { const ch = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.4, 0.45), lambert('#9a3412')); ch.position.set(m.w * 0.28, HOUSE_WALL_HEIGHT + 0.9, -m.d * 0.15); roof.add(ch); }
+            if (out) {
+                roof.add(out.top);
+                out.pillars.forEach(([x, z, r]) => H.shellColliders.push({ minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r }));
+            } else if (m.price >= 15000) { const ch = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.4, 0.45), lambert('#9a3412')); ch.position.set(m.w * 0.28, HOUSE_WALL_HEIGHT + 0.9, -m.d * 0.15); roof.add(ch); }
             H.setWalls(true, ...(cur === H && H.view ? H.view : [false])); // refeita com alguém dentro: as paredes da frente já nascem baixas
         };
         H.setWalls = (instant, inside, camYaw = 0, px = 0, pz = 0) => {
@@ -289,7 +305,7 @@ export function createHouses(ctx) {
         H.contains = (x, z, pad = 0) => { const l = H.toLocal(x, z), m = model(); return Math.abs(l.x) < m.w / 2 - WALL_T / 2 - pad && Math.abs(l.z) < m.d / 2 - WALL_T / 2 - pad; };
         H.near = (x, z, pad) => { const l = H.toLocal(x, z), m = model(); return Math.abs(l.x) < m.w / 2 + pad && Math.abs(l.z) < m.d / 2 + pad; };
         H.rebuild = () => { H.buildShell(); H.buildFurniture(); if (cur === H) refreshMarks(); onBuilt?.(); };
-        H.dispose = () => { disposeGroup(group); scene.remove(group); const i = staticMeshes.indexOf(group); if (i >= 0) staticMeshes.splice(i, 1); };
+        H.dispose = () => { H.gone = true; H.out?.dispose(); disposeGroup(group); scene.remove(group); const i = staticMeshes.indexOf(group); if (i >= 0) staticMeshes.splice(i, 1); };
         H.rebuild();
         return H;
     };
@@ -323,7 +339,7 @@ export function createHouses(ctx) {
     // ---------- Colisão e "dentro de casa" ----------
     const collide = player => {
         houses.forEach(H => {
-            if (!H.near(player.x, player.z, 1)) return;
+            if (!H.near(player.x, player.z, 2)) return;
             const l = H.toLocal(player.x, player.z);
             let lx = l.x, lz = l.z;
             const m = H.model();
@@ -344,7 +360,12 @@ export function createHouses(ctx) {
     const insideLight = new THREE.PointLight('#ffe2b0', 0, 14, 1.6);
     insideLight.userData.keep = true;
     scene.add(insideLight);
+    let clock = performance.now();
     const update = (camYaw, player, night) => {
+        const time = performance.now(), dt = Math.min(0.1, (time - clock) / 1000);
+        clock = time;
+        setHouseLights(night);
+        houses.forEach(H => { if (!H.out) return; const l = H.toLocal(player.x, player.z), m = H.model(); H.out.update(time / 1000, dt, Math.hypot(l.x - m.doorX, l.z - m.d / 2) < 1.7, night); });
         let now = null;
         houses.forEach(H => { if (!now && H.contains(player.x, player.z, -0.05)) now = H; });
         if (now !== lastInside) {
@@ -461,7 +482,7 @@ export function createHouses(ctx) {
     const copyPlan = () => { const p = cur.plan(); return { ...p, gaps: p.gaps.map(g => ({ ...g })), windows: p.windows.map(w => ({ ...w })), floors: [...p.floors], papers: [...p.papers] }; };
     const moveWall = ({ wall, pos }) => {
         const { kind, index, t } = decor.wall, plan = copyPlan(), list = kind === 'gap' ? plan.gaps : plan.windows, piece = kind === 'gap' ? { wall, pos, t } : { wall, pos };
-        if (kind === 'door') plan.door = pos; else if (index < 0) list.push(piece); else list[index] = piece;
+        if (kind === 'door') Object.assign(plan, moveDoor(cur.base(), plan, pos)); else if (index < 0) list.push(piece); else list[index] = piece;
         if (!applyPlan(plan)) return;
         decor.wall = null; sfx('plant'); refreshMarks(); renderHud();
     };
@@ -493,7 +514,7 @@ export function createHouses(ctx) {
         if (!cur) return;
         const plan = copyPlan();
         if (what === 'room') { panel.room = value; renderPanel(); return; }
-        if (what === 'floor') plan.floors[panel.room] = value; else if (what === 'paper') plan.papers[panel.room] = value; else if (what === 'out') plan.out = value; else if (what === 'roof') plan.roof = value;
+        if (what === 'floor') plan.floors[panel.room] = value; else if (what === 'paper') plan.papers[panel.room] = value; else if (what === 'out') plan.out = value; else if (what === 'roof') plan.roof = value; else if (what === 'door') plan.entry = value;
         if (applyPlan(plan)) { sfx('plant'); renderPanel(); }
     };
 
@@ -708,6 +729,7 @@ export function createHouses(ctx) {
                 <h4 class="recanto-finish-title">Parede</h4>${grid('paper', HOUSE_PAPERS, plan.papers[room], id => look('paper', id))}
                 <h4 class="recanto-finish-title">Por fora</h4>${grid('out', HOUSE_WALL_COLORS, plan.out, id => `background:${id}`)}
                 <h4 class="recanto-finish-title">Telhado</h4>${grid('roof', HOUSE_ROOF_COLORS, plan.roof, id => `background:${id}`)}
+                <h4 class="recanto-finish-title">Porta e venezianas</h4>${grid('door', HOUSE_DOOR_COLORS, plan.entry, id => `background:${id}`)}
                 <p class="recanto-settings-note">Mudar é de graça, quantas vezes quiser. Portas e janelas mudam no botão Paredes.</p>`;
         } else {
             const ps = plotSize(cur.plotId);
@@ -746,7 +768,7 @@ export function createHouses(ctx) {
         preload, sync, collide, update, floorPoint, tap, nearWardrobe, nearDoorOutside, nearDoorInside, walkIn, walkOut, hasWardrobe,
         enterPlot: (pid, player) => { const H = houses.get(pid); if (H) walkIn(H, player); },
         // Ponto em frente à porta (lado de fora) e para onde a porta olha: o dono fica ali na visita (bloco D1).
-        doorOf: pid => { const H = houses.get(pid); return H ? { ...doorSpot(H, false), front: H.plot.front } : null; },
+        doorOf: pid => { const H = houses.get(pid); return H ? { ...doorSpot(H, false), front: H.plot.front, x0: H.cx - H.model().w / 2, x1: H.cx + H.model().w / 2 } : null; },
         contains: (x, z) => [...houses.values()].some(H => H.near(x, z, 0.3)),
         rebuildAll: () => { sync(); houses.forEach(H => H.rebuild()); },
         decor: on => setDecor(on),

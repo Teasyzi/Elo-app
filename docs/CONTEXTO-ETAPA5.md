@@ -108,7 +108,7 @@ Testes no emulador (13/12/2026): **Worker 41/41, Rules 30/30**; sem emulador: **
 - **V37 publicada e `main` = `feat/etapa5`** (§8): Worker, índice do chat, web, APK 0.9.2-rc3 obrigatório (mínimo 43) e Rules da V37. Testes: Worker 41/41, Rules 27/27.
 - **Login do APK com a chave nova (09/12):** o login do Google no APK 0.9.2-rc3 não entrava (escolhia a conta e voltava para o login), porque a chave nova não estava cadastrada no Firebase. Foram cadastradas no app Android `br.com.eloapp` a **SHA-1 `F6:FC:7B:12:4E:82:20:B8:83:04:AE:95:0A:5B:12:01:7B:EB:E8:6A`** e a **SHA-256 `13:D2:FB:5E:…:6F:C2`** da `elo-release.jks`, e o `android/app/google-services.json` foi baixado de novo (agora com 4 impressões digitais: debug `FA:5E:22…`, antiga `72:C7:C4…`, nova `F6:FC:7B…` e `63:89:F2…`). Não precisou gerar outro APK. **Toda chave nova de assinatura precisa ser cadastrada no Firebase antes de publicar o APK.**
 - **Chave de assinatura:** a `elo-release.jks` fica fora do git (`android/*.jks`), com backup no Drive ("Elo - chave de assinatura (NÃO APAGAR)"). Ver SHA, de dentro da pasta do repositório: `keytool -list -v -keystore android\elo-release.jks -alias elo` (no notebook, o keytool fica em `Desktop\jdk-21.0.12.1\bin`; em casa, em `%JAVA_HOME%\bin`).
-- **PC de casa:** repositório em `C:\Users\luisi\Projetos\Elo-app`, Node 26, Firebase CLI global, JDK 21 no `JAVA_HOME`, Android SDK para gerar APK. O branch local `d3-correio-local` (versão de casa do D3) pode ser apagado.
+- **PC de casa:** repositório em `C:\Users\luisi\Projetos\Elo-app`, Node 26, Firebase CLI global, JDK 21 no `JAVA_HOME`, Android SDK para gerar APK, **Blender 4.5.17 LTS** em `C:\Users\luisi\Projetos\ferramentas\blender` (só para refazer skins e casas; `docs/RECANTO-DO-ELO.md` §28.27). O branch local `d3-correio-local` (versão de casa do D3) pode ser apagado.
 - **Falta testar em aparelho:** visita de verdade entre duas contas no Recanto (portal, regar com carinho, presentes, bilhetes, notificação "Visita no Recanto"), o Recanto no celular e o teclado/piscadas no iPhone.
 - **Recanto, bloco E (10/12, notebook):** E1 (animações, andar/correr, câmera livre, ver de frente) e E2 (qualidade Ultra) feitos e testados no Sandbox de ADM; depois, o boneco ganhou normais suaves e luz própria (§28.4); falta conferir no celular de verdade. Plano completo em `docs/RECANTO-DO-ELO.md` §28.
 - **Recanto (10/12, notebook, continuação):** rosto desenhado, enxada de verdade, culturas rápidas (5/10/20 min), fazenda nova já plantada com "primeiros passos" e **Akai Ville** (E3: feira com preço do dia e mural com encomendas da semana). Testado no Sandbox de ADM. Detalhes em `docs/RECANTO-DO-ELO.md` §28.5–§28.7.
@@ -149,11 +149,13 @@ Testes no emulador (13/12/2026): **Worker 41/41, Rules 30/30**; sem emulador: **
 
 **Rules da loja nova:** publicadas em 13/12/2026 (§8). A conta já aceita `perks`, `gear` e energia até 150.
 
-**Plano geral, com o bloco 1 feito:** `docs/PLANO-RECANTO-VIVO.md` (casas por fora e Casa dos Sonhos, pesca, os dois ao vivo, jogo de ritmo, sons de ambiente e música), com a ordem sugerida. Feitos em 13/12/2026: loja, sons gravados (§28.24), skins com tecido (§28.25) e casa editável (§28.26).
+**Plano geral, com o bloco 1 feito:** `docs/PLANO-RECANTO-VIVO.md` (Casa dos Sonhos, pesca, os dois ao vivo, jogo de ritmo, sons de ambiente e música), com a ordem sugerida. Feitos em 13/12/2026: loja, sons gravados (§28.24), skins com tecido (§28.25), casa editável (§28.26), o cavaleiro refeito no Blender (§28.27) e as casas por fora (§28.28).
 
-**Para desenhar e aprovar:** Akai Ville viva (conversa em balão, personalidades, missões por amizade, pesca de verdade e itens para vender; inclui a #7), desenhada em `docs/AKAI-VILLE-PROPOSTA.md` e aguardando o ok; exterior das casas (#5); tirar o Recanto da BETA e liberar o câmbio.
+**Esperando o usuário:** aprovar o estilo do cavaleiro novo. Só então refazer as outras skins no Blender, em blocos.
 
-**Prontas na branch, para fechar depois de publicar:** #2, #3, #6, #8, #9, #10, #11 e #12.
+**Para desenhar e aprovar:** Akai Ville viva (conversa em balão, personalidades, missões por amizade, pesca de verdade e itens para vender; inclui a #7), desenhada em `docs/AKAI-VILLE-PROPOSTA.md` e aguardando o ok; tirar o Recanto da BETA e liberar o câmbio.
+
+**Prontas na branch, para fechar depois de publicar:** #2, #3, #5, #6, #8, #9, #10, #11 e #12.
 
 ### Desempenho medido (10/12/2026, notebook, sem celular no cabo)
 Pedido do usuário ("o app parece pesado", "piscadas na tela", "React Native seria melhor?"). Recomendação: corrigir o que foi medido no app atual (Capacitor). Em paralelo, um app Android em React Native começou em `mobile/` (commits `72af662`, `dc36b4f`, `9c4b3c7`).

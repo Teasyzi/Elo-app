@@ -36,7 +36,7 @@ Hoje tudo termina em "ganhar moeda", e a moeda só compra mais do mesmo. Faltam 
 **Equilíbrio:** as duas melhorias de crescimento somam no máximo 35% (não multiplicam entre si). Um casal com tudo no máximo colhe perto de 1,5× mais por dia que hoje, e o câmbio por Elo Coins continua preso aos 50 por dia do Worker. Cada linha completa custa 18.200 moedas, um pouco mais que a casa de campo.
 
 ## 2. Casas
-**Por fora:** fachadas próprias para as quatro casas, no estilo dos personagens: telhado com telhas, varanda, chaminé com fumaça, floreiras, caixinhas de luz e janelas acesas à noite. **Cores escolhidas pelo casal** (parede, telhado e porta).
+**Por fora** (✅ feito em 13/12/2026, `RECANTO-DO-ELO.md` §28.28)**:** fachadas próprias para as quatro casas, no estilo dos personagens: telhado com telhas, varanda, chaminé com fumaça, floreiras, caixinhas de luz e janelas acesas à noite. **Cores escolhidas pelo casal** (parede, telhado e porta).
 
 **Partes que o casal muda** (✅ feito em 13/12/2026, `RECANTO-DO-ELO.md` §28.26; toca-se no lugar em vez de arrastar, e não precisou de Rules novas):
 - **Porta de entrada:** desliza pela parede da frente; o caminho e o capacho acompanham.
@@ -101,10 +101,13 @@ Olhei as 160 fotos, 24 delas de perto. São três causas, todas no jeito de gera
 
 Ordem: 2 (melhora todas), 1 (as da lista A) e 3. Nada muda no save nem nos preços.
 
+**Depois disso (13/12/2026):** o usuário achou que as skins ficaram piores. O cavaleiro foi refeito no Blender como amostra (`RECANTO-DO-ELO.md` §28.27). Se ele aprovar, as outras seguem esse caminho, em blocos.
+
 ## Ordem sugerida
 1. ✅ **Loja por categorias, melhorias e sons dos animais.**
    - ✅ **Skins com cara de Paint** (seção 7).
-2. **Casas por fora** (fachadas). ✅ Cores de fora e partes da casa que mudam de lugar.
+2. ✅ **Casas por fora** (fachadas), cores de fora e partes da casa que mudam de lugar.
+   - ⏳ **Skins no Blender:** cavaleiro pronto; as outras esperam a aprovação do estilo.
 3. **Pesca de verdade**, no lago e no píer, com peixes para vender.
 4. **Akai Ville viva** (`AKAI-VILLE-PROPOSTA.md`).
 5. **Casa dos Sonhos:** coleções, estrelas e mercador.

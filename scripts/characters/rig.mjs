@@ -16,6 +16,13 @@ export const bodyToWorld = ([x, y, z]) => {
     const wide = a < 0.115 ? a * m : 0.115 * m + (a - 0.115) * (y > 0.66 ? ARMS : m);
     return [Math.sign(x) * wide, y > 0.66 && a > 0.12 ? height(0.765) + (y - 0.765) : height(y), z * m];
 };
+// Caminho de volta: de metros para o espaço de desenho (é onde os pesos são calculados).
+export const bodyFromWorld = ([x, y, z], onNeck = false) => {
+    const up = y - (onNeck ? NECK[1] * 0.7 : 0), drawn = up < 0.1 ? up : up < 0.1 + 0.37 * LEGS ? 0.1 + (up - 0.1) / LEGS : 0.47 + (up - 0.1 - 0.37 * LEGS) / TORSO;
+    const m = drawn < 0.16 ? 0.97 : WIDTH, a = Math.abs(x), high = drawn > 0.66 || (a > 0.12 && up > height(0.765) - 0.12);
+    const wide = a < 0.115 * m ? a / m : 0.115 + (a - 0.115 * m) / (high ? ARMS : m);
+    return [Math.sign(x) * wide, high && wide > 0.12 ? 0.765 + (up - height(0.765)) : drawn, z / m];
+};
 export const headToWorld = ([x, y, z]) => [x * HEAD + NECK[0], height(CHIN) + (y - CHIN) * HEAD + NECK[1], z * HEAD + NECK[2]];
 export const NECK_DROP = NECK;
 
@@ -83,6 +90,8 @@ export const WEIGHTS = {
     hips: () => [['Hips', 1]],
     // Capa: presa no peito, solta para baixo; na barra acompanha um pouco as pernas.
     cape: (x, y) => { const k = smoothstep(0.42, 0.2, y) * 0.4, left = smoothstep(-0.09, 0.09, x); return [...scale(spine(y), 1 - k), ['UpperLegL', k * left], ['UpperLegR', k * (1 - left)]]; },
+    // Capa das skins do Blender: a barra acompanha a canela, para o calcanhar não furar o pano na corrida.
+    mantle: (x, y) => { const k = smoothstep(0.4, 0.19, y) * 0.62, left = smoothstep(-0.1, 0.1, x); return [...scale(spine(y), 1 - k), ['LowerLegL', k * left], ['LowerLegR', k * (1 - left)]]; },
     foot: x => [[`Foot${x > 0 ? 'L' : 'R'}`, 1]],
     boot: (x, y) => (y > 0.11 ? leg(x, y) : [[`Foot${x > 0 ? 'L' : 'R'}`, 1]]),
     // Saia: segue o quadril em cima e as coxas na barra, mais na frente (cobre os joelhos ao sentar) que atrás.

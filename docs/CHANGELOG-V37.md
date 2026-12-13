@@ -754,3 +754,11 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - **Casa editável:** porta, passagens e janelas mudam de lugar; piso e papel de parede por cômodo; cores de fora e do telhado (§28.26). Não precisa de Rules novas.
 - **Câmera dentro de casa** não chega mais perto do personagem quando uma parede é refeita.
 - Testes: 53 unitários, Worker 41/41 e Rules 30/30.
+
+### Casas por fora e o cavaleiro novo (13/12/2026, `feat/etapa5`, não publicado)
+- **Casas:** as quatro ganharam fachada própria, porta que abre, fumaça na chaminé e luzes à noite. O casal escolhe também a cor da porta e das venezianas (`docs/RECANTO-DO-ELO.md` §28.28).
+- **Janelas na frente** por padrão, com cortina por dentro. Mudar a porta de lugar empurra a janela que estava no caminho.
+- **Cavaleiro e Cavaleira** refeitos no Blender, como amostra do estilo para as outras skins (§28.27).
+- **Ferramenta nova:** Blender 4.5 LTS, só para gerar modelos. `npm run recanto:painted` e `npm run recanto:houses`.
+- Save: campo `c` na planta da casa. Não precisa de Rules nem de Worker novos.
+- Testes: 55 unitários, Worker 41/41 e Rules 30/30. Na tela, em Edge de verdade, nos quatro níveis de qualidade e em 812×375. **Falta:** celular de verdade.

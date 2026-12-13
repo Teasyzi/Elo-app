@@ -22,6 +22,7 @@ const readPiece = (file, loadGltf) => {
     if (!pieces.has(file)) {
         const promise = loadGltf(`elo/${file}`).then(gltf => {
             const parts = [];
+            const { tones, base = '', hides = [], painted = false } = gltf.scene.userData;
             let print = null;
             gltf.scene.updateMatrixWorld(true);
             gltf.scene.traverse(o => {
@@ -39,11 +40,11 @@ const readPiece = (file, loadGltf) => {
                 const tone = Uint8Array.from({ length: n }, (_, i) => g.attributes._tone.getX(i));
                 // Roupa: [sombra de contato 0–1, costura −1–1 (0 = em cima dela), estampa: 1 tronco, −1 manga, 0 não pega].
                 const c = g.attributes._cloth, cloth = c && Float32Array.from({ length: n * 3 }, (_, i) => { const v = c.getComponent(Math.floor(i / 3), i % 3); return i % 3 ? v / 127 - 1 : v / 255; });
+                const paint = painted && Float32Array.from({ length: n * 3 }, (_, i) => g.attributes.color.getComponent(Math.floor(i / 3), i % 3)); // cor média de cada ponto, para o contorno
                 if (o.material.map) print = o.material.map;
-                parts.push({ name: o.name, position, normal, skinIndex, skinWeight, uv, tone, cloth, index: Uint32Array.from(g.index.array) });
+                parts.push({ name: o.name, position, normal, skinIndex, skinWeight, uv, tone, cloth, paint, index: Uint32Array.from(g.index.array) });
                 g.dispose();
             });
-            const { tones, base = '', hides = [] } = gltf.scene.userData;
             if (print) { print.wrapS = THREE.RepeatWrapping; print.anisotropy = 4; print.needsUpdate = true; }
             return { tones, base, hides, parts, print };
         });
@@ -117,6 +118,11 @@ const assemble = (list, look) => {
             if (hair) c.multiplyScalar(THREE.MathUtils.clamp(0.78 + (y - 1.05) * 0.75, 0.72, 1.12));
             c.toArray(color, (v0 + i) * 3);
             // Tecido: sombra, costura, estampa e tipo (meio = pano, cheio = pelúcia). uv.x: de qual arquivo vem a estampa.
+            if (part.paint) { // pintada no Blender: a cor e o metal vêm da textura; aqui vai só qual delas
+                color.set(part.paint.subarray(i * 3, i * 3 + 3), (v0 + i) * 3); cloth.set([127, slot * 16, 0, -127], (v0 + i) * 4);
+                fx[(v0 + i) * 3 + 1] = tone.sway ? THREE.MathUtils.clamp((0.74 - y) * 2.8, 0, 1) : 0;
+                continue;
+            }
             const [open, seam, print] = part.cloth ? part.cloth.subarray(i * 3, i * 3 + 3) : [1, 1, 0];
             cloth.set([open, seam, slot < 0 ? 0 : print, part.cloth && !tone.fx && !NOT_CLOTH.has(tone.slot) && CLOTH_PARTS.has(part.name) ? (tone.fur ? 1 : 0.5) : 0].map(v => Math.round(v * 127)), (v0 + i) * 4);
             if (slot >= 0 && part.cloth) uv[(v0 + i) * 2] = slot;
@@ -161,6 +167,7 @@ const SWAY = `
     transformed.x += sin(eloTime * 5.0 + position.x * 8.0 + position.y * 5.0) * eloSway * 0.016;
     transformed.z += cos(eloTime * 3.8 + position.z * 7.0 + position.y * 6.0) * eloSway * 0.02;`;
 // Estampas: o quadro embrulha o corpo (mesmas medidas de PRINT em scripts/characters/prints.mjs).
+const pick = (count, slot, at) => Array.from({ length: count }, (_, i) => `${i < count - 1 ? `${slot} < ${i}.5 ? ` : ''}texture2D(eloPrint${i}, ${at})`).join(' : ');
 const printCode = count => (!count ? '' : `
     if (abs(vCloth.z) > 0.04) {
         bool eloSleeve = vCloth.z < 0.0;
@@ -169,23 +176,29 @@ const printCode = count => (!count ? '' : `
         // A emenda da volta fica onde a conta não dá salto.
         float eloA = fract(eloTurn), eloB = fract(eloTurn + 0.5) - 0.5;
         vec2 eloAt = vec2(fwidth(eloA) < fwidth(eloB) + 0.0001 ? eloA : eloB, eloHigh);
-        vec4 eloInk = ${Array.from({ length: count }, (_, i) => `${i < count - 1 ? `vSlot < ${i}.5 ? ` : ''}texture2D(eloPrint${i}, eloAt)`).join(' : ')};
+        vec4 eloInk = ${pick(count, 'vPaint.x', 'eloAt')};
         diffuseColor.rgb = mix(diffuseColor.rgb, eloInk.rgb, clamp(eloInk.a / 0.6, 0.0, 1.0));
         eloMatter = mix(eloMatter, -1.0, smoothstep(0.68, 0.95, eloInk.a));
+    }
+    // Peça pintada no Blender: a textura já traz cor, sombra de contato e quinas.
+    if (vCloth.w < -0.5) {
+        vec4 eloCoat = ${pick(count, 'vCloth.y * 7.9375', 'vPaint')};
+        diffuseColor.rgb = eloCoat.rgb;
+        eloCoated = clamp((1.0 - eloCoat.a) * 2.0, 0.0, 1.0);
     }`);
 const ARM_HEIGHT = '0.9972'; // altura do braço na pose de ligação (m)
 const shade = (material, motion, prints = []) => {
     material.onBeforeCompile = shader => {
         Object.assign(shader.uniforms, motion, { eloDaylight: daylight }, Object.fromEntries(prints.map((p, i) => [`eloPrint${i}`, { value: p }])));
         shader.vertexShader = shader.vertexShader
-            .replace('#include <common>', `#include <common>\n${SWAY_HEAD}\nattribute vec4 cloth;\nvarying vec4 vFx;\nvarying float vMatter;\nvarying vec4 vCloth;\nvarying float vSlot;`)
-            .replace('#include <begin_vertex>', `#include <begin_vertex>\nvFx = vec4(fx.x, position);\nvMatter = fx.z;\nvCloth = cloth;\nvSlot = uv.x;${SWAY}`);
+            .replace('#include <common>', `#include <common>\n${SWAY_HEAD}\nattribute vec4 cloth;\nvarying vec4 vFx;\nvarying float vMatter;\nvarying vec4 vCloth;\nvarying vec2 vPaint;`)
+            .replace('#include <begin_vertex>', `#include <begin_vertex>\nvFx = vec4(fx.x, position);\nvMatter = fx.z;\nvCloth = cloth;\nvPaint = uv;${SWAY}`);
         shader.fragmentShader = shader.fragmentShader
             .replace('#include <common>', `#include <common>
                 #define ELO_ARM ${ARM_HEIGHT}
                 uniform float eloDaylight;
                 ${prints.map((_, i) => `uniform sampler2D eloPrint${i};`).join('\n')}
-                varying vec4 vFx; varying float vMatter; varying vec4 vCloth; varying float vSlot;
+                varying vec4 vFx; varying float vMatter; varying vec4 vCloth; varying vec2 vPaint;
                 float eloHash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
                 float eloNoise(vec3 p) {
                     vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -193,7 +206,7 @@ const shade = (material, motion, prints = []) => {
                         mix(mix(eloHash(i + vec3(0, 0, 1)), eloHash(i + vec3(1, 0, 1)), f.x), mix(eloHash(i + vec3(0, 1, 1)), eloHash(i + vec3(1)), f.x), f.y), f.z);
                 }`)
             .replace('#include <color_fragment>', `#include <color_fragment>
-                float eloMatter = vMatter;
+                float eloMatter = vMatter, eloCoated = 0.0;
                 ${printCode(prints.length)}
                 if (vCloth.w > 0.25) {
                     vec3 eloP = vFx.yzw;
@@ -233,10 +246,19 @@ const shade = (material, motion, prints = []) => {
                 // Metal: faixa clara em cima e escura embaixo. Aceso: a própria cor, com qualquer luz.
                 float eloPlate = dot(normalize(normal), vec3(0.34, 0.8, 0.49));
                 outgoingLight *= 1.0 + max(eloMatter, 0.0) * (0.42 * smoothstep(0.66, 0.74, eloPlate) - 0.24 * smoothstep(0.2, 0.06, eloPlate));
+                // Armadura pintada: espelha céu claro, horizonte escuro e chão, e o reflexo corre quando ela vira.
+                if (eloCoated > 0.01) {
+                    vec3 eloTurned = reflect(-normalize(vViewPosition), normalize(normal));
+                    float eloUp = eloTurned.y + eloTurned.x * 0.18;
+                    float eloSky = smoothstep(0.1, 0.75, eloUp) * 0.3 + smoothstep(0.5, 0.58, eloUp) * smoothstep(0.96, 0.8, eloUp) * 0.3;
+                    float eloGround = smoothstep(0.12, -0.06, eloUp) * 0.34 - smoothstep(-0.35, -0.75, eloUp) * 0.2;
+                    outgoingLight *= 1.0 + eloCoated * (eloSky - eloGround);
+                    outgoingLight += (diffuseColor.rgb * 0.5 + 0.5) * eloCoated * 0.5 * smoothstep(0.93, 0.985, dot(eloTurned, normalize(vec3(-0.42, 0.62, 0.66)))) * eloDaylight;
+                }
                 outgoingLight = mix(outgoingLight, diffuseColor.rgb * 1.3 + 0.06, max(-eloMatter, 0.0));
                 #include <opaque_fragment>`);
     };
-    material.customProgramCacheKey = () => `elo-character-v5-${prints.length}`;
+    material.customProgramCacheKey = () => `elo-character-v6-${prints.length}`;
 };
 // Armação: acetato ou metal, com um reflexo do céu que não depende da posição do sol.
 const frameMaterial = () => {

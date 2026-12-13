@@ -19,8 +19,8 @@ export const RECANTO_HOUSES = {
         desc: '1 cômodo. A primeira já vem no terreno de casa.',
         rooms: [{ name: 'Casa', x0: -3, z0: -2.5, x1: 3, z1: 2.5, floor: 'wood' }],
         walls: [],
-        windows: [[-1.5, 'back'], [1.5, 'back'], [0, 'left'], [0, 'right']],
-        roof: '#e0705e', wall: '#f6e7d4'
+        windows: [[-1.5, 'back'], [1.5, 'back'], [0, 'left'], [0, 'right'], [1.9, 'front']],
+        roof: '#e0705e', wall: '#f6e7d4', door: '#3f8f83'
     },
     chale: {
         name: 'Chalé', emoji: '🛖', price: 5000, w: 8, d: 6, doorX: -1.8,
@@ -30,8 +30,8 @@ export const RECANTO_HOUSES = {
             { name: 'Quarto', x0: 1, z0: -3, x1: 4, z1: 3, floor: 'rose' }
         ],
         walls: [{ x0: 1, z0: -3, x1: 1, z1: 3, gaps: [[0.9, 1.2]] }],
-        windows: [[-2.5, 'back'], [2.5, 'back'], [-1, 'left'], [0, 'right']],
-        roof: '#b45309', wall: '#fde8c8'
+        windows: [[-2.5, 'back'], [2.5, 'back'], [-1, 'left'], [0, 'right'], [-0.2, 'front'], [2.5, 'front']],
+        roof: '#b45309', wall: '#fde8c8', door: '#d8485f'
     },
     campo: {
         name: 'Casa de campo', emoji: '🏠', price: 15000, w: 10, d: 8, doorX: -2,
@@ -46,8 +46,8 @@ export const RECANTO_HOUSES = {
             { x0: -5, z0: 0, x1: 5, z1: 0, gaps: [[-2, 1.2], [3, 1.2]] },
             { x0: 1, z0: -4, x1: 1, z1: 4, gaps: [[2, 1.2]] }
         ],
-        windows: [[-3, 'back'], [3, 'back'], [-2, 'left'], [2, 'right']],
-        roof: '#475569', wall: '#e0f2fe'
+        windows: [[-3, 'back'], [3, 'back'], [-2, 'left'], [2, 'right'], [-0.4, 'front'], [2.2, 'front'], [3.9, 'front']],
+        roof: '#475569', wall: '#e0f2fe', door: '#3f6fb0'
     },
     casarao: {
         name: 'Casarão', emoji: '🏰', price: 40000, w: 12, d: 9, doorX: -2, tall: true,
@@ -64,8 +64,8 @@ export const RECANTO_HOUSES = {
             { x0: -2, z0: -4.5, x1: -2, z1: 0, gaps: [] },
             { x0: 2, z0: -4.5, x1: 2, z1: 4.5, gaps: [[2.25, 1.2]] }
         ],
-        windows: [[-4, 'back'], [0, 'back'], [4, 'back'], [-2.2, 'left'], [2.2, 'left'], [-2.2, 'right'], [2.2, 'right']],
-        roof: '#7c2d12', wall: '#fef3c7'
+        windows: [[-4, 'back'], [0, 'back'], [4, 'back'], [-2.2, 'left'], [2.2, 'left'], [-2.2, 'right'], [2.2, 'right'], [-0.3, 'front'], [1.2, 'front'], [3.1, 'front'], [4.55, 'front']],
+        roof: '#7c2d12', wall: '#fef3c7', door: '#5b7f45'
     }
 };
 export const RECANTO_HOUSE_IDS = Object.keys(RECANTO_HOUSES);

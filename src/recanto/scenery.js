@@ -60,9 +60,9 @@ export function buildScenery({ scene, lambert, colliders, staticMeshes }) {
         colliders.push(hit);
         return { x, hit, parts: [add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.2, 8), lambert('#334155')), x, 1.1, z), add(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.08, 0.34), lambert('#1e293b')), x, 2.25, z), add(new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 8), lampMat), x, 2.08, z)] };
     });
-    // Nenhum poste fica entre a placa de recados, o correio e a porta da casa: o que atrapalha vai para o lado mais perto.
-    const clearDoor = doorX => lamps.forEach(l => {
-        const a = doorX - 3.5, b = doorX + 1.3, x = l.x <= a || l.x >= b ? l.x : l.x - a < b - l.x ? a : b;
+    // Nenhum poste fica na frente da casa, da placa de recados ou do correio: o que atrapalha vai para o lado mais perto.
+    const clearDoor = ({ x: doorX, x0, x1 }) => lamps.forEach(l => {
+        const a = Math.min(doorX - 3.5, x0 - 0.7), b = Math.max(doorX + 1.3, x1 + 0.7), x = l.x <= a || l.x >= b ? l.x : l.x - a < b - l.x ? a : b;
         l.hit.x = x;
         l.parts.forEach(p => { p.position.x = x; p.updateMatrix(); });
     });
