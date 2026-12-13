@@ -685,3 +685,17 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - **Arquivos:** `src/recanto/character-elo.js`, `face-elo.js` e `elo-catalog.js`; geradores em `scripts/characters/`, `npm run recanto:characters` e `npm run recanto:characters-anims`.
 - **Testes:** sintaxe, build e unitários 20/20. No navegador: guarda-roupa completo nos dois corpos, expressões, colher, plantar e regar pelo botão do jogo, arar e caixote em pose, banco do lago, vila de dia e de noite, troca para uma skin e de volta, e qualidades Baixo, Médio e Ultra. Worker e Rules não mudaram.
 - **Pendente:** conferir num celular de verdade (fps na vila) e refazer as 19 skins no estilo novo.
+
+## Recanto — catálogo de 160 skins e loja com fotos (12/12/2026)
+- **80 temas para os dois corpos (160 skins)**, no estilo do boneco novo. As 19 antigas foram refeitas e os ids continuam os mesmos: quem já comprou não perde nada. Grupos: festa e romance, fazenda e aventura, bichinhos, fantasia, história e lendas, profissões, Brasil e esporte, futuro, datas e estações, dia a dia.
+- **Loja:** 6 temas por semana (antes, uma skin por corpo), os mesmos para os dois corpos, para o casal combinar. Cada skin tem foto, e o catálogo completo aparece por categoria, com preço e "volta em N dias". Cada tema volta em no máximo 14 semanas.
+- **Guarda-roupa:** grade com fotos, para o visual inteiro ou só cabeça, corpo, pernas ou pés. A saia dos vestidos vai com as pernas.
+- **Skin que não baixa** (sem internet) não derruba o personagem: aquela parte fica com a roupa do avatar.
+- **Saia longa** agora cai do joelho para baixo quando a pessoa senta (também nos vestidos do avatar).
+- **Painéis laterais** (guarda-roupa, móveis, quintal) cabem na tela e rolam; antes uma lista longa passava da altura da tela. Os botões "Decorar" e "Meu quintal" não ficam mais por cima dos painéis.
+- **Vitrine do ADM** mostra as skins novas, um grupo por vez.
+- **Rules:** o limite de skins no save passou de 20 para 300. **Publicar antes do app.**
+- **Peso:** modelos do boneco novo e das skins 8,1 MB e miniaturas 0,9 MB; o jogo só baixa o que a pessoa veste ou vê. No APK entra tudo.
+- **Testes:** unitários 27/27 (7 novos: catálogo × arquivos, loja da semana, montagem do personagem), Worker 41/41, Rules 29/29, sintaxe e build. No navegador: todos os temas em foto, compra, mistura de partes, andar, correr, sentar, trabalhar, noite, painel em pé e deitado.
+- **Conferido também na bancada:** pesca, Trio da Colheita, memória a dois e pega-pega rodam do começo ao fim, pagam certo e respeitam o teto de 200 moedas por dia; a construção do quintal compra, gira, coloca e salva.
+- **Pendente:** celular de verdade; o cantinho de fotos continua quebrado (a câmera fica colada na cabeça).

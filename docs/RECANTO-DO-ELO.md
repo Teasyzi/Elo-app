@@ -317,11 +317,9 @@ O dono recebe notificação ("Fulano visitou sua fazenda e regou 12 plantas") pe
 - A definir na Fase 2: preço (moeda da fazenda ou Elo Coins) e como funciona o "tema aleatório" (caixa surpresa? rotação semanal na loja?).
 
 ### Vitrine do ADM
-Engrenagem → **Vitrine**: mostra as 21 roupas lado a lado.
-- O botão alterna entre corpo inteiro, cabeças dos homens e cabeças das mulheres.
-- Arrastar para os lados percorre a fila.
-- Serve para conferir o mapa de cabelos (`HEAD_OUTFIT` em `character-gltf.js`).
-- Avatar com barba cheia usa a cabeça do Adventurer (a única masculina com barba).
+Engrenagem → **Vitrine**: mostra as skins da loja no personagem, um grupo por vez (homens em cima, mulheres embaixo).
+- **Próximo grupo** percorre as categorias; ★ marca o que está à venda na semana.
+- O outro botão alterna entre corpo inteiro, cabeças dos homens e cabeças das mulheres. Arrastar para os lados percorre a fila.
 
 ## 13. Teste no celular (sem publicar)
 O login do Google só aceita `localhost`, então o celular abre o build local pelo cabo USB:
@@ -532,6 +530,8 @@ Ordem combinada: primeiro o polimento (A), depois o câmbio (B), o guarda-roupa 
   - Rules: o dono não grava o `exchange`.
 
 ## 17. Fase 2, bloco C: guarda-roupa e loja semanal de skins
+> **Atualizado no §28.17 (12/12/2026):** agora são 160 skins, 6 temas por semana, fotos e até 300 skins no save.
+
 Decisões do usuário: **moedas da fazenda** e **loja semanal**.
 - **Onde (mudou no §18: agora o guarda-roupa é um móvel dentro de casa):** na porta da casa aparecia o botão **Guarda-roupa** (`SPOTS.house`). Abre um painel na lateral (no celular deitado, o personagem continua visível à esquerda) com as abas Loja, Roupas e Rosto:
   - **🛍️ Loja da semana:** a skin à venda nesta semana para o seu corpo, com o preço ou "Faltam 🪙 N"; abaixo, as outras com "volta em N dias". Troca toda **segunda 00:00 de Brasília**, igual para todo mundo (`recantoWeekIndex`, `recantoSkinOffer`, `recantoShopDaysLeft`, `recantoSkinBackInDays` em `shared/recanto.js`);
@@ -868,7 +868,7 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 ### 28.9 E9: cantinho de fotos em Akai Ville (10/12/2026)
 - Um cenário de madeira, flores e painel ilustrado marca o cantinho de fotos. Ao interagir, o personagem vai para a marca, fica voltado para a câmera e o jogo guarda a posição e a câmera anteriores para restaurá-las ao sair.
 - O modo oferece três poses (sorriso, aceno e sentado), três enquadramentos (corpo todo, retrato e rosto) e **Limpar tela**. A captura usa a ferramenta de screenshot do aparelho; o jogo não grava nem envia imagens.
-- **Estado local:** falta validar posição, câmera e controles no Sandbox de ADM e em aparelho. Nenhum teste nem build foi executado nesta etapa.
+- **Quebrado (visto na bancada em 12/12/2026):** a câmera fica colada na cabeça em todos os enquadramentos, porque o estábulo está entre ela e a pessoa; a pose "Sentado" não tem assento.
 
 ### 28.10 Criador do Perfil e rosto configurável (10/12/2026)
 - O editor do Perfil foi separado em abas de **Rosto**, **Aparência** e **Roupas**. A seleção de aba não marca o perfil como alterado; respostas atrasadas da busca do esquema do Avataaars não substituem mais uma edição aberta depois.
@@ -881,34 +881,42 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 - Ao conversar, a amizade sobe uma vez por dia até cinco corações. Cada pessoa recebe um presente por dia, com bônus para os itens de que gosta; pedidos pessoais trocam toda semana e pagam moedas e amizade.
 - A feira, o mural e o modo de fotos continuam disponíveis; as casas e o interior da estalagem seguem fechados para uma etapa própria.
 - `vila.f/t/g/r` guarda amizade, última conversa, último presente e pedido semanal. A migração mantém o progresso do mural e preenche os mapas dos moradores. `database/firestore.rules` foi atualizado para limitar esses mapas aos cinco IDs conhecidos.
-- **Estado local:** falta validar as Rules no emulador, as rotinas no Sandbox e o desempenho em aparelho. Nenhum teste nem build foi executado nesta etapa; as Rules não foram publicadas.
+- **Conferido em 12/12/2026:** Rules com teste no emulador, rotina dos moradores e conversa na bancada. Faltam o celular e a publicação das Rules.
 
 ### 28.12 E5: Trio da Colheita na estalagem (10/12/2026)
 - A interação com a estalagem abre o minigame de combinar três peças, com tabuleiro 7×7, cinco peças de colheita e 12 trocas por rodada. Combinações podem gerar cascatas; trocas sem combinação não gastam movimento.
 - A rodada paga 50 moedas a partir de 150 pontos e 80 moedas a partir de 300. O saldo ganho no minigame tem teto compartilhado de 200 moedas por dia; não usa Worker.
 - `vila.td/tc` guarda o dia e as moedas já ganhas nos minigames. O limite compartilhado reseta diariamente; a regra local de Firestore aceita o estado e restringe `tc` a 0–200.
-- **Estado local:** falta validar toque, tabuleiro, cascatas, prêmio e persistência no Sandbox e em aparelho. Nenhum teste nem build foi executado nesta etapa; as Rules não foram publicadas.
+- **Conferido na bancada em 12/12/2026:** a rodada vai até o fim, paga conforme os pontos e respeita o teto diário. Falta o celular. A revisão para virar "jogo de verdade" está na issue #7.
 
 ### 28.13 E6: pesca no píer (10/12/2026)
 - Ao se aproximar do píer, a ação abre três arremessos. A boia espera um intervalo aleatório, sinaliza a mordida e fica disponível por pouco mais de um segundo; cada puxada no tempo fisga um peixe.
 - Cada peixe rende 30 moedas. O prêmio usa `vila.td/tc`, compartilhado com o Trio da Colheita, com o mesmo teto diário de 200 e reset diário.
 - Ao fechar o painel ou sair da vila, a rodada em andamento é interrompida sem prêmio. O código não altera inventário de peixes nem chama Worker.
-- **Estado local:** falta validar distância alcançável do píer, temporização, controles e limite compartilhado no Sandbox e em aparelho. Nenhum teste nem build foi executado nesta etapa.
+- **Conferido na bancada em 12/12/2026:** as três mordidas, o prêmio (30 moedas por peixe) e o teto diário. Falta o celular. A revisão para virar "jogo de verdade" está na issue #7.
 
 ### 28.14 E6: pega-pega com galinhas (10/12/2026)
 - No painel do galinheiro, quem tem galinhas pode iniciar uma rodada de 25 segundos. Durante a brincadeira, elas correm para longe quando o personagem se aproxima; ao chegar perto, aparece a ação **Pegar**.
 - A rodada permite pegar até três galinhas (ou todas, se houver menos). Cada pega rende 20 moedas, sujeitas ao teto compartilhado de 200 moedas por dia do Trio e da pesca. As aves capturadas reaparecem no cercado ao terminar.
 - A amizade, os produtos, a alimentação e os estados dos animais não são alterados pela brincadeira.
-- **Estado local:** falta validar a distância, o comportamento de fuga e o retorno das galinhas no Sandbox e em aparelho. Nenhum teste nem build foi executado nesta etapa.
+- **Conferido na bancada em 12/12/2026:** as três galinhas são pegas, o prêmio sai e elas voltam. Falta o celular. A revisão para virar "jogo de verdade" está na issue #7.
 
 ### 28.15 E6: memória a dois no gazebo (10/12/2026)
 - Um tabuleiro de 4×4 tem oito pares. Duas pessoas revezam os turnos no mesmo aparelho; um par certo soma ponto e mantém a vez, enquanto uma tentativa errada vira a vez depois de as cartas ficarem visíveis por um instante.
 - Quem vence ganha 40 moedas; empate ganha 20. O pagamento usa o teto diário compartilhado de 200 moedas em `vila.td/tc`; fechar a partida antes do fim cancela sem prêmio.
-- **Estado local:** falta validar toque, alternância, empate e prêmio no Sandbox e em aparelho. Nenhum teste nem build foi executado nesta etapa.
+- **Conferido na bancada em 12/12/2026:** pares, troca de vez, fim de jogo e prêmio limitado pelo teto diário. Falta o celular. A revisão para virar "jogo de verdade" está na issue #7.
 
 ### 28.16 Boneco próprio do jogo (12/12/2026)
-- **Dois modelos convivem.** `loadCharacter` (`character-gltf.js`) monta o boneco do Elo (`character-elo.js`), a não ser que `look.wear` tenha alguma parte de skin: aí usa o Ultimate Modular. Os dois devolvem a mesma interface (`rig`) e passam pelo mesmo controlador de animações.
+- **O modelo antigo ficou só de reserva.** `loadCharacter` (`character-gltf.js`) monta o boneco do Elo (`character-elo.js`); se ele não carregar, usa o Ultimate Modular, sem skins. Os dois devolvem a mesma interface (`rig`) e passam pelo mesmo controlador de animações.
 - **Os modelos são gerados por código**, sem arquivos de terceiros nas malhas: formas por campo de distância (`scripts/characters/sdf.mjs`), cabeça (`head.mjs`), roupas (`outfits.mjs`) e proporção e pesos (`rig.mjs`). Para mudar o tamanho da cabeça ou das pernas, mexa nas constantes de `rig.mjs` e rode os dois geradores.
 - **Ordem:** `npm run recanto:characters` e depois `npm run recanto:characters-anims`. O segundo lê as animações antigas (`<m|f>-anims.glb` e `-anims-ual.glb`, CC0), que precisam continuar no projeto.
 - **Roupa ou cabelo novo:** acrescente a peça em `outfits.mjs` ou `head.mjs` e o nome em `src/recanto/elo-catalog.js`.
 - **Cuidados aprendidos:** a pose em T dos modelos antigos só existe nas matrizes de ligação (a pose dos nós é a do "Idle"); o `AnimationMixer` não reescreve osso parado, então deslocamento feito à mão se acumula; as pernas da calça não podem se encostar abaixo do gancho; e o redutor de triângulos precisa levar em conta os pesos dos ossos.
+
+### 28.17 Skins no estilo novo (12/12/2026)
+- **Catálogo:** `shared/recanto-skins.js` (`THEMES`: tema, grupo, nomes, emoji, preço). Cada tema vira `m-<tema>` e `f-<tema>`. `RECANTO_SKIN_OFFERS` diz quantos temas entram por semana (6); a ordem salta pela lista para a semana sair variada.
+- **Modelos:** `scripts/characters/skins-*.mjs`, com as peças prontas de `skin-kit.mjs` (chapéu, capuz, coroa, capa, asas, rabo, botas, quimono, vestido, macacão de bichinho…). Cada arquivo `elo/skin-<tema>[-m|-f].glb` tem até quatro partes: `over` (cabeça), `body`, `legs` e `feet`.
+- **Cabeça:** o enfeite vai por cima do cabelo do avatar e cresce conforme a altura dele (`HAIR_FIT`). Chapéu e capuz trocam o cabelo por uma base baixa (`base-hat-*`, `base-hood`). Véu continua com qualquer skin.
+- **Materiais:** `METAL` (brilho) e `GLOW` (aceso de noite), marcados por cor.
+- **Skin nova:** (1) desenhe em `skins-*.mjs`; (2) acrescente a linha em `THEMES`; (3) `node scripts/recanto-characters.mjs skin-<tema>`; (4) gere a miniatura com `scripts/characters/photos.js` (roda no navegador, com o servidor de desenvolvimento) e salve em `public/recanto/skins/<id>.webp`; (5) `npm run test:unit` confere se falta ou sobra arquivo.
+- **Cuidados aprendidos:** peça escondida é cortada só dentro da mesma parte, porque as partes se misturam; calça afina dentro do cano da bota; saia de vestido pertence às pernas.

@@ -22,7 +22,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
   - Branch de trabalho: **`feat/etapa5`**.
   - Branches anteriores, empilhadas e sem merge: `reorg/v37` → `fix/etapa1-correcoes` → `feat/etapa2-backend` → `feat/etapa3-rules` → `feat/etapa4-vite` → `feat/etapa5`.
 - **O `main` (produção) está na V37 desde 08/12** (web publicada pelo GitHub Actions). No ar: **Worker**, **índice do chat**, **APK 0.9.2-rc3 obrigatório** e **Rules da V37** (09/12) — publicação concluída (§8). O TTL das notificações precisa do plano Blaze e ficou de fora.
-- **Commits:** mensagens em português, terminando com a linha `Co-Authored-By`. Push na branch da etapa. **Sem merge no `main` sem pedir.** (O `main` foi avançado para a V37 em 08/12, a pedido do usuário; mantenha `main` = `feat/etapa5` enquanto durar a publicação.)
+- **Commits:** mensagens em português, terminando com a linha `Co-Authored-By`. Push na branch da etapa. **Sem merge no `main` sem pedir.** (O `main` foi avançado para a V37 em 08/12, a pedido do usuário; isso valeu durante a publicação da V37; desde então a `feat/etapa5` segue à frente.)
 
 ### Features da Etapa 5 (detalhes no changelog)
 | Commit | O quê |
@@ -55,7 +55,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `ab3ebe1` | **Recanto bloco D3**: caixa de correio, placa de recados, presentes, bilhetes e notificação da visita |
 | 10/12 | **Recanto bloco E1 + E2**: animações da UAL, ferramenta na mão, caixote, andar/correr, câmera livre, ver de frente, sentar e qualidade Ultra (§28 do RECANTO-DO-ELO.md) |
 
-Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 20/20** (`npm run test:unit`). O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
+Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 27/27** (`npm run test:unit`). O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
 ## 3. Backlog
 - 🟢 **Amizades (primeira leva feita, parte 19 no changelog).** Ideias da próxima leva, ainda não aprovadas:
@@ -116,7 +116,7 @@ Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 20
 - **Notebook:** Firebase CLI 15.39 instalado no Node da Área de Trabalho (`npm i -g firebase-tools`, fica em `Desktop/node-v24.20.0-win-x64`); logado no Firebase e no Cloudflare (Wrangler) com a conta do Elo. Emulador: `firebase emulators:exec --only firestore --project demo-elo "npm run test:worker && npm run test:rules"` com o JDK 21 no PATH.
 - **Prioridade atual aprovada pelo usuário:** seguir no PWA/Capacitor; o React Native está pausado. O criador do Perfil foi dividido em abas, o guarda-roupa ganhou ajustes do rosto, a loja passou a oferecer 19 skins e o personagem tem movimento secundário das roupas (Alto/Ultra; desligável no Alto). E4 tem cinco moradores com rotina, amizade, presentes e pedidos pessoais; E5 tem o Trio; E6 inclui pesca, pega-pega com as galinhas e memória a dois em revezamento no mesmo aparelho. Esses blocos, E9 (cantinho de fotos), rosto e física leve aguardam validação no Sandbox/em aparelho; as Rules de E4/E5/E7 precisam de validação antes de publicar. E8 já tem a primeira leva de personalidades dos animais.
 - **Atualização atual — E7, construção da fazenda (10/12):** a construção cobre o mapa jogável inteiro, com grade visível e encaixe de 0,5 m; a seleção tem uma célula mínima para as flores pequenas. Objetos colocados mantêm contorno e podem ser arrastados. **R** ou **Girar** rotaciona em 90°. Build conferido; falta validar visualmente no Sandbox/aparelho. Detalhes em `docs/RECANTO-DO-ELO.md` §28.8. Código e documentação ficam na branch `feat/etapa5`; **não publicar na `main`** sem pedir.
-- **Android React Native (10/12, piloto pausado a pedido do usuário):** o APK 0.1.1/código 46 (`ELO-React-Native-contagem.apk`, 67,6 MiB) foi instalado e testado pelo usuário, funcionando corretamente. O piloto permanece em `mobile/`; a migração do app inteiro volta a ser PWA/Capacitor. O commit `cf1ed47` está somente no branch local `feat/etapa5`.
+- **Android React Native (10/12, piloto pausado a pedido do usuário):** o APK 0.1.1/código 46 (`ELO-React-Native-contagem.apk`, 67,6 MiB) foi instalado e testado pelo usuário, funcionando corretamente. O piloto permanece em `mobile/`; a migração do app inteiro volta a ser PWA/Capacitor.
 
 - **Save e câmbio (12/12, PC de casa):** o save na conta não trava mais e o câmbio avisa quando a fazenda não chegou à conta (detalhes no fim do `docs/CHANGELOG-V37.md`). **As Rules novas ainda não foram publicadas:** até lá, a `feat/etapa5` no dev mostra "Não salvou na conta". Elas continuam aceitando o save da versão publicada, então podem ser publicadas antes do app.
 - ✅ **Perda de fazenda: corrigida e publicada em 12/12/2026 (0.9.2-rc6).** Até a 0.9.2-rc5, um aparelho sem cópia local e com internet ruim criava uma fazenda nova e gravava por cima da que estava na conta. A correção (`farm-sync.js`, `farm-gate.js`, `loadFarm` e `createFarmSaver`) não depende das Rules novas. Detalhes no fim do `docs/CHANGELOG-V37.md`.
@@ -124,7 +124,27 @@ Testes no emulador: **Worker 41/41, Rules 29/29**; sem emulador: **unitários 20
 - **A atualização do APK não é obrigatória de verdade:** o `minimumVersionCode` (hoje 46) não é lido por `src/android/android-distribution-v36-12.js`, que sempre mostra "Agora não". Quem recusar continua na versão antiga, com o bug da fazenda.
 - **`main` juntada na `feat/etapa5` em 12/12 (`bf30768`).** O próximo APK precisa de `versionCode` 47 ou maior.
 - **Bugs do PC e da vila (12/12, PC de casa):** issues #3, #6, #8 e #9 corrigidas na `feat/etapa5`, ainda não publicadas (detalhes no fim do `docs/CHANGELOG-V37.md`). As pernas no ar ao plantar e colher também foram corrigidas. Espera decisão: o enquadramento do cantinho de fotos.
-- **Personagens novos (12/12, PC de casa):** o boneco próprio do jogo (proporção "jovem", escolhida pelo usuário, issue #10) está na `feat/etapa5`, não publicado. Cobre todo o guarda-roupa do avatar e os moradores; **as 19 skins da loja ainda usam o modelo antigo** e são o próximo passo. Falta ver num celular de verdade. Detalhes em `docs/RECANTO-DO-ELO.md` §28.16.
+- **Personagens novos (12/12, PC de casa):** o boneco próprio do jogo (proporção "jovem", escolhida pelo usuário, issue #10) está na `feat/etapa5`, não publicado. Cobre todo o guarda-roupa do avatar e os moradores. Falta ver num celular de verdade. Detalhes em `docs/RECANTO-DO-ELO.md` §28.16.
+- **Skins (12/12, PC de casa):** 160 skins no estilo novo (as 19 antigas refeitas), loja com 6 temas por semana e fotos, na `feat/etapa5`, não publicadas. Detalhes em `docs/RECANTO-DO-ELO.md` §28.17.
+
+### O que falta no jogo (levantamento de 12/12/2026)
+**Para publicar a `feat/etapa5`** (nesta ordem, cada passo só com o ok do usuário):
+1. Publicar as **Rules** (aceitam `garden`, os campos novos de `vila` e até 300 skins; continuam aceitando o save da versão publicada).
+2. Testar num **celular de verdade**: fps na vila, toque, teclado, sair e voltar, visita entre duas contas.
+3. Web (`main`) e APK com `versionCode` 47 ou maior. O APK cresce cerca de 9 MB (19 MB do Recanto contra 10 MB hoje).
+
+**Quebrado:**
+- **Cantinho de fotos:** a câmera fica colada na cabeça em todos os enquadramentos; a pose "Sentado" não tem assento.
+- **Atualização obrigatória do APK** não obriga: `minimumVersionCode` não é lido por `src/android/android-distribution-v36-12.js`.
+- **Dois aparelhos abertos ao mesmo tempo:** vale a última gravação.
+
+**Desempenho (issues #4 e #13):** triângulos por quadro com os personagens novos: fazenda 558 mil no Médio e 1,1 milhão no Alto; vila 1,24 milhão no Médio e 1,78 milhão no Alto. Falta simplificar as árvores, esconder fazenda e vila uma da outra e cortar o que está fora da tela.
+
+**Tamanho:** os modelos antigos de personagem (5,6 MB) só servem de reserva e de fonte das animações; dá para tirá-los do app se o usuário aprovar.
+
+**Para desenhar e aprovar:** minijogos como jogos de verdade, começando pela pesca (#7); exterior das casas (#5); tirar o Recanto da BETA e liberar o câmbio.
+
+**Prontas na branch, para fechar depois de publicar:** #2, #3, #6, #8, #9, #10, #11 e #12.
 
 ### Desempenho medido (10/12/2026, notebook, sem celular no cabo)
 Pedido do usuário ("o app parece pesado", "piscadas na tela", "React Native seria melhor?"). Recomendação: corrigir o que foi medido no app atual (Capacitor). Em paralelo, um app Android em React Native começou em `mobile/` (commits `72af662`, `dc36b4f`, `9c4b3c7`).

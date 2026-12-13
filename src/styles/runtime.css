@@ -1258,7 +1258,7 @@ body[data-elo-tab="chat"] .elo-chat-voucher p { font-size:12px!important; }
 .elo-chat-shell.is-social .elo-wa-input textarea#social-chat-input{padding-left:.95rem!important;outline:none}
 
 /* ===== Recanto · guarda-roupa e loja semanal de skins (Fase 2, bloco C) ===== */
-.recanto-modal.is-side{z-index:4;grid-template-rows:minmax(0,1fr);place-items:center end;background:linear-gradient(90deg,transparent 40%,rgba(15,23,42,.35));padding:.8rem max(.8rem,env(safe-area-inset-right))}
+.recanto-modal.is-side{grid-template-rows:minmax(0,1fr);place-items:center end;background:linear-gradient(90deg,transparent 40%,rgba(15,23,42,.35));padding:.8rem max(.8rem,env(safe-area-inset-right))}
 .recanto-wardrobe{width:min(23rem,56vw);max-height:calc(100% - .4rem);display:flex;flex-direction:column;text-align:left;padding:1rem}
 .recanto-wardrobe .recanto-pills.is-center{justify-content:center;margin:.5rem 0 .1rem}
 .recanto-wardrobe-body{overflow-y:auto;min-height:0;padding-right:.15rem}
@@ -1296,10 +1296,10 @@ body[data-elo-tab="chat"] .elo-chat-voucher p { font-size:12px!important; }
 @media (orientation:portrait){.recanto-wardrobe{width:min(21rem,100%)}.recanto-modal.is-side{place-items:end center;background:linear-gradient(180deg,transparent 35%,rgba(15,23,42,.35))}.recanto-wardrobe{max-height:58%}}
 
 /* Recanto · casa por dentro (bloco C2): botão Decorar, barra do modo decorar e catálogo */
-.recanto-decor-btn{position:absolute;right:max(1.3rem,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 6.8rem);width:auto;height:2.4rem;padding:0 .9rem;gap:.35rem;display:flex;align-items:center;font-size:.72rem;font-weight:900;background:linear-gradient(145deg,#f472b6,#db2777);color:#fff;box-shadow:0 6px 16px rgba(219,39,119,.4);z-index:3}
+.recanto-decor-btn{position:absolute;right:max(1.3rem,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 6.8rem);width:auto;height:2.4rem;padding:0 .9rem;gap:.35rem;display:flex;align-items:center;font-size:.72rem;font-weight:900;background:linear-gradient(145deg,#f472b6,#db2777);color:#fff;box-shadow:0 6px 16px rgba(219,39,119,.4);z-index:2}
 .recanto-decor-btn i{font-size:1rem}
 .recanto-decor-btn.is-hidden,.recanto-decor-bar.is-hidden{display:none}
-.recanto-decor-bar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + .7rem);display:flex;align-items:center;gap:.35rem;max-width:calc(100% - 12rem);padding:.4rem .45rem .4rem .8rem;border-radius:1.1rem;background:rgba(255,255,255,.94);box-shadow:0 8px 24px rgba(15,23,42,.25);z-index:3;overflow-x:auto;scrollbar-width:none}
+.recanto-decor-bar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + .7rem);display:flex;align-items:center;gap:.35rem;max-width:calc(100% - 12rem);padding:.4rem .45rem .4rem .8rem;border-radius:1.1rem;background:rgba(255,255,255,.94);box-shadow:0 8px 24px rgba(15,23,42,.25);z-index:2;overflow-x:auto;scrollbar-width:none}
 .recanto-decor-bar .recanto-pill{white-space:nowrap;display:inline-flex;align-items:center;gap:.25rem}
 .recanto-decor-bar .recanto-pill.is-active{background:linear-gradient(145deg,#f472b6,#db2777);border-color:transparent;color:#fff}
 .recanto-decor-bar .recanto-pill:disabled{opacity:.45}
@@ -1308,7 +1308,7 @@ body[data-elo-tab="chat"] .elo-chat-voucher p { font-size:12px!important; }
 .recanto-decor-info small{font-size:.6rem;color:#64748b;white-space:nowrap}
 .recanto-root.is-decorating .recanto-hotbar,.recanto-root.is-decorating .recanto-jump,.recanto-root.is-decorating .recanto-action-wrap{display:none}
 .recanto-house-cats{margin:.2rem 0 .5rem}
-.recanto-garden-btn{position:absolute;right:max(1.3rem,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 6.8rem);width:auto;height:2.4rem;padding:0 .9rem;gap:.35rem;display:flex;align-items:center;font-size:.72rem;font-weight:900;background:linear-gradient(145deg,#4ade80,#15803d);color:#fff;box-shadow:0 6px 16px rgba(21,128,61,.35);z-index:3}
+.recanto-garden-btn{position:absolute;right:max(1.3rem,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 6.8rem);width:auto;height:2.4rem;padding:0 .9rem;gap:.35rem;display:flex;align-items:center;font-size:.72rem;font-weight:900;background:linear-gradient(145deg,#4ade80,#15803d);color:#fff;box-shadow:0 6px 16px rgba(21,128,61,.35);z-index:2}
 .recanto-garden-btn i{font-size:1rem}
 .recanto-garden-btn.is-hidden{display:none}
 .recanto-garden-bar .recanto-pill.is-active{background:linear-gradient(145deg,#4ade80,#15803d);color:#fff}
