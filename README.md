@@ -5,7 +5,7 @@ Aplicativo de relacionamento com Web/PWA + Capacitor Android, Firebase e Cloudfl
 ## Estado atual
 
 - Runtime Web: `37.0-rc1`
-- APK local: `versionName 0.9.2-rc7`, `versionCode 47`.
+- APK: a versão fica em `android/app/build.gradle`; a última publicada, em `android-version.json`.
 - A branch feat/etapa5 inclui o atualizador obrigatório, o Ultra adaptativo e o Recanto ao vivo em teste local. A validação física e a publicação seguem docs/CONTEXTO-ETAPA5.md.
 - Pet V1: aposentado do runtime e preservado em `archive/retired-features/pet-v1/`
 - Firebase Functions: aposentado; o push atual usa Cloudflare Worker + FCM.
@@ -43,12 +43,10 @@ As Rules de produção ainda não devem ser alteradas sem executar os testes da 
 
 ## Build Android
 
-1. `npm install`
-2. `npm run prepare:android:web`
-3. `npx cap sync android`
-4. abrir/gerar o projeto Android
+1. `npm ci`
+2. `npm run android:release`, que gera o APK assinado e confere se ele abre até o login
 
-Para uma build automatizada no Windows, use `gerar-apk.ps1` ou `gerar-apk.cmd`.
+Siga `docs/RELEASE.md` antes de publicar. `gerar-apk.ps1` e `gerar-apk.cmd` geram um APK de **depuração**, com outra assinatura: ele não instala por cima do Elo publicado e não serve para distribuir.
 
 `android/app/build.gradle` define a versão do APK local. `android-version.json` representa o manifesto da última versão publicada/baixável.
 
