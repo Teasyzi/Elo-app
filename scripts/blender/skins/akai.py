@@ -50,10 +50,10 @@ def fox_mask():
         return blend(col, rgb('#d23a4c'), smooth(.62, .52, np.abs(np.sin(s.u * TAU))) * (np.cos(s.u * TAU) > 0) * smooth(.80, .70, s.v))
     for k in (1, -1):
         base = at + X * S * .52 * k + Y * S * .60 - n * .006
-        leaf('mascara-orelha', [base, base + Y * .040 + X * .006 * k + n * .004, base + Y * .088 + X * .016 * k], n, lambda t: .036 * np.maximum(1 - t ** 1.3, 0) ** .85, pano('#fffaf2', both, weave=0, depth=.1, shine=.15), .011, seg=12, rows=8)
+        leaf('mascara-orelha', [base, base + Y * .030 + X * .006 * k + n * .004, base + Y * .064 + X * .014 * k], n, lambda t: .043 * np.maximum(1 - t ** 1.3, 0) ** .85, pano('#fffaf2', both, weave=0, depth=.1, shine=.15), .011, seg=12, rows=8)
     # Cordão que dá a volta na cabeça e laço com pontas.
     a = np.arange(60) * 6.
-    P, N = skull(a, 33 + 6 * np.cos(np.radians(a - 58)), .010)
+    P, N = skull(a, 33 + 6 * np.cos(np.radians(a - 58)), .020)
     trim('cordao', P, N, .015, .011, 'over', cord(RED, '#ff8f8a', 40), 'head')
     end = at - Y * S * .10 + X * S * .88 - n * .010
     for k, drop in ((1, .150), (-1, .118)):
@@ -72,8 +72,13 @@ def build(who):
         n = 76 if part == 'legs' else 30
         us = np.linspace(.006, .994, n) if part == 'legs' else np.linspace(0, 1, n, endpoint=False)
         trim(name + '-ouro', *along(fn, us, np.full(n, v)), .008, .005, part, yarn, weight, closed=part != 'legs', sway=int(part == 'legs'))
-    size = .050 if lady else .058
-    cloth = pano(RED, waves('#e2a93f', size), folds=(9, 3, 9), depth=.4)
+    size = .062 if lady else .070
+
+    # Ondas cor de vinho no pano todo; perto das barras elas viram ouro.
+    def cloth(arm):
+        near = (lambda s: smooth(.200, .300, np.abs(s.x))) if arm else (lambda s: smooth(.430, .250, s.y))
+        plain, golden = waves('#8f1830', size, arm), waves('#e8b04a', size, arm, (.92, .52), .060, near)
+        return pano(RED, lambda s, col: golden(s, plain(s, col)), folds=(9, 3, 9), depth=.4)
     kimono(f, cloth, black, pano(CREAM, depth=.15), black, hem=.140, trims=bands, sleeve=(.350, .096))
     apart('body')
 

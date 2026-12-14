@@ -7,7 +7,7 @@ from elo_kit import along, blend, grid, rgb, smooth, stud, trim
 from paints import gold
 from plush_kit import around_neck, roll
 from wear_kit import (EMERALD, RUBY, SAPPHIRE, Figure, angle, apart, arminho, bare_legs, boots, border, cape, cord, coronet, couro, cuffs, gem, hands,
-                      hoop, layers, over_skirt, pano, pleats, skirt, slippers, trousers, tuck)
+                      hoop, layers, lined, over_skirt, pano, pleats, skirt, slippers, trousers, tuck, under)
 
 WINE, RED, GOLD = '#8f1d40', '#c22a3f', '#e0aa3e'
 
@@ -94,11 +94,13 @@ def build(who):
     else:
         bare_legs(hips=False)
         wide = [(.12, .262), (.30, .238), (.50, .205), (.64, .172), (.73, .145), (.775, .130)]
-        gown = skirt('vestido', pano(WINE, layers(pleats(18, .6), scrolls(GOLD, .150, .050, 22)), depth=.25), wide, .120, .778, waves=(18, .011), cols=80, rows=9)
+        half = lambda y: 8 + 20 * np.clip((.778 - y) / .658, 0, 1)
+        tint, lit = under(('#f8ecd4', lambda s: smooth(0, -2, np.abs(angle(s)) - half(s.y))))  # embaixo da anágua já é creme
+        gown = skirt('vestido', pano(WINE, layers(tint, pleats(18, .6), scrolls(GOLD, .150, .050, 22)), depth=.25, lit=lit), wide, .120, .778, waves=(18, .011), cols=80, rows=9)
         hoop('vestido-barra', gown, .010, .016, .006, G, 80, part='legs', weight='skirt', sway=1)
         # Saia de baixo: aparece na frente, entre dois galões.
         front = over_skirt(gown, lambda v: 8 + 20 * (1 - v), g=.015)
-        grid('anagua', front, 22, 9, 'legs', pano('#f8ecd4', scrolls(GOLD, .150, .050, 22), folds=(22, 2, 22), depth=.3), 'skirt', closed=False, solid=.006, sway=1)
+        grid('anagua', front, 22, 9, 'legs', lined(pano('#f8ecd4', scrolls(GOLD, .150, .050, 22), folds=(22, 2, 22), depth=.3)), 'skirt', closed=False, solid=.006, sway=1)
         for e in (.02, .98): trim('anagua-galao', *along(front, np.full(20, e), np.linspace(.01, .985, 20)), .014, .006, 'legs', G, 'skirt', closed=False, sway=1)
 
     apart('feet')

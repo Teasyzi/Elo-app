@@ -95,7 +95,7 @@ def soldier(f):
 
     apart('legs')
     trousers(pano('#5a4636', folds=(12, 5, 12), depth=.4))
-    skirt('malha-saia', mail(lambda s: np.arctan2(s.x, s.z) * .17), [(.52, .172), (.62, .158), (.70, .146), (.765, .136)], .525, .765, waves=(9, .005), rows=5, cols=48)
+    skirt('malha-saia', mail(lambda s: np.arctan2(s.x, s.z) * .17), [(.52, .163), (.62, .1545), (.70, .145), (.765, .134)], .525, .765, waves=(9, .002), rows=5, cols=48)
     apart('feet')
     boots(couro('#6b4128', lambda s: [s.y - .268]), couro('#2f1d14'), .290, extra=lambda fn: [hoop('bota-tira', fn, v, .017, .006, couro('#3c2416'), 24, part='feet', weight='boot') for v in (.35, .90)]
           + [stud('bota-fivela', *(q[0] for q in along(fn, [.12], [v])), .011, 'feet', G, 'boot', sides=10) for v in (.35, .90)])

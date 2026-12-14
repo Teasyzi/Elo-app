@@ -6,8 +6,8 @@ import numpy as np
 from elo_kit import along, blend, grid, mirrored, rgb, smooth, stud, trim, tube
 from paints import gold
 from plush_kit import bow, unit
-from wear_kit import (AY, RUBY, SAPPHIRE, Figure, apart, bare_legs, boots, cape, cord, coronet, couro, creases, cuffs, flower, gem, hands, hoop, lacquer, pano,
-                      pleats, skirt, slippers, trousers, tuck)
+from wear_kit import (AY, RUBY, SAPPHIRE, Figure, angle, apart, bare_legs, boots, cape, cord, coronet, couro, creases, cuffs, flower, gem, hands, hoop, lacquer, layers, pano,
+                      pleats, scallop, skirt, slippers, trousers, tuck, under)
 
 ROYAL, PEARL = '#2f5fb4', pano('#fff7ee', weave=0, shine=.3)
 
@@ -58,10 +58,10 @@ def epaulettes():
 
 
 def prince(f):
-    G, white = gold(), pano('#f8f5ee', folds=(10, 3, 10), depth=.28)
+    G, white = gold(), pano('#f8f5ee', folds=(10, 3, 10), depth=.28, lit=lambda s: .85 * smooth(.985, 1.02, s.y) * smooth(.075, .105, np.abs(s.x)))
     apart('body')
     f.neck()
-    coat = f.wrap('casaca', white, .560, 1.062, lambda y: .011 + .010 * smooth(.72, .56, y), rows=11, solid=.005)
+    coat = f.wrap('casaca', white, .560, 1.062, lambda y: .011 + .020 * smooth(.72, .58, y), rows=11, solid=.005)
     hoop('casaca-barra', coat, .012, .016, .005, G, 56)
     f.high_collar(pano(ROYAL, depth=.2), edge=G)
     f.strap('casaca-frente', [(0, .58), (0, 1.035)], .010, .004, G, .0205, 12)
@@ -108,7 +108,7 @@ def princess(f):
     cuffs('luva-cano', [(.285, .046), (.34, .0435), (.41, .0415), (.43, .0405)], .290, .432, pano('#fffaf5', folds=(40, 12, 12), depth=.22), rows=6, lip=(.004, 0), weight='arm')
     hands(.41, pano('#fffaf5', weave=.5, depth=.12), .0018, 'luva')
     cuffs('luva-friso', [(.285, .049), (.30, .0485)], .286, .298, pano(ROSE, depth=.1), weight=[['LowerArmL', 1]])
-    f.belt(.772, .014, pano('#e0608f', depth=.2, shine=.15), .019)
+    f.belt(.768, .019, pano('#e0608f', depth=.2, shine=.15), .019)
     # Colar de pérolas com pingente.
     for k in range(15):
         a = math.radians(-70 + k * 10)
@@ -119,12 +119,16 @@ def princess(f):
     apart('legs')
     bare_legs(hips=False)
     wide = [(.12, .285), (.30, .272), (.48, .245), (.62, .200), (.72, .150), (.775, .128)]
-    gown = skirt('vestido', pano(ROSE, pleats(20, .5), depth=.2), wide, .125, .778, waves=(20, .011), cols=84, rows=10)
+    # Cada camada já tem, no pedaço coberto, a cor da camada de cima.
+    low, high = (lambda s, e=scallop(y, .040): smooth(.006, .014, s.y - e(angle(s))) for y in (.245, .440))
+    tint, lit = under(('#f9aecb', low), (PINK, high))
+    gown = skirt('vestido', pano(ROSE, layers(tint, pleats(20, .5)), depth=.2, lit=lit), wide, .125, .778, waves=(20, .011), cols=84, rows=10)
     hoop('vestido-barra', gown, .012, .014, .007, G, 84, part='legs', weight='skirt', sway=1)
     for k, (y0, y1, grow) in enumerate([(.245, .780, .012), (.440, .782, .024)]):  # duas camadas recortadas em ondas
         w = [(y, r + grow * smooth(.78, .60, y)) for y, r in wide]
-        layer = skirt(f'babado{k}', pano(PINK if k else '#f9aecb', pleats(20, .45), depth=.22, shine=.1), w, y0, y1, waves=(20, .011), cols=84, rows=8,
-                      hem=lambda d: .040 * np.abs(np.sin(np.radians(d * 4))) ** .8)
+        tint, lit = under((PINK, high))
+        layer = skirt(f'babado{k}', pano(PINK if k else '#f9aecb', pleats(20, .45) if k else layers(tint, pleats(20, .45)), depth=.22, shine=.1, lit=None if k else lit), w, y0, y1, waves=(20, .011), cols=84, rows=8,
+                      hem=scallop(0, .040), solid=0)  # sem avesso: por baixo já há outra camada
         hoop(f'babado-renda{k}', layer, .014, .013, .006, pano('#fffaf5', depth=.1), 96, part='legs', weight='skirt', sway=1)
         for j in range(8):
             a = j * 45 + 0.

@@ -3,11 +3,11 @@ import math
 
 import numpy as np
 
-from elo_kit import TAU, along, blend, curve, grid, mirrored, mix, rgb, ring, smooth, stud, trim, tube
+from elo_kit import TAU, along, blend, curve, grid, mirrored, mix, rgb, smooth, stud, trim
 from paints import gold
-from plush_kit import dome, leaf, roll, shaded, tail, turn, unit
-from wear_kit import (EMERALD, RUBY, SAPPHIRE, TURQUOISE, Figure, angle, apart, bare_legs, border, couro, cuffs, feet, gem, hoop, layers, over_foot, over_skirt, pano, pleats,
-                      sandal_sole, skirt)
+from plush_kit import C, dome, shaded, tail, unit
+from wear_kit import (BARE_R, SAPPHIRE, TURQUOISE, Figure, angle, apart, bare_legs, border, couro, cuffs, feet, gem, hoop, layers, leg_at, lined, over_foot, over_skirt, pano, pleats,
+                      sandal_sole, shoe_at, skirt, under)
 
 BLUE, GOLD, TEAL, LINEN = '#2453a6', '#e6ad35', '#1f9f9c', '#fbf6ea'
 EDGE = curve([(0, 33), (35, 35), (70, 41), (95, 45), (120, 52), (145, 66), (180, 84)])  # abertura do rosto, em graus, da testa ao queixo
@@ -64,13 +64,18 @@ def nemes(color, accent):
     """Nemes: pano listrado que desce pelos ombros, testeira de ouro e a serpente."""
     G = gold()
 
-    def shell(u, v):
+    wide = curve([(1.064, .09), (1.085, .205), (1.12, .268), (1.18, .296), (1.26, .292), (1.34, .276), (1.42, .242), (1.48, .186), (1.52, .112), (1.5375, .0)])
+    back_ = curve([(1.064, .07), (1.085, .150), (1.12, .205), (1.18, .238), (1.26, .252), (1.34, .250), (1.42, .226), (1.48, .176), (1.52, .108), (1.5375, .0)])
+    front = curve([(1.064, .07), (1.085, .150), (1.12, .200), (1.18, .230), (1.26, .250), (1.34, .256), (1.42, .238), (1.48, .186), (1.52, .112), (1.5375, .0)])
+
+    def shell(u, v):  # alto achatado em cima e aberto nos lados, como o pano de verdade
         a = u * TAU
         w = mix(np.radians(EDGE(np.abs(np.degrees((a + math.pi) % TAU - math.pi)))), math.pi, v)
-        x, y, z = dome((np.sin(w) * np.sin(a), np.sin(w) * np.cos(a), np.cos(w)), -.006)
-        side = smooth(1.50, 1.20, y) * smooth(.12, .24, np.abs(x))
-        return x * (1 + .14 * side), np.where(y > 1.5, mix(y, 1.5, .25), y), z
-    rays = lambda s: np.where(s.y > 1.34, np.hypot(s.x, (s.z - .10) * .8), np.abs(s.x) * .55 + (1.46 - s.y)) / .034
+        x, y, z = dome((np.sin(w) * np.sin(a), np.sin(w) * np.cos(a), np.cos(w)))
+        up = (y - C[1]) / np.where(y > C[1], .288, .236)
+        k = np.maximum(1 - np.abs(up) ** 2.12, 1e-6) ** (1 / 2.12)
+        y = C[1] + up * .2365
+        return x / .288 / k * wide(y), y, z / .280 / k * np.where(z < 0, back_(y), front(y))
     cloth = band(color, GOLD, lambda s: s.y / .040 + .9 * np.abs(s.x))
     grid('nemes', shell, 46, 0, 'over', cloth, 'head', vs=[0, .05, .11, .18, .25, .32, .39, .46, .53, .60, .68, .76, .84, .92, 1], lip=(.010, 0), lip_depth=.030)
     arc = np.linspace(-118, 118, 40)
@@ -81,17 +86,17 @@ def nemes(color, accent):
         def fn(u, v):
             u, v = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float))
             y = mix(.955, 1.235, v)
-            x = mix(.070 + .010 * (1 - v), .192 + .052 * smooth(0, 1, v) ** 1.4, u)
-            return x, y, .128 + .050 * smooth(1.0, 1.18, y) - .080 * smooth(.3, 1, u) * smooth(1.02, 1.20, y) - .022 * u ** 2 - .030 * smooth(1.18, 1.235, y)
+            x = mix(mix(.074, .176, v ** 1.5), mix(.186, .276, v), u)
+            return x, y, .140 + .050 * smooth(1.0, 1.18, y) - .080 * smooth(.3, 1, u) * smooth(1.02, 1.20, y) - .022 * u ** 2 - .030 * smooth(1.18, 1.235, y)
         grid('nemes-ponta', fn, 8, 10, 'over', band(color, GOLD, lambda s: s.y / .026), 'veil', closed=False, solid=.012)
         trim('nemes-ponta-barra', *along(fn, np.linspace(.04, .96, 10), np.full(10, .025)), .018, .008, 'over', G, 'veil', closed=False)
     mirrored(lappet)
 
     # Trança de pano nas costas, com anéis.
-    tail([(0, 1.190, -.215), (0, 1.120, -.215), (0, 1.030, -.190), (0, .930, -.178), (0, .850, -.176)], lambda t: (.052 - .024 * t, .026 - .006 * t), band(color, GOLD, lambda s: s.y / .030), 'nemes-tranca', 14, 12, 'over', 'veil', 0)
+    tail([(0, 1.150, -.140), (0, 1.085, -.176), (0, 1.010, -.170), (0, .920, -.164), (0, .830, -.166)], lambda t: (.060 - .026 * t, .028 - .008 * t), band(color, GOLD, lambda s: s.y / .030), 'nemes-tranca', 14, 12, 'over', 'veil', 0)
 
     # Serpente: corpo em S, capelo aberto e cabeça.
-    base = np.array([0, 1.452, .258])
+    base = np.array([float(q) for q in shell(0., .05)]) + (0, .012, .010)
     tail([base + (0, -.012, -.012), base + (0, .020, .020), base + (0, .050, .026), base + (0, .080, .014), base + (0, .104, .020)], lambda t: (.014 + .020 * math.sin(min(1, t * 1.15) * math.pi) ** 1.5, .011),
          layers_gold(accent), 'serpente', 12, 12, 'over', 'head', 0)
     stud('serpente-cabeca', base + (0, .106, .020), (0, .25, 1), .0175, 'over', G, 'head', h=1.2, sides=12)
@@ -104,7 +109,7 @@ def layers_gold(accent):
 
     def paint(s):
         col, m = G(s)
-        k = smooth(.010, .008, np.abs(s.x)) * smooth(1.475, 1.485, s.y) * smooth(1.535, 1.525, s.y) * (s.n[:, 2] > .3) * (np.abs((s.y / .013) % 1 - .5) < .34)
+        k = smooth(.010, .008, np.abs(s.x)) * smooth(.020, .030, s.v * .12) * smooth(.085, .075, s.v * .12) * (s.n[:, 2] > .3) * (np.abs((s.y / .013) % 1 - .5) < .34)
         return blend(col, c, k), m * (1 - .5 * k)
     return paint
 
@@ -118,7 +123,6 @@ def sandals(color):
     over_foot([(-100, .030), (-40, .046), (0, .052), (40, .046), (100, .030)], .020, .006, strap)
     over_foot([(0, .098), (0, .07), (0, .050)], .010, .006, strap)
     over_foot([(-104, -.030), (-60, -.012), (0, .000), (60, -.012), (104, -.030)], .014, .006, strap)
-    from wear_kit import shoe_at
     mirrored(lambda: gem(*(q[0] for q in along(shoe_at(.002, .84), [0.], [(.052 + .076) / .217])), .0105, color, 'feet', 'foot'))
 
 
@@ -137,8 +141,17 @@ def apron(f, gown, length, color, colors):
         on = inside & tri
         return shaded(s, np.where(on[:, None], c, col)), np.where(on, .35, m)
     fn = over_skirt(gown, lambda v: 11 + 7 * (1 - v), 1 - length, .016)
-    grid('avental', fn, 10, 10, 'legs', paint, 'skirt', closed=False, solid=.006, sway=1)
+    grid('avental', fn, 10, 10, 'legs', lined(paint), 'skirt', closed=False, solid=.006, sway=1)
     border('avental-friso', fn, .012, .007, gold(), .03, 12, 12, part='legs', weight='skirt', sway=1)
+
+
+def covered(low, length):
+    """Linho da saia, já dourado onde o avental cobre."""
+    def where(s):
+        v = ((s.y - low) / (.778 - low) - 1 + length) / (length - .01)
+        return smooth(0, -1.5, np.abs(angle(s)) - 11 - 7 * (1 - np.clip(v, 0, 1))) * smooth(.01, .03, v)
+    tint, lit = under((GOLD, where))
+    return pano(LINEN, layers(tint, pleats(24, .55)), depth=.2, lit=lit)
 
 
 def build(who):
@@ -163,15 +176,15 @@ def build(who):
     bare_legs(hips=False)
     if lady:
         wide, low = [(.12, .216), (.30, .196), (.50, .182), (.64, .163), (.73, .143), (.775, .130)], .115
-        gown = skirt('vestido', linen, wide, low, .778, waves=(24, .009), cols=96, rows=9)
+        gown = skirt('vestido', covered(low, .80), wide, low, .778, waves=(24, .009), cols=96, rows=9)
         apron(f, gown, .80, color, [color, '#d9523f', TEAL, '#f6efdc'] if color != TEAL else [TEAL, '#d9523f', BLUE, '#f6efdc'])
     else:
         wide, low = [(.40, .188), (.50, .182), (.64, .163), (.73, .143), (.775, .130)], .400
-        gown = skirt('saiote', linen, wide, low, .778, waves=(24, .009), cols=96, rows=7)
+        gown = skirt('saiote', covered(low, .88), wide, low, .778, waves=(24, .009), cols=96, rows=7)
         apron(f, gown, .88, color, [color, '#d9523f', TEAL, '#f6efdc'])
     hoop('barra', gown, .012, .016, .006, G, 96, part='legs', weight='skirt', sway=1)
     hoop('barra2', gown, .05 if lady else .10, .007, .004, pano(color, weave=0, depth=.1), 96, part='legs', weight='skirt', sway=1)
-    cuffs_leg(G, color) if not lady else None
+    if not lady: cuffs_leg(G, color)
 
     apart('feet')
     sandals(accent)
@@ -181,7 +194,6 @@ def build(who):
 
 def cuffs_leg(G, color):
     """Caneleiras de ouro, embaixo do joelho."""
-    from wear_kit import BARE_R, leg_at
     def side():
         fn = leg_at(BARE_R, .225, .275, g=.005)
         grid('caneleira', fn, 20, 2, 'legs', pano(color, weave=0, shine=.4, depth=.1), 'leg', lip=(.004, .004))

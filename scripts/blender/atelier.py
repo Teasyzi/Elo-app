@@ -223,7 +223,7 @@ def build(name, who):
         base=.278 if low<.3 else .236
         skirt_color=cloth(b,'stars' if style=='cloak' else motif if style in ('parade','fins','sprite','resort','gala') else 'pin',c)
         fn=skirt('saia',skirt_color,[(low,base),(.57,.184),(.713,.158),(.771,.15)],low,.771,
-                 waves=(16,.010),cols=64,hem=lambda t:.011*np.cos(np.radians(t*8)))
+                 waves=(16,.010),cols=80,rows=10,solid=.020 if low<.3 else .009,hem=lambda t:.011*np.cos(np.radians(t*8)))
         hoop('bainha',fn,.066,.019,.007,accent,96,part='legs',weight='skirt',sway=1)
         if name in ('junina','wedding','circus','formal','gaucho'):
             hoop('renda',fn,.144,.016,.007,pano(WHITE),96,part='legs',weight='skirt',sway=1)

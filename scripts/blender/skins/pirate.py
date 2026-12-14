@@ -7,7 +7,7 @@ from elo_kit import TAU, along, blend, curve, grid, mirrored, mix, rgb, smooth, 
 from paints import gold
 from plush_kit import leaf, oval, puff, shaded, turn, unit, way
 from wear_kit import (Figure, angle, apart, around, back, bare_legs, boots, border, cord, couro, creases, cuffs, eyepatch, hands, hoop, lathe, layers, pano, pleats,
-                      skirt, stripes, trousers, tuck)
+                      skirt, stripes, trousers, tuck, under)
 
 BLUE, DARK, RED, CREAM = '#2c4a80', '#223a68', '#c5303f', '#f6ead2'
 PATCH = couro('#2f2a35', worn=.35)
@@ -51,7 +51,7 @@ def tricorn():
         out, up = mix(.385, .268, t), mix(.052, .178, t)
         r = .212 + (out - .212) * np.sin(v * math.pi / 2) ** mix(1, .55, t)
         z = r * .98 * np.cos(a)
-        return r * np.sin(a), 1.404 + up * v ** mix(1.3, 1.15, t) - .020 * np.sin(v * math.pi) * t, .008 + np.where(z < 0, z * 1.10, z)
+        return r * np.sin(a), 1.404 + up * v ** mix(1.3, 1.15, t) - .020 * np.sin(v * math.pi) * t - .020 * smooth(.02, .16, z) * (1 - .7 * v), .008 + np.where(z < 0, z * 1.10, z)
     grid('chapeu-aba', brim, 72, 7, 'over', black, 'head', solid=.010)
     hoop('chapeu-galao', brim, .975, .020, .008, G, 96, part='over', weight='head')
     hoop('chapeu-galao', lambda u, v: brim(-np.asarray(u, float), v), .975, .020, .008, G, 96, part='over', weight='head', lift=.010)
@@ -73,7 +73,7 @@ def bucket_boots(color, cuff):
     def extra(fn):
         def fold(u, v):
             x, y, z = fn(u, .95)
-            return x + (x - .080) * (.10 + .16 * v), mix(.232, .318, v) + .006 * np.sin(u * TAU * 2) + 0 * y, z * (1.10 + .16 * v)
+            return np.maximum(x + (x - .080) * (.10 + .16 * v), .006), mix(.232, .318, v) + .006 * np.sin(u * TAU * 2) + 0 * y, z * (1.10 + .16 * v)
         grid('bota-virada', fold, 22, 3, 'feet', couro(cuff, lambda s: [s.y - .244]), 'boot', solid=.006)
         hoop('bota-tira', fn, .22, .018, .007, couro(cuff), 24, part='feet', weight='boot')
         stud('bota-fivela', *(q[0] for q in along(fn, [.06], [.22])), .015, 'feet', G, 'boot', h=.4, sides=12)
@@ -124,9 +124,9 @@ def captain(f):
 def bandana():
     """Lenço de bolinhas amarrado atrás."""
     def dots(s, col):
-        a, b = np.arctan2(s.x, s.z) * .24 / .052, np.sqrt(np.maximum(s.y - 1.34, 0)) * .46 / .046
+        a, b = np.arctan2(s.x, s.z) * .24 / .052, s.v * .42 / .046
         row = np.floor(b)
-        return blend(col, rgb('#fff6e6'), .95 * smooth(.0095, .0080, np.hypot(((a + .5 * (row % 2)) % 1 - .5) * .052 * np.hypot(s.x, s.z) / .24, (b % 1 - .5) * .046)) * (s.y < 1.56))
+        return blend(col, rgb('#fff6e6'), .95 * smooth(.0095, .0080, np.hypot(((a + .5 * (row % 2)) % 1 - .5) * .052 * np.hypot(s.x, s.z) / .24, (b % 1 - .5) * .046)) * (s.v < .86))
     cloth = pano(RED, dots, folds=(10, 10, 10), depth=.4)
     lower = lambda x, y, z: (x, y - .055 * smooth(.10, -.22, z) * smooth(1.56, 1.40, y) + .012 * smooth(0, .2, z) * smooth(1.5, 1.4, y), np.where(z < 0, z * 1.17, z))
     fn = lathe('lenco', [(.240, 1.372), (.2525, 1.374), (.258, 1.400), (.257, 1.450), (.236, 1.510), (.186, 1.560), (.105, 1.588), (.0005, 1.597)], cloth, lower, .98, 44)
@@ -174,7 +174,9 @@ def corsair(f):
     apart('legs')
     bare_legs(hips=False)
     wide = [(.24, .228), (.40, .208), (.56, .182), (.68, .156), (.775, .130)]
-    skirt('anagua', pano(CREAM, layers(pleats(22, .6), stripes((.290, .006, RED), (.312, .003, RED))), depth=.25), wide, .250, .72, waves=(22, .010), cols=88, rows=5)
+    hem = lambda d: .030 * np.abs((d / 18) % 2 - 1) + .012 * np.sin(np.radians(d * 5))
+    tint, lit = under((RED, lambda s: smooth(.352, .360, s.y - hem(angle(s)))))  # o que a saia cobre já é vermelho
+    skirt('anagua', pano(CREAM, layers(tint, pleats(22, .6), stripes((.290, .006, RED), (.312, .003, RED))), depth=.25, lit=lit), wide, .250, .72, waves=(22, .010), cols=88, rows=5)
 
     def patches(s, col):
         for th, y, c in ((28, .47, '#8e2130'), (-70, .55, '#dd7a3c'), (120, .50, '#8e2130'), (-150, .46, '#dd7a3c')):
@@ -183,7 +185,7 @@ def corsair(f):
             col = blend(blend(col, rgb(c), .9 * smooth(.036, .034, d)), rgb(CREAM), .95 * smooth(.0030, .0018, np.abs(d - .030)) * (np.sin((a + b) * 900) > -.2))
         return col
     over = skirt('saia', pano(RED, layers(pleats(22, .55), patches), depth=.3), [(y, r + .014 * float(smooth(.78, .62, y))) for y, r in wide], .345, .778, waves=(22, .011),
-                 cols=88, rows=7, hem=lambda d: .030 * np.abs((d / 18) % 2 - 1) + .012 * np.sin(np.radians(d * 5)))
+                 cols=88, rows=7, hem=hem)
     hoop('saia-barra', over, .012, .010, .005, pano('#8e2130', depth=.2), 110, part='legs', weight='skirt', sway=1)
     apart('feet')
     bucket_boots('#5a3825', '#7d5236')

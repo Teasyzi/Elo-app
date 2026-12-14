@@ -1123,3 +1123,16 @@ As 52 famílias restantes somam 75 GLBs e 104 opções. O catálogo completo tem
 - **Sentar** usa a animação SitSkirt para pernas pintadas com tecido que balança. A pose levanta os antebraços para apoiar as mãos acima da saia, inclusive ao misturar partes. Para recalcular use `npm run recanto:characters-anims`.
 - **Conferir** com `npm test` no emulador. O teste em `tests/recanto-skins.test.mjs` decodifica todos os modelos do catálogo, verifica a textura, as quatro peças, os índices dos ossos e os pesos por vértice. No PC de casa, o JAR do Firestore 1.22.0 precisou de `-Duser.language=en -Duser.country=US` ao rodar diretamente com Java 21.
 - **Distribuição** exige commit e push dos modelos na branch antes de preparar a parte web do Android. O pacote aponta para a revisão Git que contém os modelos. Reforçar o teste em celular físico antes de publicar.
+
+### 28.38 · Revisão das skins em movimento (13/12/2026)
+
+O bloco "História e lendas" (§28.36) foi revisto parado, sentando, correndo, dançando e acenando. Estes defeitos só apareciam com o boneco se mexendo ou de lado, e foram corrigidos na origem, em `scripts/blender`:
+
+- **Quimonos** (yukata e Akai): a estampa se deformava na lateral da saia e no ombro. Agora o tecido sabe se está na manga ou no corpo (`cloth(arm)`). O Akai voltou a ser vermelho, com ondas douradas só perto das barras.
+- **Tamanco, nemes e elmo:** dentes do tamanco refeitos; a touca do faraó ficou achatada em cima e aberta dos lados; a cota de malha não atravessa mais o tabardo.
+- **Tira entre as pernas** (viking e piratas): a parte de dentro do cano passava do meio do corpo e ficava presa à outra perna. `tests/recanto-skins.test.mjs` agora recusa qualquer modelo com um triângulo que liga as duas pernas.
+- **Rasgos escuros nas saias:** o avesso era pintado escuro e aparecia quando o pano dobrava. `skirt()` agora usa `lined()` (avesso claro) e mais espessura. Quando há uma camada por cima, `under()` pinta a de baixo com a mesma cor. Usar as duas em roupa nova com saia.
+- **Barra da túnica** do príncipe e do viking com mais folga, para a calça não aparecer.
+- **Vestidos longos da coleção** (mago, bruxa, galáxia, gala, vampira, prenda e noiva): abriam um buraco na frente ao sentar e ao correr, porque o forro ficava perto demais do pano no joelho. `atelier.py` agora usa forro a 2 cm (`solid=.020`) e mais divisões nas saias longas. As saias curtas da coleção não foram geradas de novo.
+
+Conferido em foto parado, sentando, correndo, dançando e acenando, com outros cabelos, óculos, barba e véu, na loja e no jogo (1280×720 e 844×390). Não testado em celular de verdade. Visto no caminho e **não mexido**: a orelha fura o véu de leve, com ou sem skin.

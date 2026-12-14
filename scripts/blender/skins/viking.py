@@ -40,7 +40,7 @@ def build():
     hide, dark = couro(HIDE, lambda s: [s.y - .790, s.y - .756]), couro('#4a2a1a')
     apart('body')
     f.neck()
-    tunic = f.wrap('tunica', pano('#9a5a34', knots(GOLD, .585, .042, 9), folds=(10, 3, 10), depth=.45), .555, 1.055, lambda y: .010 + .014 * smooth(.74, .56, y), rows=11, solid=.005, folds=lambda th, y: .005 * np.cos(th * 11) * smooth(.74, .56, y))
+    tunic = f.wrap('tunica', pano('#9a5a34', knots(GOLD, .585, .042, 9), folds=(10, 3, 10), depth=.45), .555, 1.055, lambda y: .010 + .022 * smooth(.74, .58, y), rows=11, solid=.005, folds=lambda th, y: .005 * np.cos(th * 11) * smooth(.74, .56, y))
     hoop('tunica-barra', tunic, .012, .014, .006, couro('#4a2a1a'), 60)
     # Colete de couro com tachas.
     f.wrap('colete', couro('#5d3722', lambda s: [np.abs(angle(s)) - 400]), .785, lambda a: 1.030 - .050 * np.exp(-((np.abs(a) - 80) / 22) ** 2), .018, rows=7, gap=lambda y: 9 + 5 * smooth(.8, 1.0, y), solid=.006)
@@ -82,8 +82,9 @@ def build():
         t = np.linspace(0, 1, 40)
         for k in (1, -1): trim('bota-tira', *along(fn, (k * t * 1.5) % 1 if k > 0 else (-t * 1.5) % 1, .10 + t * .62), .011, .006, 'feet', dark, 'boot', closed=False)
         P, N = along(fn, turn(26), np.full(26, .86))
+        P = np.column_stack([np.maximum(P[:, 0], .026), P[:, 1:]])  # cada pele fica do lado da sua perna
         roll('bota-pele', P, N, .021, 'feet', fur, 'boot', sides=8)
-        fluffs('bota-mecha', [(p + n * .010, unit(n * .5 + (0, -1, 0)), .036, .014) for p, n in zip(P[::2], N[::2])], fur, 'feet', 'boot')
+        fluffs('bota-mecha', [(p + n * .010 * (p[0] > .04), unit(n * (.5 if p[0] > .04 else 0) + (0, -1, 0)), .036, .014) for p, n in zip(P[::2], N[::2])], fur, 'feet', 'boot')
     boots(couro('#6b4530'), dark, .290, extra=wraps)
 
     apart('over')

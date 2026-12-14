@@ -4,7 +4,7 @@ import math
 
 import numpy as np
 
-from elo_kit import TAU, along, blend, curve, grid, mirrored, mix, noise, rgb, ring, smooth, stage, stud, trim, tube
+from elo_kit import TAU, along, blend, block, curve, grid, mirrored, mix, noise, rgb, ring, smooth, stage, stud, trim, tube
 from paints import enamel, gold
 from plush_kit import AY, around_neck, oval, puff, roll, shaded, turn, unit, way
 
@@ -514,7 +514,7 @@ def geta(wood, strap, high=.030):
             w = .057 * np.sqrt(np.maximum(1 - (np.abs(z - .032) / .1165) ** 6, 0)) + .0005
             return .084 + .03 * np.maximum(z, 0) + w * q * k, high + .007 + .0085 * c * k, z
         grid('geta', plank, 16, 0, 'feet', wood, 'foot', vs=[0, .02, .06, .14, .3, .5, .7, .86, .94, .98, 1])
-        for z in (-.034, .070): grid('geta-dente', lambda u, v, z=z: (.084 + .02 * max(z, 0) + .050 * -np.sin(u * TAU) / np.maximum(np.abs(np.sin(u * TAU)), np.abs(np.cos(u * TAU))), mix(.001, high + .002, v), z + .014 * np.cos(u * TAU) / np.maximum(np.abs(np.sin(u * TAU)), np.abs(np.cos(u * TAU)))), 0, 1, 'feet', wood, 'foot', us=(np.array([.5, 1.5, 2.5, 3.5]) + 0) / 4, lip=(.002, 0))
+        for z in (-.036, .068): block('geta-dente', (.084 + .02 * max(z, 0), high * .5 + .001, z), (.098, high, .026), 'feet', wood, 'foot')
         for k in (1, -1):
             line = way([(.084 + k * .056, high + .012, .000), (.084 + k * .048, high + .044, .030), (.086 + k * .020, high + .048, .064), (.089, high + .026, .090)])
             tube('geta-tira', line(np.linspace(0, 1, 9)), .0085, 'feet', strap, 'foot', sides=8)
@@ -546,7 +546,29 @@ def over_skirt(gown, half, low=0, g=.012):
     return fn
 
 
-def skirt(name, paint, wide, y0, y1, oval=.92, waves=(14, .010), folds=None, part='legs', weight='skirt', rows=8, cols=56, solid=.005, hem=None, **more):
+def lined(paint):
+    """Avesso claro: quando o pano dobra, um pedaço do avesso pode aparecer por fora, e escuro ele parece um rasgo."""
+    def both(s):
+        k = .85 * smooth(.05, -.25, (s.n[:, 0] * s.x + s.n[:, 2] * s.z) / np.maximum(np.hypot(s.x, s.z), 1e-6))
+        s.far, s.near = mix(s.far, 1, k), mix(s.near, 1, k)
+        return paint(s)
+    return both
+
+
+def scallop(y0, deep, n=4):
+    """Altura da barra recortada em ondas, por ângulo em graus."""
+    return lambda d: y0 + deep * np.abs(np.sin(np.radians(d * n))) ** .8
+
+
+def under(*covers):
+    """Tecido que fica embaixo de outro: covers são (cor, onde(s) de 0 a 1). Devolve marks e lit para pano()."""
+    def marks(s, col):
+        for c, where in covers: col = blend(col, rgb(c), where(s))
+        return col
+    return marks, lambda s: np.max([where(s) for _, where in covers], 0)
+
+
+def skirt(name, paint, wide, y0, y1, oval=.92, waves=(14, .010), folds=None, part='legs', weight='skirt', rows=8, cols=56, solid=.009, hem=None, **more):
     """Saia: meia largura por altura, com pregas que abrem para a barra. waves: (quantas, altura). Devolve a superfície."""
     W, (n, deep) = curve(wide), waves
 
@@ -556,7 +578,7 @@ def skirt(name, paint, wide, y0, y1, oval=.92, waves=(14, .010), folds=None, par
         f = folds(th, k) if folds else deep * k * np.cos(th * n + .6 * np.sin(th * 3))
         y = y + (hem(np.degrees(th)) * (1 - v) if hem else 0)
         return (W(y) + f) * np.sin(th), y, (W(y) * oval + f) * np.cos(th)
-    grid(name, fn, cols, rows, part, paint, weight, solid=solid, **bind(sway=1)(more))
+    grid(name, fn, cols, rows, part, lined(paint), weight, solid=solid, **bind(sway=1)(more))
     return fn
 
 
@@ -620,7 +642,7 @@ def eyepatch(hide):
     az, el = 23.5, -10.5
     puff('tapa-olho', oval(.050, .047, 2.6), face(az, el, .004), .017, 'over', hide, 'head', seg=30, rings=4)
     a = np.linspace(0, 360, 60, endpoint=False)
-    P, N = skull(a, el + 13 + 17 * np.cos(np.radians(a + 70)), .0055)
+    P, N = skull(a, el + 13 + 17 * np.cos(np.radians(a + 70)), mix(.0055, -.010, smooth(32, 46, np.abs((a + 180) % 360 - 186))))  # nas têmporas entra por baixo do cabelo
     trim('tapa-olho-tira', P, N, .016, .004, 'over', hide, 'head')
 
 

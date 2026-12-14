@@ -96,6 +96,7 @@ test('modelos do Blender têm quatro peças, textura, tons e pesos utilizáveis 
     const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
     const files = new Set(Object.values(RECANTO_SKINS).map(skin => skin.file));
     assert.deepEqual(new Set(Object.keys(PAINTED)), files);
+    const legs = { L: BONES.map(b => /(Leg|Foot)L$/.test(b)), R: BONES.map(b => /(Leg|Foot)R$/.test(b)) };
     for (const name of files) {
         const root = (await io.read(`public/recanto/models/elo/skin-${name}.glb`)).getRoot();
         const scene = root.listScenes()[0], { painted, tones, base = '', hides = [] } = scene.getExtras();
@@ -121,6 +122,18 @@ test('modelos do Blender têm quatro peças, textura, tons e pesos utilizáveis 
             for (let i = 0; i < count; i++) {
                 weights.getElement(i, w);
                 if (!(Math.abs(w[0] + w[1] + w[2] + w[3] - 1) < .01)) assert.fail(part + ' sem peso no vértice ' + i);
+            }
+            // Um triângulo com uma ponta em cada perna vira uma tira esticada quando o boneco anda.
+            const joints = mesh.getAttribute('JOINTS_0'), j = [], side = new Int8Array(count);
+            for (let i = 0; i < count; i++) {
+                weights.getElement(i, w); joints.getElement(i, j);
+                const on = bones => j.reduce((sum, bone, k) => sum + (bones[bone] ? w[k] : 0), 0);
+                side[i] = on(legs.L) > .9 ? 1 : on(legs.R) > .9 ? -1 : 0;
+            }
+            const index = mesh.getIndices().getArray();
+            for (let i = 0; i < index.length; i += 3) {
+                const ends = [side[index[i]], side[index[i + 1]], side[index[i + 2]]];
+                if (ends.includes(1) && ends.includes(-1)) assert.fail(part + ' tem uma tira ligando as duas pernas');
             }
         }
     }

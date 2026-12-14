@@ -810,3 +810,10 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - Corrigida a posição das mãos ao sentar de saia. O provador usa a peça de pernas para escolher a pose. A estampa do Esqueleto agora distingue as mangas e as pernas.
 - Validado o download no navegador com save local de teste. A falha de rede não consumiu moedas. A compra do Pirata funcionou ao reconectar e nove arquivos voltaram pelo cache sem rede.
 - Build e 139 testes passaram (68 unitários, 41 do Worker e 30 das Rules). Pendente validação em aparelho físico. Sem publicação. Ver §28.37 de RECANTO-DO-ELO.
+
+### Recanto · Revisão das skins em movimento (13/12/2026, `feat/etapa5`, não publicado)
+
+- **Corrigido** no bloco "História e lendas": estampa deformada na lateral dos quimonos, dentes do tamanco, touca do faraó, tira que ligava as botas do viking e dos piratas, rasgos escuros nas saias ao sentar e correr. O Akai voltou a ser vermelho (estava lendo como laranja).
+- As skins mantêm ids, nomes e preços. Fotos da loja refeitas para as que mudaram.
+- Os testes agora recusam um modelo com peça ligando as duas pernas. Ver §28.38 de RECANTO-DO-ELO.
+- Verificado em 13/12/2026: `npm run check`, `npm run build`, 68 testes do jogo, 41 do Worker e 30 das Rules.
