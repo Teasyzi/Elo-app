@@ -915,3 +915,8 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 
 - A busca do manifesto agora corre com um prazo independente de 3,5 s; o aborto da rede é complementar. Uma resposta que nunca termina deixa de prender a entrada do app. Exigências mínimas já armazenadas continuam sendo avaliadas.
 - rc9 (versionCode 49) compilada e assinada com o mesmo certificado. Build Android e npm run check passaram; falta confirmação física. A rc8 ainda deixou o LG K41s preso em “Preparando seu Elo”.
+### Publicação da rc9 (14/12/2026)
+
+- APK 0.9.2-rc9 (49) publicado como pré-lançamento opcional: https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc9. SHA-256 5315BF0E3F951241489B79DB8A3EE028822A9D3BC02A3C8429A14F6BED441F64, 26.866.197 bytes, certificado igual ao das versões anteriores.
+- O manifesto oferece a rc9 com mínima 46. O Worker mantém MIN_ANDROID_VERSION=0 e RECANTO_LIVE=off.
+- Build Android e npm run check passaram. Ainda falta confirmar a abertura no LG K41s; no Infinix Smart 6, o instalador mostra “Não é possível instalar o app no seu dispositivo”.
