@@ -284,3 +284,5 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 **Ao vivo · etapa A implementada.** A sala é privada do Elo e inicia desligada. A simulação fica nas ferramentas de teste do Recanto. Worker e Miniflare passaram localmente. Próxima etapa: sincronizar a fazenda e validar as ações da visita no aparelho do dono.
 
 **Ao vivo · etapa B implementada para trabalho, caixa de venda e comida.** A visita recebe diferenças da fazenda e o dono valida os comandos e grava. Os testes com dois clientes locais passaram. Compras, construção e decoração da visita e a conferência prolongada em dois aparelhos estão em aberto.
+
+**Ao vivo · etapa C implementada.** Banco, mãos dadas, dança, abraço, pesca e animais sincronizados, e espaço para os dois na foto da vila. As poses do abraço foram geradas no Blender 4.5. Falta testar as cenas numa sessão longa em dois aparelhos.

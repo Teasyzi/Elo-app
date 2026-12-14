@@ -179,6 +179,7 @@ export function createRecantoLive({ uid, partner, request = callRecanto, connect
         },
         action(data) { return send({ t: 'a', ...data }); },
         farm: send,
+        gesture: send,
         invite(place) { return send({ t: 'vem', id: crypto.randomUUID(), place }); },
         move(place) {
             const id = crypto.randomUUID();

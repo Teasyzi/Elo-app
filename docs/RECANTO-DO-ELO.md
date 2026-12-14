@@ -1276,3 +1276,7 @@ O navegador pede um bilhete ao Worker e abre a sala privada pelo subprotocolo We
 ### 28.49 · Recanto ao vivo: jogar na mesma fazenda (14/12/2026)
 
 O protocolo leva comandos de trabalho ao aparelho do dono, que verifica a área alcançada, o estado anterior, o estoque e o momento da colheita. A interface da visita anima o gesto e espera a confirmação do dono antes de aplicar estoque e energia. O dono envia só o que mudou, preservando o regador, os pedidos e os dados pessoais de cada conta. Os comandos da visita cobrem campo, ração, carinho, produtos, máquinas, caixa de venda e comida. Compras, obras e decoração ainda pertencem ao dono. O bônus do casal é de 25% na velocidade de recuperação de energia enquanto compartilham a fazenda.
+
+### 28.50 · Recanto ao vivo: momentos a dois (14/12/2026)
+
+Os gestos exigem os dois personagens no mesmo lugar e próximos. A pessoa convidada aceita pelo painel do par e qualquer uma pode soltar. No banco, cada pessoa tem um lugar; as mãos são ajustadas depois da pose. A dança reaproveita a animação atual e o abraço usa controles inéditos gerados por scripts/blender/pair_hug.py. A cabine da vila abre dois lugares quando o par está nela. No lago, o dono replica a posição dos animais da fazenda em até duas mensagens por segundo; cada pescador recebe suas próprias moedas ao puxar a linha.

@@ -885,3 +885,9 @@ A entrada usa um bilhete de 60 segundos válido para as duas pessoas do Elo. O D
 Só o aparelho do dono grava a fazenda. A visita recebe um retrato completo e depois diferenças em lote. Pode arar, plantar, regar com carinho, adubar, colher, alimentar e acariciar os bichos, recolher produtos, usar as máquinas, vender na caixa e comer. A colheita vai para a cesta da fazenda aberta. Energia e regador são pessoais. Enquanto jogam juntos, a recarga de energia fica 25% mais rápida.
 
 Os comandos são conferidos contra o estado do dono e só baixam os insumos da visita quando confirmados. Testes locais com dois clientes verificam que colher o mesmo quadrado duas vezes credita a colheita uma vez. Sintaxe, build, 113 testes unitários e o teste do Durable Object passaram. Compras, construção e decoração pela visita, e uma sessão longa em dois aparelhos, continuam pendentes.
+
+### Recanto ao vivo · gestos, pesca e foto em dupla (14/12/2026)
+
+O banco do lago tem dois lugares. O painel do par oferece andar de mãos dadas, dançar e abraçar, com convite e confirmação. As curvas originais do abraço foram geradas no Blender 4.5 para os dois papéis e aplicadas nos dois modelos. Vara, linha, boia e peixe do par aparecem no lago. Quem pesca lado a lado tem um aumento moderado no peso dos peixes raros e mantém seu próprio teto diário de moedas. Os animais seguem a posição enviada pelo dono, e o estúdio abre espaço para os dois quando estão na cabine.
+
+Sintaxe, build web e 116 testes unitários passaram. A experiência completa ainda depende de validação em dois aparelhos, incluindo captura de foto, gesto e desempenho.

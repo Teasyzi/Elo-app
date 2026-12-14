@@ -148,7 +148,9 @@ export function createAnimals(ctx) {
     };
 
     // ---------- A cada quadro ----------
-    let lastPlayer = null;
+    let lastPlayer = null, remoteAnimals = null;
+    const positions = () => ents.map(e => [e.a.n, e.group.position.x, e.group.position.z, e.group.rotation.y, e.state === 'walk' ? (e.fast ? 'run' : 'walk') : 'idle']);
+    const applyPositions = list => { remoteAnimals = list ? new Map(list.map(entry => [entry[0], entry.slice(1)])) : null; };
     // Vozes: cada bicho tem o seu tom (sai do nome), fala de vez em quando e mais alto de perto. Nunca dois ao mesmo tempo.
     const EARSHOT = 13;
     let hush = 2;
@@ -182,7 +184,14 @@ export function createAnimals(ctx) {
             e.t -= dt;
             if (e.react > 0) e.react -= dt;
             const greetingDistance = e.trait === 'curious' || e.trait === 'affectionate' ? 2.1 : 1.5;
-            if (pd < greetingDistance && e.react <= 0) {
+            const remote = remoteAnimals?.get(e.a.n);
+            if (remote) {
+                const [x, z, yaw, pose] = remote;
+                const ease = Math.hypot(x - fromX, z - fromZ) > 4 ? 1 : 1 - Math.exp(-dt * 10);
+                g.position.set(fromX + (x - fromX) * ease, 0, fromZ + (z - fromZ) * ease);
+                g.rotation.y += Math.atan2(Math.sin(yaw - g.rotation.y), Math.cos(yaw - g.rotation.y)) * ease;
+                play(e, pose);
+            } else if (pd < greetingDistance && e.react <= 0) {
                 // Perto da pessoa: para e olha para ela.
                 if (e.state === 'walk') { e.state = 'idle'; e.t = idleDuration(e); }
                 const want = Math.atan2(lastPlayer.x - g.position.x, lastPlayer.z - g.position.z);
@@ -450,7 +459,7 @@ export function createAnimals(ctx) {
 
     sync();
     return {
-        colliders, sync, update, actionAt, visitActionAt, buy, offer, buyFeed, rename, dice, saveName, back, close, render, startChickenChase, finishChickenChase: chase.finish, chaseAction: chase.action,
+        colliders, sync, update, positions, applyPositions, actionAt, visitActionAt, buy, offer, buyFeed, rename, dice, saveName, back, close, render, startChickenChase, finishChickenChase: chase.finish, chaseAction: chase.action,
         get chasing() { return chase.running; },
         get chaseState() { return chase.state; },
         get open() { return !!openHome; },

@@ -3,6 +3,8 @@ import { interpolatePartner } from '../../shared/recanto-live.js';
 import { cleanLook } from './look.js';
 import { buildCharacter } from './character.js';
 import { loadCharacter } from './character-gltf.js';
+import { posePairCharacter } from './partner-pose.js';
+import { createPartnerFishing } from './live-fishing.js';
 
 export function createLivePlayer({ scene, host, camera, shadows }) {
     const name = document.createElement('span');
@@ -10,7 +12,8 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
     name.hidden = true;
     host.appendChild(name);
     const projected = new THREE.Vector3();
-    let avatar, loading = 0, style = '', samples = [], alive = true;
+    const angler = createPartnerFishing(scene);
+    let avatar, loading = 0, style = '', samples = [], alive = true, dance = false;
     const placeAvatar = next => {
         if (avatar) { scene.remove(avatar.group); avatar.dispose(); }
         avatar = next;
@@ -55,10 +58,13 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
             samples = [];
             if (avatar) avatar.group.visible = false;
             name.hidden = true;
+            angler.hide();
         },
-        frame(place, area, active, dt, time = performance.now()) {
+        frame(place, area, active, dt, local, pair) {
+            const time = performance.now();
             if (!avatar || !active || !samples.length) {
                 name.hidden = true;
+                angler.hide();
                 if (avatar) avatar.group.visible = false;
                 return;
             }
@@ -69,14 +75,26 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
             const show = frame.place === place && frame.area === area;
             avatar.group.visible = show;
             name.hidden = true;
-            if (!show) return;
+            if (!show) { angler.hide(); return; }
             const { x, y, z, yaw, motion } = frame;
             avatar.group.position.set(x, y, z);
             avatar.group.rotation.y = yaw;
             if (!!avatar.sitting !== (motion === 'sit')) avatar.sit?.(motion === 'sit');
             if (motion === 'jump' && !avatar.liveJump) avatar.jumped?.();
             avatar.liveJump = motion === 'jump';
-            avatar.update(dt, motion === 'run' || motion === 'walk', motion === 'run' ? 1.35 : 1, { running: motion === 'run' });
+            const dancing = pair?.kind === 'dance';
+            if (dancing !== dance) {
+                if (dancing) avatar.act?.('Dance', { loop: true, keep: true });
+                else avatar.rest?.();
+                dance = dancing;
+            }
+            avatar.rod?.(frame.fishing ? { swing: frame.fishing.swing, pitch: frame.fishing.pitch } : null);
+            avatar.update(dt, motion === 'run' || motion === 'walk', motion === 'run' ? 1.35 : 0.5, {
+                gait: motion === 'run' ? 'run' : 'walk', airborne: motion === 'jump'
+            });
+            angler.frame(avatar, frame.fishing, time);
+            const kind = pair?.kind || (motion === 'sit' && frame.bench && local?.motion === 'sit' && local.bench ? 'hands' : null);
+            if (kind === 'hands' || kind === 'hug') posePairCharacter(avatar, local, kind, pair && { ...pair, leader: !pair.leader });
             projected.set(x, y + 2.05, z).project(camera);
             if (projected.z < -1 || projected.z > 1 || Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1) return;
             name.hidden = false;
@@ -86,6 +104,7 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
         dispose() {
             alive = false;
             name.remove();
+            angler.dispose();
             if (avatar) { scene.remove(avatar.group); avatar.dispose(); }
         }
     };

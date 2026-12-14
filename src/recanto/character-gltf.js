@@ -7,6 +7,7 @@
 
 import { skinBytes } from './skin-download.js';
 import * as THREE from 'three';
+import { createPartnerArms } from './partner-pose.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
@@ -484,6 +485,7 @@ function controlCharacter(rig) {
     // Caixote: fica entre as duas mãos, na frente do peito.
     let crate = null;
     const wristL = bones.get('WristL'), wristR = bones.get('WristR');
+    const pairArms = createPartnerArms(bones);
     const wl = new THREE.Vector3(), wr = new THREE.Vector3();
     const placeCrate = () => {
         if (!crate?.visible || !wristL || !wristR) return;
@@ -568,6 +570,7 @@ function controlCharacter(rig) {
         if (st.carryAct) st.carryAct.setEffectiveTimeScale(moving ? ts : 0.3);
         if (crate) crate.visible = showHold && hold === 'Carry';
 
+        pairArms.reset();
         mixer.update(dt);
         aimRod();
         const speedBlend = Math.min(1, Math.max(0.25, (Number(opts.speed) || 0) / LOCO.runRef));
@@ -583,6 +586,8 @@ function controlCharacter(rig) {
     return {
         group,
         update,
+        reachPartner: pairArms.reach,
+        leanPartner: pairArms.tilt,
         has,
         act,
         // Compatível com o personagem provisório.

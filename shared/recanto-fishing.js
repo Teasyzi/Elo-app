@@ -13,10 +13,11 @@ export const RECANTO_CATCH = [
 // Segundos: espera até um peixe aparecer, o rastro até a boia, o tempo para puxar e a espera depois de perder um.
 export const RECANTO_FISHING = { wait: [2.5, 8], trail: [1.4, 2.4], bite: 1.25, again: [1.5, 5] };
 
-const total = night => RECANTO_CATCH.reduce((sum, c) => sum + c.weight * (night ? c.night || 1 : 1), 0);
-export const pickCatch = (night = false, random = Math.random) => {
-    let left = random() * total(night);
-    const found = RECANTO_CATCH.find(c => (left -= c.weight * (night ? c.night || 1 : 1)) < 0) || RECANTO_CATCH[0];
+const weight = (fish, night, together) => fish.weight * (night ? fish.night || 1 : 1)
+    * (together && fish.size && fish.weight <= 9 ? 1.2 : 1);
+export const pickCatch = (night = false, random = Math.random, together = false) => {
+    let left = random() * RECANTO_CATCH.reduce((sum, fish) => sum + weight(fish, night, together), 0);
+    const found = RECANTO_CATCH.find(fish => (left -= weight(fish, night, together)) < 0) || RECANTO_CATCH[0];
     const grow = random() ** 1.6; // os grandes são mais raros
     return { ...found, cm: found.size ? Math.round(found.size[0] + (found.size[1] - found.size[0]) * grow) : 0, grow };
 };

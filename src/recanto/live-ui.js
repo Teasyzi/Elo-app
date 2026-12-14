@@ -1,7 +1,7 @@
 import { createLivePlayer } from './live-player.js';
 import './live.css';
 
-export function attachRecantoLive({ live, scene, host, camera, shadows, root, partner, getPlace, getArea, go, toast, notify }) {
+export function attachRecantoLive({ live, scene, host, camera, shadows, root, partner, getPlace, getArea, getLocal, go, toast, notify, gestures }) {
     const button = root.querySelector('[data-live="toggle"]');
     const label = root.querySelector('[data-live="name"]');
     const status = root.querySelector('[data-live="status"]');
@@ -9,9 +9,10 @@ export function attachRecantoLive({ live, scene, host, camera, shadows, root, pa
     const hud = root.querySelector('[data-live="hud"]');
     const card = root.querySelector('[data-live="card"]');
     const note = root.querySelector('[data-live="note"]');
+    const pairPanel = root.querySelector('[data-live="gestures"]');
     const join = root.querySelector('[data-live="join"]');
     const invite = root.querySelector('[data-live="invite"]');
-    let buddy, request, pending = false, opened = false;
+    let buddy, request, pending = false, opened = false, showedPair = false;
     const profileName = () => live.state.profile?.name || partner?.name || 'Seu amor';
     const localName = live.simulated ? 'Parceira de teste' : profileName();
     const location = () => {
@@ -31,9 +32,16 @@ export function attachRecantoLive({ live, scene, host, camera, shadows, root, pa
         label.textContent = profileName();
         if (!face.firstElementChild) face.textContent = localName.slice(0, 1).toUpperCase();
         status.textContent = location();
+        if (gestures?.offer?.incoming) opened = true;
         button.setAttribute('aria-expanded', String(opened));
         card.hidden = !opened || !available;
         note.textContent = request ? profileName() + ' chamou você para jogar 🌱' : location();
+        showedPair = !!(gestures?.nearby || gestures?.offer || gestures?.current);
+        pairPanel.hidden = !showedPair;
+        pairPanel.querySelector('[data-gesture="yes"]').hidden = !gestures?.offer?.incoming;
+        pairPanel.querySelector('[data-gesture="end"]').hidden = !(gestures?.offer || gestures?.current);
+        pairPanel.querySelectorAll('[data-gesture-kind]').forEach(action => { action.hidden = !!(gestures?.offer || gestures?.current); });
+        if (gestures?.offer?.incoming) note.textContent = profileName() + ' convidou você para ' + ({ hands: 'andar de mãos dadas', dance: 'dançar', hug: 'um abraço' })[gestures.offer.kind] + '.';
         const destination = request?.place ?? profile?.place;
         join.hidden = !destination || destination === getPlace();
         join.disabled = !connected || !active || pending;
@@ -61,7 +69,7 @@ export function attachRecantoLive({ live, scene, host, camera, shadows, root, pa
         }
         if (message.t === 'incompatible') toast('Atualizem o Elo para jogar juntos.');
         if (message.t === 'elsewhere') toast('O Recanto ao vivo abriu em outro aparelho.');
-        if (message.t !== 'p' && message.t !== 'a') render();
+        if ((message.t !== 'p' && message.t !== 'a' && message.t !== 'animals') || !!(gestures?.nearby || gestures?.offer || gestures?.current) !== showedPair) render();
     };
     const stop = live.listen(seen);
     if (live.state.profile) seen(live.state, { t: 'oi' });
@@ -108,18 +116,26 @@ export function attachRecantoLive({ live, scene, host, camera, shadows, root, pa
         finally { pending = false; if (root.isConnected) render(); }
     };
 
+    const gestureClick = event => {
+        const button = event.target.closest('button');
+        if (button?.dataset.gestureKind) gestures?.ask(button.dataset.gestureKind);
+        if (button?.dataset.gesture === 'yes') gestures?.accept();
+        if (button?.dataset.gesture === 'end') gestures?.release();
+    };
+    pairPanel.addEventListener('click', gestureClick);
     button.addEventListener('click', toggle);
     join.addEventListener('click', accept);
     invite.addEventListener('click', call);
     render();
     return {
-        frame(dt) { buddy?.frame(getPlace(), getArea(), live.state.online && live.state.active, dt); },
+        frame(dt) { buddy?.frame(getPlace(), getArea(), live.state.online && live.state.active, dt, getLocal(), gestures?.current); },
         render,
         dispose() {
             hud.hidden = true;
             face.replaceChildren();
             stop();
             buddy?.dispose();
+            pairPanel.removeEventListener('click', gestureClick);
             button.removeEventListener('click', toggle);
             join.removeEventListener('click', accept);
             invite.removeEventListener('click', call);

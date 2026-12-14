@@ -12,6 +12,18 @@ export const livePlace = (value, members) => value === 'v'
 
 const validPos = value => Number.isFinite(value) && Math.abs(value) < 250;
 const motions = new Set(['idle', 'walk', 'run', 'jump', 'sit']);
+const gestures = new Set(['hands', 'dance', 'hug']);
+export function liveGesture({ id, kind, step, place, area }) {
+    return idShort(id) && gestures.has(kind) && ['ask', 'yes', 'end'].includes(step) && idShort(area)
+        ? { t: 'g', id, kind, step, place, area } : null;
+}
+
+function liveFishing(value) {
+    if (!value || !Array.isArray(value.bob) || value.bob.length !== 3 || !value.bob.every(validPos)
+        || !Number.isFinite(value.pitch) || Math.abs(value.pitch) > 180 || !Number.isFinite(value.swing)
+        || Math.abs(value.swing) > 100 || typeof value.shown !== 'boolean') return null;
+    return { bob: value.bob, pitch: value.pitch, swing: value.swing, shown: value.shown, got: idShort(value.got) ? value.got : '' };
+}
 const lookFields = new Set(['wear', 'body', 'skin', 'skinTone', 'hair', 'hairColor', 'top', 'topColor', 'bottom', 'bottomColor',
     'shoes', 'shoesColor', 'glasses', 'glassesColor', 'facialHair', 'facialHairColor', 'eyeColor', 'eyes', 'browStyle', 'browColor',
     'lashes', 'freckles', 'blush', 'mouth', 'lips', 'eyeshadow', 'face', 'faceShape', 'eyesShape', 'nose', 'earrings', 'accessory',
@@ -43,7 +55,8 @@ export function liveMessage(message, members) {
     if (t === 'p') {
         const { x, y, z, yaw, motion } = message;
         if (!livePlace(place, members) || !idShort(area) || ![x, y, z, yaw].every(validPos) || !motions.has(motion)) return null;
-        return { t, place, area, x, y, z, yaw, motion };
+        const fishing = liveFishing(message.fishing);
+        return { t, place, area, x, y, z, yaw, motion, ...(motion === 'sit' && message.bench === true ? { bench: true } : {}), ...(fishing ? { fishing } : {}) };
     }
     if (t === 'a') {
         const { name, prop, speed, upTo } = message;
@@ -56,6 +69,12 @@ export function liveMessage(message, members) {
         };
     }
     if (t === 'vis') return typeof message.active === 'boolean' ? { t, active: message.active } : null;
+    if (t === 'g') return livePlace(place, members) ? liveGesture(message) : null;
+    if (t === 'animals' && livePlace(place, members) && place !== 'v' && Array.isArray(message.animals) && message.animals.length <= 14) {
+        const animals = message.animals.filter(a => Array.isArray(a) && a.length === 5 && typeof a[0] === 'string' && a[0].length <= 20
+            && a.slice(1, 4).every(validPos) && ['idle', 'walk', 'run'].includes(a[4]));
+        return { t, place, animals };
+    }
     if ((t === 'vem' || t === 'move') && idShort(id) && livePlace(place, members)) return { t, id, place };
     if (!livePlace(place, members) || place === 'v') return null;
     if (t === 'farm-ready') return { t, place };

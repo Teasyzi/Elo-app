@@ -86,7 +86,7 @@ export function createFishing(ctx) {
     const pull = () => {
         if (!run || ['pull', 'show', 'ready'].includes(run.phase)) return;
         if (run.phase === 'cast' && !run.thrown) return;
-        const got = run.phase === 'bite' ? pickCatch(ctx.night()) : null;
+        const got = run.phase === 'bite' ? pickCatch(ctx.night(), random, ctx.together?.()) : null;
         shadow.visible = false;
         if (got) { run.object = thing(got.model, { group, seeThrough: true, scale: sizeOf(got) }); splash(run.bob, true); sfx('splash'); } else if (run.bob.y < 0.3) { splash(run.bob, false); sfx('plop'); }
         from.copy(run.bob); from.y = max(0, from.y);
@@ -173,14 +173,20 @@ export function createFishing(ctx) {
 
     return {
         update, stow,
+        livePose() {
+            if (!run) return null;
+            const pivot = run.object?.position || run.bob;
+            const bob = [pivot.x, pivot.y, pivot.z].map(value => Math.round(value * 100) / 100);
+            return { bob, swing: Math.round(aim.swing), pitch: Math.round(aim.pitch), shown: line.visible, got: run.object ? run.got?.id : '' };
+        },
         // Com a linha na água, o botão é dela; perto da água, oferece pescar. null: nada a ver com pesca aqui.
         action: () => {
             if (run?.phase === 'show' && run.t < 1.1) return { kind: 'idle', label: '', disabled: true }; // deixa ver o peixe
             const idle = !run || run.phase === 'ready' || run.phase === 'show';
-            if (idle) return near() ? { kind: 'water', label: 'Pescar', icon: 'ph-fish', anim: null, run: cast } : null;
+            if (idle) return near() ? { kind: 'water', label: 'Pescar', icon: 'ph-fish', visitOk: true, anim: null, run: cast } : null;
             const at = { x: run.bob.x, z: run.bob.z };
-            if (run.phase === 'bite') return { kind: 'bite', label: 'Puxar!', icon: 'ph-fish', at, anim: null, run: pull };
-            return { kind: 'line', label: run.phase === 'pull' || run.phase === 'cast' ? '' : 'Recolher a linha', icon: 'ph-fish', at, anim: null, disabled: run.phase === 'pull', run: pull };
+            if (run.phase === 'bite') return { kind: 'bite', label: 'Puxar!', icon: 'ph-fish', at, visitOk: true, anim: null, run: pull };
+            return { kind: 'line', label: run.phase === 'pull' || run.phase === 'cast' ? '' : 'Recolher a linha', icon: 'ph-fish', at, visitOk: true, anim: null, disabled: run.phase === 'pull', run: pull };
         },
         get busy() { return !!run && !['ready', 'show'].includes(run.phase); },
         get state() { return run && { phase: run.phase, t: run.t, bob: run.bob.toArray(), got: run.got?.id, ice: hole.visible }; },
