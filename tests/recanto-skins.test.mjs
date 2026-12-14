@@ -91,6 +91,8 @@ test('raridade sai do preço e existe para todas as skins', () => {
     assert.equal(recantoSkinRarity('m-king'), recantoSkinRarity('f-king'));
 });
 
+const GLASS = ['spacesuit', 'racer', 'diver', 'cyber', 'robot']; // capacete ou óculos de vidro: uma quinta peça, transparente
+
 test('modelos do Blender têm quatro peças, textura, tons e pesos utilizáveis pelo avatar', async () => {
     await MeshoptDecoder.ready;
     const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
@@ -104,7 +106,7 @@ test('modelos do Blender têm quatro peças, textura, tons e pesos utilizáveis 
         assert.equal(base, PAINTED[name].base || '', name);
         assert.deepEqual(hides, PAINTED[name].hides || [], name);
         const parts = scene.listChildren();
-        assert.deepEqual(parts.map(node => node.getName()).sort(), ['body', 'feet', 'legs', 'over'], name);
+        assert.deepEqual(parts.map(node => node.getName()).sort(), ['body', 'feet', 'legs', 'over', ...(GLASS.includes(name) ? ['visor'] : [])], name);
         for (const node of parts) {
             const part = name + ' ' + node.getName();
             const mesh = node.getMesh().listPrimitives()[0];

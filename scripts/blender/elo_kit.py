@@ -331,7 +331,7 @@ def pack(size, gap=4):
     """Arruma os retalhos no quadro (sem os espelhados) e devolve, por (peça, retalho), escala, canto e se deitou."""
     boxes = []
     for i, p in enumerate(PIECES):
-        if p['twin'] is not None or p['kind'] not in ('detail', 'glass'): continue
+        if p['twin'] is not None or p['kind'] in ('tile', 'ghost'): continue
         for c, (dx, dy) in enumerate(p['charts']):
             pts = np.array([q for k, uv in p['corner'] if k == c for q in uv])
             if len(pts): boxes.append(((i, c), pts.min(0), np.ptp(pts[:, 0]) * dx, np.ptp(pts[:, 1]) * dy))
@@ -583,7 +583,12 @@ def spread(img, on, steps=8):
         on = on | new
 
 
-def finish(out, size=1024, samples=40, alpha=lambda metal: 1 - 0.5 * metal, extras=None, filter_light=False):
+def matter(metal):
+    """Alfa da textura das skins: 1 fosco, 0,5 metal e daí até 0,12 aceso (tinta que devolve de 1 a 2)."""
+    return np.where(metal <= 1, 1 - .5 * metal, .5 - .38 * (metal - 1))
+
+
+def finish(out, size=1024, samples=40, alpha=matter, extras=None, filter_light=False):
     """Arruma a textura, calcula a luz, pinta e grava <out>.json e <out>.png. alpha: o que o segundo valor da tinta vira."""
     unwrap(size)
     ob, tiles = build_objects()
@@ -604,7 +609,7 @@ def finish(out, size=1024, samples=40, alpha=lambda metal: 1 - 0.5 * metal, extr
         m = ids == i + 1
         if not m.any(): continue
         col, metal = p['paint'](Spot(maps['place'][m], maps['nor'][m], maps['param'][m], maps['light'][m], p['at']))
-        img[m, :3], img[m, 3] = col, alpha(np.clip(metal, 0, 1))
+        img[m, :3], img[m, 3] = col, alpha(np.clip(metal, 0, 2))
     spread(img, ids > 0)
     save_image(out + '.png', img)
     made = [p for p in PIECES if 'mesh' in p]

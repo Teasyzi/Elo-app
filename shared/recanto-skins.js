@@ -26,7 +26,7 @@ const THEMES = [
     ['formal', 'festa', 'Gala', 'Festa', '🎩', 2200, '👗', 1],
     ['medieval', 'historia', 'Medieval', 'Medieval', '🏰', 2500, '🏰', 1],
     ['witch', 'fantasia', 'Bruxo', 'Bruxa', '🧙‍♂️', 2300, '🧙‍♀️', 1],
-    ['scifi', 'futuro', 'Galáctico', 'Galáctica', '🛸', 2500],
+    ['scifi', 'futuro', 'Galáctico', 'Galáctica', '🛸', 4200],
     ['soldier', 'trabalho', 'Soldado', 'Soldado', '🎖️', 2000],
     ['cat', 'bichos', 'Gatinho', 'Gatinha', '🐱', 2200],
     ['bear', 'bichos', 'Ursinho', 'Ursinha', '🐻', 2200],
@@ -92,7 +92,7 @@ const THEMES = [
     ['gamer', 'futuro', 'Gamer', 'Gamer', '🎮', 2800],
     ['cyber', 'futuro', 'Cyberpunk', 'Cyberpunk', '🌃', 3600],
     ['robot', 'futuro', 'Robô', 'Robô', '🤖', 3500],
-    ['galaxy', 'futuro', 'Galáxia', 'Galáxia', '🌌', 4000, '🌌', 1]
+    ['galaxy', 'futuro', 'Galáxia', 'Galáxia', '🌌', 5000, '🌌', 1]
 ];
 
 // id → { body, theme, file, group, name, emoji, price }. `file`: o modelo (elo/skin-<file>.glb).

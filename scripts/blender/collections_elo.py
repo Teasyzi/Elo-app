@@ -15,7 +15,6 @@ class Design:
 
 DESIGNS = {
     # Passeios e profissões
-    'spacesuit': Design('e9f2fa','cad9f4','ff7735','orbit','space','panel'),
     'swat': Design('30415b','233150','79b5cb','guard','vest','carbon'),
     'farmer': Design('e25339','395e92','ffd15b','straw','overall','check'),
     'casual-hoodie': Design('7756ce','2f3659','70e9d4','phones','hoodie','chevron'),
@@ -25,11 +24,8 @@ DESIGNS = {
     'adventurer': Design('67915d','645047','f7c577','safari','scout','map'),
     'punk': Design('342d44','702544','fa5671','mohawk','biker','check'),
     'formal': Design('962a58','67193d','ffd59d','rose','gala','brocade'),
-    'witch': Design('502f78','281f46','f79948','witch','cloak','stars'),
-    'scifi': Design('ecf6ff','462e76','38efef','antenna','space','hex'),
     'soldier': Design('708660','4a583d','d2ae67','beret','vest','camo'),
     # Encantados
-    'wizard': Design('303a98','212658','ffd983','wizard','cloak','stars'),
     'vampire': Design('3b264a','282139','dc2451','bat','gala','brocade'),
     'angel': Design('fffbee','f4e6d2','ffc859','halo','wings','feather'),
     'devil': Design('ae223c','361e37','ff883e','horn','wings','scale'),
@@ -53,8 +49,6 @@ DESIGNS = {
     'firefighter': Design('3d4557','292f41','f8e347','fire','rescue','reflect'),
     'police': Design('384872','202944','ffcd74','officer','badge','pin'),
     'aviator': Design('764232','443132','f8dfa7','pilot','biker','seam'),
-    'racer': Design('dc2e30','262339','ffefcb','race','racing','finish'),
-    'diver': Design('104267','17273a','ffd535','dive','space','scale'),
     'detective': Design('b88656','685143','562f29','hound','coat','check'),
     'soccer': Design('ffda29','2459ac','24855f','band','kit','ten'),
     'basket': Design('c7314f','872940','fff7d9','band','kit','eight'),
@@ -64,9 +58,4 @@ DESIGNS = {
     'wedding': Design('334466','232c44','fde2b1','bridal','gala','brocade'),
     'cupid': Design('f78491','d54564','ffea9f','love','wings','heart'),
     'circus': Design('c6303a','3a244d','f8bd4c','top','tailor','diamond'),
-    'hero': Design('335cc4','2342a0','ff494c','hero','cloak','bolt'),
-    'gamer': Design('452778','1d2246','48e9df','phones','hoodie','pixel'),
-    'cyber': Design('322450','231d3f','ff4eae','visor','biker','hex'),
-    'robot': Design('a3bad2','496578','59ffef','bot','space','panel'),
-    'galaxy': Design('533f9e','2e2c5a','ffcae6','planet','cloak','cosmos'),
 }

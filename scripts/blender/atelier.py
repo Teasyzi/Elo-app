@@ -32,9 +32,9 @@ def wings(name, a, b, c):
 
 
 def pack(name, a, b, c):
-    if name in ('diver','firefighter','spacesuit'):
+    if name == 'firefighter':
         for k in (-1,1):
-            ball('cilindro',(k*.061,.869,-.174),(.058,.169,.061),lacquer(c if name!='spacesuit' else a),'body','chest')
+            ball('cilindro',(k*.061,.869,-.174),(.058,.169,.061),lacquer(c),'body','chest')
             for y in (.793,.946):
                 ball('cinta',(k*.061,y,-.174),(.058,.015,.061),couro(b),'body','chest')
     else:
@@ -105,13 +105,8 @@ def jacket(f, name, style, a, b, c, fabric, accent):
         if name=='artist':
             for i,color in enumerate(('#3066aa','#ec3751','#f4d532')):
                 tube('pincel',[(.012*i,.865,.142),(.027*i,.946,.138)],.006,'body',pano(color),'chest')
-    elif style in ('space','vest','rescue','badge','scout','racing'):
-        if name in ('spacesuit','robot','scifi'):
-            block('painel',(0,.936,.125),(.142,.112,.036),'body',lacquer(b),'chest')
-            block('tela',(0,.955,.147),(.114,.047,.009),'body',lacquer('#26517a'),'chest')
-            for i,color in enumerate((c,WHITE,'#47dabd')):
-                stud('led',((i-1)*.038,.908,.148),(0,0,1),.011,'body',lacquer(color),'chest')
-        elif name=='gaucho':
+    elif style in ('vest','rescue','badge','scout'):
+        if name=='gaucho':
             f.crossed(accent,(-11,.862),w=.042,deep=.978,g=.025)
         else:
             for k in (-1,1):
@@ -120,7 +115,7 @@ def jacket(f, name, style, a, b, c, fabric, accent):
                 f.buttons([(k*17,.899)],.007,accent,.028)
             if style=='badge':
                 f.gem(30,.97,.016,EMERALD,.021)
-        if name in ('diver','firefighter','spacesuit','adventurer','elf','swat','robot'):
+        if name in ('firefighter','adventurer','elf','swat'):
             pack(name,a,b,c)
     elif style=='hoodie':
         f.high_collar(pano(a),1.053,.075,.089,edge=accent)
@@ -135,10 +130,9 @@ def jacket(f, name, style, a, b, c, fabric, accent):
         wings(name,a,b,c)
         f.crossed(accent,(-40,.82),w=.021,g=.017)
         f.gem(0,.966,.017,EMERALD,.031)
-    elif style in ('cloak','sprite','fins'):
-        if name!='hero':
-            f.crossed(accent,(-29,.843),w=.024,g=.017)
-            f.gem(0,.956,.017,EMERALD,.029)
+    elif style in ('sprite','fins'):
+        f.crossed(accent,(-29,.843),w=.024,g=.017)
+        f.gem(0,.956,.017,EMERALD,.029)
         if style=='fins':
             for k in (-1,1):
                 for i in range(3):
@@ -146,9 +140,9 @@ def jacket(f, name, style, a, b, c, fabric, accent):
                          (0,0,1),lambda t:.035*np.sin(np.pi*t),accent,part='body',weight='spine')
         if style=='sprite':
             flower(*f.spot(0,.832,.021),.039,c,part='body',weight='spine')
-    if style=='cloak' or name in ('vampire','circus'):
-        cape('manto',cloth(c if name=='hero' else '#8a142e' if name=='vampire' else b,
-                            'stars' if name in ('galaxy','wizard') else 'plain',c),.295,edge=(gold(),.014,.006))
+    if name in ('vampire','circus'):
+        cape('manto',cloth('#8a142e' if name=='vampire' else b,
+                            'plain',c),.295,edge=(gold(),.014,.006))
     if style=='fur':
         f.high_collar(arminho(c,spots=False),1.02,.084,.107)
         f.strap('pelúcia',[(0,.77),(0,1.05)],.035,.018,accent,.023)
@@ -174,7 +168,7 @@ def build(name, who):
     if name=='suit' and lady: a,b='#394674','#283765'
     apart('over')
     decoration(head,a,b,c)
-    metal=style in ('space','parade','racing','fins')
+    metal=style in ('parade','fins')
     fabric=cloth(a,motif,c,.30 if metal else .06)
     accent=lacquer(c) if metal else pano(c,depth=.23)
     sleeve=pano(WHITE) if style=='jacket' else fabric
@@ -193,7 +187,7 @@ def build(name, who):
         cuffs('barra',[(.216,.063),(.244,.063)],.219,.241,accent,weight='arm')
     else:
         cuffs('punho',[(.366,.053),(.419,.049)],.372,.411,accent if style!='fur' else arminho(c,spots=False),rows=3)
-        hands(.387,couro(b) if style in ('space','vest','rescue','racing','bones') else None)
+        hands(.387,couro(b) if style in ('vest','rescue','bones') else None)
     jacket(f,name,style,a,b,c,fabric,accent)
     if style not in ('tailor','coat','gala','biker','jacket'):
         f.belt(.768,.024,accent,.025)
@@ -201,16 +195,16 @@ def build(name, who):
             f.buckle(.768,.028,.021,gold() if not metal else steel(),.032)
     apart('legs')
     flared= lady and name not in ('adventurer','punk')
-    dress=flared or name in ('wizard','witch','galaxy')
+    dress=flared
     sporty=style in ('kit','resort','sprite','parade','wings')
-    leather=style in ('cloak','vest','scout','fur','space','rescue','biker','badge','racing')
-    pants=cloth(b,motif if style in ('sleep','space','vest','rescue','bones') else 'plain',c)
+    leather=style in ('vest','scout','fur','rescue','biker','badge')
+    pants=cloth(b,motif if style in ('sleep','vest','rescue','bones') else 'plain',c)
     if style=='bones':
         pants=cloth(b,'shin',c)
     if dress or sporty:
         trousers(pants,y0=.446 if not dress else .49,lip=(.008,0))
-        if style in ('kit','cloak'):
-            paint = pano(WHITE if style=='kit' else b)
+        if style=='kit':
+            paint = pano(WHITE)
             more = {}
         else:
             from wear_kit import skin
@@ -219,9 +213,9 @@ def build(name, who):
     else:
         trousers(pants,y0=.076)
     if dress:
-        low=.166 if name in ('formal','wedding','gaucho','wizard','witch','galaxy','vampire') else .426 if sporty else .364
+        low=.166 if name in ('formal','wedding','gaucho','vampire') else .426 if sporty else .364
         base=.278 if low<.3 else .236
-        skirt_color=cloth(b,'stars' if style=='cloak' else motif if style in ('parade','fins','sprite','resort','gala') else 'pin',c)
+        skirt_color=cloth(b,motif if style in ('parade','fins','sprite','resort','gala') else 'pin',c)
         fn=skirt('saia',skirt_color,[(low,base),(.57,.184),(.713,.158),(.771,.15)],low,.771,
                  waves=(16,.010),cols=80,rows=10,solid=.020 if low<.3 else .009,hem=lambda t:.011*np.cos(np.radians(t*8)))
         hoop('bainha',fn,.066,.019,.007,accent,96,part='legs',weight='skirt',sway=1)
