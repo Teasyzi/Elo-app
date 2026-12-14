@@ -899,7 +899,7 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 
 - APK 47 publicado como pré-lançamento opcional em https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc7, SHA-256 2EDF280BB176115548CA6ADBA725675F474574F5191AE898E8A93B50A17DC684, 26.866.401 bytes. android-version.json aponta para ele com mínima 46.
 - Worker publicado como 84be18de-f6fc-4f32-b9aa-609f1a2db8cc, com MIN_ANDROID_VERSION=0 e RECANTO_LIVE=off. A web foi publicada a partir de db31980 pelo workflow 49305755085.
-- O teste externo confirmou colheita sincronizada e seis pulos vistos no celular, usando uma fazenda e perfis de teste no Miniflare. Ainda falta instalar o APK 47 sobre o rc6 e validar a partida de 15 minutos em dois aparelhos antes de subir a mínima e habilitar o ao vivo.
+- O teste externo confirmou colheita sincronizada e seis pulos vistos no celular, usando uma fazenda e perfis de teste no Miniflare. Ainda falta confirmar a rc8 nos dois aparelhos; depois, a mínima pode subir para 48 e o ao vivo pode ser habilitado somente para o Elo do casal para o piloto de 15 minutos.
 
 ### Android · libera a abertura após falha na checagem do manifesto (14/12/2026)
 
@@ -909,4 +909,4 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 
 - APK 0.9.2-rc8 (48) publicado como pré-lançamento opcional: https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc8. SHA-256 3FB0732B1F76AE593400A071E4C784EF5237B10AEECFB36848C22BA247479836, 26.866.157 bytes, certificado igual ao das versões anteriores.
 - O manifesto oferece a rc8 com mínima 46. O Worker continua com MIN_ANDROID_VERSION=0 e RECANTO_LIVE=off.
-- Build Android e npm run check passaram. A correção ainda precisa ser confirmada no aparelho que ficou preso na tela Preparando seu Elo; instalar rc8 por cima da rc7.
+- Build Android e npm run check passaram. A correção ainda precisa ser confirmada no aparelho que ficou preso na tela Preparando seu Elo; instalar rc8 por cima da rc7. Após ambos os aparelhos estarem na rc8, subir a mínima a 48 e habilitar o piloto por ID de casal para a sessão real de 15 minutos.
