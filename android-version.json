@@ -2,16 +2,16 @@
   "available": true,
   "channel": "rc",
   "packageName": "br.com.eloapp",
-  "versionName": "0.9.2-rc7",
-  "versionCode": 47,
+  "versionName": "0.9.2-rc8",
+  "versionCode": 48,
   "minimumVersionCode": 46,
-  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc7/app-android-release-0.9.2-rc7.apk",
-  "sha256": "2EDF280BB176115548CA6ADBA725675F474574F5191AE898E8A93B50A17DC684",
-  "sizeBytes": 26866401,
+  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc8/app-android-release-0.9.2-rc8.apk",
+  "sha256": "3FB0732B1F76AE593400A071E4C784EF5237B10AEECFB36848C22BA247479836",
+  "sizeBytes": 26866157,
   "signingCertificateSha256": "13D2FB5E37FCE7D69604771E97281ED5A92B7C33E51012152E9D3BCC6ED06FC2",
   "changes": [
-    "Atualização opcional para 0.9.2-rc7 (47); a versão mínima continua 46.",
-    "Atualizador Android: download retomável, validação do arquivo e abertura do instalador quando o app está visível e autorizado.",
+    "Atualização opcional para 0.9.2-rc8 (48); a versão mínima continua 46.",
+    "Proteção para a checagem de atualização não deixar a abertura presa quando ocorre uma falha e não há bloqueio obrigatório confirmado.",
     "Recanto: Ultra adaptativo e recuperação do WebGL.",
     "Recanto ao vivo preparado para seu Elo; ativação gradual pelo Worker após validação nos aparelhos."
   ]
