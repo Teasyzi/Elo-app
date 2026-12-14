@@ -1,12 +1,12 @@
 // Akai Ville: o dia dos moradores, os lugares, os caminhos e as falas curtas.
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import test from 'node:test';
 import { RECANTO_DAY_MS, recantoClockLabel } from '../shared/recanto.js';
 import { RECANTO_VILLAGERS, RECANTO_VILLAGER_IDS } from '../shared/recanto-vila.js';
 import { VILA_BEDS, VILA_PLACES, VILLAGER_ROUTINE, secondsOfHour, villagerPlace, villagerStep } from '../shared/recanto-vila-rotina.js';
 import { VILLAGER_FIRE_TALKS, VILLAGER_MEETINGS, VILLAGER_THOUGHTS } from '../shared/recanto-vila-papos.js';
-import { createSpray } from '../src/recanto/fire.js';
+import { createSmoke, createSpray } from '../src/recanto/fire.js';
 import { BODY, createPaths, gapTo } from '../src/recanto/vila-caminhos.js';
 
 const at = hour => secondsOfHour(hour) * 1000 + RECANTO_DAY_MS * 500; // um dia qualquer, nesta hora do jogo
@@ -87,10 +87,27 @@ test('o caminho contorna parede, prefere a estrada e nunca prende ninguém', () 
     assert.equal(closed.route([0, 0], [6, 0]).length, 6);
 });
 
-test('faísca, água e poeira: o desenho compila e os respingos somem sozinhos', () => {
+test('nenhum desenho do Recanto tem #include no meio da linha', async () => {
+    // O three só troca #include no começo da linha; no meio, o desenho não compila e nada aparece, sem avisar.
+    const dir = new URL('../src/recanto/', import.meta.url);
+    for (const file of (await readdir(dir)).filter(name => name.endsWith('.js'))) {
+        (await readFile(new URL(file, dir), 'utf8')).split('\n').forEach((line, i) => {
+            // Vale também o #include logo depois da crase ou de um \n escrito no texto.
+            for (const { index } of line.matchAll(/#include </g)) assert.match(line.slice(0, index), /(^|`|\\n|['"])\s*$/, `${file}:${i + 1}`);
+        });
+    }
+});
+
+test('a fumaça das chaminés sobe de todos os pontos', () => {
+    let cloud; const smoke = createSmoke({ add: o => { cloud = o; } }, [[0, 6, 0], [4, 5, 1]], 10);
+    assert.equal(cloud.geometry.attributes.position.count, 20);
+    smoke.update(1234.5, true);
+    assert.deepEqual([cloud.material.uniforms.uTime.value, cloud.material.uniforms.uNight.value], [234.5, 1]);
+    smoke.dispose();
+});
+
+test('faísca, água e poeira: os respingos aparecem e somem sozinhos', () => {
     let points; const spray = createSpray({ add: o => { points = o; } });
-    // O three só troca #include no começo da linha; no meio, o desenho não compila e nada aparece.
-    for (const code of [points.material.vertexShader, points.material.fragmentShader]) for (const line of code.split('\n')) assert.ok(!line.includes('#include') || /^\s*#include/.test(line), line);
     assert.equal(points.visible, false);
     for (const kind of ['spark', 'water', 'dust']) spray.emit(kind, 0, 1, 0, 1, 0);
     spray.update(0.05); assert.equal(points.visible, true);

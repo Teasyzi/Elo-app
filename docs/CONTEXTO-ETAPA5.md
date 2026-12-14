@@ -55,7 +55,7 @@ O `CLAUDE.md` na raiz do repositório já aponta para este arquivo e é lido soz
 | `ab3ebe1` | **Recanto bloco D3**: caixa de correio, placa de recados, presentes, bilhetes e notificação da visita |
 | 10/12 | **Recanto bloco E1 + E2**: animações da UAL, ferramenta na mão, caixote, andar/correr, câmera livre, ver de frente, sentar e qualidade Ultra (§28 do RECANTO-DO-ELO.md) |
 
-Testes no emulador (14/12/2026): **Worker 41/41, Rules 30/30**; sem emulador: **unitários 91/91** (`npm run test:unit`). O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
+Testes no emulador (14/12/2026): **Worker 41/41, Rules 30/30**; sem emulador: **unitários 93/93** (`npm run test:unit`). O teste do Recanto (`userProfiles/{uid}/recanto/state`) também confere os pedidos do dia (`daily`).
 
 ## 3. Backlog
 
@@ -156,7 +156,7 @@ Testes no emulador (14/12/2026): **Worker 41/41, Rules 30/30**; sem emulador: **
 
 **Estilo do Blender aprovado em 13/12/2026.** As skins dos 80 temas estão prontas na branch (§28.35 a §28.38). O catálogo tem 160 visuais e 112 arquivos baixados sob demanda. Os móveis e as ferramentas da mão também estão prontos (§28.39), e as janelas de cada lugar e os minigames foram refeitos (§28.40). Em 14/12/2026, onze skins foram refeitas com foto de referência (§28.42), os móveis ganharam cor e a casa ganhou prévia (§28.43), e os moradores da vila ganharam conversas e pedidos (§28.44), visual próprio feito no Blender e rotina por hora (§28.45). Faltam teste de desempenho e validação do cache no aparelho. O repositório também é editado pelo Codex (ChatGPT) no mesmo computador: conferir `git status` e `git log` antes de começar.
 
-**Para desenhar e aprovar:** o que falta da Akai Ville viva (favores por nível de amizade, peixes e prêmios para vender na feira, obras da vila e dias especiais; inclui a #7), em `docs/AKAI-VILLE-PROPOSTA.md`; a fumaça das chaminés da vila, que não aparece (§28.45); tirar o Recanto da BETA e liberar o câmbio.
+**Para desenhar e aprovar:** o que falta da Akai Ville viva (favores por nível de amizade, peixes e prêmios para vender na feira, obras da vila e dias especiais; inclui a #7), em `docs/AKAI-VILLE-PROPOSTA.md`; tirar o Recanto da BETA e liberar o câmbio.
 
 **Prontas na branch, para fechar depois de publicar:** #2, #3, #5, #6, #8, #9, #10, #11 e #12.
 

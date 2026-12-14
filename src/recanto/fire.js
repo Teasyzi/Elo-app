@@ -50,7 +50,7 @@ export function createFlames(group, spots) {
 }
 
 // Fumaça das chaminés: todas as bolinhas num desenho só.
-export function createSmoke(group, spots, puffs = 6) {
+export function createSmoke(group, spots, puffs = 10) {
     const position = [], phase = [];
     spots.forEach(([x, y, z], k) => { for (let i = 0; i < puffs; i++) { position.push(x, y, z); phase.push(i / puffs + k * 0.13); } });
     const geometry = new THREE.BufferGeometry();
@@ -64,7 +64,11 @@ export function createSmoke(group, spots, puffs = 6) {
                 gl_PointSize = (0.3 + t * 1.0) * projectionMatrix[1][1] * uHeight * 0.5 / max(0.5, -at.z);
                 vAlpha = pow(max(0.0, sin(min(1.0, t * 1.15 + 0.06) * 3.1416)), 0.8) * mix(0.5, 0.18, uNight) * smoothstep(62.0, 30.0, -at.z);
             }`,
-        fragmentShader: `varying float vAlpha; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vec3(0.93, 0.92, 0.95), vAlpha * smoothstep(1.0, 0.25, d)); #include <colorspace_fragment>\n }`
+        fragmentShader: `varying float vAlpha;
+            void main() {
+                gl_FragColor = vec4(vec3(0.93, 0.92, 0.95), vAlpha * smoothstep(1.0, 0.25, length(gl_PointCoord - 0.5) * 2.0));
+                #include <colorspace_fragment>
+            }`
     });
     const cloud = new THREE.Points(geometry, material);
     cloud.frustumCulled = false; cloud.renderOrder = 4;

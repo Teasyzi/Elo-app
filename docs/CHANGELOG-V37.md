@@ -818,6 +818,7 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - **Entre eles:** seis encontros com hora marcada, conversas na fogueira e pensamentos soltos, em balões.
 - **Pedidos:** a conversa e o quadro dizem onde a pessoa está agora. A câmera da conversa escolhe o lado livre.
 - **Corrigido:** a orelha furava o véu do hijab.
+- **Corrigido:** a fumaça das chaminés da vila nunca aparecia.
 - Ver §28.45 de RECANTO-DO-ELO.
 
 ### Recanto · Conversas na vila, cor nos móveis e onze skins novas (14/12/2026, `feat/etapa5`, não publicado)
