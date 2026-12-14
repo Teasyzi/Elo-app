@@ -900,3 +900,8 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - APK 47 publicado como pré-lançamento opcional em https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc7, SHA-256 2EDF280BB176115548CA6ADBA725675F474574F5191AE898E8A93B50A17DC684, 26.866.401 bytes. android-version.json aponta para ele com mínima 46.
 - Worker publicado como 84be18de-f6fc-4f32-b9aa-609f1a2db8cc, com MIN_ANDROID_VERSION=0 e RECANTO_LIVE=off. A web foi publicada a partir de db31980 pelo workflow 49305755085.
 - O teste externo confirmou colheita sincronizada e seis pulos vistos no celular, usando uma fazenda e perfis de teste no Miniflare. Ainda falta instalar o APK 47 sobre o rc6 e validar a partida de 15 minutos em dois aparelhos antes de subir a mínima e habilitar o ao vivo.
+
+### Android · libera a abertura após falha na checagem do manifesto (14/12/2026)
+
+- A checagem de atualização agora trata também a falha de criação do AbortController e rejeições inesperadas. Se não houver bloqueio obrigatório confirmado, a espera que libera o início do app é encerrada; a versão mínima obrigatória continua respeitada quando confirmada.
+- Correção preparada na rc8 (versionCode 48), compilada e assinada com o certificado já usado nas versões anteriores. Ainda sem teste em aparelho; a rc7 ficou presa na tela “Preparando seu Elo” em um dispositivo.

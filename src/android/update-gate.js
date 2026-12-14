@@ -13,6 +13,12 @@ let release, mode = 'none', check, dialog, panel, polling, autoKey, currentState
 let resolveEntry;
 export const androidEntryReady = android && installed ? new Promise(resolve => { resolveEntry = resolve; }) : Promise.resolve();
 
+function unlockEntry() {
+    if (mode === 'required') return;
+    resolveEntry?.();
+    resolveEntry = null;
+}
+
 export function onOptionalAndroidUpdate(listener) {
     subscribers.add(listener);
     if (mode === 'optional') listener(release);
@@ -21,9 +27,10 @@ export function onOptionalAndroidUpdate(listener) {
 export const isAndroidUpdateBlocking = () => mode === 'required';
 
 async function fetchManifest() {
-    const abort = new AbortController();
-    const timeout = setTimeout(() => abort.abort(), 3500);
+    let timeout;
     try {
+        const abort = new AbortController();
+        timeout = setTimeout(() => abort.abort(), 3500);
         const url = new URL(REMOTE);
         url.searchParams.set('t', Date.now());
         const response = await fetch(url, { cache: 'no-store', signal: abort.signal });
@@ -187,7 +194,10 @@ export function checkAndroidUpdate() {
         const previousMode = mode;
         const previous = release;
         const manifest = await fetchManifest();
-        if (previousMode === 'optional' && manifest?.available !== false && !androidRelease(manifest)) return;
+        if (previousMode === 'optional' && manifest?.available !== false && !androidRelease(manifest)) {
+            unlockEntry();
+            return;
+        }
         const result = androidUpdate({ installed, manifest, cached: loadRequirement() });
         saveRequirement(result.required);
         mode = result.mode;
@@ -203,11 +213,14 @@ export function checkAndroidUpdate() {
             return;
         }
         if (dialog && (changed || previousMode === 'required')) closePanel();
-        resolveEntry?.();
+        unlockEntry();
         if (mode === 'optional' && (previousMode !== mode || changed)) {
             subscribers.forEach(listener => listener(release));
         }
-    })().finally(() => { check = null; });
+    })().catch(error => {
+        console.warn('[Elo] Verificação do APK não concluiu:', error);
+        unlockEntry();
+    }).finally(() => { check = null; });
     return check;
 }
 
