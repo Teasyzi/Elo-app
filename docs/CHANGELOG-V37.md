@@ -929,3 +929,55 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - `docs/RELEASE.md` reescrito com o passo a passo de gerar, testar, publicar e investigar.
 - Verificado: sintaxe, build, 119 testes de unidade, assinatura igual à das versões anteriores e a conferência acima. Falta abrir a rc10 nos celulares.
 - **Publicado em 14/12/2026:** https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc10 (50), SHA-256 42C31824D74A4DBBB3994E1A8D2F380A7CE6D90BED699F83EC875305B9875897, 26.866.181 bytes, mínima 46. Worker `fb8feaa7-97dd-40ab-999c-d84083fc671a` com o ao vivo ligado só para o Elo 7501 e `MIN_ANDROID_VERSION=0`.
+
+### RC11 local · preparação para validar o ao vivo (14/12/2026)
+
+- O portal acompanha a criação da fazenda do par durante a sessão. Ausência confirmada, erro de permissão e falha de leitura passam a ter estados distintos; quando falha, a pessoa pode tentar de novo. A travessia atualiza a leitura antes de abrir a visita.
+- Ao usar Alt+Tab, o par continua visível congelado no último ponto recebido; o status segue “Fora da tela” e as ações continuam bloqueadas enquanto a janela estiver inativa.
+- Convites recebidos deixam de abrir o cartão flutuante sozinhos. O botão compacto mantém o status “Convite recebido” e abre os controles quando tocado.
+- RC11 (51) gerada localmente pelo `npm run android:release`. A conferência do APK passou nos quatro cenários de abertura; SHA-256 `957283527055D9168888D2E1CAE16A7D33D3106312B7427C17689B0C7B57D54B`, 26.867.085 bytes. Certificado SHA-256 `13D2FB5E37FCE7D69604771E97281ED5A92B7C33E51012152E9D3BCC6ED06FC2`, igual ao da RC10.
+- Ainda falta o teste físico do usuário nos dois sentidos do portal, com Alt+Tab, convite sem abrir o cartão e uma sessão ao vivo. A RC11 não foi publicada; Worker, manifesto e chave do piloto permanecem sem alteração.
+
+### RC12 local · portal, painel e foco do Chrome (14/12/2026)
+
+- O portal diferencia quando o par já está no Recanto ao vivo, mas o documento da fazenda ainda não chegou ao Firestore; o convite ao vivo continua independente desse salvamento.
+- Cartão flutuante compacto em duas colunas, com botões curtos; convite recebido continua sem abrir o cartão sozinho.
+- Alt+Tab e troca de janela enviam presença inativa também pelos eventos `blur`/`focus` e `document.hasFocus()`. Do outro lado, o personagem fica congelado no último ponto enquanto o par está fora da tela.
+- RC12 (52) gerada localmente por `npm run android:release`; a conferência automática passou nos quatro cenários. SHA-256 `9BA85C36254DDD796FD2415C94749563098A0B3AC0B14F53DA937B3A9E10089E`, 26.867.381 bytes. Certificado confirmado pelo `apksigner`: SHA-256 `13D2FB5E37FCE7D69604771E97281ED5A92B7C33E51012152E9D3BCC6ED06FC2`, igual ao manifesto. Falta testar a RC12 nos celulares. Não publicada; Worker, manifesto e liberação global continuam sem alteração.
+
+### RC13 local · bolha do par e emotes (14/12/2026)
+
+- A foto do par vira uma bolha arrastável com mouse ou toque. A posição é mantida ao trocar de cenário. Um ponto rosa sinaliza convites recebidos.
+- O menu mostra Convidar e Entrar quando vocês estão em locais diferentes. Quando estão juntos, mostra mãos dadas, dança e abraço, disponíveis ao se aproximar.
+- Os emotes de acenar, dizer sim, dizer não e dançar solo tocam no próprio boneco e são enviados ao par pelo canal de animações existente.
+- Confirmados em testes locais o convite, a aceitação e o encerramento dos três gestos entre dois clientes, além do envio dos quatro emotes pelo Worker local.
+- O teste no Edge confirmou arraste com mouse e toque simulado, abertura e ações do painel, poses de abraço e mãos dadas e os quatro emotes nos modelos 3D do jogo.
+- APK `0.9.2-rc13` (53) gerado por `npm run android:release`. Conferência de abertura passou nos quatro cenários e o certificado conferiu com o manifesto pelo `apksigner`. SHA-256 `047ABD343708D6D28E286745CFFF082B81246C0E1798F111D6CB4C02B80952FA`, 26.868.813 bytes. Aguardando validação em celular e PC no piloto.
+
+### RC14 local · resposta aos gestos a dois (14/12/2026)
+
+- No piloto, o convite de abraço ficou aguardando resposta no PC. A RC13 enviava a aceitação e o encerramento sem identificar a mensagem como gesto, e o Worker ignorava os dois. Os três passos agora usam o mesmo formato validado.
+- O teste entre dois clientes passa as mensagens recebidas diretamente ao validador do protocolo, sem completar os campos que faltam.
+- No piloto com PC corrigido e telefone na RC13, o celular enviou os convites e o PC aceitou. O abraço iniciou, o Codex acompanhou o par pela trilha e o PC confirmou a aceitação e o encerramento da dança. Falta confirmar visualmente a dança e os quatro emotes no celular e repetir a aceitação com a RC14 no telefone.
+- APK `0.9.2-rc14` (54) passou nas quatro verificações de abertura e conservou o certificado do manifesto. SHA-256 `DCFBD5AF02C4BBBAD680D89D4112F174F64240118C734F8428FEE6DF5BEC8D52`, 26.868.801 bytes.
+
+### RC15 local · abraço, mãos dadas e menu do par (14/12/2026)
+
+- Abraço com aproximação dos corpos, cabeças desencontradas, cotovelos dobrados e mãos mirando as costas. A animação segura a pose antes de soltar e dar espaço. Referência visual em [ManandWomanHugging.jpg](https://commons.wikimedia.org/wiki/File:ManandWomanHugging.jpg).
+- Ao andar de mãos dadas, quem acompanha usa a posição já desenhada de quem guia e ocupa uma posição lateral. A pose mantém as mãos no mesmo alvo durante a caminhada. Os controles de movimento de quem acompanha não cancelam mais o gesto.
+- A bolha mantém o arraste. O menu aberto segue os controles claros do Recanto, com três gestos em uma linha, status só quando necessário e emotes recolhidos.
+- Passaram 13 testes do Recanto ao vivo. No Edge, o menu respondeu a mouse e toque simulado. Nos modelos 3D, as mãos chegaram ao mesmo ponto na caminhada e os punhos ficaram a menos de 0,05 unidade dos alvos nas costas durante o contato do abraço. Falta repetir o piloto no PC e celular.
+- APK `0.9.2-rc15` (55) passou nas quatro verificações de abertura. Certificado igual ao do manifesto. SHA-256 `6D327ECF97A3C0CE745DFDEF6A9EF4EA5BCE3169A454C60C467CB02D0FA4BBEA`, 26.869.733 bytes.
+
+### RC16 local · menu do par sem emotes (14/12/2026)
+
+- O menu da bolha fica com Convidar e Entrar, ou com Mãos dadas, Dançar e Abraçar quando o par está junto. Os emotes solo ficam para uma etapa posterior.
+- A aba local do notebook em `http://localhost:5173/` abriu o Recanto com a bolha de 44 × 44 px, os atalhos da visita e sem menu de emotes. Passaram 13 testes do ao vivo.
+- O APK `0.9.2-rc16` (56) passou nas quatro verificações de abertura e usa o certificado do manifesto. Arquivo `app-android-release-0.9.2-rc16.apk`, SHA-256 `12DF22EAAC9BC14466602C1F1D3C11C095130AD8C4C93C664A0B5057DB48B151`, 26.869.141 bytes.
+- Próxima etapa do piloto: abrir a RC16 no celular e repetir o abraço e a caminhada com curvas usando a web local atualizada. Ao concluir, publicar a web e o APK com o piloto ativo e então liberar o ao vivo globalmente.
+
+### RC15 · versão para distribuição (14/12/2026)
+
+- A RC16 ficou como compilação local. A RC15 (55) de distribuição incorpora o menu sem emotes solo, como solicitado. Mantém a bolha arrastável, os convites e os três gestos a dois.
+- O usuário confirmou a nova bolha na web do notebook e autorizou a distribuição da RC15. A atualização continua opcional para quem já usa o APK.
+- A compilação final passou nos quatro cenários de abertura do APK e em 122 testes unitários. Arquivo `app-android-release-0.9.2-rc15.apk`, SHA-256 `E2C79CCC4C98359B687D868E240157F8E83FD59B94ADCD5296EB8AFB1CAE6C69`, 26.869.141 bytes.

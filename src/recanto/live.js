@@ -48,9 +48,12 @@ export function createRecantoLive({ uid, partner, request = callRecanto, connect
         const key = JSON.stringify(profile);
         if ((key !== sentProfile || force) && send(profile)) sentProfile = key;
     };
+    const isForeground = () => !document.hidden
+        && (typeof document.hasFocus !== 'function' || document.hasFocus());
     const visibility = () => {
-        send({ t: 'vis', active: !document.hidden });
-        if (!document.hidden) {
+        const active = isForeground();
+        send({ t: 'vis', active });
+        if (active) {
             flushProfile();
             flushPosition(true);
         }
@@ -157,10 +160,14 @@ export function createRecantoLive({ uid, partner, request = callRecanto, connect
         socket?.close(1000, 'Saiu do Recanto');
         socket = null;
         document.removeEventListener('visibilitychange', visibility);
+        window.removeEventListener('blur', visibility);
+        window.removeEventListener('focus', visibility);
         window.removeEventListener('online', online);
         listeners.clear();
     }
     document.addEventListener('visibilitychange', visibility);
+    window.addEventListener('blur', visibility);
+    window.addEventListener('focus', visibility);
     window.addEventListener('online', online);
     void open();
 
@@ -169,7 +176,7 @@ export function createRecantoLive({ uid, partner, request = callRecanto, connect
         close,
         listen(listener) { listeners.add(listener); return () => listeners.delete(listener); },
         publish(look, next) {
-            if (document.hidden) return;
+            if (!isForeground()) return;
             if (!profile || profile.look !== look || profile.place !== next.place) {
                 profile = { t: 'oi', v: LIVE_VERSION, look, place: next.place };
                 flushProfile();

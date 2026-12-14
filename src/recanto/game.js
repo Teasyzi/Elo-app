@@ -40,7 +40,7 @@ import { createToolBench } from './tools.js';
 import { WORKSHOP_RESERVED, createMachines } from './machines.js';
 import { createPortal, heartShape } from './portal.js';
 import { startTravel } from './travel.js';
-import { loadPartnerFarm, sendVisitHelp, testFarmState, watchVisits } from './visit.js';
+import { loadPartnerFarm, sendVisitHelp, testFarmState, watchPartnerFarm, watchVisits } from './visit.js';
 import { RECANTO_CARE_BOOST, RECANTO_VISIT_LIMITS, applyVisits, canCareWater, refusedGifts, visitDoneText, visitSummaryText } from '../../shared/recanto-visits.js';
 import { createMailbox } from './mailbox.js';
 import { FARM_GATE, PHOTO_STAGE, VILA_ORIGIN, VILA_SPAWN, createVila } from './vila.js';
@@ -66,6 +66,7 @@ import { attachRecantoLive } from './live-ui.js';
 import { attachLiveFarm } from './live-farm.js';
 import { createPairGestures } from './live-gestures.js';
 import { posePairCharacter } from './partner-pose.js';
+import { easeBetween, handSlot, hugSlot, HUG_DURATION } from './pair-motion.js';
 import { liveTileProof } from '../../shared/recanto-live-farm.js';
 
 const FIELD = RECANTO_FIELD;
@@ -174,17 +175,19 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         <div class="recanto-chip recanto-fps" data-recanto="fps">-- fps</div>
         ${visiting ? `<div class="recanto-visit-banner"><b>Visitando a fazenda de ${escapeText(visit.ownerName || 'seu amor')} 💗</b><small>Só para olhar · volte pelo portal</small></div>` : ''}
         <div class="recanto-live-top" data-live="hud" hidden>
-            <button type="button" data-live="toggle" aria-expanded="false"><span class="live-face" data-live="face"></span><span><b data-live="name"></b><small data-live="status"></small></span></button>
-            <div class="live-card" data-live="card" hidden><p data-live="note"></p>
+            <button type="button" data-live="toggle" aria-expanded="false" aria-controls="recanto-live-controls"><span class="live-face" data-live="face" aria-hidden="true"></span></button>
+            <div id="recanto-live-controls" class="live-card" data-live="card" role="group" aria-label="Ações com o par" hidden>
+                <p class="live-status" data-live="status" aria-live="polite"></p>
+                <p data-live="note" hidden></p>
                 <div data-live="gestures" hidden>
-                    <button type="button" data-gesture-kind="hands">Andar de mãos dadas</button>
-                    <button type="button" data-gesture-kind="dance">Dançar</button>
-                    <button type="button" data-gesture-kind="hug">Abraçar</button>
+                    <button type="button" data-gesture-kind="hands"><i class="ph-bold ph-handshake" aria-hidden="true"></i>Mãos dadas</button>
+                    <button type="button" data-gesture-kind="dance"><i class="ph-bold ph-music-notes" aria-hidden="true"></i>Dançar</button>
+                    <button type="button" data-gesture-kind="hug"><i class="ph-bold ph-heart" aria-hidden="true"></i>Abraçar</button>
                     <button type="button" data-gesture="yes" hidden>Aceitar gesto</button>
-                    <button type="button" data-gesture="end" hidden>Soltar</button>
+                    <button type="button" data-gesture="end" hidden>Cancelar</button>
                 </div>
-                <button type="button" data-live="join">Ir até lá</button>
-                <button type="button" data-live="invite">Chamar para cá</button>
+                <button type="button" data-live="join">Entrar</button>
+                <button type="button" data-live="invite">Convidar</button>
             </div>
         </div>
         <div class="recanto-settings is-hidden" data-recanto="settings"></div>
@@ -226,7 +229,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const sfx = (name, options) => audio.play(name, options);
     const unlockAudio = () => audio.unlock();
     // Som do passo: madeira dentro de casa e no píer, pedra na vila, grama na fazenda.
-    const deck = () => inVila ? vila.deckAt(player) : pierHeight(FARM_PIER, player.x, player.z);
+    const deck = (body = player) => inVila ? vila.deckAt(body) : pierHeight(FARM_PIER, body.x, body.z);
     const groundSound = () => (house.inside || deck() ? 'wood' : inVila ? vila.groundAt(player) : 'grass');
     root.addEventListener('pointerdown', unlockAudio, true);
     const renderMute = () => {
@@ -278,15 +281,10 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
 
     // Portal do fio vermelho (bloco D1): liga a fazenda à do parceiro. Acende quando a outra fazenda existe.
     const portalFx = createPortal({ scene, x: SPOTS.portal.x, z: SPOTS.portal.z });
-    let partnerFarm = null; // estado da fazenda do parceiro (null = ainda não abriu o Recanto)
+    let partnerFarm = null;
+    let partnerFarmStatus = partner?.uid ? 'loading' : 'unavailable';
+    let partnerFarmChecking = false, stopPartnerFarm = null;
     portalFx.setActive(visiting);
-    if (!visiting && partner?.uid) {
-        loadPartnerFarm(partner.uid).then(state => {
-            if (!root.isConnected) return;
-            partnerFarm = state;
-            portalFx.setActive(!!state);
-        });
-    }
     colliders.push({ type: 'circle', x: SPOTS.portal.x, z: SPOTS.portal.z, r: 1.0 });
 
     // Balcão de câmbio (Fase 2): moeda da fazenda → Elo Coins, com toldo rosa e uma moeda girando em cima.
@@ -1973,25 +1971,37 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
 
     // ---------- Movimento ----------
     const blockers = () => colliders.concat(estate.colliders, animals.colliders, toolBench.colliders, workshop.colliders, equipment.colliders, mailbox.colliders, vila.farmColliders, farmDecor.colliders);
-    const collide = () => {
-        if (inVila) { vila.collide(player, PLAYER_RADIUS); return; }
-        player.x = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.x));
-        player.z = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.z));
+    const collide = (body = player) => {
+        if (inVila) { vila.collide(body, PLAYER_RADIUS); return; }
+        body.x = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, body.x));
+        body.z = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, body.z));
         blockers().forEach(c => {
-            if (c.lake && deck()) return;
+            if (c.lake && deck(body)) return;
             if (c.type === 'circle') {
-                const dx = player.x - c.x, dz = player.z - c.z, d = Math.hypot(dx, dz), min = c.r + PLAYER_RADIUS;
-                if (d < min && d > 0.0001) { player.x = c.x + dx / d * min; player.z = c.z + dz / d * min; }
+                const dx = body.x - c.x, dz = body.z - c.z, d = Math.hypot(dx, dz), min = c.r + PLAYER_RADIUS;
+                if (d < min && d > 0.0001) { body.x = c.x + dx / d * min; body.z = c.z + dz / d * min; }
             } else {
                 const minX = c.minX - PLAYER_RADIUS, maxX = c.maxX + PLAYER_RADIUS, minZ = c.minZ - PLAYER_RADIUS, maxZ = c.maxZ + PLAYER_RADIUS;
-                if (player.x > minX && player.x < maxX && player.z > minZ && player.z < maxZ) {
-                    const pushes = [[player.x - minX, 'x', minX], [maxX - player.x, 'x', maxX], [player.z - minZ, 'z', minZ], [maxZ - player.z, 'z', maxZ]];
+                if (body.x > minX && body.x < maxX && body.z > minZ && body.z < maxZ) {
+                    const pushes = [[body.x - minX, 'x', minX], [maxX - body.x, 'x', maxX], [body.z - minZ, 'z', minZ], [maxZ - body.z, 'z', maxZ]];
                     pushes.sort((a, b) => a[0] - b[0]);
-                    player[pushes[0][1]] = pushes[0][2];
+                    body[pushes[0][1]] = pushes[0][2];
                 }
             }
         });
-        house.collide(player);
+        house.collide(body);
+    };
+    const stepOnGround = (body, dx, dz) => {
+        if (deck(body)) {
+            const offset = inVila ? VILA_ORIGIN.z : 0;
+            const step = pierStep(inVila ? VILLAGE_PIER : FARM_PIER, body.x, body.z - offset, dx, dz);
+            body.x = step.x;
+            body.z = step.z + offset;
+        } else {
+            body.x += dx;
+            body.z += dz;
+        }
+        collide(body);
     };
 
     // ---------- Câmera que não atravessa construções (Bloco E1) ----------
@@ -2154,6 +2164,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const camBase = CAMERA_OFFSET.clone();
     let lastNight = false;
     const lookTarget = new THREE.Vector3();
+    let pairRenderPose = null;
     const update = (dt, time) => {
         farmDecor.update();
         let ix = input.x, iz = input.z;
@@ -2162,24 +2173,47 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         let mx = ix * cy + iz * sy, mz = -ix * sy + iz * cy;
         let len = Math.hypot(mx, mz);
         if (tour) { mx = mz = 0; len = 0; }
-        const partnerFrame = getLive()?.state.position;
+        const remote = getLive()?.state.position;
         let paired = gestures?.current;
-        if (paired && (traveling || len > 0.15 && (paired.kind !== 'hands' || !paired.leader))) {
+        if (paired && (traveling || paired.kind === 'dance' && len > 0.15)) {
             gestures.release();
             paired = null;
         }
+        const partnerFrame = paired ? liveView?.samplePartner() ?? remote : remote;
+        const pairAge = paired ? performance.now() - paired.since : 0;
+        pairRenderPose = null;
+        let placedByPair = false, pairStep = 0, pairYaw;
         if (paired && partnerFrame && !seat && !tour && !traveling) {
-            if (paired.kind === 'hands' && !paired.leader) {
-                const d = pairSide() * 0.82;
-                mx = partnerFrame.x + Math.cos(partnerFrame.yaw) * d - player.x;
-                mz = partnerFrame.z - Math.sin(partnerFrame.yaw) * d - player.z;
-                len = Math.hypot(mx, mz);
-            } else if (paired.kind !== 'hands') {
+            if (paired.kind === 'hug' || paired.kind === 'hands' && !paired.leader) {
+                const beforeX = player.x, beforeZ = player.z;
+                if (paired.kind === 'hug') {
+                    const { local, other } = paired.start;
+                    const slot = hugSlot(local, other, pairAge, paired.leader);
+                    const remoteSlot = hugSlot(other, local, pairAge, !paired.leader);
+                    pairRenderPose = { ...partnerFrame, yaw: remoteSlot.yaw, walking: remoteSlot.walking };
+                    stepOnGround(player, slot.x - player.x, slot.z - player.z);
+                    stepOnGround(pairRenderPose, remoteSlot.x - partnerFrame.x, remoteSlot.z - partnerFrame.z);
+                    pairYaw = slot.yaw;
+                } else {
+                    const slot = handSlot(partnerFrame, pairSide());
+                    const blend = 1 - Math.exp(-dt * 14);
+                    // A posição segue a mesma amostra que desenha quem guia, sem uma segunda camada de atraso.
+                    const dx = slot.x - player.x, dz = slot.z - player.z;
+                    const joined = pairAge > 520 && Math.hypot(dx, dz) < 0.32;
+                    const fraction = joined ? 1 : blend;
+                    stepOnGround(player, dx * fraction, dz * fraction);
+                    pairYaw = slot.yaw;
+                    pairRenderPose = partnerFrame;
+                }
+                placedByPair = true;
+                pairStep = Math.hypot(player.x - beforeX, player.z - beforeZ);
+                player.dir.set(Math.sin(pairYaw), 0, Math.cos(pairYaw));
+                mx = mz = len = 0;
+            } else if (paired.kind === 'dance') {
                 const dx = partnerFrame.x - player.x, dz = partnerFrame.z - player.z;
                 const distance = Math.hypot(dx, dz);
                 if (distance > 0.1) player.dir.set(dx / distance, 0, dz / distance);
-                const target = paired.kind === 'hug' ? 0.72 : 1.1;
-                const delta = Math.max(-0.13, Math.min(0.13, (distance - target) * dt * 6));
+                const delta = Math.max(-0.13, Math.min(0.13, (distance - 1.1) * dt * 6));
                 if (distance > 0.1 && !deck()) {
                     player.x += player.dir.x * delta;
                     player.z += player.dir.z * delta;
@@ -2197,26 +2231,18 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         seatStep(dt);
         if (traveling && !leaving && !traveling.step(dt) && !leaving) traveling = null;
         if (visiting && (helpTimer += dt) > 10) { helpTimer = 0; flushHelp(); }
-        const moving = len > 0.15 && !!player.char && !menuOpen() && !traveling;
+        const moving = (placedByPair ? pairStep > dt * 0.12 : len > 0.15) && !!player.char && !menuOpen() && !traveling;
         // Só a direção do joystick importa (um toquinho na borda anda devagar); a velocidade vem do modo.
         const gait = running() && !paired ? 'run' : 'walk';
         const k = len >= 0.35 ? 1 : 0.6;
-        const speedNow = (gait === 'run' ? RUN_SPEED : WALK_SPEED) * k * (paired || visiting ? 1 : walkBoost(save));
-        if (moving) {
+        const speedNow = placedByPair ? Math.min(WALK_SPEED * 1.5, pairStep / dt)
+            : (gait === 'run' ? RUN_SPEED : WALK_SPEED) * k * (paired || visiting ? 1 : walkBoost(save));
+        if (moving && !placedByPair) {
             if (cam.face) leaveFaceView();
             mx /= len; mz /= len;
             const dx = mx * speedNow * dt, dz = mz * speedNow * dt;
-            if (deck()) {
-                const offset = inVila ? VILA_ORIGIN.z : 0;
-                const step = pierStep(inVila ? VILLAGE_PIER : FARM_PIER, player.x, player.z - offset, dx, dz);
-                player.x = step.x; player.z = step.z + offset;
-            } else {
-                player.x += dx;
-                player.z += dz;
-            }
-            if (paired?.kind === 'hands' && !paired.leader && partnerFrame) player.dir.set(Math.sin(partnerFrame.yaw), 0, Math.cos(partnerFrame.yaw));
-            else player.dir.set(mx, 0, mz);
-            collide();
+            stepOnGround(player, dx, dz);
+            player.dir.set(mx, 0, mz);
             if (player.y === 0) { stepDist += speedNow * dt; if (stepDist > STEP_EVERY[gait]) { stepDist = 0; sfx('step', { ground: groundSound(), run: gait === 'run' }); } }
         }
         updateCarry();
@@ -2241,6 +2267,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             let diff = targetRot - g.rotation.y;
             diff = Math.atan2(Math.sin(diff), Math.cos(diff));
             g.rotation.y += diff * Math.min(1, dt * 14);
+            if (paired?.kind === 'hands' && !paired.leader && pairYaw !== undefined && pairAge > 520) g.rotation.y = pairYaw;
             const dancing = paired?.kind === 'dance';
             if (dancing !== localDance) {
                 if (dancing) player.char.act?.('Dance', { loop: true, keep: true });
@@ -2248,9 +2275,22 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 localDance = dancing;
             }
             player.char.update(dt, moving, k, { gait, speed: speedNow, airborne });
+            if (paired?.kind === 'hands' && paired.leader && partnerFrame) {
+                const slot = handSlot({ x: player.x, z: player.z, yaw: g.rotation.y }, -pairSide());
+                const settle = easeBetween(0, 570, pairAge);
+                pairRenderPose = {
+                    ...partnerFrame,
+                    yaw: partnerFrame.yaw + Math.atan2(Math.sin(slot.yaw - partnerFrame.yaw), Math.cos(slot.yaw - partnerFrame.yaw)) * settle,
+                    motion: moving ? 'walk' : 'idle'
+                };
+                stepOnGround(pairRenderPose, (slot.x - partnerFrame.x) * settle, (slot.z - partnerFrame.z) * settle);
+            }
+            if (paired?.kind === 'hug' && pairRenderPose) {
+                pairRenderPose.motion = pairRenderPose.walking && pairAge < HUG_DURATION ? 'walk' : 'idle';
+            }
             const handsOnBench = seat?.id === 'lake-bench' && partnerFrame?.bench && partnerFrame.place === getLivePlace();
             if (paired?.kind === 'hands' || paired?.kind === 'hug' || handsOnBench) {
-                posePairCharacter(player.char, partnerFrame, paired?.kind || 'hands', paired);
+                posePairCharacter(player.char, pairRenderPose || partnerFrame, paired?.kind || 'hands', paired);
             }
             const live = getLive();
             if (live) {
@@ -2369,10 +2409,64 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
 
     // ---------- Portal e visitas (bloco D1) ----------
     const partnerName = partner?.name || 'seu amor';
+    const partnerInOwnFarm = () => !!(partner?.uid && liveSession?.state.online
+        && liveSession.state.profile?.place === `f:${partner.uid}`);
+    const applyPartnerFarmResult = result => {
+        partnerFarmStatus = result.status;
+        partnerFarm = result.status === 'ready' ? result.state : null;
+        portalFx.setActive(!visiting && result.status === 'ready');
+        lastActionKey = '';
+    };
+    const observePartnerFarm = () => {
+        stopPartnerFarm?.();
+        partnerFarmStatus = 'loading';
+        partnerFarm = null;
+        portalFx.setActive(false);
+        stopPartnerFarm = watchPartnerFarm(partner?.uid, result => {
+            if (root.isConnected) applyPartnerFarmResult(result);
+        });
+    };
+    const partnerFarmMessage = result => result.status === 'missing'
+        ? partnerInOwnFarm()
+            ? `${partnerName} já está no Recanto, mas a fazenda ainda não foi salva na conta.`
+            : `${partnerName} ainda não abriu o Recanto.`
+        : result.reason === 'permission-denied'
+            ? `Não foi possível ler o Recanto de ${partnerName}. Confira se os logins estão no mesmo Elo.`
+            : `Não foi possível carregar o Recanto de ${partnerName}. Tente novamente.`;
+    const visitPartnerFarm = async () => {
+        if (!partner?.uid || partnerFarmChecking) return;
+        if (partnerFarmStatus === 'ready' && partnerFarm) {
+            travel({ ownerName: partnerName, state: partnerFarm, refresh: partner.uid });
+            return;
+        }
+        partnerFarmChecking = true;
+        lastActionKey = '';
+        const result = await loadPartnerFarm(partner.uid);
+        partnerFarmChecking = false;
+        if (!root.isConnected) return;
+        if (result.status === 'ready') {
+            applyPartnerFarmResult(result);
+            travel({ ownerName: partnerName, state: result.state, refresh: partner.uid });
+            return;
+        }
+        // Um snapshot recebido enquanto a leitura terminava é mais recente que o resultado pontual.
+        if (partnerFarmStatus === 'ready' && partnerFarm) {
+            travel({ ownerName: partnerName, state: partnerFarm, refresh: partner.uid });
+            return;
+        }
+        applyPartnerFarmResult(result);
+        observePartnerFarm();
+        toast(partnerFarmMessage(result));
+    };
+    if (!visiting && partner?.uid) observePartnerFarm();
     const portalAction = () => {
         if (visiting) return { kind: 'portal', label: 'Voltar para casa 💗', icon: 'ph-house-line', visitOk: true, run: () => travel({ home: true }) };
-        if (partnerFarm) return { kind: 'portal', label: `Visitar ${partnerName} 💗`, icon: 'ph-heart', run: () => travel({ ownerName: partnerName, state: partnerFarm, refresh: partner.uid }) };
-        return { kind: 'idle', icon: 'ph-heart-break', disabled: true, label: partner?.uid ? `${partnerName} ainda não abriu o Recanto` : 'Entre num Elo para visitar' };
+        if (!partner?.uid) return { kind: 'idle', icon: 'ph-heart-break', disabled: true, label: 'Entre num Elo para visitar' };
+        if (partnerFarmStatus === 'loading' || partnerFarmChecking) return { kind: 'idle', icon: 'ph-hourglass', disabled: true, label: 'Carregando Recanto…' };
+        if (partnerFarmStatus === 'ready' && partnerFarm) return { kind: 'portal', label: `Visitar ${partnerName} 💗`, icon: 'ph-heart', run: visitPartnerFarm };
+        if (partnerFarmStatus === 'missing' && partnerInOwnFarm()) return { kind: 'portal', label: 'Par no Recanto · verificar fazenda', icon: 'ph-arrow-clockwise', run: visitPartnerFarm };
+        if (partnerFarmStatus === 'missing') return { kind: 'portal', label: `${partnerName} ainda não abriu · verificar`, icon: 'ph-arrow-clockwise', run: visitPartnerFarm };
+        return { kind: 'portal', label: 'Falha ao carregar · tentar de novo', icon: 'ph-arrow-clockwise', run: visitPartnerFarm };
     };
     // Na visita: dá para andar, olhar, entrar na casa e voltar pelo portal; o resto é do dono.
     // Ajuda da visita (bloco D2): regar com carinho e carinho nos animais. Vale na hora na tela de quem
@@ -2654,8 +2748,18 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         }
         if (destination === 'f:' + uid) { travel({ home: true }); return; }
         if (destination !== 'f:' + partner?.uid) return;
-        const state = await loadPartnerFarm(partner.uid);
-        if (root.isConnected && !traveling) travel({ refresh: partner.uid, ownerName: partner.name, state });
+        const result = await loadPartnerFarm(partner.uid);
+        if (!root.isConnected || traveling) return;
+        if (result.status === 'ready') {
+            applyPartnerFarmResult(result);
+            travel({ refresh: partner.uid, ownerName: partner.name, state: result.state });
+        } else if (partnerFarmStatus === 'ready' && partnerFarm) {
+            travel({ refresh: partner.uid, ownerName: partner.name, state: partnerFarm });
+        } else {
+            applyPartnerFarmResult(result);
+            observePartnerFarm();
+            toast(partnerFarmMessage(result));
+        }
     };
     const bindLive = () => {
         gestures?.dispose();
@@ -2803,7 +2907,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         liveFarm?.refresh();
         syncPairEnergy();
         update(dt, now / 1000);
-        liveView?.frame(dt);
+        liveView?.frame(dt, pairRenderPose);
         setWind(now / 1000, wind);
         setFocus(player.x, (player.y || 0) + 0.95, player.z);
         draw();
@@ -2993,7 +3097,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             toast('Pedidos trocados (teste)');
         },
         jump() {
-            if (!player.char || player.y > 0 || menuOpen() || traveling) return;
+            if (!player.char || player.y > 0 || menuOpen() || traveling || ['hands', 'hug'].includes(gestures?.current?.kind)) return;
             if (seat) { standUp(); return; }
             player.vy = JUMP_SPEED;
             player.y = 0.0001;
@@ -3127,6 +3231,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             scenery.dispose();
             ground.dispose();
             if (visiting && !visitEnded) endVisit(); // termina em segundo plano (o jogo já fechou)
+            stopPartnerFarm?.();
+            stopPartnerFarm = null;
             stopVisits?.();
             closeRecantoShowcase();
             audio.dispose();
@@ -3395,13 +3501,24 @@ async function switchWorld(target, overlay) {
         }
         else {
             // Lê de novo na hora (a fazenda pode ter mudado desde que o portal acendeu).
-            const fresh = target.refresh ? await loadPartnerFarm(target.refresh) : null;
-            next = await createGame({ ...base, visit: { ownerUid: target.refresh || '', ownerName: target.ownerName, state: fresh || target.state, visitorLook: myLook, test: !!target.test } });
+            const result = target.refresh ? await loadPartnerFarm(target.refresh) : null;
+            const fresh = result?.status === 'ready' ? result.state : target.state;
+            if (!fresh) {
+                const error = new Error('Não foi possível carregar o Recanto do parceiro');
+                error.partnerFarmStatus = result?.status || 'unavailable';
+                throw error;
+            }
+            next = await createGame({ ...base, visit: { ownerUid: target.refresh || '', ownerName: target.ownerName, state: fresh, visitorLook: myLook, test: !!target.test } });
         }
     } catch (error) {
         console.error('Recanto: não deu para atravessar o portal', error);
         next = await createGame(base).catch(() => null);
-        next?.toast('O portal falhou, você voltou para casa');
+        const message = error?.partnerFarmStatus === 'missing'
+            ? `${target.ownerName || 'Seu amor'} ainda não abriu o Recanto.`
+            : error?.partnerFarmStatus === 'unavailable'
+                ? 'Não foi possível carregar o Recanto do parceiro. Tente novamente.'
+                : 'O portal falhou, você voltou para casa';
+        next?.toast(message);
     }
     await overlay.finish();
     if (!next) { closeLiveSessions(); base.onClose?.(); }

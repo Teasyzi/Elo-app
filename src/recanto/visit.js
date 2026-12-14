@@ -11,18 +11,62 @@ import { RECANTO_CROP_IDS } from '../../shared/recanto.js';
 import { visitPayload } from '../../shared/recanto-visits.js';
 import { defaultRecantoLook } from './appearance.js';
 
-const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
+const timeoutError = () => Object.assign(new Error('timeout'), { code: 'timeout' });
+const withTimeout = (promise, ms) => {
+    let timer;
+    return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(timeoutError()), ms); })])
+        .finally(() => clearTimeout(timer));
+};
+const farmReadReason = error => error?.code === 'permission-denied' ? 'permission-denied'
+    : error?.code === 'timeout' ? 'timeout' : 'unavailable';
 
-// null = o parceiro nunca abriu o Recanto (ou não deu para ler).
+// A existência da fazenda e uma falha de leitura são estados diferentes.
 export async function loadPartnerFarm(partnerUid) {
-    if (!partnerUid) return null;
+    if (!partnerUid) return { status: 'unavailable', reason: 'missing-partner' };
     try {
         const snap = await withTimeout(getDoc(doc(db, 'userProfiles', partnerUid, 'recanto', 'state')), 4000);
-        return snap.exists() ? snap.data() : null;
+        return snap.exists() ? { status: 'ready', state: snap.data() } : { status: 'missing' };
     } catch (error) {
-        if (error?.code !== 'permission-denied') console.warn('Recanto: fazenda do parceiro indisponível', error);
-        return null;
+        const reason = farmReadReason(error);
+        console.warn('Recanto: não foi possível ler a fazenda do parceiro', { reason, code: error?.code || '' });
+        return { status: 'unavailable', reason };
     }
+}
+
+// Enquanto a fazenda ainda não existe, observa só até o documento ser criado.
+// Depois disso, o ao vivo já mantém as mudanças sincronizadas e não precisamos de outra leitura contínua.
+export function watchPartnerFarm(partnerUid, onState) {
+    if (!partnerUid) { onState({ status: 'unavailable', reason: 'missing-partner' }); return () => {}; }
+    let active = true, unsubscribe = null, timer = null;
+    const stop = () => {
+        if (!active) return;
+        active = false;
+        clearTimeout(timer);
+        unsubscribe?.();
+    };
+    const fail = error => {
+        if (!active) return;
+        const reason = farmReadReason(error);
+        console.warn('Recanto: não foi possível acompanhar a fazenda do parceiro', { reason, code: error?.code || '' });
+        onState({ status: 'unavailable', reason });
+        stop();
+    };
+    timer = setTimeout(() => fail(timeoutError()), 4000);
+    try {
+        unsubscribe = onSnapshot(doc(db, 'userProfiles', partnerUid, 'recanto', 'state'), { includeMetadataChanges: true }, snap => {
+            if (!active) return;
+            // Uma ausência só do cache não prova que a fazenda ainda não existe no servidor.
+            if (snap.metadata?.fromCache && !snap.exists()) return;
+            clearTimeout(timer);
+            timer = null;
+            if (snap.exists()) {
+                onState({ status: 'ready', state: snap.data() });
+                stop();
+            } else onState({ status: 'missing' });
+        }, fail);
+        if (!active) unsubscribe();
+    } catch (error) { fail(error); }
+    return stop;
 }
 
 // Dono (bloco D2): escuta a ajuda que as visitas deixaram (recanto/visits, gravado só pelo Worker).

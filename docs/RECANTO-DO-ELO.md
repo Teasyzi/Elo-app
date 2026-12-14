@@ -1279,7 +1279,7 @@ O protocolo leva comandos de trabalho ao aparelho do dono, que verifica a área 
 
 ### 28.50 · Recanto ao vivo: momentos a dois (14/12/2026)
 
-Os gestos exigem os dois personagens no mesmo lugar e próximos. A pessoa convidada aceita pelo painel do par e qualquer uma pode soltar. No banco, cada pessoa tem um lugar; as mãos são ajustadas depois da pose. A dança reaproveita a animação atual e o abraço usa controles inéditos gerados por scripts/blender/pair_hug.py. A cabine da vila abre dois lugares quando o par está nela. No lago, o dono replica a posição dos animais da fazenda em até duas mensagens por segundo; cada pescador recebe suas próprias moedas ao puxar a linha.
+Os gestos exigem os dois personagens no mesmo lugar e próximos. A pessoa convidada aceita pelo painel do par e qualquer uma pode parar. Quem convida para andar de mãos dadas guia o movimento. A pessoa que aceitou usa a mesma amostra que desenha quem guia e mantém uma posição lateral. No banco, cada pessoa tem um lugar e as mãos são ajustadas depois da pose. O abraço aproxima os personagens, posiciona os braços em volta das costas e termina com um passo para trás. A dança reaproveita a animação atual. A cabine da vila abre dois lugares quando o par está nela. No lago, o dono replica a posição dos animais da fazenda em até duas mensagens por segundo. Cada pescador recebe suas próprias moedas ao puxar a linha.
 
 ### 28.51 · Recanto ao vivo: compras e edição da fazenda (14/12/2026)
 

@@ -97,6 +97,21 @@ test('Durable Object real recebe presença, carimba o remetente e substitui a se
         assert.equal((await next(second, 'oi')).uid, 'ana');
         first.send({ t: 'a', place: 'f:ana', area: 'outside', name: 'Wave' });
         assert.equal((await next(second, 'a')).name, 'Wave');
+        second.send({ t: 'oi', v: LIVE_VERSION, place: 'f:ana', look: { body: 'm' } });
+        await next(first, 'oi');
+        for (const [device, other] of [[first, second], [second, first]]) {
+            device.send({ t: 'p', place: 'f:ana', area: 'outside', x: 0, y: 0, z: 0, yaw: 0, motion: 'idle' });
+            await next(other, 'p');
+        }
+        for (const kind of ['hands', 'hug', 'dance']) {
+            const gesture = { t: 'g', id: kind + '-teste', place: 'f:ana', area: 'outside', kind };
+            first.send({ ...gesture, step: 'ask' });
+            assert.equal((await next(second, 'g')).step, 'ask');
+            second.send({ ...gesture, step: 'yes' });
+            assert.equal((await next(first, 'g')).step, 'yes');
+            first.send({ ...gesture, step: 'end' });
+            assert.equal((await next(second, 'g')).step, 'end');
+        }
         second.send({ t: 'move', id: 'visita', place: 'f:ana' });
         assert.equal((await next(second, 'move')).allowed, true);
         const replaced = new Promise(resolve => first.socket.addEventListener('close', event => resolve(event.code), { once: true }));

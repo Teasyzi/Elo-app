@@ -1,4 +1,5 @@
 import { liveGesture } from '../../shared/recanto-live.js';
+import { HUG_DURATION } from './pair-motion.js';
 
 const REPLY_MS = 12000;
 
@@ -7,26 +8,34 @@ export function createPairGestures({ live, position, onChange, notice }) {
     const canPair = (distance = 2.2) => {
         const local = position(), other = live.state.position;
         return !!(live.state.connected && live.state.active && local && other && local.place === other.place
-            && local.area === other.area && Math.hypot(local.x - other.x, local.z - other.z) <= distance);
+            && local.area === other.area && Math.abs(local.y - other.y) < 0.55
+            && Math.hypot(local.x - other.x, local.z - other.z) <= distance);
     };
+    const standing = () => canPair() && ![position(), live.state.position].some(p => p.motion === 'sit' || p.motion === 'jump' || p.fishing);
     const setOffer = value => {
         clearTimeout(timer);
         offer = value;
         if (offer) timer = setTimeout(() => setOffer(null), REPLY_MS);
         onChange();
     };
+    function sendStep({ id, kind }, step) {
+        const local = position();
+        if (!local) return false;
+        const message = liveGesture({ id, kind, step, place: local.place, area: local.area });
+        return !!message && live.gesture(message);
+    }
     const play = data => {
         clearTimeout(timer);
         offer = null;
         current = { ...data, since: performance.now() };
-        if (data.kind === 'hug') timer = setTimeout(() => release(), 3200);
+        if (data.kind === 'hug') {
+            current.start = { local: position(), other: live.state.position };
+            timer = setTimeout(() => release(false), HUG_DURATION);
+        }
         onChange();
     };
     function release(send = true) {
-        if (send && (current || offer)) {
-            const { id, kind } = current || offer;
-            live.gesture({ id, kind, step: 'end', place: position().place, area: position().area });
-        }
+        if (send && (current || offer)) sendStep(current || offer, 'end');
         clearTimeout(timer);
         current = offer = null;
         onChange();
@@ -42,26 +51,23 @@ export function createPairGestures({ live, position, onChange, notice }) {
             if (offer && offer.id < message.id) return;
             setOffer({ id: message.id, kind: message.kind, incoming: true });
         } else if (message.step === 'yes' && message.id === offer?.id && !offer.incoming && message.kind === offer.kind) {
-            if (canPair()) play({ id: offer.id, kind: offer.kind, leader: true });
+            if (standing()) play({ id: offer.id, kind: offer.kind, leader: true });
             else release();
         }
     });
     return {
         get current() { return current; },
         get offer() { return offer; },
-        get nearby() { return canPair(); },
+        get nearby() { return standing(); },
         ask(kind) {
-            const local = position();
-            if (!canPair()) { notice('Chegue mais perto do seu par.'); return; }
+            if (!standing()) { notice('Fiquem de pé e perto um do outro.'); return; }
             const id = crypto.randomUUID();
-            const message = liveGesture({ id, kind, step: 'ask', place: local.place, area: local.area });
-            if (message && live.gesture(message)) setOffer({ id, kind, incoming: false });
+            if (sendStep({ id, kind }, 'ask')) setOffer({ id, kind, incoming: false });
         },
         accept() {
-            if (!offer?.incoming || !canPair()) { release(); return; }
+            if (!offer?.incoming || !standing()) { release(); return; }
             const { id, kind } = offer;
-            const local = position();
-            if (live.gesture({ id, kind, step: 'yes', place: local.place, area: local.area })) play({ id, kind, leader: false });
+            if (sendStep(offer, 'yes')) play({ id, kind, leader: false });
         },
         release,
         dispose() { if (current || offer) release(); stop(); clearTimeout(timer); }

@@ -14,6 +14,16 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
     const projected = new THREE.Vector3();
     const angler = createPartnerFishing(scene);
     let avatar, loading = 0, style = '', samples = [], alive = true, dance = false;
+    const showNameAt = (x, y, z) => {
+        projected.set(x, y + 2.05, z).project(camera);
+        if (projected.z < -1 || projected.z > 1 || Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1) {
+            name.hidden = true;
+            return;
+        }
+        name.hidden = false;
+        name.style.left = (50 + 50 * projected.x) + '%';
+        name.style.top = (50 - 50 * projected.y) + '%';
+    };
     const placeAvatar = next => {
         if (avatar) { scene.remove(avatar.group); avatar.dispose(); }
         avatar = next;
@@ -21,7 +31,15 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
         scene.add(avatar.group);
         shadows();
     };
+    function sample() {
+        if (!samples.length) return null;
+        const t = performance.now() - 150;
+        while (samples.length > 2 && samples[1].time < t) samples.shift();
+        const first = samples[0], next = samples[1] || first;
+        return interpolatePartner(first.position, next.position, (t - first.time) / Math.max(1, next.time - first.time));
+    }
     return {
+        sample,
         appearance(profile) {
             name.textContent = profile.name || 'Seu amor';
             const look = cleanLook(profile.look);
@@ -60,18 +78,27 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
             name.hidden = true;
             angler.hide();
         },
-        frame(place, area, active, dt, local, pair) {
+        frame(place, area, online, active, dt, local, pair, pairedFrame) {
             const time = performance.now();
-            if (!avatar || !active || !samples.length) {
+            if (!avatar || !online || !samples.length) {
                 name.hidden = true;
                 angler.hide();
                 if (avatar) avatar.group.visible = false;
                 return;
             }
-            const t = time - 150;
-            while (samples.length > 2 && samples[1].time < t) samples.shift();
-            const first = samples[0], next = samples[1] || first;
-            const frame = interpolatePartner(first.position, next.position, (t - first.time) / Math.max(1, next.time - first.time));
+            if (!active) {
+                const last = samples[samples.length - 1].position;
+                const show = last.place === place && last.area === area;
+                avatar.group.visible = show;
+                angler.hide();
+                if (!show) { name.hidden = true; return; }
+                // A janela do par está inativa: congela o boneco no último ponto recebido.
+                avatar.group.position.set(last.x, last.y, last.z);
+                avatar.group.rotation.y = last.yaw;
+                showNameAt(last.x, last.y, last.z);
+                return;
+            }
+            const frame = pairedFrame || sample();
             const show = frame.place === place && frame.area === area;
             avatar.group.visible = show;
             name.hidden = true;
@@ -95,11 +122,7 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
             angler.frame(avatar, frame.fishing, time);
             const kind = pair?.kind || (motion === 'sit' && frame.bench && local?.motion === 'sit' && local.bench ? 'hands' : null);
             if (kind === 'hands' || kind === 'hug') posePairCharacter(avatar, local, kind, pair && { ...pair, leader: !pair.leader });
-            projected.set(x, y + 2.05, z).project(camera);
-            if (projected.z < -1 || projected.z > 1 || Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1) return;
-            name.hidden = false;
-            name.style.left = (50 + 50 * projected.x) + '%';
-            name.style.top = (50 - 50 * projected.y) + '%';
+            showNameAt(x, y, z);
         },
         dispose() {
             alive = false;
