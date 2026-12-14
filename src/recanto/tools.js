@@ -62,6 +62,7 @@ export function createToolBench(ctx) {
         if (!tool || !has()) return;
         const lv = toolLevel(s, id), next = tool.levels[lv + 1];
         if (!next) return;
+        if (ctx.sharedEdit) { ctx.sharedEdit({ kind: 'purchase', action: 'tool', target: id, level: lv }); return; }
         if (s.coins < next.price) { sfx('error'); toast(`Faltam 🪙 ${price(next.price - s.coins)}`); return; }
         s.coins -= next.price;
         s.tools = { ...(s.tools || {}), [id]: lv + 1 };

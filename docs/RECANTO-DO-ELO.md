@@ -1280,3 +1280,7 @@ O protocolo leva comandos de trabalho ao aparelho do dono, que verifica a área 
 ### 28.50 · Recanto ao vivo: momentos a dois (14/12/2026)
 
 Os gestos exigem os dois personagens no mesmo lugar e próximos. A pessoa convidada aceita pelo painel do par e qualquer uma pode soltar. No banco, cada pessoa tem um lugar; as mãos são ajustadas depois da pose. A dança reaproveita a animação atual e o abraço usa controles inéditos gerados por scripts/blender/pair_hug.py. A cabine da vila abre dois lugares quando o par está nela. No lago, o dono replica a posição dos animais da fazenda em até duas mensagens por segundo; cada pescador recebe suas próprias moedas ao puxar a linha.
+
+### 28.51 · Recanto ao vivo: compras e edição da fazenda (14/12/2026)
+
+A visita pode usar a loja, as placas de obra, o quintal e o editor de interiores enquanto compartilha a fazenda. O aparelho do dono confere a posição, os preços e o estado anterior antes de aplicar o comando. Móveis e acabamentos passam pelas mesmas regras de colisão e de acesso dos cômodos. A troca de modelo pede a casa vazia. Escolhas pessoais, como o guarda-roupa do personagem, ficam em cada conta.

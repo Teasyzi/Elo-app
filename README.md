@@ -4,8 +4,9 @@ Aplicativo de relacionamento com Web/PWA + Capacitor Android, Firebase e Cloudfl
 
 ## Estado atual
 
-- Runtime Web: `36.12-rc6`
-- APK local: `versionName 0.9.1-rc6`, `versionCode 40`
+- Runtime Web: `37.0-rc1`
+- APK local: `versionName 0.9.2-rc7`, `versionCode 47`.
+- A branch feat/etapa5 inclui o atualizador obrigatório, o Ultra adaptativo e o Recanto ao vivo em teste local. A validação física e a publicação seguem docs/CONTEXTO-ETAPA5.md.
 - Pet V1: aposentado do runtime e preservado em `archive/retired-features/pet-v1/`
 - Firebase Functions: aposentado; o push atual usa Cloudflare Worker + FCM.
 - `www/` e `dist/`: artefatos gerados pelo Vite, não são fonte e não devem ser versionados.

@@ -4,7 +4,7 @@ import {
 import { migrateFarmState } from './farm-model.js';
 
 // O dono valida comandos; a visita só troca inventário e plantações após receber o estado do dono.
-export function attachLiveFarm({ live, owner, visiting, farm, personal, place, speed, changed, persist, progress, toast }) {
+export function attachLiveFarm({ live, owner, visiting, farm, personal, place, speed, clockNow, validateDecor, validatePlan, changed, persist, progress, toast }) {
     const farmPlace = 'f:' + owner;
     const client = crypto.randomUUID();
     let epoch = crypto.randomUUID(), revision = 0, cursor = 0, lastSnapshot, lastSend = -Infinity;
@@ -22,12 +22,13 @@ export function attachLiveFarm({ live, owner, visiting, farm, personal, place, s
     }
 
     function apply(patch, full = false) {
+        const previousGear = farm.gear;
         const updated = migrateFarmState(mergeLiveFarm(farm, patch, full));
         for (const key of LIVE_FARM_FIELDS) {
             if (Object.hasOwn(updated, key)) farm[key] = updated[key];
             else delete farm[key];
         }
-        changed(full ? LIVE_FARM_FIELDS : Object.keys(patch));
+        changed(full ? LIVE_FARM_FIELDS : Object.keys(patch), previousGear);
     }
 
     function flush() {
@@ -94,7 +95,7 @@ export function attachLiveFarm({ live, owner, visiting, farm, personal, place, s
         if (epoch === op.epoch && op.seq > counter && (counters.has(op.client) || counters.size < 32)) {
             counters.set(op.client, op.seq);
             const pos = live.state.position;
-            const result = pos?.place === farmPlace ? resolveLiveFarmCommand(farm, op.command, pos, { speed: speed() }) : null;
+            const result = pos?.place === farmPlace ? resolveLiveFarmCommand(farm, op.command, pos, { speed: speed(), gameNow: clockNow?.(), validateDecor, validatePlan }) : null;
             if (result && result.energy + op.energy >= 0 && result.water + op.water >= 0) {
                 apply(result.patch);
                 for (const event of result.progress) progress(...event);

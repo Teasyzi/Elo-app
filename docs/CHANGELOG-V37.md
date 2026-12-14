@@ -891,3 +891,7 @@ Os comandos são conferidos contra o estado do dono e só baixam os insumos da v
 O banco do lago tem dois lugares. O painel do par oferece andar de mãos dadas, dançar e abraçar, com convite e confirmação. As curvas originais do abraço foram geradas no Blender 4.5 para os dois papéis e aplicadas nos dois modelos. Vara, linha, boia e peixe do par aparecem no lago. Quem pesca lado a lado tem um aumento moderado no peso dos peixes raros e mantém seu próprio teto diário de moedas. Os animais seguem a posição enviada pelo dono, e o estúdio abre espaço para os dois quando estão na cabine.
 
 Sintaxe, build web e 116 testes unitários passaram. A experiência completa ainda depende de validação em dois aparelhos, incluindo captura de foto, gesto e desempenho.
+
+### Recanto ao vivo · compras, construções e decoração da visita (14/12/2026)
+
+A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, construir e decorar o quintal e os interiores. O aparelho do dono aplica os preços, o estoque, as regras de posição e as colisões, e sincroniza o resultado com a visita. A alteração do modelo da casa exige guardar os móveis primeiro. O ciclo de descarte da vila foi corrigido após o teste em dois perfis do Edge identificar uma falha na travessia do portal.

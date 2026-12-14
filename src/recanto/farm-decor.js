@@ -2,6 +2,7 @@
 // Decoração livre por toda a área andável da fazenda, respeitando obstáculos.
 
 import * as THREE from 'three';
+import { furnitureProof } from '../../shared/recanto-live-edit.js';
 import {
     GARDEN_CELL, GARDEN_MAX_ITEMS, RECANTO_GARDEN_CATEGORIES,
     RECANTO_GARDEN_DECOR, RECANTO_GARDEN_DECOR_IDS
@@ -409,6 +410,10 @@ export function createFarmDecor(ctx) {
         const next = { ...item, r: (item.r + 1) % 4 };
         const issue = placementIssue(next, decor.selected);
         if (issue) { sfx('error'); toast(issue); return; }
+        if (ctx.sharedEdit) {
+            ctx.sharedEdit({ kind: 'decorate', action: 'place', index: decor.selected, before: furnitureProof(item), furniture: next });
+            return;
+        }
         Object.assign(item, next); persist(); rebuild(); sfx('select');
     };
     const confirm = () => {
@@ -416,6 +421,11 @@ export function createFarmDecor(ctx) {
         const g = decor.ghost;
         const issue = placementIssue(g, decor.moving);
         if (issue) { sfx('error'); toast(issue); return; }
+        if (ctx.sharedEdit) {
+            const old = state().items[decor.moving];
+            if (ctx.sharedEdit({ kind: 'decorate', action: 'place', index: decor.moving, before: furnitureProof(old), furniture: g })) cancel();
+            return;
+        }
         let placedIndex = decor.moving;
         if (decor.moving >= 0) Object.assign(state().items[decor.moving], { x: g.x, z: g.z, r: g.r });
         else {
@@ -451,6 +461,10 @@ export function createFarmDecor(ctx) {
     const storeSel = () => {
         const item = state().items[decor.selected];
         if (!item) return;
+        if (ctx.sharedEdit) {
+            if (ctx.sharedEdit({ kind: 'decorate', action: 'store', index: decor.selected, before: furnitureProof(item) })) cancel();
+            return;
+        }
         state().items.splice(decor.selected, 1);
         state().stock[item.i] = Math.min(99, stockFor(item.i) + 1);
         decor.selected = -1;
@@ -467,6 +481,7 @@ export function createFarmDecor(ctx) {
     const buy = id => {
         const def = RECANTO_GARDEN_DECOR[id];
         if (!decor.active || !def || !itemModel(id)) return;
+        if (ctx.sharedEdit) { ctx.sharedEdit({ kind: 'decorate', action: 'buy', target: id }); return; }
         if (save().coins < def.price) { sfx('error'); toast('Moedas insuficientes'); return; }
         save().coins -= def.price;
         state().stock[id] = Math.min(99, stockFor(id) + 1);
@@ -510,6 +525,10 @@ export function createFarmDecor(ctx) {
         setPanel, setCategory: id => { if (RECANTO_GARDEN_CATEGORIES.some(([key]) => key === id)) { panel.cat = id; renderPanel(); } },
         buy, place: id => startPlace(id, ctx.getPlayer()), rotate, confirm, cancel, moveSel, storeSel,
         moveTo, beginDrag, clearArea,
-        tap, floorPoint, update, sync, setWorld, dispose
+        tap, floorPoint, update, sync, setWorld, dispose, validateLive: canPlace,
+        syncLive() {
+            decor.selected = -1; decor.moving = -1; decor.ghost = null; decor.mode = 'idle';
+            sync();
+        }
     };
 }

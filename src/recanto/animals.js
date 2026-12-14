@@ -396,6 +396,7 @@ export function createAnimals(ctx) {
         if (!naming.a) { const id = naming.s; naming = null; buyNamed(id, name); return; }
         const a = naming.a, before = a.n;
         naming = null;
+        if (ctx.sharedEdit) { ctx.sharedEdit({ kind: 'purchase', action: 'rename', before, name }); render(); return; }
         if (name !== before) {
             a.t = animalPersonality(a).id; // a personalidade saía do nome: guarda a de hoje para não mudar junto
             const ent = ents.find(e => e.a === a);
@@ -445,6 +446,7 @@ export function createAnimals(ctx) {
     const offer = id => { if (!canBuy(id)) return; openHome = RECANTO_ANIMALS[id].home; buy(id); };
     const buyNamed = (id, name) => {
         if (!canBuy(id)) { render(); return; }
+        if (ctx.sharedEdit) { ctx.sharedEdit({ kind: 'purchase', action: 'animal', target: id, name }); render(); return; }
         const s = save(), d = RECANTO_ANIMALS[id];
         s.coins -= d.price; onCoins(); sfx('buy');
         list().push({ s: id, n: name, h: 0, f: 0, p: 0, t: RECANTO_ANIMAL_TRAITS[Math.floor(Math.random() * RECANTO_ANIMAL_TRAITS.length)] });
@@ -452,6 +454,7 @@ export function createAnimals(ctx) {
         toast(`${d.emoji} ${name} chegou! Dê ração ${RECANTO_FEED.emoji} para ela produzir.`);
     };
     const buyFeed = n => {
+        if (ctx.sharedEdit) { ctx.sharedEdit({ kind: 'purchase', action: 'feed', amount: n }); return; }
         const s = save(), cost = RECANTO_FEED.price * n;
         if (s.coins < cost) { sfx('error'); toast('Moedas insuficientes'); return; }
         s.coins -= cost; invAdd(s, RECANTO_FEED.key, n); onCoins(); sfx('buy'); persist(); render();

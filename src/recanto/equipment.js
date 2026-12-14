@@ -134,7 +134,7 @@ export function createEquipment(ctx) {
             if (!tree) return { kind: 'shop', label: 'Plantar uma muda (loja)', icon: 'ph-storefront', at: spot, run: () => ctx.openShop('gear') };
             const p = treeProgress(tree, Date.now(), speed());
             if (p < 1) return { kind: 'wait', label: `${fruit.emoji} em ${left((1 - p) * RECANTO_TREE.fruitMs / speed())}`, icon: 'ph-tree', at: spot, disabled: true };
-            return { kind: 'harvest', label: `Colher ${fruit.emoji} ×${RECANTO_TREE.fruits}`, icon: 'ph-basket', at: spot, anim: { name: 'Interact', speed: 1.2 }, run: () => {
+            return { kind: 'harvest', farmOp: { kind: 'equipment', action: 'fruit', target: id, before: String(tree.h) }, label: `Colher ${fruit.emoji} ×${RECANTO_TREE.fruits}`, icon: 'ph-basket', at: spot, anim: { name: 'Interact', speed: 1.2 }, run: () => {
                 ctx.invAdd(getSave(), fruit.key, RECANTO_TREE.fruits);
                 tree.h = Date.now();
                 treeTimer = 0;

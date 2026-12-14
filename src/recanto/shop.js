@@ -40,6 +40,7 @@ export function createShop(ctx) {
 
     const buySeed = (id, n) => {
         const crop = RECANTO_CROPS[id], s = getSave(), q = count(n);
+        if (ctx.sharedEdit) { ctx.sharedEdit({ kind: 'purchase', action: 'seed', target: id, amount: q }); return; }
         if (!crop) return;
         const inSeason = crop.seasons.includes(recantoSeasonIndex(ctx.clockNow())), day = ctx.today();
         if (!inSeason && greenhouseSeedsLeft(s, day) < q) { sfx('error'); toast('A estufa já vendeu as sementes de hoje'); return; }
@@ -49,6 +50,7 @@ export function createShop(ctx) {
         done(`+${q} ${crop.emoji} semente${q > 1 ? 's' : ''}`);
     };
     const buySurprise = () => {
+        if (ctx.sharedEdit) { ctx.sharedEdit({ kind: 'purchase', action: 'surprise' }); return; }
         if (!pay(RECANTO_SURPRISE.price)) return;
         const crop = RECANTO_CROPS[surpriseSeed(recantoSeasonIndex(ctx.clockNow()))];
         addSeed(crop.id, 1);
@@ -56,6 +58,7 @@ export function createShop(ctx) {
     };
     const buyItem = (id, n) => {
         const item = ITEMS[id], q = count(n);
+        if (ctx.sharedEdit) { ctx.sharedEdit({ kind: 'purchase', action: 'item', target: id, amount: q }); return; }
         if (!item || !pay(item.price * q)) return;
         const s = getSave();
         invAdd(s, item.key, q);
@@ -63,6 +66,7 @@ export function createShop(ctx) {
         done(id === 'sprinkler' ? `${item.emoji} Escolha um quadrado da plantação para o aspersor` : `+${q} ${item.emoji} ${item.name}`);
     };
     const buyGreenhouse = () => {
+        if (ctx.sharedEdit) { ctx.sharedEdit({ kind: 'purchase', action: 'greenhouse' }); return; }
         const s = getSave();
         if (hasGreenhouse(s) || !pay(RECANTO_GREENHOUSE.price)) return;
         s.gear = { ...(s.gear || {}), gh: 1 };
@@ -70,6 +74,7 @@ export function createShop(ctx) {
         done('🏡 Estufa montada, a leste da plantação');
     };
     const buyTree = id => {
+        if (ctx.sharedEdit) { ctx.sharedEdit({ kind: 'purchase', action: 'tree', target: id }); return; }
         const s = getSave(), tree = RECANTO_TREES[id];
         if (!tree || treeOf(s, id) || !pay(RECANTO_TREE.price)) return;
         s.gear = { ...(s.gear || {}), tr: { ...(s.gear?.tr || {}), [id]: { t: Date.now(), h: 0 } } };
@@ -77,6 +82,7 @@ export function createShop(ctx) {
         done(`${tree.emoji} ${tree.name} plantada no pomar, ao sul da loja`);
     };
     const buyPerk = id => {
+        if (ctx.sharedEdit) { ctx.sharedEdit({ kind: 'purchase', action: 'perk', target: id }); return; }
         const s = getSave(), perk = RECANTO_PERKS[id], cost = perk ? perkNextPrice(s, id) : null;
         if (cost === null || !pay(cost)) return;
         const level = perkLevel(s, id) + 1;

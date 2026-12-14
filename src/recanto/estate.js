@@ -201,6 +201,11 @@ export function createEstate(ctx) {
     const buy = () => {
         if (!target) return;
         const s = save();
+        if (ctx.sharedEdit) {
+            const action = target.type === 'build' ? 'building' : target.type;
+            if (ctx.sharedEdit({ kind: 'estate', action, target: target.id, level: s.field })) close();
+            return;
+        }
         if (target.type === 'field') {
             const lv = s.field | 0;
             if (lv >= FIELD_MAX_LEVEL || !pay(FIELD_LEVEL_PRICES[lv])) return;
@@ -223,6 +228,10 @@ export function createEstate(ctx) {
     };
     const build = what => {
         if (target?.type !== 'plot') return;
+        if (ctx.sharedEdit) {
+            if (ctx.sharedEdit({ kind: 'estate', action: 'build', target: target.id, model: what })) close();
+            return;
+        }
         const s = save(), id = target.id, p = RECANTO_PLOTS[id];
         if (s.plots?.[id]?.k !== '') return;
         if (what === 'field') {

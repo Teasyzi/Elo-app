@@ -286,3 +286,5 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 **Ao vivo · etapa B implementada para trabalho, caixa de venda e comida.** A visita recebe diferenças da fazenda e o dono valida os comandos e grava. Os testes com dois clientes locais passaram. Compras, construção e decoração da visita e a conferência prolongada em dois aparelhos estão em aberto.
 
 **Ao vivo · etapa C implementada.** Banco, mãos dadas, dança, abraço, pesca e animais sincronizados, e espaço para os dois na foto da vila. As poses do abraço foram geradas no Blender 4.5. Falta testar as cenas numa sessão longa em dois aparelhos.
+
+**Ações do par ampliadas.** Compras, construção e decoração entraram no protocolo da fazenda compartilhada. A travessia do portal foi corrigida e conferida com Ana e Beto em dois perfis locais do Edge. Próximo passo é a validação do APK sobre a rc6 e uma partida em dois aparelhos. As chaves MIN_ANDROID_VERSION e RECANTO_LIVE continuam desativadas para o deploy inicial.

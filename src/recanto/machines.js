@@ -166,6 +166,7 @@ export function createMachines(ctx) {
     const buy = id => {
         const s = save(), def = RECANTO_MACHINES[id];
         if (!def || def.building || machines()[id]) return;
+        if (ctx.sharedEdit) { ctx.sharedEdit({ kind: 'purchase', action: 'machine', target: id }); return; }
         if (s.coins < def.price) { sfx('error'); toast(`Faltam 🪙 ${price(def.price - s.coins)}`); return; }
         s.coins -= def.price;
         machines()[id] = { n: 0, g: 0, s: 0 };

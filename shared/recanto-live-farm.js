@@ -1,12 +1,13 @@
 import { RECANTO_CROPS, RECANTO_ENERGY_COST, RECANTO_FIELD, recantoCropProgress, recantoOrderDay } from './recanto.js';
 import { RECANTO_ADUBO, cellInRects, unlockedFieldRects } from './recanto-farm.js';
-import { RECANTO_LUCKY, doubleChance, soilBoost } from './recanto-perks.js';
+import { RECANTO_LUCKY, RECANTO_SPRINKLER, doubleChance, soilBoost } from './recanto-perks.js';
 import { RECANTO_CARE_BOOST } from './recanto-visits.js';
 import { toolCells, toolNow } from './recanto-tools.js';
 import {
     RECANTO_ANIMALS, RECANTO_ANIMAL_AREAS, RECANTO_ANIMAL_HEARTS_MAX, RECANTO_FEED, RECANTO_GOLD_CHANCE_PER_HEART,
     animalHearts, animalProgress, productInfo
 } from './recanto-animals.js';
+import { applyLiveEdit, cleanLiveEdit } from './recanto-live-edit.js';
 import { RECANTO_MACHINES, RECANTO_WORKSHOP, machinePlan, machineProgress } from './recanto-machines.js';
 
 export const LIVE_FARM_FIELDS = ['coins', 'inv', 'tiles', 'stats', 'field', 'plots', 'furn', 'builds',
@@ -63,13 +64,14 @@ export function mergeLiveFarm(farm, patch, complete) {
 
 const TILE_KEY = /^\d{1,2},\d{1,2}$/;
 export const liveTileProof = tile => tile ? [tile.c || '', tile.w ? 1 : 0, tile.f || 0, tile.h || 0, tile.s || 0].join('|') : '-';
-const CELL_TYPES = new Set(['till', 'plant', 'water', 'fertilize', 'harvest']);
+const CELL_TYPES = new Set(['till', 'plant', 'water', 'fertilize', 'harvest', 'sprinkler-place', 'sprinkler-store']);
 const ANIMAL_TYPES = new Set(['feed', 'pet', 'collect']);
 const MACHINE_TYPES = new Set(['start-machine', 'collect-machine']);
 
 export function cleanFarmCommand(cmd) {
     if (!isRecord(cmd) || typeof cmd.kind !== 'string') return null;
     const { kind, item, target, before } = cmd;
+    if (['purchase', 'estate', 'decorate', 'equipment'].includes(kind)) return cleanLiveEdit(cmd);
     const next = { kind };
     if (item != null) {
         if (typeof item !== 'string' || !/^[a-z]+:[a-z_]+$/.test(item)) return null;
@@ -111,7 +113,11 @@ function fieldCommand(farm, command, position, now, speed, random) {
         const [a, b] = key.split(',').map(Number);
         const tile = farm.tiles[key];
         if (!area.has(key) || !cellInRects(rects, a, b) || liveTileProof(tile) !== previous) return null;
-        if (kind === 'till' && !tile) next.push([key, { c: '', w: 0 }]);
+        if (kind === 'sprinkler-place' && !tile?.c && !tile?.s && count(farm, RECANTO_SPRINKLER.key)) {
+            next.push([key, { c: '', w: 0, s: 1, d: 0, n: 0 }]);
+        } else if (kind === 'sprinkler-store' && tile?.s) {
+            next.push([key, { c: '', w: 0 }]);
+        } else if (kind === 'till' && !tile) next.push([key, { c: '', w: 0 }]);
         else if (kind === 'plant' && tile && !tile.c && !tile.s) next.push([key, { c: seed.id, w: 0 }]);
         else if (kind === 'water' && tile?.c && !tile.w && !tile.s) next.push([key, { ...tile, w: now, h: 1 }]);
         else {
@@ -134,6 +140,8 @@ function fieldCommand(farm, command, position, now, speed, random) {
         }
     }
     if (kind === 'plant' || kind === 'fertilize') add(farm, item, -next.length);
+    if (kind === 'sprinkler-place') add(farm, RECANTO_SPRINKLER.key, -1);
+    if (kind === 'sprinkler-store') add(farm, RECANTO_SPRINKLER.key, 1);
     if (kind === 'till') energy = -Math.round(reach.cost * next.length * 10) / 10;
     if (kind === 'water') { water = -next.length; energy = -next.length * RECANTO_ENERGY_COST.water; }
     if (kind === 'water' || kind === 'till') progress.push([kind, '', next.length]);
@@ -186,7 +194,7 @@ function machineCommand(farm, { kind, target, before, item }, position, now, spe
     return true;
 }
 
-export function resolveLiveFarmCommand(farm, command, position, { now = Date.now(), speed = 1, random = Math.random } = {}) {
+export function resolveLiveFarmCommand(farm, command, position, { now = Date.now(), gameNow = now, speed = 1, random = Math.random, validateDecor, validatePlan } = {}) {
     command = cleanFarmCommand(command);
     if (!command || !position) return null;
     const next = takeLiveFarm(farm);
@@ -198,6 +206,8 @@ export function resolveLiveFarmCommand(farm, command, position, { now = Date.now
         if (!animalCommand(next, command, position, now, speed, random)) return null;
     } else if (MACHINE_TYPES.has(command.kind)) {
         if (!machineCommand(next, command, position, now, speed)) return null;
+    } else if (['purchase', 'estate', 'decorate', 'equipment'].includes(command.kind)) {
+        if (!applyLiveEdit(next, command, position, { now, gameNow, random, speed, validateDecor, validatePlan })) return null;
     } else if (command.kind === 'eat') {
         const { item } = command;
         const food = cropOf(item) || (item?.startsWith('prod:') && productInfo(item));

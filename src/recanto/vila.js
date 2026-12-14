@@ -106,7 +106,7 @@ export function createVila(ctx) {
     const colliders = [];
     let fireLight = null, photoStool = null, ground = null, water = null, town = null;
     const villagers = createVillagers({ ctx, group, origin: O, talks: () => talks });
-    let built = false, loading = null;
+    let built = false, loading = null, disposed = false;
 
     // Portão do lado da fazenda (sempre presente).
     const farmGate = makeGate(VILA_NAME);
@@ -120,6 +120,7 @@ export function createVila(ctx) {
 
     const W = (x, z) => ({ x: O.x + x, z: O.z + z });
     const build = assets => {
+        if (disposed) return;
         // Chão: grama, praça de pedra, caminhos de terra e o lago.
         ground = createGround({ x: O.x, z: O.z, half: HALF, size: HALF * 2 + 100 });
         group.add(ground.mesh);
@@ -179,7 +180,7 @@ export function createVila(ctx) {
     };
 
     const ensure = () => {
-        if (built) return Promise.resolve();
+        if (built || disposed) return Promise.resolve();
         if (!loading) loading = loadVilaAssets().then(build).catch(error => { loading = null; throw error; });
         return loading;
     };
@@ -395,6 +396,7 @@ export function createVila(ctx) {
         },
         nearFarmGate: player => Math.hypot(player.x - FARM_GATE.x, player.z - FARM_GATE.z) < FARM_GATE.r,
         dispose() {
+            if (disposed) return;
             disposed = true;
             ground?.dispose();
             water?.dispose();

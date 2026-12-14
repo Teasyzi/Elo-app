@@ -7,6 +7,7 @@
 // Móveis: piso quadriculado (HOUSE_CELL), cada móvel ocupa um retângulo de quadradinhos e gira de 90 em 90°.
 
 import * as THREE from 'three';
+import { furnitureProof } from '../../shared/recanto-live-edit.js';
 import { loadInteriorAssets } from './world-assets.js';
 import {
     HOUSE_CELL, HOUSE_DOOR_WIDTH, HOUSE_FURNITURE_CATEGORIES, HOUSE_MAX_ITEMS, HOUSE_WALL_HEIGHT,
@@ -479,6 +480,8 @@ export function createHouses(ctx) {
         const block = cur.inTheWay(plan);
         if (block.length) { const def = RECANTO_FURNITURE[block[0].i]; sfx('error'); toast(`${def.emoji} ${def.name} está no caminho. Mude esse móvel de lugar primeiro.`); return false; }
         const d = cur.data();
+        if (ctx.sharedEdit) return ctx.sharedEdit({ kind: 'decorate', action: 'plan', plot: cur.plotId,
+            before: JSON.stringify(d.pl?.[d.m] || null), plan: packPlan(plan) });
         d.pl = { ...(d.pl || {}), [d.m]: packPlan(plan) };
         persist(); cur.rebuild(); return true;
     };
@@ -519,6 +522,10 @@ export function createHouses(ctx) {
         if (what === 'room') { panel.room = value; sfx('select'); renderPanel(); return; }
         if (what === 'undo') {
             const d = cur.data(), pl = { ...(d.pl || {}) };
+            if (ctx.sharedEdit) {
+                applyPlan(readPlan(cur.base(), before));
+                return;
+            }
             if (before) pl[d.m] = before; else delete pl[d.m];
             if (Object.keys(pl).length) d.pl = pl; else delete d.pl;
             persist(); cur.rebuild(); sfx('select'); renderPanel(); return;
@@ -530,6 +537,7 @@ export function createHouses(ctx) {
 
     // ---------- Decorar ----------
     const setDecor = on => {
+        if (on && ctx.canEdit?.() === false) return;
         decor.on = on && !!cur; decor.wall = null; decor.mode = 'idle'; decor.sel = -1; decor.ghost = null; decor.from = -1;
         if (!decor.on) panel.open = false;
         cur?.buildFurniture(); refreshMarks(); renderHud(); renderPanel();
@@ -582,6 +590,10 @@ export function createHouses(ctx) {
         if (!it) return;
         const r = (it.r + 1) % 4;
         if (!cur.canPlace(it.i, it.x, it.z, r, decor.sel)) { sfx('error'); toast('Não cabe girado aqui'); return; }
+        if (ctx.sharedEdit) {
+            ctx.sharedEdit({ kind: 'decorate', action: 'place', plot: cur.plotId, index: decor.sel, before: furnitureProof(it), furniture: { ...it, r } });
+            return;
+        }
         it.r = r; persist(); cur.buildFurniture(); refreshMarks(); sfx('select');
     };
     const confirm = () => {
@@ -590,6 +602,12 @@ export function createHouses(ctx) {
         if (!cur.canPlace(g.id, g.x, g.z, g.r, decor.from)) { sfx('error'); toast('Não cabe aqui'); return; }
         const d = cur.data();
         const c = cleanDye(g.id, g.c);
+        if (ctx.sharedEdit) {
+            const old = d.it[decor.from];
+            const furniture = { i: g.id, x: g.x, z: g.z, r: g.r, c };
+            if (ctx.sharedEdit({ kind: 'decorate', action: 'place', plot: cur.plotId, index: decor.from, before: furnitureProof(old), furniture })) cancel();
+            return;
+        }
         if (decor.from >= 0) { const it = d.it[decor.from]; Object.assign(it, { x: g.x, z: g.z, r: g.r }); if (c) it.c = c; else delete it.c; }
         else {
             furn()[g.id] = (furn()[g.id] || 0) - 1;
@@ -616,6 +634,10 @@ export function createHouses(ctx) {
     const storeSel = () => {
         const d = cur?.data(), it = d?.it[decor.sel];
         if (!it) return;
+        if (ctx.sharedEdit) {
+            if (ctx.sharedEdit({ kind: 'decorate', action: 'store', plot: cur.plotId, index: decor.sel, before: furnitureProof(it) })) cancel();
+            return;
+        }
         d.it.splice(decor.sel, 1);
         furn()[it.i] = Math.min(99, (furn()[it.i] || 0) + 1);
         decor.sel = -1;
@@ -630,6 +652,10 @@ export function createHouses(ctx) {
         const id = it.id || it.i, colors = cleanDye(id, it.c) || FURNITURE_PARTS[id].map(() => '');
         colors[panel.part] = value || '';
         const c = cleanDye(id, colors);
+        if (ctx.sharedEdit && decor.mode !== 'place') {
+            if (!live) ctx.sharedEdit({ kind: 'decorate', action: 'place', plot: cur.plotId, index: decor.sel, before: furnitureProof(it), furniture: { ...it, c } });
+            return;
+        }
         if (c) it.c = c; else delete it.c;
         if (decor.mode === 'place') refreshMarks(); else cur.buildFurniture();
         if (live) return;
@@ -655,6 +681,7 @@ export function createHouses(ctx) {
     const buyFurniture = (id, player) => {
         const def = RECANTO_FURNITURE[id], s = save();
         if (!def || !cur) return;
+        if (ctx.sharedEdit) { ctx.sharedEdit({ kind: 'decorate', action: 'buy', plot: cur.plotId, target: id }); return; }
         if (def.wardrobe && hasWardrobe()) { toast('Você já tem um guarda-roupa'); return; }
         if (s.coins < def.price) { sfx('error'); toast(`Faltam 🪙 ${price(def.price - s.coins)}`); return; }
         s.coins -= def.price;
@@ -667,6 +694,7 @@ export function createHouses(ctx) {
         if (!cur) return;
         const H = cur, d = H.data(), s = save(), def = RECANTO_HOUSES[id];
         if (!def || d.m === id || !houseFitsPlot(def, H.plotId)) return;
+        if (ctx.sharedEdit) { ctx.sharedEdit({ kind: 'decorate', action: 'model', plot: H.plotId, model: id, target: d.m }); return; }
         if (!d.hs.includes(id)) {
             if (s.coins < def.price) { sfx('error'); toast(`Faltam 🪙 ${price(def.price - s.coins)}`); return; }
             s.coins -= def.price; d.hs.push(id); onCoins(); sfx('buy');
@@ -798,6 +826,13 @@ export function createHouses(ctx) {
     return {
         get inside() { return !!cur; },
         get plotId() { return cur?.plotId ?? null; },
+        validateLive(plot, item, ignore) { return !!assets && !!houses.get(plot)?.canPlace(item.i, item.x, item.z, item.r, ignore); },
+        validateLivePlan(plot, raw) {
+            const H = houses.get(plot);
+            if (!H) return null;
+            const plan = readPlan(H.base(), raw);
+            return lockedRooms(H.base(), plan).length || H.inTheWay(plan).length ? null : packPlan(plan);
+        },
         get decorating() { return !!cur && decor.on; },
         get panelOpen() { return panel.open; },
         get stage() { return stage(); },
@@ -807,9 +842,15 @@ export function createHouses(ctx) {
         doorOf: pid => { const H = houses.get(pid); return H ? { ...doorSpot(H, false), front: H.plot.front, x0: H.cx - H.model().w / 2, x1: H.cx + H.model().w / 2 } : null; },
         contains: (x, z, pad = 0.3) => [...houses.values()].some(H => H.near(x, z, pad)),
         rebuildAll: () => { sync(); houses.forEach(H => H.rebuild()); },
+        syncLive() {
+            decor.sel = -1; decor.from = -1; decor.ghost = null; decor.mode = 'idle'; decor.wall = null;
+            sync();
+            houses.forEach(H => H.rebuild());
+            renderPanel(); renderHud();
+        },
         decor: on => setDecor(on),
         openPanel: tabId => {
-            if (!cur) return;
+            if (!cur || ctx.canEdit?.() === false) return;
             if (tabId === 'finish' && !(panel.open && panel.tab === 'finish')) { before = cur.data().pl?.[cur.data().m] || null; panel.room = cur.at ? roomOf(cur.at.x, cur.at.z) : 0; }
             if (tabId === 'dye') panel.part = 0;
             decor.on = true; panel = { ...panel, open: true, tab: tabId || panel.tab }; renderPanel(); renderHud(); refreshMarks();

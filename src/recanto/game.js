@@ -831,6 +831,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
     let testWeekShift = 0;
     let liveFarm = null, pairEnergy = false;
+    const sharedEdit = visiting ? command => liveFarm?.submit(command) : null;
     const ownResources = () => visiting && liveFarm?.joined ? mine : save;
     const energyNow = (source = ownResources()) => recantoEnergyNow(
         source.energy, source.energyAt, Date.now(), speed() * (pairEnergy ? 1.25 : 1), energyMax(source)
@@ -892,7 +893,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     let mailbox = null; // criado mais abaixo, ao lado da porta
     const clearFront = () => { const door = house.doorOf('p1'); if (door) scenery.clearDoor(door); };
     const house = createHouses({
-        scene, lambert, ground, staticMeshes, root, toast, sfx, persist,
+        scene, lambert, ground, staticMeshes, root, toast, sfx, persist, sharedEdit,
+        canEdit: () => !visiting || !!liveFarm?.joined,
         getSave: () => save,
         onCoins: () => { coinHold = 0; },
         onBuilt: () => { if (renderer) applyShadowFlags(); if (mailbox) { mailbox.place(); clearFront(); occludersAge = Infinity; } } // paredes novas: sombra, correio e câmera
@@ -900,7 +902,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     house.preload().catch(e => console.warn('Recanto: móveis indisponíveis', e));
     let fieldRects = unlockedFieldRects(save);
     const estate = createEstate({
-        scene, lambert, ground, root, toast, sfx, persist,
+        scene, lambert, ground, root, toast, sfx, persist, sharedEdit,
         getSave: () => save,
         onCoins: () => { coinHold = 0; },
         onBuilt: () => { if (renderer) applyShadowFlags(); },
@@ -908,21 +910,21 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     });
     // Bancada de ferramentas (bloco C4), no Celeiro aberto.
     const toolBench = createToolBench({
-        scene, lambert, root, toast, sfx, persist,
+        scene, lambert, root, toast, sfx, persist, sharedEdit,
         getSave: () => save,
         onCoins: () => { coinHold = 0; },
         onChange: () => { lastHotbar = ''; }
     });
     // Oficina de máquinas e moinho (bloco C6).
     const workshop = createMachines({
-        scene, lambert, root, toast, sfx, persist, fx, burst, invAdd, invCount, slotFor,
+        scene, lambert, root, toast, sfx, persist, sharedEdit, fx, burst, invAdd, invCount, slotFor,
         getSave: () => save,
         onCoins: () => { coinHold = 0; },
         speed: () => speed()
     });
     // Animais (bloco C5): galinheiro e celeiro.
     const animals = createAnimals({
-        scene, root, toast, sfx, persist, fx, burst, invAdd, invCount, slotFor, blob,
+        scene, root, toast, sfx, persist, sharedEdit, fx, burst, invAdd, invCount, slotFor, blob,
         voice: audio.animal, isNight: () => lastNight, away: () => inVila || house.inside,
         obstacles: () => blockers(), housed: (x, z, r) => house.contains(x, z, r), paused: () => menuOpen(),
         getSave: () => save,
@@ -1006,12 +1008,12 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         left: () => visiting ? guestFishing() : vila.gameLeft(), coins: () => visiting ? null : $('coins')
     });
     farmDecor = createFarmDecor({
-        scene, root, getSave: () => save, persist, toast, sfx, makeProp, staticMeshes,
+        scene, root, getSave: () => save, persist, toast, sfx, makeProp, staticMeshes, sharedEdit,
         worldGet: (pack, name) => worldAssets?.get(pack, name) || null,
         getColliders: () => colliders.concat(estate.colliders, animals.colliders, toolBench.colliders, workshop.colliders, equipment.colliders, mailbox.colliders, vila.farmColliders),
         getFieldRects: () => fieldRects,
         getPlayer: () => player,
-        canEdit: () => !visiting && !inVila && !house.inside && !!player.char,
+        canEdit: () => (!visiting || !!liveFarm?.joined) && !inVila && !house.inside && !!player.char,
         onCoins: () => { coinHold = 0; updateCoins(); },
         onBuilt: () => { if (renderer) applyShadowFlags(); }
     });
@@ -1103,7 +1105,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
 
     // ---------- Loja da fazenda (shop.js) ----------
     const shop = createShop({
-        el: $('shop'), getSave: () => save, persist, sfx, toast, invAdd, invCount,
+        el: $('shop'), getSave: () => save, persist, sfx, toast, invAdd, invCount, sharedEdit,
         clockNow: () => clockNow(),
         today: () => recantoOrderDay(clockNow()),
         onCoins: () => updateCoins(),
@@ -1657,6 +1659,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
 
     // ---------- Ações ----------
     let sprinklerAsk = { key: '', at: 0 };
+    const shareMenu = action => liveFarm?.joined && !action.farmOp ? { ...action, visitOk: true } : action;
     const commandCells = (kind, cells, item) => {
         const keys = cells.map(({ i, j }) => tileKey(i, j));
         return { kind, target: keys[0], item, before: keys.map(key => [key, liveTileProof(save.tiles[key])]) };
@@ -1686,17 +1689,17 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             const mb = mailbox.actionAt(player);
             if (mb) return mb;
             const animal = animals.actionAt(player);
-            if (animal) return animal;
+            if (animal) return shareMenu(animal);
             const tb = toolBench.actionAt(player);
-            if (tb) return tb;
+            if (tb) return shareMenu(tb);
             const mach = workshop.actionAt(player);
-            if (mach) return mach;
+            if (mach) return shareMenu(mach);
             const est = estate.actionAt(player);
-            if (est) return est;
+            if (est) return shareMenu(est);
             const eq = equipment.actionAt(player);
-            if (eq) return eq;
+            if (eq) return eq.kind === 'shop' ? shareMenu(eq) : eq;
         }
-        if (near(SPOTS.shop)) return { kind: 'shop', label: 'Loja da fazenda', icon: 'ph-storefront', run: () => shop.open() };
+        if (near(SPOTS.shop)) return shareMenu({ kind: 'shop', label: 'Loja da fazenda', icon: 'ph-storefront', run: () => shop.open() });
         if (near(SPOTS.well)) {
             const resources = ownResources();
             const wMax = waterMax(resources);
@@ -1743,7 +1746,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             if (t?.s) {
                 // Dois toques para guardar: quem está plantando em volta não tira o aspersor sem querer.
                 const sure = sprinklerAsk.key === key && performance.now() - sprinklerAsk.at < 3000;
-                return { kind: 'house', label: sure ? `Guardar mesmo? ${RECANTO_SPRINKLER.emoji}` : `Guardar aspersor (${sprinklerLeft(t, recantoOrderDay(clockNow()))} regas hoje)`, icon: 'ph-drop-half-bottom', tile, anim: sure ? { name: 'PickUp', speed: 1.1 } : null, run: () => {
+                return { kind: 'house', visitOk: !sure && !!liveFarm?.joined, farmOp: sure ? commandCells('sprinkler-store', [tile]) : null, label: sure ? `Guardar mesmo? ${RECANTO_SPRINKLER.emoji}` : `Guardar aspersor (${sprinklerLeft(t, recantoOrderDay(clockNow()))} regas hoje)`, icon: 'ph-drop-half-bottom', tile, anim: sure ? { name: 'PickUp', speed: 1.1 } : null, run: () => {
                     if (!sure) { sprinklerAsk = { key, at: performance.now() }; sfx('select'); return; }
                     save.tiles[key] = { c: '', w: 0 };
                     invAdd(save, RECANTO_SPRINKLER.key, 1); save.sel = RECANTO_SPRINKLER.key;
@@ -1751,7 +1754,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 } };
             }
             if (!t?.c && save.sel === RECANTO_SPRINKLER.key && invCount(save, RECANTO_SPRINKLER.key) > 0) {
-                return { kind: 'water', label: `Colocar aspersor ${RECANTO_SPRINKLER.emoji}`, icon: 'ph-drop-half-bottom', tile, anim: { name: 'PickUp', speed: 1.1 }, run: () => {
+                return { kind: 'water', farmOp: commandCells('sprinkler-place', [tile]), label: `Colocar aspersor ${RECANTO_SPRINKLER.emoji}`, icon: 'ph-drop-half-bottom', tile, anim: { name: 'PickUp', speed: 1.1 }, run: () => {
                     save.tiles[key] = { c: '', w: 0, s: 1, d: 0, n: 0 };
                     invAdd(save, RECANTO_SPRINKLER.key, -1);
                     equipment.syncSprinklers(); burst(at, 'till'); sfx('plant'); cropsDirty = true;
@@ -2683,17 +2686,26 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         }) : null;
         if (live && !live.simulated && (!visiting || (mySaver && myFarm.pick !== 'ask'))) {
             liveFarm = attachLiveFarm({
-                live, owner: visiting ? visit.ownerUid : uid, visiting, farm: save, place: getLivePlace, speed, progress: progressOrder,
-                toast, persist,
-                changed(fields) {
+                live, owner: visiting ? visit.ownerUid : uid, visiting, farm: save, place: getLivePlace, speed, clockNow, progress: progressOrder,
+                validateDecor: (plot, item, index) => plot ? house.validateLive(plot, item, index) : farmDecor.validateLive(item, index),
+                validatePlan: house.validateLivePlan, toast, persist,
+                changed(fields, previousGear) {
+                    if (!visiting && fields.includes('gear')) {
+                        if (!previousGear?.gh && save.gear?.gh) farmDecor.clearArea(GREENHOUSE_BOX);
+                        for (const id of Object.keys(save.gear?.tr || {})) {
+                            if (!previousGear?.tr?.[id]) farmDecor.clearArea(treeBox(id));
+                        }
+                    }
                     if (fields.includes('field') || fields.includes('plots') || fields.includes('builds') || fields.includes('gear')) {
                         fieldRects = unlockedFieldRects(save);
                         estate.rebuild(); house.sync(); equipment.sync(); toolBench.sync();
                     }
-                    if (fields.includes('garden')) farmDecor.sync();
+                    if (fields.includes('plots') || fields.includes('furn')) house.syncLive();
+                    if (fields.includes('garden')) farmDecor.syncLive();
                     if (fields.includes('tiles')) { cropsDirty = true; equipment.syncSprinklers(); }
-                    if (fields.includes('animals')) animals.sync();
+                    if (fields.includes('animals')) { animals.sync(); animals.render(); }
                     if (fields.includes('machines')) workshop.sync();
+                    if (fields.includes('coins') || fields.includes('gear') || fields.includes('perks') || fields.includes('inv')) shop.render();
                     if (fields.includes('coins')) updateCoins();
                     lastHotbar = '';
                     lastActionKey = '';

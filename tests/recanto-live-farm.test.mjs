@@ -143,3 +143,50 @@ test('dois clientes convergem após colher e uma repetição não dá outra colh
         delete globalThis.document;
     }
 });
+
+test('compras e construção debitam o preço da fazenda e respeitam a posição e a revisão', () => {
+    const farm = newFarmState(now);
+    farm.coins = 10_000;
+    const seed = { kind: 'purchase', action: 'seed', target: 'wheat', amount: 3 };
+    assert.equal(resolveLiveFarmCommand(farm, seed, pos(40, 40), { now }), null);
+    const bought = apply(farm, resolveLiveFarmCommand(farm, seed, pos(-7.6, 6.4), { now }));
+    assert.equal(bought.coins, 9_991);
+    assert.equal(bought.inv['seed:wheat'], 3);
+    const expand = { kind: 'estate', action: 'field', level: 0 };
+    const grown = apply(bought, resolveLiveFarmCommand(bought, expand, pos(0.9, 8.4), { now }));
+    assert.equal(grown.field, 1);
+    assert.equal(grown.coins, 9_841);
+    assert.equal(resolveLiveFarmCommand(grown, expand, pos(0.9, 8.4), { now }), null);
+});
+
+test('decoração conserva estoque e usa a validação de colisão da fazenda', async () => {
+    const { furnitureProof } = await import('../shared/recanto-live-edit.js');
+    const farm = newFarmState(now);
+    farm.coins = 5_000;
+    const bought = apply(farm, resolveLiveFarmCommand(farm, { kind: 'decorate', action: 'buy', target: 'wildflowers' }, pos(1, 2), { now }));
+    const furniture = { i: 'wildflowers', x: 12, z: 18, r: 0 };
+    const place = { kind: 'decorate', action: 'place', furniture };
+    assert.equal(resolveLiveFarmCommand(bought, place, pos(1, 2), { now, validateDecor: () => false }), null);
+    const decorated = apply(bought, resolveLiveFarmCommand(bought, place, pos(1, 2), { now, validateDecor: () => true }));
+    assert.deepEqual(decorated.garden.items, [furniture]);
+    assert.equal(decorated.garden.stock.wildflowers, undefined);
+    const store = { kind: 'decorate', action: 'store', index: 0, before: furnitureProof(furniture) };
+    const kept = apply(decorated, resolveLiveFarmCommand(decorated, store, pos(1, 2), { now }));
+    assert.equal(kept.garden.items.length, 0);
+    assert.equal(kept.garden.stock.wildflowers, 1);
+});
+
+test('móveis internos e paredes exigem a área da casa e o estado anterior correto', () => {
+    const farm = newFarmState(now);
+    farm.coins = 1000;
+    const buy = { kind: 'decorate', action: 'buy', target: 'chair', plot: 'p1' };
+    assert.equal(resolveLiveFarmCommand(farm, buy, pos(-4, -9), { now }), null);
+    const inside = { ...pos(-4, -9), area: 'p1' };
+    const bought = apply(farm, resolveLiveFarmCommand(farm, buy, inside, { now }));
+    assert.equal(bought.furn.chair, 1);
+    const edit = { kind: 'decorate', action: 'plan', plot: 'p1', before: 'null', plan: { door: 3 } };
+    assert.equal(resolveLiveFarmCommand(bought, edit, inside, { now, validatePlan: () => null }), null);
+    const planned = apply(bought, resolveLiveFarmCommand(bought, edit, inside, { now, validatePlan: () => ({ door: 3 }) }));
+    assert.deepEqual(planned.plots.p1.pl.casinha, { door: 3 });
+    assert.equal(resolveLiveFarmCommand(planned, edit, inside, { now, validatePlan: () => ({ door: 4 }) }), null);
+});
