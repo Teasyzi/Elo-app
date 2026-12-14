@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { interpolatePartner } from '../../shared/recanto-live.js';
+import { LIVE_EMOTES_ENABLED, interpolatePartner, isLiveEmote } from '../../shared/recanto-live.js';
 import { cleanLook } from './look.js';
 import { buildCharacter } from './character.js';
 import { loadCharacter } from './character-gltf.js';
@@ -69,6 +69,7 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
         },
         action(action, place, area) {
             if (!avatar || action.place !== place || action.area !== area) return;
+            if (!LIVE_EMOTES_ENABLED && isLiveEmote(action)) return;
             if (avatar.act) avatar.act(action.name, { speed: action.speed, upTo: action.upTo, prop: action.prop });
             else avatar.swing();
         },
@@ -120,7 +121,7 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
                 gait: motion === 'run' ? 'run' : 'walk', airborne: motion === 'jump'
             });
             angler.frame(avatar, frame.fishing, time);
-            const kind = pair?.kind || (motion === 'sit' && frame.bench && local?.motion === 'sit' && local.bench ? 'hands' : null);
+            const kind = pair?.kind || (LIVE_EMOTES_ENABLED && motion === 'sit' && frame.bench && local?.motion === 'sit' && local.bench ? 'hands' : null);
             if (kind === 'hands' || kind === 'hug') posePairCharacter(avatar, local, kind, pair && { ...pair, leader: !pair.leader });
             showNameAt(x, y, z);
         },

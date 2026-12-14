@@ -68,6 +68,7 @@ import { createPairGestures } from './live-gestures.js';
 import { posePairCharacter } from './partner-pose.js';
 import { easeBetween, handSlot, hugSlot, HUG_DURATION } from './pair-motion.js';
 import { liveTileProof } from '../../shared/recanto-live-farm.js';
+import { LIVE_EMOTES_ENABLED } from '../../shared/recanto-live.js';
 
 const FIELD = RECANTO_FIELD;
 // Centro da plantação inicial (3×3), para o tutorial apontar.
@@ -179,13 +180,13 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             <div id="recanto-live-controls" class="live-card" data-live="card" role="group" aria-label="Ações com o par" hidden>
                 <p class="live-status" data-live="status" aria-live="polite"></p>
                 <p data-live="note" hidden></p>
-                <div data-live="gestures" hidden>
+                ${LIVE_EMOTES_ENABLED ? `<div data-live="gestures" hidden>
                     <button type="button" data-gesture-kind="hands"><i class="ph-bold ph-handshake" aria-hidden="true"></i>Mãos dadas</button>
                     <button type="button" data-gesture-kind="dance"><i class="ph-bold ph-music-notes" aria-hidden="true"></i>Dançar</button>
                     <button type="button" data-gesture-kind="hug"><i class="ph-bold ph-heart" aria-hidden="true"></i>Abraçar</button>
                     <button type="button" data-gesture="yes" hidden>Aceitar gesto</button>
                     <button type="button" data-gesture="end" hidden>Cancelar</button>
-                </div>
+                </div>` : ''}
                 <button type="button" data-live="join">Entrar</button>
                 <button type="button" data-live="invite">Convidar</button>
             </div>
@@ -2288,7 +2289,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             if (paired?.kind === 'hug' && pairRenderPose) {
                 pairRenderPose.motion = pairRenderPose.walking && pairAge < HUG_DURATION ? 'walk' : 'idle';
             }
-            const handsOnBench = seat?.id === 'lake-bench' && partnerFrame?.bench && partnerFrame.place === getLivePlace();
+            const handsOnBench = LIVE_EMOTES_ENABLED && seat?.id === 'lake-bench' && partnerFrame?.bench && partnerFrame.place === getLivePlace();
             if (paired?.kind === 'hands' || paired?.kind === 'hug' || handsOnBench) {
                 posePairCharacter(player.char, pairRenderPose || partnerFrame, paired?.kind || 'hands', paired);
             }
@@ -2772,7 +2773,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         liveFarm = null;
         const live = getLive();
         if (live && !live.simulated) {
-            gestures = createPairGestures({ live, position: () => livePosition, onChange: () => liveView?.render(), notice: toast });
+            if (LIVE_EMOTES_ENABLED) {
+                gestures = createPairGestures({ live, position: () => livePosition, onChange: () => liveView?.render(), notice: toast });
+            }
             liveAnimalsStop = live.listen((state, message) => {
                 if (visiting && message.t === 'animals' && message.place === getLivePlace()) animals.applyPositions(message.animals);
                 else if (!state.active || !state.online || state.profile?.place !== getLivePlace()) animals.applyPositions(null);

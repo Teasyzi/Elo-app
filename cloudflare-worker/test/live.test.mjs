@@ -96,22 +96,22 @@ test('Durable Object real recebe presença, carimba o remetente e substitui a se
         first.send({ t: 'oi', v: LIVE_VERSION, place: 'f:ana', look: { body: 'f' }, uid: 'beto' });
         assert.equal((await next(second, 'oi')).uid, 'ana');
         first.send({ t: 'a', place: 'f:ana', area: 'outside', name: 'Wave' });
-        assert.equal((await next(second, 'a')).name, 'Wave');
+        first.send({ t: 'a', place: 'f:ana', area: 'outside', name: 'Hoe' });
+        assert.equal((await next(second, 'a')).name, 'Hoe');
         second.send({ t: 'oi', v: LIVE_VERSION, place: 'f:ana', look: { body: 'm' } });
         await next(first, 'oi');
         for (const [device, other] of [[first, second], [second, first]]) {
-            device.send({ t: 'p', place: 'f:ana', area: 'outside', x: 0, y: 0, z: 0, yaw: 0, motion: 'idle' });
-            await next(other, 'p');
+            device.send({ t: 'p', place: 'f:ana', area: 'outside', x: 0, y: 0, z: 0, yaw: 0, motion: 'sit', bench: true });
+            assert.equal((await next(other, 'p')).bench, undefined);
         }
         for (const kind of ['hands', 'hug', 'dance']) {
             const gesture = { t: 'g', id: kind + '-teste', place: 'f:ana', area: 'outside', kind };
-            first.send({ ...gesture, step: 'ask' });
-            assert.equal((await next(second, 'g')).step, 'ask');
-            second.send({ ...gesture, step: 'yes' });
-            assert.equal((await next(first, 'g')).step, 'yes');
-            first.send({ ...gesture, step: 'end' });
-            assert.equal((await next(second, 'g')).step, 'end');
+            for (const step of ['ask', 'yes', 'end']) first.send({ ...gesture, step });
         }
+        for (const name of ['Yes', 'No', 'Dance']) first.send({ t: 'a', place: 'f:ana', area: 'outside', name });
+        first.send({ t: 'vem', id: 'convite-teste', place: 'f:ana' });
+        assert.equal((await next(second, 'vem')).id, 'convite-teste');
+        assert.equal(second.queue.some(message => message.t === 'g' || message.t === 'a'), false);
         second.send({ t: 'move', id: 'visita', place: 'f:ana' });
         assert.equal((await next(second, 'move')).allowed, true);
         const replaced = new Promise(resolve => first.socket.addEventListener('close', event => resolve(event.code), { once: true }));

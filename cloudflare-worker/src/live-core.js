@@ -1,4 +1,4 @@
-import { LIVE_MAX_MESSAGE, LIVE_VERSION, liveMessage } from '../../shared/recanto-live.js';
+import { LIVE_EMOTES_ENABLED, LIVE_MAX_MESSAGE, LIVE_VERSION, isLiveEmote, liveMessage } from '../../shared/recanto-live.js';
 
 export const liveEnabled = (setting, id) => {
     const list = typeof setting === 'string' ? setting.split(',').map(part => part.trim()) : [];
@@ -16,13 +16,14 @@ export function parseLiveMessage(raw, sender, now = Date.now()) {
     try { input = JSON.parse(raw); } catch (_) { return {}; }
     if (input?.t === 'oi' && input.v !== LIVE_VERSION) return { close: 4002 };
     const message = liveMessage(input, [sender.uid, sender.partnerUid]);
-    if (!message) return {};
+    if (!message || (!LIVE_EMOTES_ENABLED && isLiveEmote(message))) return {};
     if (message.t === 'oi') {
         sender.hello = message;
         if (sender.move?.place === message.place) sender.move = null;
     }
     if (message.t === 'p') {
         if (sender.active === false || message.place !== sender.hello?.place) return {};
+        if (!LIVE_EMOTES_ENABLED) delete message.bench;
         sender.position = message;
     }
     if (message.t === 'vis') sender.active = message.active;

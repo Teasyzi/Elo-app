@@ -4,6 +4,9 @@ import { cleanFarmCommand, LIVE_FARM_FIELDS } from './recanto-live-farm.js';
 export const LIVE_VERSION = 1;
 export const LIVE_PROTOCOL = 'elo-recanto-v1';
 export const LIVE_MAX_MESSAGE = 256 * 1024;
+export const LIVE_EMOTES_ENABLED = false;
+const soloEmotes = new Set(['Wave', 'Yes', 'No', 'Dance']);
+export const isLiveEmote = message => message.t === 'g' || (message.t === 'a' && soloEmotes.has(message.name));
 export const liveId = value => typeof value === 'string' && /^[\w-]{1,160}$/.test(value);
 const idShort = value => typeof value === 'string' && /^[\w-]{1,48}$/.test(value);
 

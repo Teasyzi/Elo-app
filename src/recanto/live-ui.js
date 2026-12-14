@@ -14,9 +14,9 @@ export function attachRecantoLive({ live, scene, host, camera, shadows, root, pa
     const pairPanel = root.querySelector('[data-live="gestures"]');
     const join = root.querySelector('[data-live="join"]');
     const invite = root.querySelector('[data-live="invite"]');
-    const gestureButtons = pairPanel.querySelectorAll('[data-gesture-kind]');
-    const acceptGesture = pairPanel.querySelector('[data-gesture="yes"]');
-    const endGesture = pairPanel.querySelector('[data-gesture="end"]');
+    const gestureButtons = pairPanel?.querySelectorAll('[data-gesture-kind]') ?? [];
+    const acceptGesture = pairPanel?.querySelector('[data-gesture="yes"]');
+    const endGesture = pairPanel?.querySelector('[data-gesture="end"]');
     const events = new AbortController();
     const options = { signal: events.signal };
     let buddy, request, pending = false, opened = false, wasNearby = false;
@@ -56,11 +56,13 @@ export function attachRecantoLive({ live, scene, host, camera, shadows, root, pa
         join.textContent = request ? 'Aceitar convite' : 'Entrar';
         invite.hidden = together || live.simulated;
         invite.disabled = !connected || pending || (online && !active) || live.simulated;
-        pairPanel.hidden = !gestures || !together;
-        acceptGesture.hidden = !offer?.incoming;
-        acceptGesture.disabled = !wasNearby;
-        endGesture.hidden = !(offer || current);
-        endGesture.textContent = current ? 'Parar' : offer?.incoming ? 'Recusar' : 'Cancelar';
+        if (pairPanel) {
+            pairPanel.hidden = !gestures || !together;
+            acceptGesture.hidden = !offer?.incoming;
+            acceptGesture.disabled = !wasNearby;
+            endGesture.hidden = !(offer || current);
+            endGesture.textContent = current ? 'Parar' : offer?.incoming ? 'Recusar' : 'Cancelar';
+        }
         for (const action of gestureButtons) {
             action.hidden = !!(offer || current);
             action.disabled = !wasNearby;
@@ -151,7 +153,7 @@ export function attachRecantoLive({ live, scene, host, camera, shadows, root, pa
         if (button?.dataset.gesture === 'yes') gestures?.accept();
         if (button?.dataset.gesture === 'end') gestures?.release();
     };
-    pairPanel.addEventListener('click', gestureClick, options);
+    pairPanel?.addEventListener('click', gestureClick, options);
     join.addEventListener('click', accept, options);
     invite.addEventListener('click', call, options);
     render();

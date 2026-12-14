@@ -978,6 +978,7 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 
 ### RC15 · versão para distribuição (14/12/2026)
 
-- A RC16 ficou como compilação local. A RC15 (55) de distribuição incorpora o menu sem emotes solo, como solicitado. Mantém a bolha arrastável, os convites e os três gestos a dois.
+- A RC16 ficou como compilação local. A RC15 (55) de distribuição mantém a bolha arrastável, os convites e a entrada na fazenda do par. Todos os emotes foram adiados, incluindo abraço, dança e mãos dadas. O Worker ignora esses gestos enviados por versões antigas e mantém as ações normais da fazenda.
 - O usuário confirmou a nova bolha na web do notebook e autorizou a distribuição da RC15. A atualização continua opcional para quem já usa o APK.
-- A compilação final passou nos quatro cenários de abertura do APK e em 122 testes unitários. Arquivo `app-android-release-0.9.2-rc15.apk`, SHA-256 `E2C79CCC4C98359B687D868E240157F8E83FD59B94ADCD5296EB8AFB1CAE6C69`, 26.869.141 bytes.
+- O primeiro APK com o código 55 ainda tinha gestos a dois. A Release voltou para rascunho antes de alterar o manifesto público, para substituir o arquivo pelo APK sem gestos.
+- A RC15 sem emotes passou nos quatro cenários de abertura, em 122 testes unitários e em quatro testes do Worker, que cobrem também o bloqueio de gestos e a entrega de convites. APK final: SHA-256 `722A648719A2B2D93407FF74E923DB7C665B173D35E8FD98497D5881B4D0C342`, 26.868.329 bytes.
