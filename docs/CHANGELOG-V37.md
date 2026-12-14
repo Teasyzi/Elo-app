@@ -811,7 +811,7 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - Validado o download no navegador com save local de teste. A falha de rede não consumiu moedas. A compra do Pirata funcionou ao reconectar e nove arquivos voltaram pelo cache sem rede.
 - Build e 139 testes passaram (68 unitários, 41 do Worker e 30 das Rules). Pendente validação em aparelho físico. Sem publicação. Ver §28.37 de RECANTO-DO-ELO.
 
-### Recanto · Janelas com a cara de cada lugar e minigames refeitos (14/12/2026, `feat/etapa5`, não publicado)
+### Recanto · Janelas com a cara de cada lugar e minigames refeitos (13/12/2026, `feat/etapa5`, não publicado)
 
 - 19 janelas novas (pedidos, câmbio, oficina, bancada, terrenos, construções, galinheiro, celeiro, casa, quintal, feira, mural, estalagem, píer, gazebo, correio e moradores), com fotos 3D dos itens. Preços e regras iguais.
 - **Pega-pega das galinhas** na fazenda toda, com 60 segundos e todas as galinhas. Antes elas ficavam presas no cercado.

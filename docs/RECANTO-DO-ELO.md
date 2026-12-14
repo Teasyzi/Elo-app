@@ -1150,7 +1150,7 @@ Os 44 móveis da casa foram refeitos no estilo do resto do mapa: madeira mel, te
 
 Conferido no Casarão com os móveis todos, de dia, à noite, no modo decorar e em 1280×720 e 844×390; e as cinco ferramentas na mão, nas animações de usar. Não testado em celular de verdade. `interior.glb` e `scripts/recanto-world-assets.mjs` ficaram sem uso e podem sair com o ok do usuário.
 
-### 28.40 · Janelas com a cara de cada lugar e minigames refeitos (14/12/2026)
+### 28.40 · Janelas com a cara de cada lugar e minigames refeitos (13/12/2026)
 
 Pedido do usuário: cada local com visual próprio, "tipo o de sementes", e os minigames consertados, com o pega-pega na fazenda toda e mais tempo. As telas foram desenhadas e aprovadas antes de programar.
 
