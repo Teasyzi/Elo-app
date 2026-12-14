@@ -55,7 +55,8 @@ export class RecantoRoom {
             if (exists && !crossing) sender.move = { place: message.place, until: now + 12000 };
             send(socket, { t: 'move', id: message.id, place: message.place, allowed: exists && !crossing, crossing: !!crossing });
         } else if (message) {
-            send(peer, message);
+            const sameFarm = ['f', 'ok', 'no', 'op', 'farm-ready'].includes(message.t);
+            if (!sameFarm || peer?.deserializeAttachment()?.hello?.place === message.place) send(peer, message);
         }
         socket.serializeAttachment(sender);
     }

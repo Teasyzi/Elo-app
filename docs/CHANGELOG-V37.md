@@ -879,3 +879,9 @@ O teste de desenho não reproduziu o travamento durante uma partida. Sintaxe, bu
 ### Recanto ao vivo · presença do par (14/12/2026)
 
 A entrada usa um bilhete de 60 segundos válido para as duas pessoas do Elo. O Durable Object mantém a conexão com hibernação, identifica o remetente e substitui a sessão antiga se a mesma conta abrir em outro aparelho. O par aparece na mesma fazenda, interior ou vila, com movimento interpolado, roupa e nome. O painel mostra onde o par está e permite ir até ele ou convidá-lo. O Sandbox tem um parceiro simulado. RECANTO_LIVE começa em off. Build, 106 unitários e 45 testes do Worker passaram, incluindo conexão, desconexão e troca de sessão num Durable Object em SQLite no Miniflare. Falta uma sessão entre duas contas e dois aparelhos.
+
+### Recanto ao vivo · fazenda compartilhada (14/12/2026)
+
+Só o aparelho do dono grava a fazenda. A visita recebe um retrato completo e depois diferenças em lote. Pode arar, plantar, regar com carinho, adubar, colher, alimentar e acariciar os bichos, recolher produtos, usar as máquinas, vender na caixa e comer. A colheita vai para a cesta da fazenda aberta. Energia e regador são pessoais. Enquanto jogam juntos, a recarga de energia fica 25% mais rápida.
+
+Os comandos são conferidos contra o estado do dono e só baixam os insumos da visita quando confirmados. Testes locais com dois clientes verificam que colher o mesmo quadrado duas vezes credita a colheita uma vez. Sintaxe, build, 113 testes unitários e o teste do Durable Object passaram. Compras, construção e decoração pela visita, e uma sessão longa em dois aparelhos, continuam pendentes.

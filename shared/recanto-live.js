@@ -1,3 +1,5 @@
+import { cleanFarmCommand, LIVE_FARM_FIELDS } from './recanto-live-farm.js';
+
 // Protocolo do Recanto ao vivo. Só mensagens conhecidas chegam ao outro aparelho.
 export const LIVE_VERSION = 1;
 export const LIVE_PROTOCOL = 'elo-recanto-v1';
@@ -55,6 +57,24 @@ export function liveMessage(message, members) {
     }
     if (t === 'vis') return typeof message.active === 'boolean' ? { t, active: message.active } : null;
     if ((t === 'vem' || t === 'move') && idShort(id) && livePlace(place, members)) return { t, id, place };
+    if (!livePlace(place, members) || place === 'v') return null;
+    if (t === 'farm-ready') return { t, place };
+    const { epoch, rev, client, seq, energy, water } = message;
+    if (!idShort(epoch)) return null;
+    if (t === 'op') {
+        const command = cleanFarmCommand(message.command);
+        return command && idShort(id) && idShort(client) && Number.isSafeInteger(seq) && seq > 0
+            && Number.isFinite(energy) && energy >= 0 && energy <= 150 && Number.isInteger(water) && water >= 0 && water <= 80
+            ? { t, id, client, seq, place, epoch, command, energy, water } : null;
+    }
+    if (!Number.isSafeInteger(rev) || rev < 1) return null;
+    if (t === 'f' && typeof message.full === 'boolean' && message.fields && typeof message.fields === 'object' && !Array.isArray(message.fields)) {
+        const fields = Object.fromEntries(LIVE_FARM_FIELDS.filter(key => Object.hasOwn(message.fields, key)).map(key => [key, message.fields[key]]));
+        return { t, place, epoch, rev, full: message.full, fields };
+    }
+    if (t === 'no' && idShort(id)) return { t, id, place, epoch, rev };
+    if (t === 'ok' && idShort(id) && Number.isFinite(energy) && energy >= -27 && energy <= 70
+        && Number.isInteger(water) && water >= -9 && water <= 0) return { t, id, place, epoch, rev, energy, water };
     return null;
 }
 

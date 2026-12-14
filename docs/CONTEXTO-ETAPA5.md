@@ -282,3 +282,5 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 **Ultra · Parte 2 implementada.** Medição feita na Radeon integrada em 720p e 1080p de dia e de noite. Sintaxe, build, testes e perda/restauração de contexto no Edge passaram. Falta comparar o visual em jogo e medir uma sessão real. Próximo desenvolvimento: sala privada com presença do par.
 
 **Ao vivo · etapa A implementada.** A sala é privada do Elo e inicia desligada. A simulação fica nas ferramentas de teste do Recanto. Worker e Miniflare passaram localmente. Próxima etapa: sincronizar a fazenda e validar as ações da visita no aparelho do dono.
+
+**Ao vivo · etapa B implementada para trabalho, caixa de venda e comida.** A visita recebe diferenças da fazenda e o dono valida os comandos e grava. Os testes com dois clientes locais passaram. Compras, construção e decoração da visita e a conferência prolongada em dois aparelhos estão em aberto.

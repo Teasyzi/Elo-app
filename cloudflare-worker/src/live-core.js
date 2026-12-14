@@ -29,5 +29,9 @@ export function parseLiveMessage(raw, sender, now = Date.now()) {
     if (['a', 'vem', 'move'].includes(message.t) && sender.active === false) return {};
     if (message.t === 'a' && message.place !== sender.hello?.place) return {};
     if (message.t === 'vem' && message.place !== sender.hello?.place) return {};
+    if (['f', 'ok', 'no', 'op', 'farm-ready'].includes(message.t)) {
+        const host = ['f', 'ok', 'no'].includes(message.t) ? sender.uid : sender.partnerUid;
+        if (sender.active === false || message.place !== sender.hello?.place || message.place !== 'f:' + host) return {};
+    }
     return { message: { ...message, uid: sender.uid, ...(message.t === 'oi' ? { name: sender.name } : {}) } };
 }

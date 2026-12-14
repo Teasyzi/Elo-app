@@ -62,6 +62,8 @@ import {
 import { createUltraTuner, integratedGraphics, ULTRA_STEPS } from './ultra-tuner.js';
 import { createRecantoLive, simulatedRecantoLive } from './live.js';
 import { attachRecantoLive } from './live-ui.js';
+import { attachLiveFarm } from './live-farm.js';
+import { liveTileProof } from '../../shared/recanto-live-farm.js';
 
 const FIELD = RECANTO_FIELD;
 // Centro da plantação inicial (3×3), para o tutorial apontar.
@@ -803,7 +805,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const updateBeacons = time => {
         const hasCrops = Object.keys(save.inv).some(k => k.startsWith('crop:') || k.startsWith('prod:'));
         beacons.crate.group.visible = hasCrops && !near(SPOTS.crate);
-        beacons.well.group.visible = save.water === 0 && !near(SPOTS.well);
+        beacons.well.group.visible = ownResources().water === 0 && !near(SPOTS.well);
         Object.values(beacons).forEach(b => {
             if (!b.group.visible) return;
             const s = 1 + (Math.sin(time * 4) + 1) * 0.08;
@@ -818,14 +820,30 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const speed = () => (save.fast && recantoTestTools() ? PROTO_SPEED : 1);
     const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
     let testWeekShift = 0;
-    const energyNow = () => recantoEnergyNow(save.energy, save.energyAt, Date.now(), speed(), energyMax(save));
-    const spendEnergy = n => { save.energy = Math.max(0, energyNow() - n); save.energyAt = Date.now(); };
-    const gainEnergy = n => { save.energy = Math.min(energyMax(save), energyNow() + n); save.energyAt = Date.now(); };
+    let liveFarm = null, pairEnergy = false;
+    const ownResources = () => visiting && liveFarm?.joined ? mine : save;
+    const energyNow = (source = ownResources()) => recantoEnergyNow(
+        source.energy, source.energyAt, Date.now(), speed() * (pairEnergy ? 1.25 : 1), energyMax(source)
+    );
+    const spendEnergy = n => { const own = ownResources(); own.energy = Math.max(0, energyNow(own) - n); own.energyAt = Date.now(); };
+    const gainEnergy = n => { const own = ownResources(); own.energy = Math.min(energyMax(own), energyNow(own) + n); own.energyAt = Date.now(); };
+    const syncPairEnergy = () => {
+        const next = !!liveFarm?.joined;
+        if (next === pairEnergy) return;
+        const own = visiting ? mine : save;
+        own.energy = energyNow(own);
+        own.energyAt = Date.now();
+        pairEnergy = next;
+        if (visiting) mySaver?.touch();
+        else saver.touch();
+        lastEnergyPct = -1;
+        lastHotbar = '';
+    };
     const tileKey = (i, j) => `${i},${j}`;
     const tileAt = (i, j) => save.tiles[tileKey(i, j)];
     const growSpeed = t => speed() * (t?.f === 1 ? RECANTO_ADUBO.boost : 1) * (t?.h ? RECANTO_CARE_BOOST : 1) * soilBoost(save);
     const tileProgress = t => (t?.c && t.w ? recantoCropProgress(RECANTO_CROPS[t.c], t.w, Date.now(), growSpeed(t)) : 0);
-    const persist = () => saver.touch();
+    const persist = () => { saver.touch(); liveFarm?.touch(); };
 
     // ---------- HUD ----------
     let toastTimer = 0;
@@ -970,13 +988,14 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     if (worldAssets) farmDecor.setWorld();
     let lastEnergyPct = -1;
     const updateEnergy = () => {
-        const pct = Math.round(energyNow() / energyMax(save) * 100);
+        const own = ownResources();
+        const pct = Math.round(energyNow(own) / energyMax(own) * 100);
         if (pct === lastEnergyPct) return;
         lastEnergyPct = pct;
         const el = $('energy');
         el.querySelector('b').style.width = `${pct}%`;
         el.classList.toggle('is-low', pct < 20);
-        el.title = `Energia ${Math.round(energyNow())} de ${energyMax(save)}`;
+        el.title = `Energia ${Math.round(energyNow(own))} de ${energyMax(own)}${pairEnergy ? ' · em dupla, recupera 25% mais rápido' : ''}`;
     };
 
     // Barra de itens: regador, sementes e colheita. Tocar escolhe o item (semente para plantar, comida para comer).
@@ -988,7 +1007,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         return ['water', ...seeds, ...items, ...crops, ...prods];
     };
     const itemInfo = key => {
-        if (key === 'water') return { emoji: '💧', label: 'Regador', count: `${save.water}/${waterMax(save)}` };
+        if (key === 'water') return { emoji: '💧', label: 'Regador', count: `${ownResources().water}/${waterMax(ownResources())}` };
         if (key.startsWith('prod:')) { const p = productInfo(key); return { emoji: p?.emoji || '❔', label: p?.name || key, count: invCount(save, key), gold: p?.gold }; }
         const tool = [RECANTO_ADUBO, RECANTO_LUCKY, RECANTO_SPRINKLER].find(it => it.key === key);
         if (tool) return { emoji: tool.emoji, label: tool.name, count: invCount(save, key) };
@@ -1000,7 +1019,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const renderHotbar = () => {
         const items = hotbarItems();
         if (save.sel && save.sel !== 'water' && !save.inv[save.sel]) save.sel = '';
-        const sig = items.map(k => `${k}:${k === 'water' ? save.water : save.inv[k]}`).join('|') + `#${save.sel}`;
+        const sig = items.map(k => `${k}:${k === 'water' ? ownResources().water : save.inv[k]}`).join('|') + `#${save.sel}`;
         if (sig === lastHotbar) return;
         lastHotbar = sig;
         $('hotbar').innerHTML = items.map(key => {
@@ -1608,6 +1627,10 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
 
     // ---------- Ações ----------
     let sprinklerAsk = { key: '', at: 0 };
+    const commandCells = (kind, cells, item) => {
+        const keys = cells.map(({ i, j }) => tileKey(i, j));
+        return { kind, target: keys[0], item, before: keys.map(key => [key, liveTileProof(save.tiles[key])]) };
+    };
     const rawAction = () => {
         if (!player.char) return { label: '', disabled: true };
         if (farmDecor.active) return { label: '', disabled: true };
@@ -1645,10 +1668,12 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         }
         if (near(SPOTS.shop)) return { kind: 'shop', label: 'Loja da fazenda', icon: 'ph-storefront', run: () => shop.open() };
         if (near(SPOTS.well)) {
-            const wMax = waterMax(save);
-            return save.water < wMax
-                ? { kind: 'water', label: `Encher regador (${save.water}/${wMax})`, icon: 'ph-drop-half-bottom', anim: { name: 'PickUp', speed: 0.9, prop: 'can' }, run: () => {
-                    save.water = wMax; burst(SPOTS.well, 'water'); sfx('refill');
+            const resources = ownResources();
+            const wMax = waterMax(resources);
+            return resources.water < wMax
+                ? { kind: 'water', label: `Encher regador (${resources.water}/${wMax})`, visitOk: !!liveFarm?.joined, icon: 'ph-drop-half-bottom', anim: { name: 'PickUp', speed: 0.9, prop: 'can' }, run: () => {
+                    resources.water = wMax; if (visiting) mySaver?.touch();
+                    burst(SPOTS.well, 'water'); sfx('refill');
                     fx.float(SPOTS.well, `💧 ${wMax}/${wMax}`, 'water', { y: 2 });
                     fx.fly(SPOTS.well, '💧', () => slotFor('water'), { y: 1.2 });
                 } }
@@ -1660,7 +1685,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             const total = crops.reduce((s, k) => s + invCount(save, k) * unitPrice(k), 0);
             const n = crops.reduce((s, k) => s + invCount(save, k), 0);
             return n > 0
-                ? { kind: 'sell', label: `Vender ${n} (🪙 ${total})`, icon: 'ph-coins', run: () => {
+                ? { kind: 'sell', farmOp: { kind: 'sell' }, label: `Vender ${n} (🪙 ${total})`, icon: 'ph-coins', run: () => {
                     crops.forEach(k => { delete save.inv[k]; });
                     save.coins += total; save.stats.earned += total; coinHold = 0.55;
                     progressOrder('sell', '', n); stepMark('sell');
@@ -1706,7 +1731,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 const cost = toolNow(save, 'hoe').cost;
                 if (energyNow() < cost) return { kind: 'blocked', label: 'Sem energia', icon: 'ph-battery-empty', tile, disabled: true };
                 const cells = reach('hoe', x => !x).slice(0, Math.max(1, Math.floor(energyNow() / cost)));
-                return { kind: 'till', label: `Arar${times(cells.length)}`, icon: 'ph-shovel', tile, tiles: cells, run: () => {
+                return { kind: 'till', farmOp: commandCells('till', cells), label: `Arar${times(cells.length)}`, icon: 'ph-shovel', tile, tiles: cells, run: () => {
                     cells.forEach(c => { save.tiles[tileKey(c.i, c.j)] = { c: '', w: 0 }; burst(tilePos(c), 'till'); });
                     const spent = Math.round(cost * cells.length * 10) / 10;
                     spendEnergy(spent); sfx('till'); shake = 0.09 + 0.02 * (cells.length - 1); fx.float(at, `−${spent} ⚡`, 'cost', { y: 0.9 }); progressOrder('till', '', cells.length);
@@ -1717,17 +1742,18 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 if (!id) return { kind: 'blocked', label: 'Sem sementes (loja)', icon: 'ph-storefront', tile, disabled: true };
                 const crop = RECANTO_CROPS[id];
                 const cells = reach('seeder', x => x && !x.c && !x.s).slice(0, invCount(save, `seed:${id}`));
-                return { kind: 'plant', label: `Plantar ${crop.emoji}${times(cells.length)}`, icon: 'ph-plant', tile, tiles: cells, run: () => {
+                return { kind: 'plant', farmOp: commandCells('plant', cells, 'seed:' + id), label: `Plantar ${crop.emoji}${times(cells.length)}`, icon: 'ph-plant', tile, tiles: cells, run: () => {
                     cells.forEach(c => { const x = save.tiles[tileKey(c.i, c.j)]; x.c = id; x.w = 0; burst(tilePos(c), 'plant'); });
                     invAdd(save, `seed:${id}`, -cells.length); stepMark('plant'); sfx('plant'); fx.float(at, cells.length > 1 ? `🌱 ×${cells.length}` : '🌱', 'crop', { y: 0.8 }); cropsDirty = true;
                 } };
             }
             if (!t.w) {
-                if (save.water <= 0) return { kind: 'blocked', label: 'Regador vazio (poço)', icon: 'ph-drop-slash', tile, disabled: true };
+                const own = ownResources();
+                if (own.water <= 0) return { kind: 'blocked', label: 'Regador vazio (poço)', icon: 'ph-drop-slash', tile, disabled: true };
                 const cost = RECANTO_ENERGY_COST.water;
                 if (energyNow() < cost) return { kind: 'blocked', label: 'Sem energia', icon: 'ph-battery-empty', tile, disabled: true };
-                const cells = reach('can', x => x && x.c && !x.w).slice(0, Math.min(save.water, Math.max(1, Math.floor(energyNow() / cost))));
-                return { kind: 'water', label: `Regar${times(cells.length)} (${save.water})`, icon: 'ph-drop', tile, tiles: cells, run: () => {
+                const cells = reach('can', x => x && x.c && !x.w).slice(0, Math.min(own.water, Math.max(1, Math.floor(energyNow() / cost))));
+                return { kind: 'water', farmOp: commandCells('water', cells), label: `Regar${times(cells.length)} (${own.water})`, icon: 'ph-drop', tile, tiles: cells, run: () => {
                     const now = Date.now();
                     cells.forEach(c => { save.tiles[tileKey(c.i, c.j)].w = now; burst(tilePos(c), 'water'); });
                     save.water -= cells.length; spendEnergy(cost * cells.length); stepMark('water'); sfx('water'); fx.float(at, `💧 ${save.water}`, 'water', { y: 1 }); progressOrder('water', '', cells.length); cropsDirty = true;
@@ -1740,7 +1766,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             const dose = doses.find(it => it.key === save.sel) || doses[0];
             if (p < 1 && !t.f && dose) {
                 const lucky = dose === RECANTO_LUCKY;
-                return { kind: 'plant', label: `${lucky ? 'Adubo da sorte' : 'Adubar'} ${dose.emoji} (${invCount(save, dose.key)})`, icon: 'ph-flask', tile, run: () => {
+                return { kind: 'plant', farmOp: commandCells('fertilize', [tile], dose.key), label: `${lucky ? 'Adubo da sorte' : 'Adubar'} ${dose.emoji} (${invCount(save, dose.key)})`, icon: 'ph-flask', tile, run: () => {
                     t.f = lucky ? 2 : 1; invAdd(save, dose.key, -1); burst(at, 'plant'); sfx('plant'); fx.float(at, `${dose.emoji} ${lucky ? 'chance de vir em dobro' : '2× mais rápido'}`, 'crop', { y: 1 }); cropsDirty = true;
                 } };
             }
@@ -1749,7 +1775,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 return { kind: 'wait', label: `${crop.emoji} ${Math.floor(p * 100)}% · ${hours(left)}`, icon: 'ph-hourglass-medium', tile, disabled: true };
             }
             const ripe = reach('sickle', x => x && x.c && x.w && tileProgress(x) >= 1);
-            return { kind: 'harvest', label: `Colher ${crop.emoji}${times(ripe.length)}`, icon: 'ph-basket', tile, tiles: ripe, run: () => {
+            return { kind: 'harvest', farmOp: commandCells('harvest', ripe), label: `Colher ${crop.emoji}${times(ripe.length)}`, icon: 'ph-basket', tile, tiles: ripe, run: () => {
                 if (!t.c) return;
                 let total = 0, doubles = 0;
                 ripe.forEach((c, k) => {
@@ -1773,8 +1799,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         // Ovo e leite também dão energia.
         if (save.sel.startsWith('prod:') && invCount(save, save.sel) > 0 && productInfo(save.sel)?.energy > 0) {
             const p = productInfo(save.sel);
-            if (energyNow() >= energyMax(save) - 0.5) return { kind: 'idle', label: 'Energia cheia', icon: 'ph-lightning', disabled: true };
-            return { kind: 'eat', label: `Comer ${p.emoji} (+${p.energy})`, icon: 'ph-fork-knife', run: () => {
+            if (energyNow() >= energyMax(ownResources()) - 0.5) return { kind: 'idle', label: 'Energia cheia', icon: 'ph-lightning', disabled: true };
+            return { kind: 'eat', farmOp: { kind: 'eat', item: save.sel }, label: `Comer ${p.emoji} (+${p.energy})`, icon: 'ph-fork-knife', run: () => {
                 invAdd(save, save.sel, -1); gainEnergy(p.energy);
                 burst({ x: player.x, z: player.z }, 'eat', 1.2); sfx('eat');
                 fx.float({ x: player.x, z: player.z }, `+${p.energy} ⚡`, 'energy', { y: 2.3 });
@@ -1783,8 +1809,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         // Fora do campo, com comida escolhida: comer.
         if (save.sel.startsWith('crop:') && invCount(save, save.sel) > 0) {
             const crop = RECANTO_CROPS[save.sel.slice(5)];
-            if (energyNow() >= energyMax(save) - 0.5) return { kind: 'idle', label: 'Energia cheia', icon: 'ph-lightning', disabled: true };
-            return { kind: 'eat', label: `Comer ${crop.emoji} (+${crop.energy})`, icon: 'ph-fork-knife', run: () => {
+            if (energyNow() >= energyMax(ownResources()) - 0.5) return { kind: 'idle', label: 'Energia cheia', icon: 'ph-lightning', disabled: true };
+            return { kind: 'eat', farmOp: { kind: 'eat', item: save.sel }, label: `Comer ${crop.emoji} (+${crop.energy})`, icon: 'ph-fork-knife', run: () => {
                 invAdd(save, save.sel, -1); gainEnergy(crop.energy);
                 burst({ x: player.x, z: player.z }, 'eat', 1.2); sfx('eat');
                 fx.float({ x: player.x, z: player.z }, `+${crop.energy} ⚡`, 'energy', { y: 2.3 });
@@ -2365,7 +2391,11 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const currentAction = () => {
         const a = withSpot(rawAction());
         if (!visiting || !a || a.visitOk) return a;
-        const help = visitHelp();
+        if (liveFarm?.joined) {
+            if (a.disabled) return a;
+            if (a.farmOp) return liveFarm.waiting ? { ...a, label: 'Esperando a fazenda…', disabled: true } : a;
+        }
+        const help = liveFarm?.joined || liveFarm?.waiting ? null : visitHelp();
         if (help) return help;
         if (!a.label) return a;
         if (a.kind === 'wait') return a; // quanto falta para a planta ficar pronta (só informação)
@@ -2543,6 +2573,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
     const bindLive = () => {
         liveView?.dispose();
+        liveFarm?.dispose();
+        liveFarm = null;
         const live = getLive();
         liveView = live ? attachRecantoLive({
             live, scene, host, camera, root, partner, toast, shadows: applyShadowFlags,
@@ -2554,6 +2586,36 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 toast('Convite enviado.');
             }
         }) : null;
+        if (live && !live.simulated && (!visiting || (mySaver && myFarm.pick !== 'ask'))) {
+            liveFarm = attachLiveFarm({
+                live, owner: visiting ? visit.ownerUid : uid, visiting, farm: save, place: getLivePlace, speed, progress: progressOrder,
+                toast, persist,
+                changed(fields) {
+                    if (fields.includes('field') || fields.includes('plots') || fields.includes('builds') || fields.includes('gear')) {
+                        fieldRects = unlockedFieldRects(save);
+                        estate.rebuild(); house.sync(); equipment.sync(); toolBench.sync();
+                    }
+                    if (fields.includes('garden')) farmDecor.sync();
+                    if (fields.includes('tiles')) { cropsDirty = true; equipment.syncSprinklers(); }
+                    if (fields.includes('animals')) animals.sync();
+                    if (fields.includes('machines')) workshop.sync();
+                    if (fields.includes('coins')) updateCoins();
+                    lastHotbar = '';
+                    lastActionKey = '';
+                    renderHotbar();
+                },
+                personal: {
+                    read: () => ({ energy: energyNow(mine), water: mine.water }),
+                    receipt(energy, water) {
+                        mine.energy = Math.max(0, Math.min(energyMax(mine), energyNow(mine) + energy));
+                        mine.energyAt = Date.now();
+                        mine.water = Math.max(0, Math.min(waterMax(mine), mine.water + water));
+                        mySaver.touch();
+                        lastEnergyPct = -1;
+                    }
+                }
+            });
+        }
     };
     const toggleLiveMock = () => {
         if (!recantoTestTools()) return;
@@ -2631,6 +2693,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         // Construção bloqueia as ações do personagem, mas precisa desenhar a grade,
         // a prévia e os objetos enquanto a pessoa coloca, move ou gira as peças. O modo foto também precisa do quadro vivo.
         if (menuOpen() && !farmDecor.active && !photoMode && !benchmarking && !house.stage && !vila.stage) { ultraFrameAt = 0; return; } // nas cores da casa e nas conversas da vila, a cena continua
+        liveFarm?.refresh();
+        syncPairEnergy();
         update(dt, now / 1000);
         liveView?.frame(dt);
         setWind(now / 1000, wind);
@@ -2684,7 +2748,10 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 const dx = tp.x - player.x, dz = tp.z - player.z, len = Math.hypot(dx, dz);
                 if (len > 0.05) player.dir.set(dx / len, 0, dz / len);
             }
-            a.run();
+            const shared = visiting && liveFarm?.joined && a.farmOp;
+            if (shared) {
+                if (!liveFarm.submit(a.farmOp)) return;
+            } else a.run();
             syncFreeLook(); // janela aberta: o mouse volta para clicar nela
             const anim = a.anim === undefined ? ACTION_ANIM[a.kind] : a.anim;
             if (anim) {
@@ -2692,7 +2759,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 else player.char?.swing();
                 getLive()?.action({ ...anim, place: getLivePlace(), area: getLiveArea() });
             }
-            persist();
+            if (!shared) persist();
             lastActionKey = '';
             lastHotbar = '';
             lastEnergyPct = -1;
@@ -2941,6 +3008,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         close({ travel = false } = {}) {
             carryFreeLook = travel && (freeLook || freeLookBack); // atravessar o portal não sai da câmera livre
             cancelAnimationFrame(raf);
+            liveFarm?.dispose();
+            liveFarm = null;
+            syncPairEnergy();
             ownerNpc?.dispose();
             fishing.dispose();
             vila.dispose();

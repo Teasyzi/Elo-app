@@ -296,7 +296,7 @@ export function createAnimals(ctx) {
         const face = () => { const dx = at.x - player.x, dz = at.z - player.z, l = Math.hypot(dx, dz); if (l > 0.05) player.dir.set(dx / l, 0, dz / l); };
         if (p >= 1) {
             const prod = productInfo(def.product);
-            return { kind: 'harvest', label: `Coletar ${prod.emoji}`, icon: 'ph-hand-grabbing', anim: { name: 'Harvest', speed: 1.7 }, run: () => {
+            return { kind: 'harvest', farmOp: { kind: 'collect', target: a.n, before: a.f }, label: `Coletar ${prod.emoji}`, icon: 'ph-hand-grabbing', anim: { name: 'Harvest', speed: 1.7 }, run: () => {
                 face();
                 const gold = Math.random() < h * RECANTO_GOLD_CHANCE_PER_HEART;
                 const item = productInfo(gold ? `${def.product}_gold` : def.product);
@@ -310,7 +310,7 @@ export function createAnimals(ctx) {
         if (p < 0) {
             const have = invCount(s, RECANTO_FEED.key);
             if (have < def.feed) return { kind: 'blocked', label: `${def.emoji} com fome · sem ração`, icon: 'ph-bowl-food', disabled: true };
-            return { kind: 'plant', label: `Dar ração ${RECANTO_FEED.emoji}${def.feed > 1 ? ` ×${def.feed}` : ''} (${have})`, icon: 'ph-bowl-food', run: () => {
+            return { kind: 'plant', farmOp: { kind: 'feed', target: a.n, before: a.f }, label: `Dar ração ${RECANTO_FEED.emoji}${def.feed > 1 ? ` ×${def.feed}` : ''} (${have})`, icon: 'ph-bowl-food', run: () => {
                 face();
                 invAdd(s, RECANTO_FEED.key, -def.feed);
                 a.f = Date.now();
@@ -320,7 +320,7 @@ export function createAnimals(ctx) {
             } };
         }
         if (a.p !== day) {
-            return { kind: 'house', label: `Carinho em ${a.n} 💗`, icon: 'ph-heart', anim: { name: 'Interact', speed: 1.2 }, run: () => { face(); petLocal(best, at, h, day); } };
+            return { kind: 'house', farmOp: { kind: 'pet', target: a.n, before: a.f }, label: `Carinho em ${a.n} 💗`, icon: 'ph-heart', anim: { name: 'Interact', speed: 1.2 }, run: () => { face(); petLocal(best, at, h, day); } };
         }
         return { kind: 'idle', label: `${def.emoji} ${a.n} ${hearts(h)} · ${statusText(a, now)}`, icon: 'ph-heart', disabled: true };
     };

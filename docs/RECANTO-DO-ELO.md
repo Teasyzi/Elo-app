@@ -1272,3 +1272,7 @@ O Ultra acompanha os quadros desenhados, desce pelos degraus sem recriar o jogo 
 ### 28.48 · Recanto ao vivo: presença do par (14/12/2026)
 
 O navegador pede um bilhete ao Worker e abre a sala privada pelo subprotocolo WebSocket. Cada pessoa publica a posição apenas quando muda, em até oito mensagens por segundo, e o segundo personagem aparece no mesmo lugar. O painel do par mostra onde ele está, controla convites e evita trocar de fazenda ao mesmo tempo. No Sandbox, Simular parceiro ao vivo cria um par que anda e acena no aparelho. A visita tradicional continua disponível durante falha de conexão ou enquanto a chave RECANTO_LIVE estiver desligada.
+
+### 28.49 · Recanto ao vivo: jogar na mesma fazenda (14/12/2026)
+
+O protocolo leva comandos de trabalho ao aparelho do dono, que verifica a área alcançada, o estado anterior, o estoque e o momento da colheita. A interface da visita anima o gesto e espera a confirmação do dono antes de aplicar estoque e energia. O dono envia só o que mudou, preservando o regador, os pedidos e os dados pessoais de cada conta. Os comandos da visita cobrem campo, ração, carinho, produtos, máquinas, caixa de venda e comida. Compras, obras e decoração ainda pertencem ao dono. O bônus do casal é de 25% na velocidade de recuperação de energia enquanto compartilham a fazenda.
