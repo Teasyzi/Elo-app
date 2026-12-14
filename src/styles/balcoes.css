@@ -265,40 +265,6 @@
 .balcao .comanda li{display:flex;justify-content:space-between;gap:.5rem}
 .balcao .comanda li.is-on{color:#1d6b3a}
 
-/* Píer: tábuas em cima, água embaixo. */
-.balcao.is-pier{--ink:#fff;--soft:#f0fbff;--w:40rem;--top:1.7rem;background:linear-gradient(#2c8db4,#1f75a3 55%,#175a85)}
-.is-pier .balcao-top b{inset:auto 0 0;height:2rem;border-radius:.3rem;background:repeating-linear-gradient(90deg,#b5713a 0 3.4rem,#7f4a20 3.4rem 3.6rem);box-shadow:inset 0 -.35rem 0 rgba(90,50,20,.5),0 .25rem .2rem rgba(0,40,60,.3)}
-.is-pier>header{padding-top:1.5rem}
-.balcao .agua{--pull:.35;position:relative;height:13rem;border-radius:1rem;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background:radial-gradient(ellipse 3rem .42rem at 50% 50%,rgba(255,255,255,.3) 60%,#0000 64%) 0 0/7rem 2.6rem,linear-gradient(#8bdcec,#3aa3c8 40%,#1d6a97)}
-.balcao .agua .linha{position:absolute;left:50%;top:0;width:.12rem;height:2.9rem;background:#fff}
-.balcao .agua .boia{position:absolute;left:50%;top:2.6rem;width:1.5rem;height:2.1rem;margin-left:-.75rem;border-radius:50% 50% 45% 45%;background:linear-gradient(#e5484d 50%,#fff 50%);box-shadow:0 .3rem 0 -.05rem rgba(255,255,255,.5);animation:boia 1.8s ease-in-out infinite alternate}
-.balcao .agua .boia.is-dip{animation:boia-belisca .45s}
-.balcao .agua .sombra{position:absolute;left:50%;bottom:3.6rem;width:4.6rem;height:1.5rem;margin-left:-2.3rem;border-radius:60% 40% 40% 60%/50%;background:rgba(10,50,80,.42);opacity:0}
-.balcao .agua.is-wait .sombra{opacity:1;animation:sombra 4.2s ease-in-out infinite alternate}
-.balcao .agua .peixe{position:absolute;left:50%;bottom:calc(2.6rem + var(--pull)*4.6rem);font-size:calc(1.7rem + var(--pull)*1.6rem);line-height:1;transform:translateX(-50%);opacity:0}
-.balcao .agua .exclama{position:absolute;left:calc(50% + 1.3rem);top:.5rem;font-size:2.6rem;font-weight:900;line-height:1;color:#ffe14d;-webkit-text-stroke:.35rem #7a1f10;paint-order:stroke fill;opacity:0}
-.balcao .agua.is-bite{box-shadow:inset 0 0 0 .3rem #ffe14d}
-.balcao .agua.is-bite .boia{top:3.7rem;animation:boia-morde .16s linear infinite alternate}
-.balcao .agua.is-bite .exclama{opacity:1;animation:exclama .3s cubic-bezier(.3,1.6,.6,1)}
-.balcao .agua:is(.is-reel,.is-show) :is(.boia,.linha){opacity:0}
-.balcao .agua:is(.is-reel,.is-show) .peixe{opacity:1}
-.balcao .agua.is-show .peixe{bottom:5rem;font-size:4.2rem;animation:exclama .35s cubic-bezier(.3,1.6,.6,1)}
-.balcao .agua p{position:absolute;inset:auto 0 0;margin:0;padding:.55rem 1rem;background:rgba(14,62,94,.86);text-align:center;font-size:.95rem;font-weight:800}
-.balcao .carretilha{--mark:.35;--zone:.5;--wide:.32;position:absolute;right:1.1rem;top:.9rem;bottom:3rem;width:1.9rem;border-radius:999px;background:rgba(10,48,74,.75);box-shadow:0 0 0 .18rem #fff;overflow:hidden;opacity:0}
-.balcao .agua.is-reel .carretilha{opacity:1}
-.balcao .carretilha .verde{position:absolute;left:0;right:0;height:calc(var(--wide)*100%);bottom:calc((var(--zone) - var(--wide)/2)*100%);border-radius:999px;background:#59c86c}
-.balcao .carretilha.is-in .verde{background:#8ff0a0}
-.balcao .carretilha i{position:absolute;left:.15rem;right:.15rem;height:.5rem;bottom:calc(var(--mark)*100% - .25rem);border-radius:999px;background:#fff;box-shadow:0 0 0 .12rem #0a304a}
-.balcao .balde{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.6rem;margin:.8rem 0;font-size:.95rem;font-weight:800}
-.balcao .balde i{display:grid;place-items:center;width:2.6rem;height:2.6rem;border-radius:50%;background:rgba(255,255,255,.22);font-style:normal;font-size:1.3rem}
-.balcao .balde i.is-on{background:#fff;font-size:1.5rem}
-.balcao .pescar{min-height:3.2rem;font-size:1rem;user-select:none;-webkit-user-select:none;touch-action:none}
-.balcao-receber.pescar.is-quiet{background:rgba(255,255,255,.2);color:#fff;box-shadow:inset 0 0 0 .12rem rgba(255,255,255,.55)}
-@keyframes boia{from{transform:translateY(-.12rem) rotate(-4deg)}to{transform:translateY(.16rem) rotate(4deg)}}
-@keyframes boia-belisca{40%{transform:translateY(.55rem) rotate(9deg)}}
-@keyframes boia-morde{from{transform:translateY(0) rotate(12deg)}to{transform:translateY(.35rem) rotate(20deg)}}
-@keyframes sombra{from{transform:translateX(-9rem)}to{transform:translateX(7rem)}}
-@keyframes exclama{from{scale:.3}}
 .balcao .par{display:flex;gap:.6rem}.balcao .par>*{flex:1}
 
 /* Gazebo: telhado branco, cerejeira e as cartas na mesa. */
@@ -463,7 +429,6 @@
     .balcao.is-mural{--top:1.3rem;padding:.5rem}.is-mural>header{padding-top:.7rem}.balcao .papeis{gap:.8rem;padding:.5rem .3rem .4rem}.balcao .papel{gap:.2rem;padding:.8rem .7rem .6rem}.balcao .papel .e{font-size:1.9rem}.balcao .papel b{font-size:.92rem}.balcao .papel small{font-size:.72rem}.balcao .papel p{font-size:.88rem;line-height:1.3}
     .balcao.is-estalagem{--top:1.1rem}.is-estalagem>header{padding-top:1rem}.is-estalagem .balcao-top i{left:calc(50% - .85rem);font-size:1.7rem}.is-estalagem .balcao-top b{height:.8rem}.is-estalagem .luzes{bottom:-.8rem;opacity:.75}
     .balcao .toalha{gap:.9rem;padding:.5rem}.balcao .tabuleiro{--casa:min(2.4rem,calc((100dvh - 9.5rem)/7.5));gap:.16rem;padding:.3rem}.balcao .tabuleiro button{border-radius:.4rem}.balcao .comanda{gap:.35rem;padding:.7rem}.balcao .comanda strong{font-size:1.5rem}.balcao .comanda p,.balcao .comanda ul{font-size:.75rem}
-    .balcao.is-pier{--top:1rem;--w:44rem}.is-pier .balcao-top b{height:1.4rem}.is-pier>header{padding-top:1rem}.balcao .agua{height:9rem}.balcao .agua .boia{top:1.9rem}.balcao .agua .linha{height:2.1rem}.balcao .agua.is-bite .boia{top:2.6rem}.balcao .agua .exclama{top:.2rem;font-size:2rem}.balcao .agua .sombra{bottom:2.6rem;height:1.2rem}.balcao .agua .peixe{bottom:calc(2rem + var(--pull)*2.6rem)}.balcao .agua.is-show .peixe{bottom:2.9rem;font-size:3.2rem}.balcao .agua p{padding:.3rem 1rem;font-size:.85rem}.balcao .carretilha{top:.5rem;bottom:2.3rem;width:1.6rem}.balcao .pescar{min-height:2.6rem}.balcao .balde{margin:.4rem 0;font-size:.82rem}.balcao .balde i{width:1.9rem;height:1.9rem;font-size:1rem}
     .balcao.is-gazebo{--top:1.9rem}.is-gazebo .flores{font-size:1.4rem}.balcao .cartas{grid-template-columns:repeat(4,3rem);gap:.3rem}.balcao .cartas button{height:3rem;font-size:1.4rem}.balcao .cartas :is(.verso,.frente){border-radius:.55rem}.balcao .jogador{padding:.6rem .4rem;font-size:.78rem}.balcao .jogador strong{font-size:1.7rem}
     .balcao .selo{width:2.6rem;height:3rem;font-size:1.3rem}.balcao.is-correio{border-width:.55rem}.balcao .presentes button{height:3.8rem;font-size:1.7rem}.balcao .embrulho{margin-top:.6rem;padding:.45rem .6rem}.balcao .carta{min-height:6.2rem}
     .balcao.is-morador{grid-template-columns:12.5rem minmax(0,1fr)}.is-morador .balcao-top img{height:19rem}.is-morador::after{left:11.6rem}.is-morador>header{padding:.8rem .9rem .2rem 1.3rem}.is-morador>header h2{margin:0}.is-morador .balcao-page{padding:.3rem 1.3rem .9rem}
@@ -492,6 +457,6 @@
     .balcao.is-casa.is-lado{--w:100%;height:58%}
     .recanto-pega-placar{top:calc(env(safe-area-inset-top,0px) + 7.6rem)}
 }
-@media (prefers-reduced-motion:reduce){.balcao,.balcao *{animation-duration:.01s!important;transition-duration:.01s!important}.balcao .agua.is-wait .sombra{animation:none}}
+@media (prefers-reduced-motion:reduce){.balcao,.balcao *{animation-duration:.01s!important;transition-duration:.01s!important}}
 .balcao .toalha:not(:has(.tabuleiro)){grid-template-columns:minmax(0,24rem);justify-content:center;padding:1.6rem 1rem}
 @media (max-height:480px){.balcao .toalha:not(:has(.tabuleiro)){padding:.7rem}}

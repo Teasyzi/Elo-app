@@ -128,7 +128,7 @@ export function createRecantoAudio() {
     };
     const lastTake = new Map();
     // rate: mais rápido = mais agudo. muffle: 0 a 1, abafado pela distância.
-    const sample = (name, { volume = 1, rate = 1, muffle = 0, at = 0 } = {}) => {
+    const sample = (name, { volume = 1, rate = 1, muffle = 0, at = 0, cut = Infinity } = {}) => {
         const takes = SOUND_BANK[name];
         if (!bank || !takes || volume <= 0.01) return;
         // Nunca a mesma versão duas vezes seguidas.
@@ -140,7 +140,7 @@ export function createRecantoAudio() {
         let out = src.connect(g);
         if (muffle) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 9000 * Math.pow(0.14, muffle); out = out.connect(f); }
         out.connect(sfxBus);
-        src.start(ctx.currentTime + at, Math.max(0, start + bankShift), dur);
+        src.start(ctx.currentTime + at, Math.max(0, start + bankShift), Math.min(dur, cut));
     };
     const vary = (amount = 0.06) => 1 - amount + Math.random() * amount * 2;
 
@@ -149,6 +149,11 @@ export function createRecantoAudio() {
         plant: () => sample('plant', { rate: vary() }),
         water: () => sample('water', { rate: vary(0.04) }),
         refill: () => sample('refill', { rate: vary(0.04) }),
+        // Pesca: lançar a linha, a boia caindo, o peixe batendo na água e o gelo quebrando.
+        whoosh: () => noise({ dur: 0.28, filter: 'bandpass', freq: 500, to: 2600, q: 1.2, gain: 0.1, attack: 0.08 }),
+        plop: () => sample('water', { rate: vary(0.08) * 1.7, volume: 0.6, cut: 0.4 }),
+        splash: () => { sample('refill', { rate: vary() * 1.5, volume: 1.2, cut: 0.9 }); sample('water', { rate: vary() * 1.3, volume: 0.8, cut: 0.6 }); },
+        ice: () => sample('till', { rate: vary() * 1.6, volume: 0.6, cut: 0.35 }),
         harvest: () => {
             sample('harvest', { rate: vary() });
             sample('harvest', { rate: vary(), volume: 0.7, at: 0.07 });

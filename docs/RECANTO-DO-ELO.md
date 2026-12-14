@@ -1172,9 +1172,23 @@ Pedido do usuário: cada local com visual próprio, "tipo o de sementes", e os m
 
 **Jogos da vila** (`src/recanto/vila-jogos.js`): a tela era refeita a cada passo e engolia toques. Agora é montada uma vez.
 
-- **Pesca:** 3 iscas, beliscão antes da mordida, 1,6 s para puxar e carretilha (segurar sobe, soltar desce, ficar no verde traz o peixe). Barra de espaço também vale. Fechar no meio paga o que já foi pego; antes, perdia tudo. Os peixes têm nome e tamanho só de enfeite: não entram no save.
+- **Pesca:** saiu da janela no mesmo dia (§28.41).
 - **Trio:** arrastar ou tocar, peças que somem e caem, e uma dica depois de 7 s parado. Fechar guarda a partida.
 - **Memória:** as cartas viram e não precisa esperar as erradas desvirarem. Fechar guarda a partida.
 - O limite de 🪙 200 por dia, somado, é o mesmo.
 
-Conferido jogando com toques e teclado de verdade em 1280×720, 844×390 e 390×844: pega-pega do começo ao fim, pesca com erro, acerto e perda, Trio até a última troca e memória inteira. `tests/recanto-jogos.test.mjs` cobre as fugas, a carretilha, o Trio e as fotos. Não testado em celular de verdade. Peixes para vender, álbum e pesca fora da janela continuam na proposta (`docs/AKAI-VILLE-PROPOSTA.md`).
+Conferido jogando com toques e teclado de verdade em 1280×720, 844×390 e 390×844: pega-pega do começo ao fim, Trio até a última troca e memória inteira. `tests/recanto-jogos.test.mjs` cobre as fugas, o Trio e as fotos. Não testado em celular de verdade. Peixes para vender e álbum continuam na proposta (`docs/AKAI-VILLE-PROPOSTA.md`).
+
+### 28.41 · Pesca no mundo, no estilo do Minecraft (13/12/2026)
+
+Pedido do usuário: "queria que o de pescar fosse quase como a pesca no minecraft mesmo". A janela da pesca saiu; agora tudo acontece no lago da fazenda e no da vila, do píer ou da margem, virado para a água (`src/recanto/fishing.js`).
+
+- **Um botão só:** lança a boia; com a linha na água, recolhe; quando a boia afunda, puxa. No computador vale o botão direito do mouse, Enter ou E; no celular, o botão de ação ou um toque em qualquer lugar da tela.
+- **Passos:** `cast` → `wait` (2,5 a 8 s) → `trail` (um rastro de bolhas serpenteia até a boia, com a sombra do peixe) → `bite` (1,25 s para puxar) → `pull` → `show`. Quem deixa passar continua com a boia na água, e outro peixe vem. Tempos em `RECANTO_FISHING`.
+- **O que sai** (`shared/recanto-fishing.js`): lambari, acará, tilápia, traíra (mais comum de noite), carpa, dourado, bota velha e concha dourada, de 🪙 5 a 🪙 80, dentro do limite de 🪙 200 por dia dos jogos. Média de 🪙 24 por fisgada. Depois do limite dá para continuar por diversão. Nada novo no save.
+- **Inverno:** a boia abre um buraco no gelo.
+- **Andar** com a linha na água pode; longe demais, ela se recolhe. Com uma janela aberta o tempo para. Não vale em visita.
+- **Personagem:** `rod({ swing, pitch })` segura a vara na pose `Lantern` e aponta a vara a cada quadro; `rodTip()` diz onde começa a linha. Serve para qualquer corpo e skin.
+- **Modelos:** vara, boia, seis peixes, bota e concha em `tools.glb` (209 KB, textura de 1024).
+
+Conferido jogando no píer da vila e no da fazenda, no inverno, no verão e à noite, em 1280×720 (mouse) e 844×390 (toque). Não testado em celular de verdade.

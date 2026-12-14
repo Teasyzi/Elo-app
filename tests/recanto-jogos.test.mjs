@@ -1,9 +1,9 @@
-// Minigames do Recanto: pega-pega das galinhas, carretilha da pesca e Trio da Colheita.
+// Minigames do Recanto: pega-pega das galinhas, pesca e Trio da Colheita.
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import test from 'node:test';
 import { openWay, walkable } from '../src/recanto/chicken-chase.js';
-import { reelStart, reelStep } from '../src/recanto/vila-jogos.js';
+import { RECANTO_CATCH, castSpot, pickCatch } from '../shared/recanto-fishing.js';
 import { RECANTO_TRIO_SIZE, createRecantoTrio, playRecantoTrio, recantoTrioMove } from '../shared/recanto-trio.js';
 import { RECANTO_ANIMAL_IDS } from '../shared/recanto-animals.js';
 import { RECANTO_BUILDING_IDS } from '../shared/recanto-farm.js';
@@ -35,15 +35,27 @@ test('as galinhas só aparecem aonde dá para chegar a pé', () => {
     assert.equal(map.has(-9, 9), true);
 });
 
-const reel = (size, hold, seconds = 60) => { const r = reelStart(size); for (let t = 0; t < seconds; t += 1 / 60) { const end = reelStep(r, hold(r), 1 / 60); if (end) return { end, t }; } return { end: 0, t: seconds }; };
-test('carretilha: quem acompanha o verde traz até o maior peixe; largar ou só segurar perde', () => {
-    for (const size of [8, 30, 64]) {
-        const good = reel(size, r => r.mark + r.speed * 0.25 < r.zone);
-        assert.equal(good.end, 1, `peixe de ${size} cm escapou`);
-        assert.ok(good.t > 1.5 && good.t < 9, `peixe de ${size} cm levou ${good.t.toFixed(1)} s`);
-        assert.equal(reel(size, () => false).end, -1);
-        assert.equal(reel(size, () => true).end, -1);
+test('pesca: a boia sempre cai na água, na frente ou no pedaço livre mais perto', () => {
+    const lake = { x: 0, z: 0, rx: 4.2, rz: 4.2, deck: p => (p.x > 1.5 && Math.abs(p.z) < 0.5 ? 0.2 : 0) };
+    for (let yaw = -3; yaw < 3; yaw += 0.25) { // da ponta do píer, para qualquer lado
+        const at = castSpot(lake, 2, 0, yaw);
+        if (!at) continue;
+        assert.ok(Math.hypot(at.x / 4.2, at.z / 4.2) < 0.8 && !lake.deck(at), `caiu fora da água (${yaw})`);
+        assert.ok(Math.hypot(at.x - 2, at.z) > 1.6, 'caiu no pé');
     }
+    assert.ok(castSpot(lake, 2, 0, -Math.PI / 2).x < -1); // virado para o lago: lá no meio
+    assert.equal(castSpot(lake, 30, 0, 0), null);
+});
+
+test('pesca: todo peixe tem modelo, a chance fecha e a traíra aparece mais de noite', async () => {
+    const bytes = await readFile(new URL('../public/recanto/models/tools.glb', import.meta.url)), { nodes } = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString('utf8'));
+    const names = new Set(nodes.map(n => n.name));
+    [...RECANTO_CATCH.map(c => c.model), 'HandRod', 'FishFloat', 'HandCan', 'HandHoe', 'HandSickle', 'HandSeeds', 'HandCrate'].forEach(name => assert.ok(names.has(name), `falta ${name}`));
+    let seed = 7; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const count = night => { const n = {}; for (let k = 0; k < 20000; k++) { const c = pickCatch(night, random); n[c.id] = (n[c.id] || 0) + 1; if (c.size) assert.ok(c.cm >= c.size[0] && c.cm <= c.size[1]); } return n; };
+    const day = count(false), night = count(true);
+    RECANTO_CATCH.forEach(c => assert.ok(Math.abs(day[c.id] / 200 - c.weight) < 1.5, `${c.id}: ${day[c.id] / 200}%`));
+    assert.ok(night.traira > day.traira * 1.8);
 });
 
 test('Trio: a dica sempre forma um trio, e os passos da animação terminam no tabuleiro final', () => {

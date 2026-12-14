@@ -408,7 +408,7 @@ function controlCharacter(rig) {
         hoeFrom = legsName;
     };
 
-    const st = { base: null, baseName: '', shot: null, shotLeft: 0, shotKeep: false, carry: null, carryAct: null, sit: false, air: false, idle: 0, prop: null };
+    const st = { base: null, baseName: '', shot: null, shotLeft: 0, shotKeep: false, carry: null, carryAct: null, carryName: '', rod: null, sit: false, air: false, idle: 0, prop: null };
     const FADE = 0.2;
     const fadeBase = (name, timeScale = 1) => {
         const next = action(name);
@@ -460,6 +460,22 @@ function controlCharacter(rig) {
         prop.scale.setScalar((rig.elo ? ELO_PROP_SCALE : 1) / handFrame.boneScale); // o objeto é medido em metros
         handFrame.bone.add(prop);
         st.prop = prop;
+    };
+    // Vara de pesca: depois da animação, levanta o braço (swing) e aponta a vara (pitch), em graus, para a frente da pessoa.
+    const side = new THREE.Vector3(), turnQ = new THREE.Quaternion(), boneQ = new THREE.Quaternion(), ROD_TIP = new THREE.Vector3(0, 0, 1.19);
+    const aimRod = () => {
+        if (!st.rod || !handFrame || st.sit) { if (st.prop?.userData.id === 'rod') holdProp(null); return; }
+        if (st.prop?.userData.id !== 'rod') holdProp('rod');
+        const arm = bones.get('UpperArmR');
+        if (arm && st.rod.swing) {
+            group.getWorldQuaternion(turnQ); side.set(1, 0, 0).applyQuaternion(turnQ);
+            arm.parent.getWorldQuaternion(boneQ).invert();
+            arm.quaternion.premultiply(turnQ.setFromAxisAngle(side.applyQuaternion(boneQ), THREE.MathUtils.degToRad(st.rod.swing)));
+        }
+        group.updateMatrixWorld(true);
+        handFrame.bone.getWorldQuaternion(boneQ).invert(); group.getWorldQuaternion(turnQ);
+        st.prop.quaternion.copy(boneQ).multiply(turnQ).multiply(boneQ.setFromAxisAngle(side.set(1, 0, 0), -THREE.MathUtils.degToRad(st.rod.pitch)));
+        st.prop.updateMatrixWorld(true);
     };
     // Caixote: fica entre as duas mãos, na frente do peito.
     let crate = null;
@@ -527,23 +543,28 @@ function controlCharacter(rig) {
             name = run ? LOCO.run : LOCO.walk;
             ts = Math.max(0.55, Math.min(1.6, speed / (run ? LOCO.runRef : LOCO.walkRef)));
         } else name = st.idle > 9 && !st.carry && has('FoldArms') ? 'FoldArms' : LOCO.idle;
-        const carrying = !!st.carry && !st.sit && !air && has('Carry');
-        if (carrying && (name === LOCO.idle || name === LOCO.walk || name === LOCO.run)) name = part(name, false);
+        // O que os braços fazem por cima do andar: segurar a vara de pesca ou o caixote.
+        const hold = st.sit || air ? '' : st.rod && has('Lantern') ? 'Lantern' : st.carry && has('Carry') ? 'Carry' : '';
+        if (hold && name === 'FoldArms') name = LOCO.idle;
+        if (hold && (name === LOCO.idle || name === LOCO.walk || name === LOCO.run)) name = part(name, false);
         if (!st.shot) fadeBase(name, ts);
 
-        // Parte de cima carregando o caixote.
-        const showCarry = carrying && !st.shot;
-        if (showCarry && !st.carryAct) {
-            st.carryAct = action(part('Carry', true));
+        // Parte de cima do corpo, na pose de segurar.
+        const showHold = !!hold && !st.shot;
+        if (showHold && st.carryName !== hold) {
+            st.carryAct?.fadeOut(FADE);
+            st.carryName = hold;
+            st.carryAct = action(part(hold, true));
             st.carryAct?.reset().setEffectiveWeight(1).fadeIn(FADE).play();
-        } else if (!showCarry && st.carryAct) {
+        } else if (!showHold && st.carryAct) {
             st.carryAct.fadeOut(FADE);
-            st.carryAct = null;
+            st.carryAct = null; st.carryName = '';
         }
         if (st.carryAct) st.carryAct.setEffectiveTimeScale(moving ? ts : 0.3);
-        if (crate) crate.visible = showCarry;
+        if (crate) crate.visible = showHold && hold === 'Carry';
 
         mixer.update(dt);
+        aimRod();
         const speedBlend = Math.min(1, Math.max(0.25, (Number(opts.speed) || 0) / LOCO.runRef));
         const targetClothMotion = !clothingMotionEnabled ? 0 : air ? 0.92 : moving ? speedBlend : st.sit ? 0.04 : 0.08;
         clothVelocity += ((targetClothMotion - clothMotion) * 24 - clothVelocity * 8) * dt;
@@ -574,6 +595,9 @@ function controlCharacter(rig) {
             if (st.carry?.emoji !== item.emoji) fillCrate(crate, item);
             st.carry = item;
         },
+        // Pescar: rod({ swing, pitch }) segura a vara (os ângulos podem mudar a cada quadro); null guarda. rodTip: a ponta, no mundo.
+        rod: aim => { st.rod = aim; },
+        rodTip: out => { if (st.prop?.userData.id !== 'rod') return false; st.prop.localToWorld(out.copy(ROD_TIP)); return true; },
         // Sentar (true) e levantar (false). Devolve quanto tempo a animação leva.
         sit: on => {
             if (on === st.sit) return 0;

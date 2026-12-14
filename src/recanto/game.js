@@ -15,6 +15,7 @@ import { buildCharacter } from './character.js';
 import { loadCharacter, setCharacterLight, setClothingMotionEnabled } from './character-gltf.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { balcao, barra, esconder, mostrar, nota, receber } from './balcao.js';
+import { createFishing } from './fishing.js';
 import { createHudFx } from './hud-fx.js';
 import { closeRecantoShowcase, openRecantoShowcase } from './showcase.js';
 import { defaultRecantoLook, lookFromAvatar } from './appearance.js';
@@ -54,7 +55,7 @@ import { createGround, setGroundSeason } from './ground.js';
 import { setFocus, setSeason, setWind, setWorldLights } from './painted.js';
 import { FARM_CORE } from './outskirts.js';
 import { FARM_PIER, VILLAGE_PIER, pierHeight, pierStep } from './pier.js';
-import { LAKE_BENCH, MAIN_ROAD, SCENERY_PATHS, SCENERY_RESERVED, WORLD_HALF, buildScenery } from './scenery.js';
+import { LAKE_BENCH, MAIN_ROAD, POND, SCENERY_PATHS, SCENERY_RESERVED, WORLD_HALF, buildScenery } from './scenery.js';
 import {
     QUALITY_PRESETS, lowerQuality, pixelRatioFor, qualityFromFrameTime, readQualitySetting, saveQualitySetting
 } from './quality.js';
@@ -374,6 +375,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         water: { colors: ['#38bdf8', '#7dd3fc', '#e0f2fe'], geo: 'drop', rain: true, spread: 0.5, gravity: 10, life: 0.65, size: 0.9 },
         harvest: { colors: ['#f472b6', '#fde047', '#4ade80'], geo: 'star', up: [2.4, 3.4], spread: 2.2, gravity: 6, life: 0.9, size: 1.1 },
         sell: { colors: ['#facc15', '#eab308'], geo: 'coin', up: [2.6, 3.4], spread: 1.4, gravity: 7, life: 0.9, size: 1 },
+        splash: { colors: ['#e0f2fe', '#ffffff', '#7dd3fc'], geo: 'drop', up: [1.5, 2.7], spread: 1.5, gravity: 9, life: 0.6, size: 1 },
+        snow: { colors: ['#ffffff', '#e6f3fa'], geo: 'box', up: [1, 1.8], spread: 1.3, gravity: 8, life: 0.5, size: 0.9 },
         eat: { colors: ['#fb7185', '#fde047', '#f9a8d4'], geo: 'star', up: [1.8, 2.6], spread: 1.0, gravity: 5, life: 0.8, size: 0.9 },
         dust: { colors: ['#e7dcc3', '#d6c7a1'], geo: 'leaf', up: [0.6, 1.0], spread: 2.4, gravity: 4, life: 0.45, size: 1.2 }
     };
@@ -829,6 +832,16 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         progressOrder: (type, cropId, n) => progressOrder(type, cropId, n),
         startPhoto: player => startPhotoMode(player)
     });
+    // Pesca (fishing.js): no lago da fazenda e no da vila, do píer ou da margem.
+    const fishing = createFishing({
+        scene, player, sfx, fx, burst, toast,
+        waters: [
+            { ...POND, boat: { x: POND.x + 1.1, z: POND.z + 1, r: 1.15 }, deck: p => pierHeight(FARM_PIER, p.x, p.z), here: () => !inVila && !house.inside },
+            { x: VILA_ORIGIN.x - 11, z: VILA_ORIGIN.z + 15, rx: 4.2, rz: 4.2, boat: { x: VILA_ORIGIN.x - 12.4, z: VILA_ORIGIN.z + 16, r: 1.2 }, deck: p => vila.deckAt(p), here: () => inVila }
+        ],
+        night: () => lastNight, paused: () => menuOpen(), allowed: () => !visiting && !seat && !tour && !photoMode && !farmDecor?.active && !animals.chasing,
+        pay: base => vila.payGame(base), left: () => vila.gameLeft(), coins: () => $('coins')
+    });
     farmDecor = createFarmDecor({
         scene, root, getSave: () => save, persist, toast, sfx, makeProp, staticMeshes,
         worldGet: (pack, name) => worldAssets?.get(pack, name) || null,
@@ -1136,7 +1149,6 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (e.code === 'KeyV' && !e.repeat) { G?.faceView(); return; }
         if (e.code === 'KeyR' && !e.repeat && farmDecor.active) { e.preventDefault(); farmDecor.rotate(); return; }
         if (e.code === 'Space' || e.code === 'Enter') {
-            if (vila.open === 'fishing' && (e.repeat || vila.games.key(true))) { e.preventDefault(); return; } // na pesca, puxa e segura a linha
             if (menuOpen() && root.querySelector('.recanto-modal:not(.is-hidden),.recanto-settings:not(.is-hidden),.recanto-dress:not(.is-hidden)')) return; // aperta o botão em foco
         }
         if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) window.recantoJump(); return; }
@@ -1147,7 +1159,6 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
     const onKeyUp = e => {
         input.keys.delete(e.code);
-        if (e.code === 'Space' || e.code === 'Enter') vila.games.key(false);
         if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.shift = false;
     };
     const onBlurKeys = () => { input.keys.clear(); input.shift = false; };
@@ -1292,7 +1303,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             && Math.hypot(e.clientX - cam.down.x, e.clientY - cam.down.y) < 12 && performance.now() - cam.down.t < 450) {
             if (farmDecor.decorating) farmDecor.tap(pointFromScreen(e.clientX, e.clientY));
             else house.tap(pointFromScreen(e.clientX, e.clientY));
-        }
+        } else if (wasSingle && fishing.busy && e.type === 'pointerup' && cam.down?.far < 8) window.recantoAction(); // com a linha na água, tocar em qualquer lugar puxa
     };
     const onWheel = e => { e.preventDefault(); zoomTo(cam.tZoom * (e.deltaY > 0 ? 1.08 : 0.92)); };
     host.addEventListener('pointerdown', onCamDown);
@@ -1479,7 +1490,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (farmDecor.active) return { label: '', disabled: true };
         if (animals.chasing && !house.inside && !inVila) return animals.chaseAction(player);
         if (seat) return { kind: 'house', label: 'Levantar', icon: 'ph-person-simple', visitOk: true, anim: null, at: { x: seat.x, z: seat.z }, run: () => standUp() };
-        if (inVila) return vila.action(player, { leave: () => goVila(false) }) || { kind: 'idle', label: '', disabled: true };
+        const fish = fishing.action();
+        if (fish && (fishing.busy || deck())) return fish;
+        if (inVila) return vila.action(player, { leave: () => goVila(false) }) || fish || { kind: 'idle', label: '', disabled: true };
         if (!visiting && !house.inside && vila.nearFarmGate(player)) {
             return { kind: 'vila', label: `Ir para ${VILA_NAME}`, icon: 'ph-signpost', at: FARM_GATE, run: () => goVila(true) };
         }
@@ -1536,6 +1549,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 } }
                 : { kind: 'idle', label: 'Caixa de venda', icon: 'ph-package', disabled: true };
         }
+        if (fish) return fish;
         if (near(SPOTS.bank)) return { kind: 'bank', label: 'Câmbio 🪙 → 💗', icon: 'ph-swap', run: () => { sfx('open'); openExchange(); } };
         if (near(SPOTS.portal)) return portalAction();
 
@@ -2071,6 +2085,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         estate.update(dt, wind > 0);
         vila.update(dt, { night, time, active: inVila, hour: Number(recantoClockLabel(clockNow()).slice(0, 2)) });
         animals.update(dt, time);
+        fishing.update(dt, time);
         equipment.update(dt, time);
         tendFields(dt);
         mailbox.update(dt, time);
@@ -2671,6 +2686,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             carryFreeLook = travel && (freeLook || freeLookBack); // atravessar o portal não sai da câmera livre
             cancelAnimationFrame(raf);
             ownerNpc?.dispose();
+            fishing.dispose();
             vila.dispose();
             farmDecor.dispose();
             scenery.dispose();
@@ -2730,6 +2746,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         G.debugVila = () => vila;
         G.debugHouse = () => house;
         G.debugAnimals = () => animals;
+        G.debugFishing = () => fishing;
         G.debugInput = (x, z) => { const l = Math.hypot(x, z) || 1; input.x = x / l; input.z = z / l; }; // como se fosse o joystick
         G.debugRebuild = () => { fieldRects = unlockedFieldRects(save); cropsDirty = true; house.rebuildAll(); estate.rebuild(); animals.sync(); toolBench.sync(); workshop.sync(); equipment.sync(); };
         G.debugSeason = s => { debugSeason = s; };
@@ -2801,8 +2818,6 @@ window.recantoNpcRequest = id => G?.npcRequest(id);
 window.recantoTrioStart = () => G?.vilaGames.trioStart();
 window.recantoTrioTap = index => G?.vilaGames.trioTap(index);
 window.recantoTrioFinish = () => G?.vilaGames.trioFinish();
-window.recantoFishStart = () => G?.vilaGames.fishStart();
-window.recantoFishFinish = () => G?.vilaGames.fishFinish();
 window.recantoMemoryStart = () => G?.vilaGames.memoryStart();
 window.recantoMemoryTap = index => G?.vilaGames.memoryTap(index);
 window.recantoVilaClose = () => G?.vilaClose();

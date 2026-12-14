@@ -20,7 +20,7 @@ const glowTexture = () => {
 
 export { FARM_HALF as WORLD_HALF } from './outskirts.js';
 
-const POND = { x: -15, z: 14, rx: 3.6, rz: 2.8 };
+export const POND = { x: -15, z: 14, rx: 3.6, rz: 2.8 };
 // Banco do lago: meio do assento, altura do topo do assento, para onde se olha (o lago) e onde se fica de pé ao levantar.
 export const LAKE_BENCH = { x: POND.x, z: POND.z + POND.rz + 1.45, rot: Math.PI, seatY: 0.455, exit: 0.75 };
 const LAMPS = [-19, -12.5, -3, 4.2, 15, 20.5].map(x => ({ x, z: -2.65 }));

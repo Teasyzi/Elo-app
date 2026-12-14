@@ -340,6 +340,10 @@ body.recanto-open #elo-admin-fab,body.recanto-open.elo-admin-sandbox::after{disp
 .recanto-showcase-labels span{position:absolute;left:0;top:0;padding:.15rem .4rem;border-radius:999px;background:rgba(30,27,46,.8);color:#fff;font-size:.55rem;font-weight:700;white-space:nowrap}
 .recanto-showcase-hint{position:absolute;bottom:.5rem;left:50%;transform:translateX(-50%);font-size:.6rem;color:#64748b}
 /* Botão de ação: cor e ícone por ação */
+.recanto-action-wrap[data-kind="line"] .recanto-action{background:linear-gradient(145deg,#e2e8f0,#94a3b8);color:#1e3a52;box-shadow:0 8px 22px rgba(30,58,82,.3)}
+.recanto-action-wrap[data-kind="bite"] .recanto-action{background:linear-gradient(145deg,#fde047,#f97316);box-shadow:0 0 0 .45rem rgba(253,224,71,.45),0 8px 22px rgba(234,88,12,.5);animation:recanto-mordeu .22s ease-in-out infinite alternate}
+.recanto-action-wrap[data-kind="bite"] .recanto-action-label{background:#7c2d12;color:#fff;font-size:.9rem}
+@keyframes recanto-mordeu{to{transform:scale(1.12)}}
 .recanto-action-wrap[data-kind="till"] .recanto-action{background:linear-gradient(145deg,#b45309,#78350f);box-shadow:0 8px 22px rgba(120,53,15,.45)}
 .recanto-action-wrap[data-kind="plant"] .recanto-action{background:linear-gradient(145deg,#4ade80,#15803d);box-shadow:0 8px 22px rgba(21,128,61,.45)}
 .recanto-action-wrap[data-kind="water"] .recanto-action{background:linear-gradient(145deg,#38bdf8,#0369a1);box-shadow:0 8px 22px rgba(3,105,161,.45)}
@@ -417,6 +421,7 @@ body.recanto-open #elo-admin-fab,body.recanto-open.elo-admin-sandbox::after{disp
 .recanto-modal,.recanto-settings{z-index:3}
 .recanto-toast{z-index:4}
 .recanto-float{position:absolute;left:0;top:0;padding:.18rem .5rem;border-radius:999px;font-size:.8rem;font-weight:900;white-space:nowrap;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);will-change:transform,opacity}
+.recanto-float.is-bite{padding:0;background:none;box-shadow:none;border:0;color:#ffe14d;font-size:3rem;line-height:1;font-weight:900;-webkit-text-stroke:.4rem #7a1f10;paint-order:stroke fill}
 .recanto-float.is-coin{font-size:1rem;background:linear-gradient(145deg,#fde047,#ca8a04);color:#422006;text-shadow:none;box-shadow:0 4px 12px rgba(202,138,4,.45)}
 .recanto-float.is-energy{background:linear-gradient(145deg,#4ade80,#16a34a);box-shadow:0 4px 12px rgba(22,163,74,.4)}
 .recanto-float.is-cost{font-size:.66rem;background:rgba(30,27,46,.55)}

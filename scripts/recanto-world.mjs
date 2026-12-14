@@ -18,7 +18,7 @@ import { skyAbove, writeGlb } from './blender/glb.mjs';
 import { blender, draft } from './blender/run.mjs';
 
 const OUT = resolve(process.env.ELO_OUT || 'public/recanto/models'), filter = process.argv[2] || '';
-const PACKS = { nature: ['nature.py', 1024], crops: ['crops.py', 1024], animals: ['animals.py', 1024], farm: ['farm.py', 2048], plaza: ['plaza.py', 1024], town: ['town.py', 2048], furniture: ['furniture.py', 2048], tools: ['tools.py', 512] };
+const PACKS = { nature: ['nature.py', 1024], crops: ['crops.py', 1024], animals: ['animals.py', 1024], farm: ['farm.py', 2048], plaza: ['plaza.py', 1024], town: ['town.py', 2048], furniture: ['furniture.py', 2048], tools: ['tools.py', 1024] };
 const byte = v => Math.max(0, Math.min(255, Math.round(v)));
 
 for (const [name, [script, size]] of Object.entries(PACKS)) {

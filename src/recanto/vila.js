@@ -276,7 +276,7 @@ export function createVila(ctx) {
         const el = modal();
         if (!el) return;
         if (!open) { esconder(el); return; }
-        if (['fishing', 'trio', 'memory'].includes(open)) { games.draw(open); return; }
+        if (open === 'trio' || open === 'memory') { games.draw(open); return; }
         const esc = ctx.escapeText, close = 'recantoVilaClose()';
         const day = recantoFeiraDay(ctx.clockNow());
         if (open === 'feira') {
@@ -336,19 +336,17 @@ export function createVila(ctx) {
         closePhoto();
     };
 
-    // Jogos da vila (vila-jogos.js): pagam até o limite do dia, somado.
+    // Jogos da vila (vila-jogos.js) e pesca (fishing.js): pagam até o limite do dia, somado.
     const today = () => { const v = vilaState(), day = recantoFeiraDay(ctx.clockNow()); if (v.td !== day) { v.td = day; v.tc = 0; } return v; };
-    const games = createVilaGames({
-        modal, sfx: ctx.sfx, toast: ctx.toast, isOpen: id => open === id,
-        left: () => Math.max(0, RECANTO_TRIO_DAILY_CAP - today().tc),
-        pay: base => {
-            const v = today(), paid = Math.min(base, Math.max(0, RECANTO_TRIO_DAILY_CAP - v.tc));
-            v.tc += paid;
-            if (paid) { ctx.save.coins += paid; ctx.save.stats.earned += paid; ctx.updateCoins(); }
-            ctx.sfx(paid ? 'orderDone' : 'select'); ctx.persist();
-            return paid;
-        }
-    });
+    const gameLeft = () => Math.max(0, RECANTO_TRIO_DAILY_CAP - today().tc);
+    const payGame = base => {
+        const v = today(), paid = Math.min(base, Math.max(0, RECANTO_TRIO_DAILY_CAP - v.tc));
+        v.tc += paid;
+        if (paid) { ctx.save.coins += paid; ctx.save.stats.earned += paid; ctx.updateCoins(); }
+        ctx.sfx(paid ? 'orderDone' : 'select'); ctx.persist();
+        return paid;
+    };
+    const games = createVilaGames({ modal, sfx: ctx.sfx, toast: ctx.toast, isOpen: id => open === id, left: gameLeft, pay: payGame });
 
     const feiraSell = key => {
         const n = ctx.invCount(ctx.save, key);
@@ -440,7 +438,6 @@ export function createVila(ctx) {
             return { kind: 'vila', label: ready ? `Mural 📋 (${ready} pronta${ready > 1 ? 's' : ''})` : 'Mural da vila 📋', icon: 'ph-clipboard-text', at: at(SPOTS.mural), run: () => show('mural') };
         }
         if (near(player, SPOTS.photo)) return { kind: 'vila', label: 'Cantinho de fotos 📸', icon: 'ph-camera', at: at(SPOTS.photo), run: () => ctx.startPhoto?.(player) };
-        if (near(player, SPOTS.fishing)) return { kind: 'vila', label: 'Pescar no píer 🎣', icon: 'ph-fish', at: at(SPOTS.fishing), run: () => show('fishing') };
         if (near(player, SPOTS.memory)) return { kind: 'vila', label: 'Memória a dois 🃏', icon: 'ph-brain', at: at(SPOTS.memory), run: () => show('memory') };
         if (near(player, SPOTS.inn)) return { kind: 'vila', label: 'Trio da Colheita 🌾', icon: 'ph-game-controller', at: at(SPOTS.inn), run: () => show('trio') };
         return null;
@@ -517,7 +514,7 @@ export function createVila(ctx) {
         get built() { return built; },
         setActive(on) { group.visible = on; if (on) villagers.forEach(npc => { npc.placed = false; }); (group.userData.trees || []).forEach(t => { t.visible = on; }); if (!on) close(); },
         action, collide, update, render, close, feiraSell, muralGive, muralClaim, villagerTalk, villagerGift, villagerRequest,
-        games,
+        games, gameLeft, payGame,
         openPhoto, closePhoto, photoPose, photoFrame, togglePhotoClean,
         get photoState() { return photo; },
         get open() { return open; },

@@ -4,6 +4,8 @@
 #
 # A mão fica em (0, 0, 0) e o cabo segue o eixo Z, para a frente (a pegada de cada um está em PROP_GRIP, character-gltf.js).
 # O caixote é centrado entre as duas mãos; a colheita em cima dele é do jogo, que conhece a cor.
+# Pesca (src/recanto/fishing.js): HandRod (a ponta, de onde sai a linha, fica em (0, 0, 1.2)), FishFloat (a boia, com a linha
+# d'água em y = 0) e o que sai do lago. Os peixes olham para +Z, com o meio do corpo na origem.
 import math
 import os
 import sys
@@ -14,9 +16,9 @@ sys.dont_write_bytecode = True
 import numpy as np
 
 import elo_kit
-from elo_kit import TAU, blend, block, grid, heart, mix, noise, rgb, smooth, stud, sweep, tube
-from farm_kit import BRASS, IRON, bin_, hoop, lathe, mark, model, plain, shaded, slats, turned, wood
-from home_kit import fabric
+from elo_kit import TAU, blend, block, curve, grid, heart, mix, noise, rgb, smooth, stud, sweep, tube
+from farm_kit import BRASS, IRON, ball, bin_, hoop, lathe, mark, model, plain, shaded, slats, turned, wood
+from home_kit import fabric, soft
 
 STRAP = plain('#a8442f', light=.25)
 
@@ -103,8 +105,106 @@ def crate():
         with turned(a): mark(p, heart, (0, -.012, d / 2 + .001), .038, .01, plain('#e8607c', light=.3))
 
 
+# ---------- Pesca ----------
+def rod():
+    p = model('HandRod')
+    cork = lambda s: (shaded(s, rgb('#d9a56b') * (1 + .22 * noise(s.p, 70) + .1 * s.n[:, 1])[:, None]), np.zeros(len(s.x)))
+    path = [(-.26, .026), (-.24, .032), (-.06, .029), (.1, .027), (.13, .023)]
+    tube('cortica', [(0, 0, z) for z, _ in path], lambda t: path[round(t * 4)][1], p, cork, sides=10, up=(0, 1, 0), sharp=50)
+    for z, r in ((-.262, .03), (.135, .026)): tube('virola', [(0, 0, z - .012), (0, 0, z), (0, 0, z + .014)], lambda t, r=r: r * (.86, 1, .8)[round(t * 2)], p, BRASS, sides=10, up=(0, 1, 0), sharp=45)
+
+    def bamboo(s):
+        k = np.abs(((s.z - .14) / .21) % 1 - .5)
+        col = mix(rgb('#b98a3e'), rgb('#e0bf6c'), smooth(.1, 1.2, s.z)[:, None]) * (1 + .16 * noise(s.p, (60, 60, 6)))[:, None]
+        return shaded(s, blend(col, rgb('#7a5422'), smooth(.46, .49, k))), np.zeros(len(k))
+    Z = np.linspace(.14, 1.2, 9)
+    tube('vara', [(0, 0, z) for z in Z], lambda t: mix(.021, .0075, t), p, bamboo, sides=8, up=(0, 1, 0), sharp=70)
+    for z, r in ((.42, .02), (.72, .018), (.98, .015), (1.185, .013)):
+        a = np.linspace(0, TAU, 9)
+        tube('passador', [(r * math.sin(q), -.012 - r + r * math.cos(q) * -1, z) for q in a], .0042, p, IRON, sides=4, up=(0, 0, 1), dup='passador')
+    with turned(90):  # molinete embaixo do cabo
+        tube('molinete', [(-.06, -.065, -.022), (-.06, -.065, -.016), (-.06, -.065, .016), (-.06, -.065, .022)], lambda t: .04 if t in (0, 1) else .046, p, STRAP, sides=14, up=(0, 1, 0), sharp=40)
+        tube('molinete-aro', [(-.06, -.065, -.027), (-.06, -.065, -.02)], .03, p, BRASS, sides=12, up=(0, 1, 0), sharp=40)
+        tube('manivela', [(-.06, -.065, .02), (-.06, -.065, .04), (-.035, -.085, .045), (-.02, -.095, .045)], .005, p, IRON, sides=5, up=(0, 1, .2))
+        ball('manivela-pomo', (-.018, -.097, .055), .012, p, plain('#fff0da', light=.3))
+    block('molinete-pe', (0, -.03, .06), (.014, .03, .05), p, IRON, axis=2)
+
+
+def bobber():
+    p = model('FishFloat')
+    r = .1
+
+    def skin(s):
+        col = np.where((s.y > .012)[:, None], rgb('#e5393f'), rgb('#fffaf2')) * (1 + .18 * s.n[:, 1])[:, None]
+        return shaded(s, blend(col, rgb('#3a2a2a'), smooth(.012, .007, np.abs(s.y - .012))), .6), np.zeros(len(s.x))
+    lathe('boia', p, (0, -r * .82, 0), [(0, 0), (r * .5, r * .12), (r * .9, r * .55), (r, r * .95), (r * .86, r * 1.4), (r * .5, r * 1.78), (.02, r * 1.95)], skin, 16, sharp=80)
+    tube('haste', [(0, r * 1.1, 0), (0, r * 1.6, 0), (0, r * 2.1, 0)], .012, p, plain('#fffaf2', light=.3), sides=7, up=(0, 0, 1))
+    ball('haste-ponta', (0, r * 2.15, 0), .022, p, plain('#ffd23f', light=.4))
+
+
+def fish(name, long, high, wide, back, side, belly, fin, mark=None, tall=.5, forked=.5):
+    """Peixe: perfil liso, barriga clara, escamas pintadas e nadadeiras finas. tall: altura da nadadeira de cima."""
+    p = model(name)
+    shape = curve([(0, .02), (.035, .34), (.11, .64), (.26, .93), (.42, 1), (.62, .8), (.84, .4), (1, .22)])
+    H = lambda v: high / 2 * shape(v)
+    b, m, w, f = rgb(back), rgb(side), rgb(belly), rgb(fin)
+
+    def scales(s):
+        y = s.y / (high / 2)
+        col = blend(blend(np.repeat(m[None], len(y), 0), b, smooth(.1, .65, y)), w, smooth(-.15, -.65, y))
+        c = long / 16
+        r = np.floor(s.z / c)
+        k = (s.y / c + .5 * (r % 2)) % 1 - .5
+        arc = np.hypot((s.z / c - r) - .15, k)
+        col = col * (1 + .13 * smooth(.62, .44, np.abs(arc - .55) + .4) * (s.z < long * .24))[:, None]
+        if mark: col = mark(s, col, y)
+        col = blend(col, col * .55, smooth(.012, .005, np.abs(np.hypot(s.z - long * .3, s.y * .8) - long * .13)) * (s.z < long * .3) * .8)  # guelra
+        mouth = smooth(.006, .002, np.abs(s.y + high * .07)) * (s.z > long * .45)
+        return shaded(s, blend(col, rgb('#4a2a2a'), mouth), .55), np.zeros(len(y))
+    grid('corpo', lambda u, v: (wide / high * H(v) * np.sin(u * TAU), H(v) * np.cos(u * TAU), mix(long / 2, -long * .36, v)), 14, 0, p, scales, sharp=80, dense=1.4, vs=[0, .02, .06, .12, .2, .3, .42, .55, .68, .8, .9, 1])
+
+    def ray(s):
+        col = np.repeat(f[None], len(s.x), 0) * (.8 + .35 * np.abs(np.sin(s.u * 22)))[:, None]
+        return shaded(s, col, .7), np.zeros(len(col))
+    z0, h = -long * .33, high * .5
+    for d in (1, -1): grid('rabo', lambda u, v, d=d: (np.zeros_like(u), d * mix(.12, 1, v) * h * (.35 + .75 * u), z0 - u * long * (.2 - .0 * v) - forked * .12 * long * v * u), 4, 2, p, ray, closed=False, solid=.006 * long / .3, inner=1, dup='rabo' + name)
+    grid('barbatana', lambda u, v: (np.zeros_like(u), H(mix(.28, .72, u)) * .9 + v * high * tall * .5 * np.sin(np.clip(u * 1.1 + .12, 0, 1) * np.pi) ** .6, mix(long * .5, -long * .36, mix(.28, .72, u)) - v * long * .05), 6, 1, p, ray, closed=False, solid=.006 * long / .3, inner=1)
+    grid('barbatana-baixo', lambda u, v: (np.zeros_like(u), -H(mix(.58, .8, u)) * .9 - v * high * .24 * np.sin(np.clip(u + .1, 0, 1) * np.pi) ** .6, mix(long * .5, -long * .36, mix(.58, .8, u)) - v * long * .04), 4, 1, p, ray, closed=False, solid=.006 * long / .3, inner=1)
+    for s in (1, -1):
+        grid('lateral', lambda u, v, s=s: (s * (wide * .42 + v * wide * .5), -high * .1 - v * high * .16 + (u - .5) * high * (.12 + .2 * v), long * .14 - v * long * .14 + (u - .5) * -long * .02), 2, 2, p, ray, closed=False, solid=.005 * long / .3, inner=1)
+        q = (s * wide * .34, high * .1, long * .36)
+        stud('olho', q, (s, .1, .25), long * .058, p, plain('#fffdf5', light=.2), h=.45, sides=14, dup='olho' + name)
+        stud('olho-miolo', (q[0] + s * long * .016, q[1] + .001, q[2] + long * .005), (s, .1, .3), long * .036, p, plain('#1d1a24'), h=.5, sides=12, dup='olho-miolo' + name)
+
+
+def fishes():
+    bars = lambda n, tone, low=-.5: (lambda s, col, y: blend(col, rgb(tone), smooth(.25, .6, np.sin(s.z * n)) * (y > low) * .6))
+    fish('FishLambari', .2, .075, .035, '#5f86a6', '#cfe0ea', '#ffffff', '#f0b441', lambda s, col, y: blend(col, rgb('#e56f5a'), smooth(.12, .05, np.abs(y - .05)) * (s.z < .06) * .7))
+    fish('FishAcara', .24, .15, .05, '#2f6fb0', '#5fb4e0', '#ffe07a', '#f2a13a', bars(62, '#24508a'), tall=.7, forked=.1)
+    fish('FishTilapia', .32, .155, .06, '#6f7d86', '#b9c4c4', '#f4efe2', '#c9737a', bars(46, '#59666f', -.2), tall=.55, forked=.1)
+    fish('FishTraira', .42, .12, .085, '#5b4a2e', '#9a7f4b', '#e8d8ad', '#7a6236', lambda s, col, y: blend(col, rgb('#3f321d'), smooth(.1, .5, noise(s.p, 26)) * (y > -.3) * .75), tall=.5, forked=.0)
+    fish('FishCarpa', .5, .19, .11, '#e8702a', '#ff9d4a', '#fff3df', '#ffb35c', lambda s, col, y: blend(col, rgb('#fffaf0'), smooth(.12, .3, noise(s.p, 11, 4)) * (y > -.7)), tall=.45, forked=.4)
+    fish('FishDourado', .58, .2, .1, '#c98a1c', '#ffc93c', '#ffe9a0', '#f2662b', lambda s, col, y: blend(col, rgb('#8a5a14'), smooth(.35, .7, np.sin(s.y * 190)) * (np.abs(y) < .7) * .35), tall=.5, forked=.7)
+
+    p = model('FishBoot')  # bota velha, furada na ponta
+    hide = lambda s: (shaded(s, rgb('#7d5236') * (1 + .25 * noise(s.p, 18) + .12 * s.n[:, 1])[:, None]), np.zeros(len(s.x)))
+    lathe('cano', p, (0, -.08, -.06), [(.062, 0), (.058, .08), (.068, .17), (.072, .18), (.056, .18), (.05, .1), (0, .08)], hide, 14, stretch=(1, 1.1), sharp=50)
+    soft('pe-bota', p, (0, -.09, .03), (.12, .1, .26), hide, e=.7, f=.7, nu=16, nv=8)
+    soft('sola', p, (0, -.135, .03), (.13, .035, .275), plain('#3f3230'), e=.6, f=.5, nu=16, nv=4)
+    stud('furo', (.02, -.075, .145), (.2, .7, 1), .022, p, plain('#2a1a14'), h=.2, sides=8)
+    for k in range(3): block('cadarco', (0, -.02 + k * .03, .012 - k * .004), (.07, .01, .012), p, plain('#e9d8b0'), ch=.003, spin=.3 * (-1) ** k, dup='cadarco')
+
+    p = model('FishShell')  # concha dourada com pérola
+    gold = lambda s: (shaded(s, mix(rgb('#c98a1c'), rgb('#ffe08a'), (.5 + .5 * np.cos(np.arctan2(s.x, s.z + .1) * 16))[:, None]) * (1 + .2 * s.n[:, 1])[:, None], .6), np.zeros(len(s.x)))
+    for tilt, y, up in ((0, -.03, 1), (-48, -.02, -1)):
+        with turned(0, 0, y, -.09, tilt=tilt): grid('concha', lambda u, v: (.13 * np.sin((u - .5) * 2.5) * v ** .7 * (1 + .05 * np.cos(u * 34)), -up * .05 * np.sin(np.clip(v, 0, 1) * np.pi * .62) * np.cos((u - .5) * 2.2) + up * .03, .2 * np.cos((u - .5) * 2.1) * v ** .8), 18, 4, p, gold, closed=False, solid=up * .012 if up > 0 else .012, inner=1, vs=[.02, .3, .6, .85, 1], sharp=70)
+    ball('perola', (0, 0, .0), .034, p, plain('#fff6f0', light=.4))
+
+
 if __name__ == '__main__':
     name, out, *rest = sys.argv[sys.argv.index('--') + 1:]
     elo_kit.reset()
-    for make in (can, hoe, sickle, seeds, crate): make()
+    only = os.environ.get('ELO_ONLY')
+    for make in (can, hoe, sickle, seeds, crate, rod, bobber, fishes):
+        if not only or make.__name__ in only.split(','): make()
     elo_kit.finish(os.path.abspath(out), *(int(v) for v in rest))

@@ -811,11 +811,15 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - Validado o download no navegador com save local de teste. A falha de rede não consumiu moedas. A compra do Pirata funcionou ao reconectar e nove arquivos voltaram pelo cache sem rede.
 - Build e 139 testes passaram (68 unitários, 41 do Worker e 30 das Rules). Pendente validação em aparelho físico. Sem publicação. Ver §28.37 de RECANTO-DO-ELO.
 
+### Recanto · Pesca no estilo do Minecraft (13/12/2026, `feat/etapa5`, não publicado)
+
+- A pesca saiu da janela: lança a boia no lago (da fazenda ou da vila), o rastro do peixe vem chegando, a boia afunda e você puxa. Seis peixes, bota velha e concha dourada, com modelos em 3D. No inverno, pesca no gelo. Ver §28.41 de RECANTO-DO-ELO.
+
 ### Recanto · Janelas com a cara de cada lugar e minigames refeitos (13/12/2026, `feat/etapa5`, não publicado)
 
 - 19 janelas novas (pedidos, câmbio, oficina, bancada, terrenos, construções, galinheiro, celeiro, casa, quintal, feira, mural, estalagem, píer, gazebo, correio e moradores), com fotos 3D dos itens. Preços e regras iguais.
 - **Pega-pega das galinhas** na fazenda toda, com 60 segundos e todas as galinhas. Antes elas ficavam presas no cercado.
-- **Pesca** com mordida e carretilha; **Trio** com arrastar e peças que caem; **memória** com cartas que viram. Corrigido: toques que se perdiam porque a tela era refeita no meio do jogo, e peixes perdidos ao fechar a janela.
+- **Trio** com arrastar e peças que caem; **memória** com cartas que viram. Corrigido: toques que se perdiam porque a tela era refeita no meio do jogo, e peixes perdidos ao fechar a janela.
 - Enter e Espaço apertam o botão em foco nas janelas do Recanto. Ver §28.40 de RECANTO-DO-ELO.
 
 ### Recanto · Móveis e ferramentas no Blender (13/12/2026, `feat/etapa5`, não publicado)
