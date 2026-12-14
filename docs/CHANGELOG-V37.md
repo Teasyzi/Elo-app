@@ -860,3 +860,18 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - O instalador retoma o download salvo, confere o SHA-256 e o pacote e abre assim que o app está visível e tem permissão. O painel do Elo oferece progresso, nova tentativa e download pelo navegador.
 - O Worker pode devolver 426 em economia, social, ciclo do Elo e Recanto para APKs abaixo da mínima. A configuração continua em 0. O manifesto ainda aponta para o APK 46 publicado.
 - Verificações locais: sintaxe, build web, sincronização do Capacitor, 97 unitários e 41 testes do Worker em Firestore de demonstração. Falta testar a migração sobre rc6, a permissão e a origem HTTP do APK em aparelho físico.
+
+### Recanto · Ultra adaptativo e recuperação do WebGL (14/12/2026)
+
+MSAA só no alvo HDR da cena, brilho em um quarto da largura e da altura, e cor e acabamento no mesmo passe. Em caso de lentidão, a resolução, a oclusão, a sombra e o MSAA diminuem antes de voltar ao Alto. Uma tentativa interrompida abre no Alto. A perda de contexto grava a fazenda e recupera o renderer com um degrau menor.
+
+Edge headless com a Radeon integrada do PC. Média em ms de 120 quadros com câmera fixa, com o renderizador sincronizado ao fim de cada desenho.
+
+| Resolução e luz | Direto | Sem MSAA | Sem oclusão | Sem brilho | Sombra 2048 | Ultra completo |
+|---|---:|---:|---:|---:|---:|---:|
+| 720p dia (antes → depois) | 5,1 → 5,4 | 6,1 → 6,2 | 5,8 → 5,7 | 5,4 → 5,5 | 5,7 → 5,9 | 5,6 → 5,1 |
+| 720p noite | 5,8 → 5,2 | 6,1 → 6,4 | 6,5 → 5,5 | 5,4 → 5,5 | 5,9 → 5,8 | 5,8 → 5,1 |
+| 1080p dia | 5,2 → 5,1 | 4,8 → 5,1 | 6,5 → 7,4 | 6,5 → 6,0 | 6,6 → 6,7 | 6,8 → 6,5 |
+| 1080p noite | 5,3 → 5,4 | 5,2 → 5,2 | 6,7 → 7,3 | 6,3 → 6,3 | 6,9 → 6,5 | 6,7 → 6,5 |
+
+O teste de desenho não reproduziu o travamento durante uma partida. Sintaxe, build, 103 unitários, dez trocas de qualidade no Edge e perda/restauração via WEBGL_lose_context passaram. Ainda faltam a comparação visual lado a lado e a sessão jogada em aparelho.

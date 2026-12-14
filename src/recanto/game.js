@@ -57,8 +57,9 @@ import { FARM_CORE } from './outskirts.js';
 import { FARM_PIER, VILLAGE_PIER, pierHeight, pierStep } from './pier.js';
 import { LAKE_BENCH, MAIN_ROAD, POND, SCENERY_PATHS, SCENERY_RESERVED, WORLD_HALF, buildScenery } from './scenery.js';
 import {
-    QUALITY_PRESETS, lowerQuality, pixelRatioFor, qualityFromFrameTime, readQualitySetting, saveQualitySetting
+    QUALITY_PRESETS, lowerQuality, pixelRatioFor, qualityFromFrameTime, readQualitySetting, recoverQualitySetting, saveQualitySetting
 } from './quality.js';
+import { createUltraTuner, integratedGraphics, ULTRA_STEPS } from './ultra-tuner.js';
 
 const FIELD = RECANTO_FIELD;
 // Centro da plantação inicial (3×3), para o tutorial apontar.
@@ -539,7 +540,16 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
 
     // ---------- Renderizador e qualidade ----------
-    let quality = readQualitySetting();
+    const savedQuality = readQualitySetting();
+    let quality = recoverQualitySetting(savedQuality);
+    if (quality !== savedQuality) saveQualitySetting(quality);
+    let ultra = quality.pref === 'ultra' ? createUltraTuner() : null;
+    let ultraFrameAt = 0, confirmUltra = false, contextLost = false, recoverTimer = 0;
+    function markUltraAttempt() {
+        quality.trying = 'ultra';
+        saveQualitySetting(quality);
+    }
+    if (ultra) markUltraAttempt();
     let benchmarking = quality.pref === 'auto' && !quality.resolved;
     let preset = QUALITY_PRESETS[quality.pref === 'auto' ? (quality.resolved || 'medium') : quality.pref];
     let renderer = null;
@@ -573,11 +583,96 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             wanted, maxBuffer / w, maxBuffer / h, Math.sqrt(pixelBudget / (w * h))
         ));
     };
+    const setShadowMapSize = size => {
+        if (sun.shadow.mapSize.x === size) return;
+        sun.shadow.mapSize.set(size, size);
+        sun.shadow.map?.dispose();
+        sun.shadow.map = null;
+        sun.shadow.needsUpdate = true;
+    };
+    const ultraPreset = () => {
+        const step = ULTRA_STEPS[ultra.step];
+        return { ...QUALITY_PRESETS.ultra, resolution: step.resolution, shadowMapSize: step.shadowSize };
+    };
+    const showHighFallback = (message = 'O Ultra ficou pesado aqui. Voltamos para o Alto.') => {
+        quality = { ...quality, pref: 'high', resolved: 'high', trying: null, ultraOk: false };
+        ultra = null;
+        setPreset('high');
+        toast(message);
+    };
+    const applyUltraStep = () => {
+        if (ultra.step === ULTRA_STEPS.length) {
+            showHighFallback();
+            return;
+        }
+        preset = ultraPreset();
+        applyResize();
+        post?.configure(ULTRA_STEPS[ultra.step]);
+        setShadowMapSize(preset.shadowMapSize);
+        renderSettings();
+    };
+    const onContextLost = event => {
+        event.preventDefault();
+        if (contextLost || !root.isConnected) return;
+        contextLost = true;
+        saver.flush();
+        mySaver?.flush();
+        toast('O vídeo do Recanto está se recuperando…');
+        const failed = renderer;
+        recoverTimer = setTimeout(() => recoverContext(failed), 1200);
+    };
+    const onContextRestored = () => {
+        if (!contextLost) return;
+        clearTimeout(recoverTimer);
+        const restored = renderer;
+        recoverTimer = setTimeout(() => recoverContext(restored), 0);
+    };
+    const releaseRenderer = () => {
+        if (!renderer) return;
+        renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+        renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
+        renderer.domElement.remove();
+        renderer.dispose();
+        renderer.forceContextLoss();
+        renderer = null;
+    };
+    function recoverContext(failed) {
+        if (renderer !== failed || !root.isConnected || !contextLost) return;
+        contextLost = false;
+        ultraFrameAt = 0;
+        try {
+            if (ultra) {
+                if (ultra.lower() === ULTRA_STEPS.length) {
+                    showHighFallback('O vídeo do Recanto foi restaurado no Alto.');
+                    return;
+                }
+                markUltraAttempt();
+                preset = ultraPreset();
+            } else {
+                const lower = lowerQuality(preset.id);
+                quality = { ...quality, pref: quality.pref === 'auto' ? 'auto' : lower, resolved: lower };
+                preset = QUALITY_PRESETS[lower];
+                saveQualitySetting(quality);
+            }
+            makeRenderer();
+            last = performance.now();
+            renderSettings();
+            toast('O vídeo do Recanto foi restaurado com a qualidade reduzida.');
+        } catch (error) {
+            console.error('Recanto: não deu para restaurar o WebGL', error);
+            contextLost = true;
+            closeAfterVideoError();
+        }
+    }
+    const closeAfterVideoError = () => {
+        G?.close();
+        window.alert('O vídeo do Recanto não pôde ser restaurado. Abra o Recanto novamente.');
+    };
     const makeRenderer = () => {
         post?.dispose();
         post = null;
         setClothingMotionEnabled(preset.id === 'ultra' || (preset.id === 'high' && quality.clothingMotionHigh !== false));
-        if (renderer) { renderer.dispose(); renderer.domElement.remove(); }
+        releaseRenderer();
         renderer = new THREE.WebGLRenderer({ antialias: preset.antialias, powerPreference: 'high-performance' });
         renderer.toneMapping = preset.post ? THREE.NeutralToneMapping : THREE.NoToneMapping;
         renderer.toneMappingExposure = preset.post ? 1.12 : 1;
@@ -595,11 +690,12 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         renderer.shadowMap.enabled = preset.shadows !== 'blob';
         renderer.shadowMap.type = preset.shadows === 'all' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
         host.appendChild(renderer.domElement);
+        renderer.domElement.addEventListener('webglcontextlost', onContextLost);
+        renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
         sun.castShadow = preset.shadows !== 'blob';
-        if (preset.shadowMapSize) {
-            sun.shadow.mapSize.set(preset.shadowMapSize, preset.shadowMapSize);
-            if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
-        }
+        sun.shadow.map?.dispose();
+        sun.shadow.map = null;
+        if (preset.shadowMapSize) setShadowMapSize(preset.shadowMapSize);
         const span = preset.shadowSpan || 10;
         sun.shadow.camera.left = sun.shadow.camera.bottom = -span;
         sun.shadow.camera.right = sun.shadow.camera.top = span;
@@ -610,8 +706,13 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             import('./post.js').then(({ createPost }) => {
                 if (renderer !== mine || !preset.post || !root.isConnected) return;
                 post = createPost(renderer, scene, camera);
-                post.setSize(host.clientWidth || 1, host.clientHeight || 1);
-            }).catch(error => console.warn('Recanto: pós-processamento indisponível', error));
+                post.configure(ULTRA_STEPS[ultra.step]);
+                post.setNight(lastNight);
+            }).catch(error => {
+                if (renderer !== mine || !ultra || !root.isConnected || contextLost) return;
+                console.warn('Recanto: pós-processamento indisponível', error);
+                showHighFallback('O Ultra está indisponível neste aparelho. Voltamos para o Alto.');
+            });
         }
         syncGrass();
         fireflyGeo.setDrawRange(0, preset.effects >= 2 ? FIREFLY_MAX : preset.effects >= 1 ? 24 : 0);
@@ -619,7 +720,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
 
     const setPreset = (id, { persist = true, announce = false } = {}) => {
-        preset = QUALITY_PRESETS[id];
+        preset = id === 'ultra' ? ultraPreset() : QUALITY_PRESETS[id];
+        ultraFrameAt = 0;
         makeRenderer();
         if (persist) saveQualitySetting(quality);
         if (announce) toast(`Qualidade ajustada para ${preset.label}`);
@@ -911,7 +1013,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             <div class="recanto-settings-head"><b>Configurações</b><button class="recanto-btn is-small" data-click="recantoToggleSettings()"><i class="ph-bold ph-x"></i></button></div>
             <p class="recanto-settings-label">Qualidade gráfica (salva neste aparelho)</p>
             <div class="recanto-pills">${opt('auto', autoLabel)}${opt('low', 'Baixo')}${opt('medium', 'Médio')}${opt('high', 'Alto')}${opt('ultra', 'Ultra ✨')}</div>
-            <p class="recanto-settings-note">${Math.round(fps)} fps · limite ${preset.fps} · resolução ${Math.round(pixelRatioFor(preset) * 100)}% · sombras: ${preset.shadows === 'blob' ? 'simples' : preset.shadows === 'characters' ? 'personagem' : 'tudo'}${preset.post ? ' · brilho, oclusão e vento' : ''}</p>
+            <p class="recanto-settings-note">${Math.round(fps)} fps · limite ${preset.fps} · resolução ${Math.round(pixelRatioFor(preset) * 100)}% · sombras: ${preset.shadows === 'blob' ? 'simples' : preset.shadows === 'characters' ? 'personagem' : 'tudo'}${preset.post ? ' · brilho e vento' + (ULTRA_STEPS[ultra.step].aoScale ? ' · oclusão' : '') : ''}</p>
+            ${confirmUltra ? '<p class="recanto-settings-note">Este aparelho usa vídeo integrado. O Ultra pode ficar lento.</p><div class="recanto-pills"><button class="recanto-pill" data-click="recantoConfirmUltra(true)">Usar Ultra</button><button class="recanto-pill" data-click="recantoConfirmUltra(false)">Ficar no Alto</button></div>' : ''}
+            ${!quality.ultraOk ? '<button class="recanto-pill" data-click="recantoSetQuality(\'ultra\')">Tentar o Ultra de novo</button>' : ''}
             ${preset.id === 'high' ? `<p class="recanto-settings-label">Movimento secundário das roupas</p><div class="recanto-pills"><button class="recanto-pill ${quality.clothingMotionHigh === false ? 'is-active' : ''}" data-click="recantoToggleClothMotion()">${quality.clothingMotionHigh === false ? 'Ativar movimento das roupas' : 'Desativar movimento das roupas'}</button></div><p class="recanto-settings-note">Se o personagem pesar no Alto, desligue só este efeito. No Ultra ele fica ligado.</p>` : preset.id === 'ultra' ? '<p class="recanto-settings-note">Movimento das roupas ligado no Ultra.</p>' : ''}
             <p class="recanto-settings-label">Som (salvo neste aparelho)</p>
             <label class="recanto-volume"><span>🎵 Música</span><input type="range" min="0" max="100" step="5" value="${Math.round(audio.settings.music * 100)}" data-input="recantoSetVolume('music', this.value)"></label>
@@ -2435,26 +2539,35 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     let last = performance.now();
     let frames = 0, fpsStart = last, slowSeconds = 0;
     const bench = { start: last, samples: [] };
-    let audioAsleep = false;
+    let audioAsleep = false, debugBenchActive = false;
     const loop = now => {
         raf = requestAnimationFrame(loop);
         const asleep = document.hidden || rotateBlocked;
         if (asleep !== audioAsleep) { audioAsleep = asleep; audio.setPaused(asleep); }
-        if (asleep) { last = now; return; }
+        if (asleep || contextLost || debugBenchActive) { last = now; ultraFrameAt = 0; return; }
         if (!benchmarking && now - last < 1000 / preset.fps - 2) return;
         const dt = Math.min(0.1, (now - last) / 1000);
         if (benchmarking && now - bench.start > 800 && now - last < 200) bench.samples.push(now - last);
         last = now;
         syncFreeLook();
-        if (wardrobe.isOpen) { wardrobe.render(renderer, dt); return; } // a fazenda para e o palco das skins usa a tela
+        if (wardrobe.isOpen) { ultraFrameAt = 0; wardrobe.render(renderer, dt); return; } // a fazenda para e o palco das skins usa a tela
         // Construção bloqueia as ações do personagem, mas precisa desenhar a grade,
         // a prévia e os objetos enquanto a pessoa coloca, move ou gira as peças. O modo foto também precisa do quadro vivo.
-        if (menuOpen() && !farmDecor.active && !photoMode && !benchmarking && !house.stage && !vila.stage) return; // nas cores da casa e nas conversas da vila, a cena continua
+        if (menuOpen() && !farmDecor.active && !photoMode && !benchmarking && !house.stage && !vila.stage) { ultraFrameAt = 0; return; } // nas cores da casa e nas conversas da vila, a cena continua
         update(dt, now / 1000);
         setWind(now / 1000, wind);
         setFocus(player.x, (player.y || 0) + 0.95, player.z);
         draw();
 
+        if (ultra && post) {
+            const previous = ultra.step;
+            if (ultraFrameAt && ultra.frame(now - ultraFrameAt) !== previous) applyUltraStep();
+            ultraFrameAt = now;
+            if (ultra?.stable && quality.trying) {
+                quality.trying = null;
+                saveQualitySetting(quality);
+            }
+        }
         frames++;
         if (now - fpsStart >= 1000) {
             fps = frames * 1000 / (now - fpsStart);
@@ -2632,10 +2745,38 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             burst({ x: player.x, z: player.z }, 'dust', 0.05);
             sfx('jump');
         },
-        toggleSettings() { settingsOpen = !settingsOpen; renderSettings(); sfx(settingsOpen ? 'open' : 'close'); },
+        toggleSettings() { settingsOpen = !settingsOpen; confirmUltra = false; renderSettings(); sfx(settingsOpen ? 'open' : 'close'); },
         toggleMute() { audio.unlock(); audio.toggleMute(); renderMute(); if (!audio.settings.muted) sfx('select'); },
         setVolume(kind, value) { audio.unlock(); audio.setVolume(kind, Number(value) / 100); renderMute(); if (kind === 'sfx') sfx('select'); },
-        setQuality(id) {
+        confirmUltra(allow) {
+            confirmUltra = false;
+            if (allow) this.setQuality('ultra', true);
+            else {
+                if (preset.id !== 'high') this.setQuality('high');
+                renderSettings();
+            }
+        },
+        setQuality(id, confirmed = false) {
+            if (id === 'ultra') {
+                if (ultra) return;
+                const gl = renderer.getContext();
+                const gpu = gl.getExtension('WEBGL_debug_renderer_info');
+                if (!confirmed && gpu && integratedGraphics(gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL))) {
+                    confirmUltra = true;
+                    renderSettings();
+                    return;
+                }
+                quality = { ...quality, pref: 'ultra', resolved: 'ultra', ultraOk: true };
+                ultra = createUltraTuner();
+                benchmarking = false;
+                settingsOpen = false;
+                markUltraAttempt();
+                setPreset('ultra');
+                return;
+            }
+            ultra = null;
+            confirmUltra = false;
+            quality.trying = null;
             if (id === 'auto') { quality = { ...quality, pref: 'auto', resolved: null }; benchmarking = true; bench.start = performance.now(); bench.samples = []; setPreset('medium'); toast('Medindo o desempenho…'); return; }
             if (!QUALITY_PRESETS[id]) return;
             quality = { ...quality, pref: id, resolved: id };
@@ -2760,7 +2901,12 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             post = null;
             charEnv?.dispose();
             charEnv = null;
-            renderer.dispose();
+            clearTimeout(recoverTimer);
+            if (quality.trying && !contextLost) {
+                quality.trying = null;
+                saveQualitySetting(quality);
+            }
+            releaseRenderer();
             root.remove();
             document.body.classList.remove('recanto-open');
             G = null;
@@ -2790,6 +2936,34 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         // Avança n quadros e desenha (para capturas com o painel escondido).
         G.debugFrame = (n = 1, dt = 1 / 30) => { const t0 = performance.now() / 1000; for (let i = 0; i < n; i++) update(dt, t0 + i * dt); setWind(t0 + n * dt, wind); if (renderer) draw(); };
         G.debugPost = () => post;
+        G.debugBench = async ({ width = 1280, height = 720, night = false, frames = 120 } = {}) => {
+            if (debugBenchActive || wardrobe.isOpen) throw new Error('Feche o guarda-roupa e aguarde a medição atual.');
+            await worldReady;
+            const [{ benchmarkRecanto }, { createPost }] = await Promise.all([import('./debug-bench.js'), import('./post.js')]);
+            if (debugBenchActive || G?.debugPost?.() !== post) throw new Error('O Recanto mudou durante a preparação.');
+            debugBenchActive = true;
+            const original = post, current = renderer;
+            const shift = save.shift;
+            let measured;
+            try {
+                post = null;
+                // Um dia no jogo dura 20 minutos. Escolhe meio-dia ou meia-noite.
+                save.shift = (night ? 17.5 : 7.5) * 60000 - (Date.now() + testWeekShift) % (20 * 60000);
+                updateDayNight();
+                measured = createPost(current, scene, camera);
+                measured.setNight(night);
+                const result = await benchmarkRecanto({ renderer: current, scene, camera, post: measured, sun, width, height, frames });
+                return { ...result, night };
+            } finally {
+                save.shift = shift;
+                measured?.dispose();
+                if (renderer === current && root.isConnected) {
+                    post = original;
+                    updateDayNight();
+                } else original?.dispose();
+                debugBenchActive = false;
+            }
+        };
         G.debugRenderer = () => ({ renderer, scene, camera });
         G.debugSetLook = patch => { save.look = { ...(save.look || defaultRecantoLook()), ...patch }; setCharacter(save.look); };
         window.__recanto = G;
@@ -2826,6 +3000,7 @@ window.recantoShopTab = id => G?.shop.setTab(id);
 window.recantoCloseShop = () => G?.shop.close();
 window.recantoToggleSettings = () => G?.toggleSettings();
 window.recantoSetQuality = id => G?.setQuality(id);
+window.recantoConfirmUltra = allow => G?.confirmUltra(allow);
 window.recantoToggleClothMotion = () => G?.toggleClothMotion();
 window.recantoToggleFast = () => recantoTestTools() && G?.toggleFast();
 window.recantoShiftClock = () => recantoTestTools() && G?.shiftClock();

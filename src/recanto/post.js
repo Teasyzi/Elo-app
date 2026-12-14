@@ -1,92 +1,165 @@
-// Recanto do Elo: pós-processamento do nível Ultra (carregado só quando alguém escolhe Ultra).
-// Ordem: cena (MSAA ×4, HDR) → oclusão de ambiente (GTAO) → brilho (bloom) → tom de cor + sRGB → acabamento.
+// Recanto: MSAA na cena HDR e alvos simples para o restante do Ultra.
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
-// Dia: só o que já passa do branco (moedas, água ao sol) brilha de leve.
-// Noite: lampiões, vagalumes e o portal ganham halo.
 const BLOOM = {
     day: { strength: 0.22, radius: 0.35, threshold: 0.96 },
     night: { strength: 0.75, radius: 0.5, threshold: 0.42 }
 };
-
-// Acabamento de cor (depois do sRGB): um pouco mais de saturação e contraste, vinheta leve.
-const GRADE = {
-    uniforms: { tDiffuse: { value: null }, saturation: { value: 1.1 }, contrast: { value: 1.05 }, vignette: { value: 0.32 } },
-    vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: [
-        'uniform sampler2D tDiffuse;',
-        'uniform float saturation, contrast, vignette;',
-        'varying vec2 vUv;',
-        'void main() {',
-        '    vec4 c = texture2D(tDiffuse, vUv);',
-        '    float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));',
-        '    vec3 col = mix(vec3(l), c.rgb, saturation);',
-        '    col = (col - 0.5) * contrast + 0.5;',
-        '    vec2 d = vUv - 0.5;',
-        '    col *= 1.0 - vignette * dot(d, d);',
-        '    gl_FragColor = vec4(clamp(col, 0.0, 1.0), c.a);',
-        '}'
-    ].join('\n')
-};
+const QUAD_VERTEX = /* glsl */`
+    varying vec2 vUv;
+    void main() {
+        vUv = uv;
+        gl_Position = vec4(position.xy, 0., 1.);
+    }
+`;
 
 export function createPost(renderer, scene, camera) {
-    const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-    // A profundidade do desenho principal vai junto no alvo: a oclusão reaproveita (sem desenhar a cena de novo).
-    const depth = new THREE.DepthTexture(size.x, size.y);
-    depth.type = THREE.UnsignedIntType;
-    const target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4, depthTexture: depth });
-    const composer = new EffectComposer(renderer, target);
-
-    // Normais reconstruídas da profundidade (o mundo é low-poly: fica igual). Precisa da resolução cheia,
-    // porque o shader lê a profundidade pelo tamanho do próprio alvo.
-    const ao = new GTAOPass(scene, camera, size.x, size.y, { depthTexture: depth });
+    if (!renderer.extensions.has('EXT_color_buffer_float')) throw new Error('O WebGL não oferece alvos HDR.');
+    const sceneBuffer = new THREE.WebGLRenderTarget(1, 1, {
+        type: THREE.HalfFloatType,
+        samples: 4,
+        depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType)
+    });
+    const effectsBuffer = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+    const reduced = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
+    const downsample = new THREE.ShaderMaterial({
+        uniforms: { tDepth: { value: sceneBuffer.depthTexture } },
+        glslVersion: THREE.GLSL3,
+        vertexShader: QUAD_VERTEX.replace('varying', 'out'),
+        fragmentShader: /* glsl */`
+            uniform sampler2D tDepth;
+            void main() {
+                ivec2 limit = textureSize(tDepth, 0) - 1;
+                ivec2 p = ivec2(gl_FragCoord.xy) * 2;
+                float a = texelFetch(tDepth, min(p, limit), 0).r;
+                float b = texelFetch(tDepth, min(p + ivec2(1, 0), limit), 0).r;
+                float c = texelFetch(tDepth, min(p + ivec2(0, 1), limit), 0).r;
+                float d = texelFetch(tDepth, min(p + ivec2(1, 1), limit), 0).r;
+                gl_FragDepth = min(min(a, b), min(c, d));
+            }
+        `,
+        depthFunc: THREE.AlwaysDepth,
+        colorWrite: false
+    });
+    const ao = new GTAOPass(scene, camera, 1, 1, { depthTexture: sceneBuffer.depthTexture });
     ao.updateGtaoMaterial({ radius: 1.4, distanceExponent: 1.2, thickness: 3, scale: 1.4, samples: 8, distanceFallOff: 1 });
     ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 8 });
-    ao.blendIntensity = 0.85;
-    // O compositor alterna entre dois alvos (cada um com a sua profundidade): usa a do quadro atual.
-    const aoRender = ao.render.bind(ao);
-    ao.render = (r, write, read, dt, mask) => {
-        ao.gtaoMaterial.uniforms.tDepth.value = read.depthTexture;
-        ao.pdMaterial.uniforms.tDepth.value = read.depthTexture;
-        ao.depthRenderMaterial.uniforms.tDepth.value = read.depthTexture;
-        aoRender(r, write, read, dt, mask);
-    };
-
-    const bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), BLOOM.day.strength, BLOOM.day.radius, BLOOM.day.threshold);
-
-    composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(ao);
-    composer.addPass(bloom);
-    composer.addPass(new OutputPass());
-    const grade = new ShaderPass(GRADE);
-    composer.addPass(grade);
-
-    let night = null;
-    return {
-        render: () => composer.render(),
-        setSize(w, h) {
-            composer.setPixelRatio(renderer.getPixelRatio());
-            composer.setSize(w, h);
+    ao.output = GTAOPass.OUTPUT.Off;
+    const composite = new THREE.ShaderMaterial({
+        uniforms: {
+            tColor: { value: sceneBuffer.texture }, tOcclusion: { value: ao.pdRenderTarget.texture },
+            intensity: { value: 0.85 }
         },
+        vertexShader: QUAD_VERTEX,
+        fragmentShader: /* glsl */`
+            varying vec2 vUv;
+            uniform sampler2D tColor, tOcclusion;
+            uniform float intensity;
+            void main() {
+                vec4 color = texture2D(tColor, vUv);
+                vec3 light = mix(vec3(1.), texture2D(tOcclusion, vUv).rgb, intensity);
+                gl_FragColor = vec4(color.rgb * light, color.a);
+            }
+        `,
+        toneMapped: false,
+        depthTest: false,
+        depthWrite: false
+    });
+    const quad = new FullScreenQuad(composite);
+    const bloom = new UnrealBloomPass(new THREE.Vector2(2, 2), BLOOM.day.strength, BLOOM.day.radius, BLOOM.day.threshold);
+    bloom.renderToScreen = false;
+    const output = new OutputPass();
+    // Mantém o tone mapping e a conversão sRGB do three.js, com acabamento no mesmo shader.
+    output.material.fragmentShader = output.material.fragmentShader.replace(/\}\s*$/, /* glsl */`
+        float luma = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+        vec3 color = (mix(vec3(luma), gl_FragColor.rgb, 1.1) - 0.5) * 1.05 + 0.5;
+        vec2 d = vUv - 0.5;
+        gl_FragColor.rgb = clamp(color * (1.0 - 0.32 * dot(d, d)), 0.0, 1.0);
+    }`);
+    output.renderToScreen = true;
+
+    let aoScale = 1, glow = true, night = null;
+    let width = 1, height = 1;
+    const setSize = (w, h) => {
+        width = Math.max(1, Math.floor(w * renderer.getPixelRatio()));
+        height = Math.max(1, Math.floor(h * renderer.getPixelRatio()));
+        sceneBuffer.setSize(width, height);
+        effectsBuffer.setSize(width, height);
+        bloom.setSize(Math.max(1, width / 2), Math.max(1, height / 2));
+        const aw = Math.max(1, Math.ceil(width * aoScale)), ah = Math.max(1, Math.ceil(height * aoScale));
+        ao.setSize(aw, ah);
+        reduced.setSize(aoScale === 0.5 ? aw : 1, aoScale === 0.5 ? ah : 1);
+    };
+    const configure = ({ samples = 4, aoScale: scale = 1, occlusion = true, bloom: enabled = true } = {}) => {
+        if (sceneBuffer.samples !== samples) {
+            sceneBuffer.samples = samples;
+            sceneBuffer.dispose();
+        }
+        aoScale = occlusion ? scale : 0;
+        glow = enabled;
+        sceneBuffer.resolveDepthBuffer = aoScale > 0;
+        const size = renderer.getSize(new THREE.Vector2());
+        setSize(size.x, size.y);
+    };
+    return {
+        render() {
+            const target = renderer.getRenderTarget();
+            const autoClear = renderer.autoClear;
+            try {
+                renderer.setRenderTarget(sceneBuffer);
+                renderer.autoClear = true;
+                renderer.render(scene, camera);
+                if (aoScale > 0) {
+                    if (aoScale < 1) {
+                        renderer.setRenderTarget(reduced);
+                        quad.material = downsample;
+                        quad.render(renderer);
+                    }
+                    const depth = aoScale < 1 ? reduced.depthTexture : sceneBuffer.depthTexture;
+                    ao.gtaoMaterial.uniforms.tDepth.value = depth;
+                    ao.pdMaterial.uniforms.tDepth.value = depth;
+                    ao.render(renderer, null, sceneBuffer);
+                }
+                let result = sceneBuffer;
+                if (glow || aoScale > 0) {
+                    renderer.setRenderTarget(effectsBuffer);
+                    composite.uniforms.intensity.value = aoScale ? 0.85 : 0;
+                    if (!aoScale) composite.uniforms.tOcclusion.value = sceneBuffer.texture;
+                    else composite.uniforms.tOcclusion.value = ao.pdRenderTarget.texture;
+                    quad.material = composite;
+                    quad.render(renderer);
+                    if (glow) bloom.render(renderer, null, effectsBuffer);
+                    result = effectsBuffer;
+                }
+                output.render(renderer, null, result);
+            } finally {
+                renderer.autoClear = autoClear;
+                renderer.setRenderTarget(target);
+            }
+        },
+        setSize,
+        configure,
         setNight(on) {
             if (on === night) return;
             night = on;
-            const b = on ? BLOOM.night : BLOOM.day;
-            bloom.strength = b.strength;
-            bloom.radius = b.radius;
-            bloom.threshold = b.threshold;
+            Object.assign(bloom, on ? BLOOM.night : BLOOM.day);
         },
-        debug: { composer, ao, bloom, grade },
         dispose() {
-            composer.passes.forEach(p => p.dispose?.());
-            composer.dispose();
-            target.dispose();
+            sceneBuffer.dispose();
+            effectsBuffer.dispose();
+            reduced.dispose();
+            ao.gtaoMaterial.dispose();
+            ao.blendMaterial.dispose();
+            ao.dispose();
+            bloom.dispose();
+            output.dispose();
+            quad.dispose();
+            composite.dispose();
+            downsample.dispose();
         }
     };
 }

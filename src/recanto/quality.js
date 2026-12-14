@@ -25,19 +25,27 @@ export const QUALITY_PRESETS = {
 };
 export const QUALITY_ORDER = ['low', 'medium', 'high', 'ultra'];
 
-export const readQualitySetting = () => {
-    try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        if (saved && (saved.pref === 'auto' || QUALITY_PRESETS[saved.pref])) {
-            return {
-                pref: saved.pref,
-                resolved: QUALITY_PRESETS[saved.resolved] ? saved.resolved : null,
-                clothingMotionHigh: saved.clothingMotionHigh !== false
-            };
-        }
-    } catch (_) {}
-    return { pref: 'auto', resolved: null, clothingMotionHigh: true };
-};
+export function parseQualitySetting(saved) {
+    const valid = id => Object.hasOwn(QUALITY_PRESETS, id);
+    return {
+        pref: saved?.pref === 'auto' || valid(saved?.pref) ? saved.pref : 'auto',
+        resolved: valid(saved?.resolved) ? saved.resolved : null,
+        clothingMotionHigh: saved?.clothingMotionHigh !== false,
+        trying: saved?.trying === 'ultra' ? 'ultra' : null,
+        ultraOk: saved?.ultraOk !== false
+    };
+}
+
+export function recoverQualitySetting(setting) {
+    return setting.trying === 'ultra' || (setting.pref === 'ultra' && !setting.ultraOk)
+        ? { ...setting, pref: 'high', resolved: 'high', trying: null, ultraOk: false }
+        : setting;
+}
+
+export function readQualitySetting() {
+    try { return parseQualitySetting(JSON.parse(localStorage.getItem(STORAGE_KEY))); }
+    catch (_) { return parseQualitySetting(null); }
+}
 
 export const saveQualitySetting = setting => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...setting, savedAt: Date.now() })); } catch (_) {}

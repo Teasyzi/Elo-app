@@ -1264,3 +1264,7 @@ Conferido no navegador: um dia inteiro do jogo acelerado, sem salto, sem atraves
 ### 28.46 · Salvar a fazenda antes de exigir atualização (14/12/2026)
 
 O verificador Android dispara a gravação local da fazenda e inicia o envio à conta antes de abrir a tela obrigatória. Em visita, também grava os dados locais da pessoa que visita. A publicação e a ativação da versão mínima seguem o plano do APK.
+
+### 28.47 · Ultra adaptativo (14/12/2026)
+
+O Ultra acompanha os quadros desenhados, desce pelos degraus sem recriar o jogo e volta ao Alto após permanecer lento no último. Configurações deixam tentar de novo após uma falha. O atalho de desenvolvimento window.__recanto.debugBench({ width, height, night, frames }) mede a cena parada. A tabela da Radeon integrada está no changelog da V37.
