@@ -230,7 +230,7 @@ export function checkAndroidUpdate() {
     return check;
 }
 
-if (android && installed) {
+function startGate() {
     const cached = androidUpdate({ installed, cached: loadRequirement() });
     if (cached.required) {
         mode = cached.mode;
@@ -246,7 +246,16 @@ if (android && installed) {
     window.addEventListener('focus', resume);
     window.addEventListener('online', resume);
     window.addEventListener('pageshow', resume);
-    updater?.addListener?.('downloadComplete', () => void syncInstaller(true))?.catch(() => {});
-    updater?.addListener?.('resume', resume)?.catch(() => {});
+    // A ponte nativa do Capacitor devolve { remove } aqui, não uma Promise: `.catch` derrubava o app inteiro.
+    updater?.addListener?.('downloadComplete', () => void syncInstaller(true));
+    updater?.addListener?.('resume', resume);
     void checkAndroidUpdate();
+}
+
+if (android && installed) {
+    // Este módulo carrega antes do login: um erro aqui não pode impedir o Elo de abrir.
+    try { startGate(); } catch (error) {
+        console.error('[Elo] Verificação do APK não iniciou:', error);
+        unlockEntry();
+    }
 }

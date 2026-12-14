@@ -9,6 +9,7 @@ Regras rápidas:
 - Branch de trabalho: `feat/etapa5`. Commit e push nela, mensagens em português com a linha `Co-Authored-By`. **Nunca** faça merge no `main` sem o usuário pedir.
 - Ideias novas: conversar e desenhar primeiro; programar só depois do "ok".
 - `npm run check` para sintaxe (não `node --check`), `npm run build`, `npm test`.
+- APK: gere só com `npm run android:release` e siga `docs/RELEASE.md`. Se a conferência falhar, ou se o APK não abriu num celular, não publique.
 - Nada de `onclick=` inline: use `data-click` (`src/ui/actions.js`).
 - Tudo que mexe em Elo Coins, vales, Bolsa ou no Elo de outra pessoa passa pelo Worker.
 - Não grave, compre nem envie mensagens no Elo real `8862` (dados de produção).

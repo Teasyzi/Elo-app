@@ -7,6 +7,8 @@
     "prepare:android:web": "node ./scripts/prepare-capacitor.mjs",
     "android:add": "npm run prepare:android:web && npx cap add android",
     "android:sync": "npm run prepare:android:web && npx cap sync android",
+    "android:check": "node --no-warnings ./scripts/check-apk-boot.mjs",
+    "android:release": "npm run android:sync && cd android && .\\gradlew.bat assembleRelease && cd .. && npm run android:check",
     "android:open": "npm run android:sync && npx cap open android",
     "check": "node --experimental-vm-modules --no-warnings scripts/check-syntax.mjs",
     "test:unit": "node --no-warnings --test --test-timeout=60000 tests/recanto-cloud-save.test.mjs tests/recanto-farm-sync.test.mjs tests/recanto-vila.test.mjs tests/recanto-skins.test.mjs tests/recanto-animais.test.mjs tests/recanto-visual.test.mjs tests/recanto-loja.test.mjs tests/recanto-casa.test.mjs tests/recanto-world.test.mjs tests/recanto-download.test.mjs tests/recanto-furniture.test.mjs tests/recanto-jogos.test.mjs tests/recanto-house-dyes.test.mjs tests/recanto-vila-missoes.test.mjs tests/android-update.test.mjs tests/recanto-ultra.test.mjs tests/recanto-live.test.mjs tests/recanto-live-farm.test.mjs",

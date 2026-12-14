@@ -211,6 +211,8 @@ Na pasta que você abrir no Claude Code, crie `.claude/launch.json` ajustando os
 | `npm run test:unit` | Testes sem emulador (save do Recanto e escolha da fazenda). |
 | `npm run test:worker` / `npm run test:rules` | Testes no emulador; precisam do emulador no ar. |
 | `npm test` | Roda tudo. |
+| `npm run android:release` | Gera o APK assinado e confere se ele abre até o login. Passo a passo em `docs/RELEASE.md`. |
+| `npm run android:check` | Só a conferência de um APK pronto. |
 | `npm run recanto:assets` | Regera os modelos 3D. |
 | `npm run recanto:anims` | Regera as animações extras (UAL → esqueleto do jogo). |
 
@@ -288,3 +290,5 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 **Ao vivo · etapa C implementada.** Banco, mãos dadas, dança, abraço, pesca e animais sincronizados, e espaço para os dois na foto da vila. As poses do abraço foram geradas no Blender 4.5. Falta testar as cenas numa sessão longa em dois aparelhos.
 
 **Publicação faseada (14/12/2026).** Worker 84be18de-f6fc-4f32-b9aa-609f1a2db8cc publicado com MIN_ANDROID_VERSION=0 e RECANTO_LIVE=off; main/feat/etapa5 avançou até dd41ddd. APK rc9 (49) publicado como pré-lançamento opcional; android-version.json aponta para a versão 49 com mínima 46. O LG K41s continuou preso em “Preparando seu Elo” mesmo após receber a rc8; a rc9 aplica prazo independente de 3,5 s na consulta do manifesto, build Android e npm run check passaram. Falta confirmar a abertura da rc9 no LG. No Infinix Smart 6, aparece “Não é possível instalar o app no seu dispositivo”; o APK tem minSdk 24, ABIs arm64/armeabi-v7a e a assinatura esperada. Ainda falta saber se já havia Elo instalado e de onde veio o APK. O piloto ao vivo permanece desligado.
+
+**Trava do APK resolvida na rc10 (14/12/2026).** A causa da rc7, rc8 e rc9 era um `.catch()` na resposta de `addListener` da ponte nativa, em `src/android/update-gate.js`, e não a consulta do manifesto. Reproduzida no PC com o próprio APK rc9 e corrigida. A rc10 (50) está gerada e assinada, abre até o login na conferência (`npm run android:check`), e ainda **não foi publicada nem aberta em celular**. O manifesto no `main` continua oferecendo a rc9, que não abre. O ao vivo segue desligado no Worker.

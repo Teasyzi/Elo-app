@@ -920,3 +920,11 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - APK 0.9.2-rc9 (49) publicado como pré-lançamento opcional: https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc9. SHA-256 5315BF0E3F951241489B79DB8A3EE028822A9D3BC02A3C8429A14F6BED441F64, 26.866.197 bytes, certificado igual ao das versões anteriores.
 - O manifesto oferece a rc9 com mínima 46. O Worker mantém MIN_ANDROID_VERSION=0 e RECANTO_LIVE=off.
 - Build Android e npm run check passaram. Ainda falta confirmar a abertura no LG K41s; no Infinix Smart 6, o instalador mostra “Não é possível instalar o app no seu dispositivo”.
+
+### Android · o APK volta a abrir (rc10, 14/12/2026, não publicado)
+
+- **Causa:** `updater.addListener(...)?.catch(...)` em `src/android/update-gate.js`. A ponte nativa do Capacitor devolve `{ remove }` em `addListener`, sem Promise, então o módulo quebrava com `TypeError` antes do login e o app parava em "Preparando seu Elo". Vale para a rc7, a rc8 e a rc9; o prazo do manifesto não tinha relação.
+- **Correção:** os dois `.catch` saíram, e um erro ao iniciar a verificação do APK agora libera a entrada em vez de derrubar o app. Uma atualização obrigatória já confirmada continua bloqueando.
+- **Conferência nova:** `npm run android:check` abre o APK pronto no Edge/Chrome com a ponte do Capacitor, em quatro situações (sem internet, servidor sem resposta, atualização opcional e obrigatória). A rc9 falha nas quatro; a rc10 passa. `npm run android:release` gera, assina e confere num comando só.
+- `docs/RELEASE.md` reescrito com o passo a passo de gerar, testar, publicar e investigar.
+- Verificado: sintaxe, build, 119 testes de unidade, assinatura igual à das versões anteriores e a conferência acima. Falta abrir a rc10 nos celulares.
