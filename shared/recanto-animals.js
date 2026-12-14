@@ -45,6 +45,9 @@ export const productInfo = key => {
 };
 
 // Onde cada casa de animal deixa eles andarem (retângulos no mundo) e onde fica a placa.
+// Pega-pega das galinhas (src/recanto/chicken-chase.js): segundos e moedas por galinha.
+export const RECANTO_CHASE = { seconds: 60, prize: 20 };
+
 export const RECANTO_ANIMAL_AREAS = {
     galinheiro: { x0: -20.6, x1: -15.8, z0: 0.8, z1: 5.6, avoid: { x0: -21, x1: -18.2, z0: 0.8, z1: 3.2 }, sign: { x: -14.4, z: 4.6 } },
     celeiro: { x0: 7.4, x1: 16.6, z0: -17.6, z1: -12.4, sign: { x: 9.8, z: -10.9 } }

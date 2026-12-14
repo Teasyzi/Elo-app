@@ -154,9 +154,9 @@ Testes no emulador (13/12/2026): **Worker 41/41, Rules 30/30**; sem emulador: **
 
 **Plano geral, com o bloco 1 feito:** `docs/PLANO-RECANTO-VIVO.md` (Casa dos Sonhos, pesca, os dois ao vivo, jogo de ritmo, sons de ambiente e música), com a ordem sugerida. Feitos em 13/12/2026: loja, sons gravados (§28.24), skins com tecido (§28.25), casa editável (§28.26), o cavaleiro refeito no Blender (§28.27), as casas por fora (§28.28), o mapa maior (§28.30), a Akai Ville inteira no Blender (§28.31), as skins baixadas sob demanda (§28.32), as plantações (§28.33), os animais (§28.34) e os 15 bichinhos das skins (§28.35) no Blender.
 
-**Estilo do Blender aprovado em 13/12/2026.** As skins dos 80 temas estão prontas na branch (§28.35 a §28.38). O catálogo tem 160 visuais e 112 arquivos baixados sob demanda. Os móveis e as ferramentas da mão também estão prontos (§28.39). Faltam teste de desempenho e validação do cache no aparelho. O repositório também é editado pelo Codex (ChatGPT) no mesmo computador: conferir `git status` e `git log` antes de começar.
+**Estilo do Blender aprovado em 13/12/2026.** As skins dos 80 temas estão prontas na branch (§28.35 a §28.38). O catálogo tem 160 visuais e 112 arquivos baixados sob demanda. Os móveis e as ferramentas da mão também estão prontos (§28.39), e as janelas de cada lugar e os minigames foram refeitos (§28.40). Faltam teste de desempenho e validação do cache no aparelho. O repositório também é editado pelo Codex (ChatGPT) no mesmo computador: conferir `git status` e `git log` antes de começar.
 
-**Para desenhar e aprovar:** janelas de compra com a cara de cada lugar (19 telas desenhadas em 13/12/2026, aguardando o ok); Akai Ville viva (conversa em balão, personalidades, missões por amizade, pesca de verdade e itens para vender; inclui a #7), desenhada em `docs/AKAI-VILLE-PROPOSTA.md` e aguardando o ok; tirar o Recanto da BETA e liberar o câmbio.
+**Para desenhar e aprovar:** Akai Ville viva (conversa em balão, personalidades, missões por amizade, pesca de verdade e itens para vender; inclui a #7), desenhada em `docs/AKAI-VILLE-PROPOSTA.md` e aguardando o ok; tirar o Recanto da BETA e liberar o câmbio.
 
 **Prontas na branch, para fechar depois de publicar:** #2, #3, #5, #6, #8, #9, #10, #11 e #12.
 

@@ -26,10 +26,9 @@ import {
     RECANTO_VILLAGERS, RECANTO_VILLAGER_NIGHT, VILA_NAME, cleanVila, recantoFeiraDay, recantoFeiraDeals, recantoFeiraPrice, recantoMuralOrders, recantoMuralWeek, recantoVillagerRequest, recantoVillagerSlot
 } from '../../shared/recanto-vila.js';
 import { feiraBoost } from '../../shared/recanto-perks.js';
-import {
-    createRecantoTrio, playRecantoTrio, recantoTrioReward,
-    RECANTO_TRIO_DAILY_CAP, RECANTO_TRIO_MOVES, RECANTO_TRIO_TILES
-} from '../../shared/recanto-trio.js';
+import { RECANTO_TRIO_DAILY_CAP } from '../../shared/recanto-trio.js';
+import { balcao, barra, botao, esconder, foto, mostrar, nota, price, pronto, receber } from './balcao.js';
+import { createVilaGames } from './vila-jogos.js';
 
 export const VILA_ORIGIN = { x: 0, z: 170 };
 
@@ -240,15 +239,6 @@ export function createVila(ctx) {
 
     // ---------- Modais ----------
     let open = '';
-    let trioRun = null, trioMessage = '';
-    let fishing = null, fishingTimer = null, fishingMessage = '';
-    let memoryRun = null, memoryTimer = null, memoryMessage = '';
-    const memoryTiles = ['🍓', '🐣', '🧀', '🐝', '🌻', '🥕', '🐄', '🍇'];
-    const shuffleMemory = items => {
-        const result = [...items];
-        for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; }
-        return result;
-    };
     const modal = () => ctx.root.querySelector('[data-recanto="vila"]');
     ctx.root.insertAdjacentHTML('beforeend', '<div class="recanto-photo-overlay is-hidden" data-recanto="photoMode"></div>');
     const photo = { open: false, clean: false, pose: 'smile', frame: 'full' };
@@ -285,255 +275,80 @@ export function createVila(ctx) {
     const render = () => {
         const el = modal();
         if (!el) return;
-        if (!open) { el.classList.add('is-hidden'); return; }
-        const esc = ctx.escapeText;
+        if (!open) { esconder(el); return; }
+        if (['fishing', 'trio', 'memory'].includes(open)) { games.draw(open); return; }
+        const esc = ctx.escapeText, close = 'recantoVilaClose()';
         const day = recantoFeiraDay(ctx.clockNow());
         if (open === 'feira') {
-            const deals = recantoFeiraDeals(day);
-            const keys = Object.keys(ctx.save.inv).filter(k => (k.startsWith('crop:') || k.startsWith('prod:')) && ctx.invCount(ctx.save, k) > 0 && basePrice(k) > 0)
-                .sort((a, b) => (deals[b.replace(/_gold$/, '')] || 1) - (deals[a.replace(/_gold$/, '')] || 1)); // ofertas do dia primeiro
-            const tag = k => { const m = deals[k.replace(/_gold$/, '')]; return m > 1 ? `<span class="recanto-deal is-up">+${Math.round((m - 1) * 100)}%</span>` : m < 1 ? '<span class="recanto-deal is-down">−20%</span>' : ''; };
+            const deals = recantoFeiraDeals(day), deal = k => deals[k.replace(/_gold$/, '')] || 1;
             const info = k => (k.startsWith('prod:') ? productInfo(k) : RECANTO_CROPS[k.slice(5)]);
+            const keys = Object.keys(ctx.save.inv).filter(k => (k.startsWith('crop:') || k.startsWith('prod:')) && ctx.invCount(ctx.save, k) > 0 && basePrice(k) > 0)
+                .sort((a, b) => deal(b) - deal(a)); // ofertas do dia primeiro
             const rows = keys.map(k => {
-                const it = info(k), n = ctx.invCount(ctx.save, k), price = feiraPrice(k, day);
-                return `<div class="recanto-shop-row">
-                    <span class="recanto-shop-emoji">${it.emoji}</span>
-                    <div><b>${esc(it.name)} ${tag(k)}</b><small>você tem ${n} · 🪙 ${price} cada (caixa: ${basePrice(k)})</small></div>
-                    <button class="recanto-pill is-active" data-click="recantoFeiraSell('${k}')">Vender ${n} · 🪙 ${price * n}</button>
-                </div>`;
+                const it = info(k), n = ctx.invCount(ctx.save, k), cost = feiraPrice(k, day), m = deal(k);
+                return `<article class="caixote"><span class="e">${it.emoji.repeat(Math.min(n, 4))}<span class="placa ${m > 1 ? 'is-alta' : m < 1 ? 'is-baixa' : ''}">🪙 ${price(cost)}</span></span>
+                    <div class="ripas"><b>${esc(it.name)}</b><small>Você tem ${n}. Na caixa: 🪙 ${price(basePrice(k))}</small>${receber(`Vender ${n} por 🪙 ${price(cost * n)}`, `recantoFeiraSell('${k}')`)}</div></article>`;
             }).join('');
-            const today = Object.entries(deals).map(([k, m]) => { const it = info(k); return it ? `${it.emoji} ${m > 1 ? '+' : '−'}${Math.round(Math.abs(m - 1) * 100)}%` : ''; }).join(' · ');
-            el.innerHTML = `<div class="recanto-modal-card recanto-shop">
-                <div class="recanto-settings-head recanto-vila-head"><div><p class="recanto-eyebrow">Feira de ${esc(VILA_NAME)}</p><b>Preços de hoje</b><small class="recanto-muted">${esc(today)}</small></div>
-                <button class="recanto-btn is-small" data-click="recantoVilaClose()"><i class="ph-bold ph-x"></i></button></div>
-                <div class="recanto-shop-list">${rows || '<p class="recanto-muted">Nada para vender. Traga colheitas e produtos da fazenda!</p>'}</div>
-            </div>`;
+            const today = Object.entries(deals).map(([k, m]) => { const it = info(k), pct = Math.round(Math.abs(m - 1) * 100); return it ? `<span>${it.emoji} ${esc(it.name)} ${m > 1 ? `<b>+${pct}%</b>` : `<i>−${pct}%</i>`}</span>` : ''; }).join('');
+            mostrar(el, balcao({ place: 'feira', title: `Feira de ${esc(VILA_NAME)}`, sub: 'Venda aqui o que você colheu', coins: ctx.save.coins, close,
+                body: `<p class="lousa"><span>Preços de hoje</span>${today}</p>${rows ? `<div class="caixotes">${rows}</div>` : nota('Nada para vender. Traga colheitas e produtos da fazenda!')}` }));
         } else if (open === 'mural') {
             const v = vilaState();
-            const orders = recantoMuralOrders(v.w);
-            const rows = orders.map((o, i) => {
-                const have = ctx.invCount(ctx.save, o.key), got = Math.min(o.goal, v.p[i]), done = got >= o.goal, claimed = v.c[i] === 1;
-                const btn = claimed ? '<span class="recanto-muted">Entregue ✓</span>'
-                    : done ? `<button class="recanto-pill is-active" data-click="recantoMuralClaim(${i})">Receber 🪙 ${o.reward}</button>`
-                        : `<button class="recanto-pill" ${have > 0 ? '' : 'disabled'} data-click="recantoMuralGive(${i})">Entregar${have > 0 ? ` ${Math.min(have, o.goal - got)}` : ''}</button>`;
-                return `<div class="recanto-shop-row">
-                    <span class="recanto-shop-emoji">${o.emoji}</span>
-                    <div><b>${o.goal} ${esc(o.name.toLowerCase())}</b><small>${got}/${o.goal} entregues · você tem ${have} · prêmio 🪙 ${o.reward}</small></div>
-                    ${btn}
-                </div>`;
+            const rows = recantoMuralOrders(v.w).map((o, i) => {
+                const have = ctx.invCount(ctx.save, o.key), got = Math.min(o.goal, v.p[i]), done = got >= o.goal, prize = `🪙 ${price(o.reward)}`;
+                return `<article class="papel"><span class="e">${o.emoji}</span><b>${o.goal}× ${esc(o.name.toLowerCase())}</b>${barra(got, o.goal)}<small>${got} de ${o.goal} entregues</small>${v.c[i] === 1 ? `${pronto('Entregue')}<small>Você ganhou ${prize}</small>`
+                    : done ? receber(`Receber ${prize}`, `recantoMuralClaim(${i})`)
+                        : `${botao(have > 0 ? `Entregar ${Math.min(have, o.goal - got)}` : 'Você não tem', `recantoMuralGive(${i})`, have <= 0)}<small>Prêmio: ${prize}</small>`}</article>`;
             }).join('');
-            el.innerHTML = `<div class="recanto-modal-card recanto-shop">
-                <div class="recanto-settings-head recanto-vila-head"><div><p class="recanto-eyebrow">Mural de ${esc(VILA_NAME)}</p><b>Encomendas da semana</b><small class="recanto-muted">Trocam na segunda. Dá para entregar aos poucos.</small></div>
-                <button class="recanto-btn is-small" data-click="recantoVilaClose()"><i class="ph-bold ph-x"></i></button></div>
-                <div class="recanto-shop-list">${rows}</div>
-            </div>`;
-        } else if (open === 'trio') {
-            const v = vilaState();
-            if (v.td !== day) { v.td = day; v.tc = 0; }
-            const left = Math.max(0, RECANTO_TRIO_DAILY_CAP - v.tc);
-            const board = trioRun ? trioRun.board.flatMap(row => row).map((id, i) => {
-                const tile = RECANTO_TRIO_TILES[id];
-                return `<button class="recanto-trio-tile ${trioRun.selected === i ? 'is-selected' : ''}" data-click="recantoTrioTap(${i})" aria-label="${tile.name}">${tile.emoji}</button>`;
-            }).join('') : '';
-            const round = trioRun ? `<div class="recanto-trio-stats"><b>🌾 ${trioRun.score} pontos</b><span>${trioRun.moves} movimentos</span></div>
-                <div class="recanto-trio-board" role="group" aria-label="Tabuleiro do Trio da Colheita">${board}</div>
-                <small class="recanto-trio-notice">${esc(trioRun.notice || 'Toque em duas peças vizinhas para formar uma linha de três.')}</small>
-                <button class="recanto-pill" data-click="recantoTrioFinish()">Encerrar rodada e receber</button>`
-                : `<p class="recanto-trio-result">${esc(trioMessage || `Você tem até ${left} moedas disponíveis hoje.`)}</p>
-                <button class="recanto-pill is-active" data-click="recantoTrioStart()">Começar rodada · ${RECANTO_TRIO_MOVES} movimentos</button>`;
-            el.innerHTML = `<div class="recanto-modal-card recanto-shop recanto-trio-card">
-                <div class="recanto-settings-head recanto-vila-head"><div><p class="recanto-eyebrow">Estalagem de ${esc(VILA_NAME)}</p><b>🌾 Trio da Colheita</b><small class="recanto-muted">Combine 3 peças iguais · restam ${left} de ${RECANTO_TRIO_DAILY_CAP} moedas hoje</small></div>
-                <button class="recanto-btn is-small" data-click="recantoVilaClose()" aria-label="Fechar"><i class="ph-bold ph-x"></i></button></div>
-                ${round}
-                <small class="recanto-trio-rules">12 trocas. A partir de 150 pontos: 50 moedas; com 300: 80. Limite diário compartilhado de 200.</small>
-            </div>`;
-        } else if (open === 'fishing') {
-            const v = vilaState();
-            if (v.td !== day) { v.td = day; v.tc = 0; }
-            const left = Math.max(0, RECANTO_TRIO_DAILY_CAP - v.tc);
-            const play = fishing ? `<div class="recanto-trio-stats"><b>🐟 ${fishing.catches}/3 peixes</b><span>${fishing.casts} arremessos</span></div>
-                <p class="recanto-fishing-message">${esc(fishingMessage || (fishing.phase === 'bite' ? 'Agora! O peixe mordeu a isca!' : 'A boia está na água…'))}</p>
-                <button class="recanto-pill ${fishing.phase === 'bite' ? 'is-active' : ''}" ${fishing.phase !== 'bite' ? 'disabled' : ''} data-click="recantoFishReel()">${fishing.phase === 'bite' ? 'Puxar a vara!' : 'Esperar a mordida…'}</button>
-                <button class="recanto-pill" data-click="recantoFishFinish()">Encerrar pescaria</button>`
-                : `<p class="recanto-trio-result">${esc(fishingMessage || `Faça três arremessos. Cada peixe vale 30 moedas; restam ${left} de ${RECANTO_TRIO_DAILY_CAP} hoje.`)}</p>
-                <button class="recanto-pill is-active" data-click="recantoFishStart()">Lançar a isca 🎣</button>`;
-            el.innerHTML = `<div class="recanto-modal-card recanto-shop recanto-trio-card">
-                <div class="recanto-settings-head recanto-vila-head"><div><p class="recanto-eyebrow">Píer da ${esc(VILA_NAME)}</p><b>🎣 Pesca tranquila</b><small class="recanto-muted">Aguarde a mordida e puxe no momento certo</small></div>
-                <button class="recanto-btn is-small" data-click="recantoVilaClose()" aria-label="Fechar"><i class="ph-bold ph-x"></i></button></div>
-                ${play}<small class="recanto-trio-rules">Três tentativas. As moedas da pesca e do Trio compartilham o mesmo limite diário.</small>
-            </div>`;
-        } else if (open === 'memory') {
-            const v = vilaState();
-            if (v.td !== day) { v.td = day; v.tc = 0; }
-            const left = Math.max(0, RECANTO_TRIO_DAILY_CAP - v.tc);
-            const board = memoryRun ? memoryRun.board.map((emoji, i) => {
-                const found = memoryRun.found.has(i), faceUp = found || memoryRun.revealed.includes(i);
-                return `<button class="recanto-memory-tile ${faceUp ? 'is-open' : ''} ${found ? 'is-found' : ''}" data-click="recantoMemoryTap(${i})" aria-label="${faceUp ? emoji : 'carta virada'}">${faceUp ? emoji : '🌱'}</button>`;
-            }).join('') : '';
-            const play = memoryRun ? `<div class="recanto-memory-scores"><b class="${memoryRun.turn === 0 ? 'is-turn' : ''}">Jogador 1 · ${memoryRun.scores[0]} pares</b><b class="${memoryRun.turn === 1 ? 'is-turn' : ''}">Jogador 2 · ${memoryRun.scores[1]} pares</b></div>
-                <p class="recanto-memory-turn">Vez do Jogador ${memoryRun.turn + 1}${memoryRun.locked ? ' · passe o aparelho' : ''}</p>
-                <div class="recanto-memory-grid" role="group" aria-label="Jogo da memória com 8 pares">${board}</div>
-                <button class="recanto-pill" data-click="recantoMemoryAbort()">Encerrar partida</button>`
-                : `<p class="recanto-trio-result">${esc(memoryMessage || `Revezem no mesmo aparelho. O vencedor recebe 40 moedas; empate vale 20 para a fazenda. Restam ${left} de ${RECANTO_TRIO_DAILY_CAP} hoje.`)}</p>
-                <button class="recanto-pill is-active" data-click="recantoMemoryStart()">Começar partida</button>`;
-            el.innerHTML = `<div class="recanto-modal-card recanto-shop recanto-memory-card">
-                <div class="recanto-settings-head recanto-vila-head"><div><p class="recanto-eyebrow">Gazebo de ${esc(VILA_NAME)}</p><b>🧠 Memória a dois</b><small class="recanto-muted">Encontrem os oito pares e alternem as jogadas</small></div>
-                <button class="recanto-btn is-small" data-click="recantoVilaClose()" aria-label="Fechar"><i class="ph-bold ph-x"></i></button></div>
-                ${play}<small class="recanto-trio-rules">As moedas recebidas compartilham o limite diário dos outros minigames.</small>
-            </div>`;
+            mostrar(el, balcao({ place: 'mural', title: 'Encomendas da semana', sub: 'Trocam na segunda. Dá para entregar aos poucos.', close, body: `<div class="papeis">${rows}</div>` }));
         } else {
             const id = open.slice(4);
             const person = RECANTO_VILLAGERS.find(npc => npc.id === id);
-            if (!person) { el.classList.add('is-hidden'); return; }
-            const v = vilaState(), today = recantoFeiraDay(ctx.clockNow()), slot = recantoVillagerSlot(Number(recantoClockLabel(ctx.clockNow()).slice(0, 2)));
-            const hearts = v.f[id] || 0;
-            const heartBar = '♥'.repeat(hearts) + '♡'.repeat(5 - hearts);
-            const request = recantoVillagerRequest(id, v.w), have = ctx.invCount(ctx.save, request.key);
-            const requestDone = v.r[id] === v.w;
-            const requestButton = requestDone ? '<span class="recanto-muted">Feito nesta semana ✓</span>'
-                : `<button class="recanto-pill is-active" ${have < request.goal ? 'disabled' : ''} data-click="recantoNpcRequest('${id}')">Entregar ${request.goal} ${request.name.toLowerCase()} · 🪙 ${request.reward}</button>`;
-            const giftDone = v.g[id] === today, giftLocked = giftDone || hearts >= 5;
+            if (!person) { esconder(el); return; }
+            const v = vilaState(), slot = recantoVillagerSlot(Number(recantoClockLabel(ctx.clockNow()).slice(0, 2)));
+            const hearts = v.f[id] || 0, max = hearts >= 5, talked = v.t[id] === day, gave = v.g[id] === day;
+            const request = recantoVillagerRequest(id, v.w), have = ctx.invCount(ctx.save, request.key), requestDone = v.r[id] === v.w;
+            const answer = (emoji, text, small, prize, click, off) => `<button class="resposta" ${off ? 'disabled' : ''} data-click="${click}"><span class="e">${emoji}</span><span>${text}${small ? `<small>${small}</small>` : ''}</span>${prize ? `<em>${prize}</em>` : ''}</button>`;
             const gifts = Object.keys(ctx.save.inv || {})
                 .filter(key => (key.startsWith('crop:') || key.startsWith('prod:')) && ctx.invCount(ctx.save, key) > 0)
                 .sort((a, b) => Number(person.likes.includes(b)) - Number(person.likes.includes(a)))
-                .slice(0, 4)
+                .slice(0, 5)
                 .map(key => {
-                    const item = key.startsWith('prod:') ? productInfo(key) : RECANTO_CROPS[key.slice(5)];
-                    if (!item) return '';
-                    const bonus = person.likes.includes(key) ? 2 : 1;
-                    return `<button class="recanto-pill" ${giftLocked ? 'disabled' : ''} data-click="recantoNpcGift('${id}','${key}')">${item.emoji} ${esc(item.name)} · +${bonus} ♥</button>`;
+                    const item = key.startsWith('prod:') ? productInfo(key) : RECANTO_CROPS[key.slice(5)], likes = person.likes.includes(key);
+                    return item ? `<button class="${likes ? 'is-gosta' : ''}" ${gave || max ? 'disabled' : ''} data-click="recantoNpcGift('${id}','${key}')">${item.emoji} ${esc(item.name)} +${likes ? 2 : 1} ♥</button>` : '';
                 }).join('');
-            const talked = v.t[id] === today;
-            el.innerHTML = `<div class="recanto-modal-card recanto-shop recanto-villager-card">
-                <div class="recanto-settings-head recanto-vila-head"><div><p class="recanto-eyebrow">${person.emoji} ${esc(person.role)} da vila</p><b>${esc(person.name)}</b><small class="recanto-muted">Amizade <span class="recanto-villager-hearts">${heartBar}</span></small></div>
-                <button class="recanto-btn is-small" data-click="recantoVilaClose()"><i class="ph-bold ph-x"></i></button></div>
-                <p class="recanto-villager-dialogue">“${esc(person.greetings[Math.min(slot, 2)])}”</p>
-                <button class="recanto-pill ${talked ? '' : 'is-active'}" ${talked ? 'disabled' : ''} data-click="recantoNpcTalk('${id}')">${talked ? 'Já conversaram hoje' : hearts >= 5 ? 'Conversar' : 'Conversar · +1 amizade'}</button>
-                <p class="recanto-settings-label">Pedido desta semana</p>
-                <div class="recanto-shop-row"><span class="recanto-shop-emoji">${request.emoji}</span><div><b>${request.goal} ${esc(request.name.toLowerCase())}</b><small>Você tem ${have} · recompensa 🪙 ${request.reward} · amizade +2</small></div>${requestButton}</div>
-                <p class="recanto-settings-label">Presente do dia</p>
-                <div class="recanto-pills">${gifts || '<span class="recanto-muted">Traga colheitas ou produtos da fazenda.</span>'}</div>
-                <p class="recanto-settings-note">${hearts >= 5 ? 'Amizade máxima alcançada.' : giftDone ? 'Você já deu um presente hoje.' : 'A pessoa gosta mais de alguns itens; o presente favorito rende mais amizade.'}</p>
-            </div>`;
+            const giftNote = max ? `${person.name} já é seu grande amigo.` : gave ? 'Você já deu um presente hoje.' : gifts ? `Um por dia. Com a borda rosa, é o que ${person.name} mais gosta.` : 'Traga colheitas ou produtos da fazenda.';
+            mostrar(el, balcao({
+                place: 'morador', portrait: foto('morador', id), style: `--cor:${person.topColor}`, title: esc(person.name), close,
+                sub: `${esc(person.role[0].toUpperCase() + person.role.slice(1))} da vila <span class="coracoes" aria-label="${hearts} de 5 corações de amizade">${'♥'.repeat(hearts)}${'♡'.repeat(5 - hearts)}</span>`,
+                body: `<p class="fala">${esc(person.greetings[Math.min(slot, 2)])}</p><div class="respostas">
+                    ${answer('💬', talked ? 'Vocês já conversaram hoje' : 'Conversar um pouco', '', talked || max ? '' : '+1 ♥', `recantoNpcTalk('${id}')`, talked)}
+                    ${answer(request.emoji, requestDone ? 'Pedido da semana entregue' : `Entregar ${request.goal}× ${esc(request.name.toLowerCase())}`, requestDone ? 'O próximo chega na segunda.' : `Pedido desta semana. Você tem ${have}.`, requestDone ? '' : `🪙 ${price(request.reward)} e +2 ♥`, `recantoNpcRequest('${id}')`, requestDone || have < request.goal)}
+                    <div class="resposta is-fixa"><span class="e">🎁</span><span>Dar um presente<small>${giftNote}</small></span></div></div>
+                    ${gifts ? `<div class="mimos">${gifts}</div>` : ''}`
+            }));
         }
-        el.classList.remove('is-hidden');
     };
     const show = which => { open = which; ctx.sfx('open'); render(); };
-    const stopFishing = () => { if (fishingTimer) clearTimeout(fishingTimer); fishingTimer = null; };
     const close = () => {
-        const closingMemory = open === 'memory';
-        if (open) { open = ''; ctx.sfx('close'); render(); }
-        if (fishing) { stopFishing(); fishing = null; fishingMessage = 'Pescaria interrompida. Nenhum peixe desta rodada foi contabilizado.'; }
-        if (closingMemory && memoryRun) { clearTimeout(memoryTimer); memoryTimer = null; memoryRun = null; memoryMessage = 'Partida encerrada sem prêmio.'; }
+        const was = open;
+        if (open) { open = ''; ctx.sfx('close'); games.leave(was); render(); }
         closePhoto();
     };
 
-    const trioStart = () => { trioMessage = ''; trioRun = createRecantoTrio(); ctx.sfx('select'); render(); };
-    const trioFinish = () => {
-        if (!trioRun) return;
-        const score = trioRun.score, baseReward = recantoTrioReward(score), v = vilaState(), day = recantoFeiraDay(ctx.clockNow());
-        if (v.td !== day) { v.td = day; v.tc = 0; }
-        const reward = Math.min(baseReward, Math.max(0, RECANTO_TRIO_DAILY_CAP - v.tc));
-        v.tc += reward;
-        if (reward) { ctx.save.coins += reward; ctx.save.stats.earned += reward; }
-        trioMessage = reward ? `Rodada encerrada · +${reward} 🪙 (${score} pontos). Restam ${RECANTO_TRIO_DAILY_CAP - v.tc} hoje.`
-            : baseReward ? `Você fez ${score} pontos, mas já alcançou o limite de moedas de hoje.`
-                : `Você fez ${score} pontos. Chegue a 150 para ganhar moedas.`;
-        trioRun = null;
-        ctx.sfx(reward ? 'claim' : 'select');
-        if (reward) ctx.updateCoins();
-        ctx.persist(); ctx.toast(trioMessage); render();
-    };
-    const trioTap = index => {
-        if (!trioRun) return;
-        const next = playRecantoTrio(trioRun, Number(index));
-        if (next === trioRun) return;
-        if (next.score > trioRun.score) ctx.sfx('claim');
-        trioRun = next;
-        if (trioRun.done) trioFinish(); else render();
-    };
-    const fishFinish = () => {
-        if (!fishing) return;
-        stopFishing();
-        const catches = fishing.catches, baseReward = catches * 30, v = vilaState(), day = recantoFeiraDay(ctx.clockNow());
-        if (v.td !== day) { v.td = day; v.tc = 0; }
-        const reward = Math.min(baseReward, Math.max(0, RECANTO_TRIO_DAILY_CAP - v.tc));
-        v.tc += reward;
-        if (reward) { ctx.save.coins += reward; ctx.save.stats.earned += reward; ctx.updateCoins(); }
-        fishingMessage = reward ? `Pescaria encerrada · ${catches} peixe${catches === 1 ? '' : 's'} · +${reward} 🪙.`
-            : catches ? `Você pescou ${catches}, mas já alcançou o limite diário de moedas.` : 'Nenhum peixe desta vez. Tente de novo!';
-        fishing = null;
-        ctx.sfx(reward ? 'claim' : 'select');
-        ctx.persist(); ctx.toast(fishingMessage); render();
-    };
-    const fishWait = () => {
-        if (!fishing) return;
-        fishing.phase = 'waiting'; render();
-        fishingTimer = setTimeout(() => {
-            fishingTimer = null;
-            if (!fishing || open !== 'fishing') return;
-            fishing.phase = 'bite'; fishingMessage = ''; ctx.sfx('bell'); render();
-            fishingTimer = setTimeout(() => {
-                fishingTimer = null;
-                if (!fishing || open !== 'fishing') return;
-                fishing.casts--; fishingMessage = 'A mordida passou. Vamos tentar outra vez.';
-                if (fishing.casts <= 0) fishFinish(); else fishWait();
-            }, 1150);
-        }, 900 + Math.random() * 1900);
-    };
-    const fishStart = () => {
-        if (fishing) return;
-        fishingMessage = ''; fishing = { casts: 3, catches: 0, phase: 'waiting' };
-        ctx.sfx('select'); fishWait();
-    };
-    const fishReel = () => {
-        if (!fishing || fishing.phase !== 'bite') return;
-        stopFishing(); fishing.catches++; fishing.casts--; fishingMessage = 'Boa! Você fisgou um peixe.'; ctx.sfx('claim');
-        if (fishing.casts <= 0) fishFinish(); else fishWait();
-    };
-    const memoryStart = () => {
-        const pairList = [...memoryTiles, ...memoryTiles];
-        memoryRun = { board: shuffleMemory(pairList), found: new Set(), revealed: [], scores: [0, 0], turn: 0, locked: false };
-        memoryMessage = ''; ctx.sfx('select'); render();
-    };
-    const memoryFinish = () => {
-        if (!memoryRun) return;
-        clearTimeout(memoryTimer); memoryTimer = null;
-        const [one, two] = memoryRun.scores, winner = one === two ? -1 : one > two ? 0 : 1;
-        const baseReward = winner < 0 ? 20 : 40, v = vilaState(), day = recantoFeiraDay(ctx.clockNow());
-        if (v.td !== day) { v.td = day; v.tc = 0; }
-        const reward = Math.min(baseReward, Math.max(0, RECANTO_TRIO_DAILY_CAP - v.tc));
-        v.tc += reward;
-        if (reward) { ctx.save.coins += reward; ctx.save.stats.earned += reward; ctx.updateCoins(); }
-        const result = winner < 0 ? 'Empate' : `Jogador ${winner + 1} venceu`;
-        memoryMessage = reward ? `${result} · +${reward} 🪙 (${one} a ${two}).` : `${result} (${one} a ${two}), mas o limite diário de moedas já foi alcançado.`;
-        memoryRun = null; ctx.sfx(reward ? 'claim' : 'select'); ctx.persist(); ctx.toast(memoryMessage); render();
-    };
-    const memoryAbort = () => {
-        if (!memoryRun) return;
-        clearTimeout(memoryTimer); memoryTimer = null; memoryRun = null;
-        memoryMessage = 'Partida encerrada sem prêmio.'; ctx.sfx('close'); render();
-    };
-    const memoryTap = index => {
-        if (!memoryRun || memoryRun.locked || !Number.isInteger(Number(index))) return;
-        index = Number(index);
-        if (index < 0 || index >= memoryRun.board.length || memoryRun.found.has(index) || memoryRun.revealed.includes(index)) return;
-        memoryRun.revealed.push(index);
-        if (memoryRun.revealed.length < 2) { ctx.sfx('select'); render(); return; }
-        const [a, b] = memoryRun.revealed;
-        if (memoryRun.board[a] === memoryRun.board[b]) {
-            memoryRun.found.add(a); memoryRun.found.add(b); memoryRun.scores[memoryRun.turn]++;
-            memoryRun.revealed = []; ctx.sfx('claim');
-            if (memoryRun.found.size === memoryRun.board.length) memoryFinish(); else render();
-            return;
+    // Jogos da vila (vila-jogos.js): pagam até o limite do dia, somado.
+    const today = () => { const v = vilaState(), day = recantoFeiraDay(ctx.clockNow()); if (v.td !== day) { v.td = day; v.tc = 0; } return v; };
+    const games = createVilaGames({
+        modal, sfx: ctx.sfx, toast: ctx.toast, isOpen: id => open === id,
+        left: () => Math.max(0, RECANTO_TRIO_DAILY_CAP - today().tc),
+        pay: base => {
+            const v = today(), paid = Math.min(base, Math.max(0, RECANTO_TRIO_DAILY_CAP - v.tc));
+            v.tc += paid;
+            if (paid) { ctx.save.coins += paid; ctx.save.stats.earned += paid; ctx.updateCoins(); }
+            ctx.sfx(paid ? 'orderDone' : 'select'); ctx.persist();
+            return paid;
         }
-        memoryRun.locked = true; render();
-        memoryTimer = setTimeout(() => {
-            memoryTimer = null;
-            if (!memoryRun) return;
-            memoryRun.revealed = []; memoryRun.turn = 1 - memoryRun.turn; memoryRun.locked = false; render();
-        }, 900);
-    };
+    });
 
     const feiraSell = key => {
         const n = ctx.invCount(ctx.save, key);
@@ -626,7 +441,7 @@ export function createVila(ctx) {
         }
         if (near(player, SPOTS.photo)) return { kind: 'vila', label: 'Cantinho de fotos 📸', icon: 'ph-camera', at: at(SPOTS.photo), run: () => ctx.startPhoto?.(player) };
         if (near(player, SPOTS.fishing)) return { kind: 'vila', label: 'Pescar no píer 🎣', icon: 'ph-fish', at: at(SPOTS.fishing), run: () => show('fishing') };
-        if (near(player, SPOTS.memory)) return { kind: 'vila', label: 'Memória a dois 🧠', icon: 'ph-brain', at: at(SPOTS.memory), run: () => show('memory') };
+        if (near(player, SPOTS.memory)) return { kind: 'vila', label: 'Memória a dois 🃏', icon: 'ph-brain', at: at(SPOTS.memory), run: () => show('memory') };
         if (near(player, SPOTS.inn)) return { kind: 'vila', label: 'Trio da Colheita 🌾', icon: 'ph-game-controller', at: at(SPOTS.inn), run: () => show('trio') };
         return null;
     };
@@ -702,9 +517,7 @@ export function createVila(ctx) {
         get built() { return built; },
         setActive(on) { group.visible = on; if (on) villagers.forEach(npc => { npc.placed = false; }); (group.userData.trees || []).forEach(t => { t.visible = on; }); if (!on) close(); },
         action, collide, update, render, close, feiraSell, muralGive, muralClaim, villagerTalk, villagerGift, villagerRequest,
-        trioStart, trioTap, trioFinish,
-        fishStart, fishReel, fishFinish,
-        memoryStart, memoryTap, memoryAbort,
+        games,
         openPhoto, closePhoto, photoPose, photoFrame, togglePhotoClean,
         get photoState() { return photo; },
         get open() { return open; },
@@ -720,7 +533,7 @@ export function createVila(ctx) {
             ground?.dispose();
             water?.dispose();
             town?.dispose();
-            stopFishing(); fishing = null;
+            games.dispose();
             villagers.forEach(npc => {
                 if (!npc.character) return;
                 npc.character.group.traverse(object => {

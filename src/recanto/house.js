@@ -13,6 +13,7 @@ import {
     RECANTO_FURNITURE, RECANTO_FURNITURE_IDS, RECANTO_HOUSES, RECANTO_HOUSE_IDS, housesHaveWardrobe
 } from '../../shared/recanto-house.js';
 import { RECANTO_PLOTS, plotSize } from '../../shared/recanto-farm.js';
+import { abas, balcao, botao, esconder, foto, mostrar, nota, pagar, planta, price, pronto } from './balcao.js';
 import { GAP_TYPES, HOUSE_DOOR_COLORS, HOUSE_FLOORS, HOUSE_PAPERS, HOUSE_ROOF_COLORS, HOUSE_WALL_COLORS, lockedRooms, moveDoor, packPlan, planOf, readPlan, wallSlots, wallsOf } from '../../shared/recanto-house-plan.js';
 import { dressHouse, loadOutside, outsideOf, setHouseLights } from './house-outside.js';
 import { badgeMaterial, finishSample, floorTexture, paperTexture } from './house-finishes.js';
@@ -23,7 +24,6 @@ const WALL_LOW = 0.3;
 const PLAYER_R = 0.25;
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const UNSEEN = new THREE.MeshBasicMaterial({ visible: false });
-const price = n => Number(n).toLocaleString('pt-BR');
 export const houseFitsPlot = (model, plotId) => { const s = plotSize(plotId); return model.w <= s.w + 0.01 && model.d <= s.d + 0.01; };
 
 const segmentsOf = m => {
@@ -646,7 +646,7 @@ export function createHouses(ctx) {
     root.insertAdjacentHTML('beforeend', `
         <button class="recanto-btn recanto-decor-btn is-hidden" data-click="recantoHouseDecor()" data-recanto="decorBtn" aria-label="Decorar"><i class="ph-bold ph-paint-roller"></i><span>Decorar</span></button>
         <div class="recanto-decor-bar is-hidden" data-recanto="decorBar"></div>
-        <div class="recanto-modal is-side is-hidden" data-recanto="housePanel"></div>`);
+        <div class="recanto-modal is-hidden" data-recanto="housePanel"></div>`);
     const $ = name => root.querySelector(`[data-recanto="${name}"]`);
     const renderHud = () => {
         const inside = !!cur;
@@ -696,61 +696,45 @@ export function createHouses(ctx) {
     };
     const renderPanel = () => {
         const el = $('housePanel');
-        if (!panel.open || !cur) { el.classList.add('is-hidden'); return; }
-        const s = save(), d = cur.data();
-        const tab = (id, label) => `<button class="recanto-pill ${panel.tab === id ? 'is-active' : ''}" data-click="recantoHousePanel('${id}')">${label}</button>`;
-        let content = '';
+        if (!panel.open || !cur) { esconder(el); return; }
+        const s = save(), d = cur.data(), ps = plotSize(cur.plotId);
+        const card = (id, under) => `<article class="movel"><span class="cena">${foto('movel', id)}</span><b>${esc(RECANTO_FURNITURE[id].name)}</b>${under}</article>`;
+        const rooms = (list, now, fn) => `<div class="comodos">${list.map(([id, label]) => `<button class="${id === now ? 'is-active' : ''}" aria-pressed="${id === now}" data-click="${fn(id)}">${label}</button>`).join('')}</div>`;
+        let body, foot, tela = panel.tab;
         if (panel.tab === 'shop') {
-            const chips = HOUSE_FURNITURE_CATEGORIES.map(([id, label, emoji]) => `<button class="recanto-pill ${panel.cat === id ? 'is-active' : ''}" data-click="recantoHouseCat('${id}')">${emoji} ${label}</button>`).join('');
-            const cards = RECANTO_FURNITURE_IDS.filter(id => RECANTO_FURNITURE[id].cat === panel.cat).map(id => {
-                const def = RECANTO_FURNITURE[id];
-                const fp = sizeOf(id);
-                const lock = def.wardrobe && hasWardrobe();
-                const btn = lock ? '<span class="recanto-skin-owned"><i class="ph-bold ph-check"></i> Seu</span>'
-                    : `<button class="recanto-pill is-active" ${s.coins >= def.price ? '' : 'disabled'} data-click="recantoHouseBuy('${id}')">🪙 ${price(def.price)}</button>`;
-                return `<div class="recanto-skin ${def.wardrobe ? 'is-offer' : ''}"><span class="recanto-skin-emoji">${def.emoji}</span><div><b>${esc(def.name)}</b><small>${def.wardrobe ? 'Abre as skins da loja semanal' : `${fp.w}×${fp.d} quadradinhos`}</small></div>${btn}</div>`;
-            }).join('');
-            content = `<div class="recanto-pills recanto-house-cats">${chips}</div>${cards}`;
+            tela = `shop-${panel.cat}`;
+            body = `${rooms(HOUSE_FURNITURE_CATEGORIES.map(([id, label, emoji]) => [id, `${emoji} ${label}`]), panel.cat, id => `recantoHouseCat('${id}')`)}
+                <div class="vitrine">${RECANTO_FURNITURE_IDS.filter(id => RECANTO_FURNITURE[id].cat === panel.cat).map(id => {
+                    const def = RECANTO_FURNITURE[id], fp = sizeOf(id);
+                    return card(id, `<small>${def.wardrobe ? 'Abre a loja de skins' : `${fp.w}×${fp.d} quadradinhos`}</small>${def.wardrobe && hasWardrobe() ? pronto('Seu') : pagar(def.price, `recantoHouseBuy('${id}')`, { off: s.coins < def.price })}`);
+                }).join('')}</div>`;
+            foot = 'Comprou, é só escolher o lugar. Os móveis guardados valem para todas as suas casas.';
         } else if (panel.tab === 'stored') {
             const list = Object.entries(furn()).filter(([id, n]) => n > 0 && RECANTO_FURNITURE[id]);
-            content = list.length ? list.map(([id, n]) => {
-                const def = RECANTO_FURNITURE[id];
-                return `<div class="recanto-skin"><span class="recanto-skin-emoji">${def.emoji}</span><div><b>${esc(def.name)}</b><small>${n} guardado${n === 1 ? '' : 's'}</small></div><button class="recanto-pill is-active" data-click="recantoHousePlace('${id}')">Colocar</button></div>`;
-            }).join('') : '<p class="recanto-settings-note">Nada guardado. Compre móveis na aba Móveis ou guarde um que já está na casa.</p>';
-            content += '<p class="recanto-settings-note">Guardados valem para todas as suas casas.</p>';
+            body = list.length ? `<div class="vitrine">${list.map(([id, n]) => card(id, `<small>${n} guardado${n === 1 ? '' : 's'}</small>${botao('Colocar', `recantoHousePlace('${id}')`)}`)).join('')}</div>`
+                : nota('Nada guardado. Compre na aba Móveis ou guarde um móvel que já está na casa.');
+            foot = 'Guardados valem para todas as suas casas.';
         } else if (panel.tab === 'finish') {
-            const plan = cur.plan(), rooms = cur.base().rooms, room = Math.min(panel.room, rooms.length - 1);
-            panel.room = room;
+            const plan = cur.plan(), list = cur.base().rooms, room = panel.room = Math.min(panel.room, list.length - 1);
             const look = (type, id) => `background-image:url(${finishSample(type, id)})`;
-            const grid = (what, list, now, style) => `<div class="recanto-finishes">${list.map(([id, name]) => `<button class="recanto-finish is-${what} ${now === id ? 'is-active' : ''}" aria-pressed="${now === id}" data-click="recantoHouseFinish('${what}','${id}')"><i style="${style(id)}"></i><span>${name}</span></button>`).join('')}</div>`;
-            content = `${rooms.length > 1 ? `<div class="recanto-pills recanto-house-cats">${rooms.map((r, i) => `<button class="recanto-pill ${i === room ? 'is-active' : ''}" data-click="recantoHouseFinish('room',${i})">${esc(r.name)}</button>`).join('')}</div>` : ''}
-                <h4 class="recanto-finish-title">Piso</h4>${grid('floor', HOUSE_FLOORS, plan.floors[room], id => look('floor', id))}
-                <h4 class="recanto-finish-title">Parede</h4>${grid('paper', HOUSE_PAPERS, plan.papers[room], id => look('paper', id))}
-                <h4 class="recanto-finish-title">Por fora</h4>${grid('out', HOUSE_WALL_COLORS, plan.out, id => `background:${id}`)}
-                <h4 class="recanto-finish-title">Telhado</h4>${grid('roof', HOUSE_ROOF_COLORS, plan.roof, id => `background:${id}`)}
-                <h4 class="recanto-finish-title">Porta e venezianas</h4>${grid('door', HOUSE_DOOR_COLORS, plan.entry, id => `background:${id}`)}
-                <p class="recanto-settings-note">Mudar é de graça, quantas vezes quiser. Portas e janelas mudam no botão Paredes.</p>`;
+            const grid = (title, what, items, now, style) => `<h3><b>${title}</b></h3><div class="amostras">${items.map(([id, name]) => `<button class="is-${what} ${now === id ? 'is-active' : ''}" aria-pressed="${now === id}" data-click="recantoHouseFinish('${what}','${id}')"><i style="${style(id)}"></i><span>${name}</span></button>`).join('')}</div>`;
+            body = `${list.length > 1 ? rooms(list.map((r, i) => [i, esc(r.name)]), room, i => `recantoHouseFinish('room',${i})`) : ''}
+                ${grid('Piso', 'floor', HOUSE_FLOORS, plan.floors[room], id => look('floor', id))}${grid('Parede', 'paper', HOUSE_PAPERS, plan.papers[room], id => look('paper', id))}
+                ${grid('Por fora', 'out', HOUSE_WALL_COLORS, plan.out, id => `background:${id}`)}${grid('Telhado', 'roof', HOUSE_ROOF_COLORS, plan.roof, id => `background:${id}`)}${grid('Porta e venezianas', 'door', HOUSE_DOOR_COLORS, plan.entry, id => `background:${id}`)}`;
+            foot = 'Mudar é de graça. Portas e janelas mudam no botão Paredes.';
         } else {
-            const ps = plotSize(cur.plotId);
-            content = RECANTO_HOUSE_IDS.map(id => {
-                const def = RECANTO_HOUSES[id];
-                const fits = houseFitsPlot(def, cur.plotId);
-                const owned = d.hs.includes(id);
-                const btn = d.m === id ? '<span class="recanto-skin-owned"><i class="ph-bold ph-check"></i> Atual</span>'
-                    : !fits ? '<span class="recanto-skin-soon">não cabe</span>'
-                        : owned ? `<button class="recanto-pill" data-click="recantoHouseSwitch('${id}')">Mudar</button>`
-                            : `<button class="recanto-pill is-active" ${s.coins >= def.price ? '' : 'disabled'} data-click="recantoHouseSwitch('${id}')">🪙 ${price(def.price)}</button>`;
-                return `<div class="recanto-skin ${d.m === id ? 'is-offer' : ''}"><span class="recanto-skin-emoji">${def.emoji}</span><div><b>${esc(def.name)}</b><small>${esc(def.desc)} ${def.w}×${def.d} m</small></div>${btn}</div>`;
-            }).join('') + `<p class="recanto-settings-note">Este terreno tem ${ps.w}×${ps.d} m. Casa comprada aqui é para sempre (dá para voltar a uma menor); móveis que não couberem vão para Guardados.</p>`;
+            body = `<div class="casas">${RECANTO_HOUSE_IDS.map(id => {
+                const def = RECANTO_HOUSES[id], now = d.m === id, owned = d.hs.includes(id);
+                return `<article class="movel ${now ? 'is-atual' : ''}"><span class="quadro">${planta(def.w, def.d, { lot: ps, walls: def.walls, door: def.doorX })}</span><b>${esc(def.name)}</b><small>${esc(def.desc)}</small>${now ? pronto('É a atual')
+                    : !houseFitsPlot(def, cur.plotId) ? '<span class="balcao-pronto is-nao">Não cabe aqui</span>' : owned ? botao('Mudar', `recantoHouseSwitch('${id}')`) : pagar(def.price, `recantoHouseSwitch('${id}')`, { off: s.coins < def.price })}</article>`;
+            }).join('')}</div>`;
+            foot = `Este terreno tem ${ps.w}×${ps.d} m. Casa comprada aqui é para sempre. Móveis que não couberem vão para Guardados.`;
         }
-        el.innerHTML = `
-            <div class="recanto-modal-card recanto-wardrobe">
-                <div class="recanto-settings-head"><div><p class="recanto-eyebrow">${esc(cur.model().name)} · ${esc(cur.plot.name)}</p><b>Você tem 🪙 ${price(s.coins)}</b></div>
-                <button class="recanto-btn is-small" data-click="recantoHousePanelClose()"><i class="ph-bold ph-x"></i></button></div>
-                <div class="recanto-pills is-center">${tab('shop', '🛋️ Móveis')}${tab('stored', '📦 Guardados')}${tab('finish', '🎨 Cores')}${tab('houses', '🏠 Casa')}</div>
-                <div class="recanto-wardrobe-body">${content}</div>
-            </div>`;
-        el.classList.remove('is-hidden');
+        el.classList.toggle('is-side', panel.tab === 'finish'); // nas cores, a casa continua à vista
+        mostrar(el, balcao({
+            place: 'casa', kind: panel.tab === 'finish' ? 'is-lado' : '', title: esc(cur.model().name), sub: esc(cur.plot.name), coins: s.coins, close: 'recantoHousePanelClose()', tela,
+            nav: abas([['shop', 'Móveis', 'ph-armchair'], ['stored', 'Guardados', 'ph-package'], ['finish', 'Cores', 'ph-paint-roller'], ['houses', 'Trocar de casa', 'ph-house-line']], panel.tab, 'recantoHousePanel'), body, foot
+        }));
     };
 
     // Ponto do piso tocado (mundo), para o modo decorar.
@@ -768,7 +752,7 @@ export function createHouses(ctx) {
         enterPlot: (pid, player) => { const H = houses.get(pid); if (H) walkIn(H, player); },
         // Ponto em frente à porta (lado de fora) e para onde a porta olha: o dono fica ali na visita (bloco D1).
         doorOf: pid => { const H = houses.get(pid); return H ? { ...doorSpot(H, false), front: H.plot.front, x0: H.cx - H.model().w / 2, x1: H.cx + H.model().w / 2 } : null; },
-        contains: (x, z) => [...houses.values()].some(H => H.near(x, z, 0.3)),
+        contains: (x, z, pad = 0.3) => [...houses.values()].some(H => H.near(x, z, pad)),
         rebuildAll: () => { sync(); houses.forEach(H => H.rebuild()); },
         decor: on => setDecor(on),
         openPanel: tabId => { if (!cur) return; decor.on = true; panel = { ...panel, open: true, tab: tabId || panel.tab }; renderPanel(); renderHud(); refreshMarks(); },

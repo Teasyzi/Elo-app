@@ -14,6 +14,7 @@ import { createRecantoAudio } from './audio.js';
 import { buildCharacter } from './character.js';
 import { loadCharacter, setCharacterLight, setClothingMotionEnabled } from './character-gltf.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { balcao, barra, esconder, mostrar, nota, receber } from './balcao.js';
 import { createHudFx } from './hud-fx.js';
 import { closeRecantoShowcase, openRecantoShowcase } from './showcase.js';
 import { defaultRecantoLook, lookFromAvatar } from './appearance.js';
@@ -780,6 +781,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const animals = createAnimals({
         scene, root, toast, sfx, persist, fx, burst, invAdd, invCount, slotFor, blob,
         voice: audio.animal, isNight: () => lastNight, away: () => inVila || house.inside,
+        obstacles: () => blockers(), housed: (x, z, r) => house.contains(x, z, r), paused: () => menuOpen(),
         getSave: () => save,
         onCoins: () => { coinHold = 0; },
         speed: () => speed(),
@@ -978,31 +980,18 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
     const renderOrders = () => {
         const el = $('orders');
-        if (!ordersOpen) { el.classList.add('is-hidden'); return; }
+        if (!ordersOpen) { esconder(el); return; }
         ensureDaily();
         const rows = orders.map((order, i) => {
-            const p = save.daily.p[i], done = !!save.daily.c[i], ready = orderReady(i);
-            const pct = Math.round(Math.min(1, p / order.goal) * 100);
-            const button = done
-                ? '<span class="recanto-order-done"><i class="ph-bold ph-check"></i> Entregue</span>'
-                : `<button class="recanto-pill ${ready ? 'is-active' : ''}" ${ready ? '' : 'disabled'} data-click="recantoClaimOrder(${i})">🪙 ${order.reward}</button>`;
-            return `<div class="recanto-order ${done ? 'is-done' : ready ? 'is-ready' : ''}">
-                <span class="recanto-order-emoji">${order.emoji}</span>
-                <div><b>${escapeText(order.label)}</b>
-                    <div class="recanto-order-bar"><i style="width:${pct}%"></i></div>
-                    <small>${Math.min(p, order.goal)}/${order.goal}</small></div>
-                ${button}
-            </div>`;
+            const n = Math.min(save.daily.p[i], order.goal), prize = order.reward.toLocaleString('pt-BR');
+            return `<article class="etiqueta"><span class="e">${order.emoji}</span><b>${escapeText(order.label)}</b>${save.daily.c[i]
+                ? `<span class="carimbo">Entregue</span><small>Você ganhou 🪙 ${prize}</small>`
+                : `${barra(n, order.goal)}<small>${n} de ${order.goal}</small>${receber(`Receber 🪙 ${prize}`, `recantoClaimOrder(${i})`, !orderReady(i))}`}</article>`;
         }).join('');
-        const allDone = save.daily.c.every(Boolean);
-        el.innerHTML = `
-            <div class="recanto-modal-card recanto-shop">
-                <div class="recanto-settings-head"><div><p class="recanto-eyebrow">Pedidos do dia</p><b>${allDone ? 'Tudo entregue hoje 💗' : 'Entregue e ganhe moedas'}</b></div>
-                <button class="recanto-btn is-small" data-click="recantoToggleOrders()"><i class="ph-bold ph-x"></i></button></div>
-                <div class="recanto-shop-list">${rows}</div>
-                <p class="recanto-settings-note">Pedidos novos todo dia à meia-noite (horário de Brasília). Seu amor recebe os mesmos pedidos.</p>
-            </div>`;
-        el.classList.remove('is-hidden');
+        mostrar(el, balcao({
+            place: 'caixa', title: 'Pedidos do dia', sub: save.daily.c.every(Boolean) ? 'Tudo entregue hoje 💗' : 'Entregue e ganhe moedas', close: 'recantoToggleOrders()',
+            body: `<div class="etiquetas">${rows}</div>`, foot: 'Pedidos novos todo dia à meia-noite (horário de Brasília). Seu amor recebe os mesmos pedidos.'
+        }));
     };
 
     // ---------- Câmbio por Elo Coins (Worker) ----------
@@ -1017,58 +1006,38 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const exMax = () => Math.max(0, Math.min(exLeftToday(), Math.floor(recantoExchangeableCoins(save, ex.ledger?.totalFarmCoins) / RECANTO_FARM_COINS_PER_ELO_COIN)));
     const renderExchange = () => {
         const el = $('exchange');
-        if (!exchangeOpen) { el.classList.add('is-hidden'); return; }
+        if (!exchangeOpen) { esconder(el); return; }
         const inElo = !!window.coupleId;
         const max = exMax();
         ex.amount = Math.max(max ? 1 : 0, Math.min(ex.amount, max));
         const left = exLeftToday();
         const earnedFree = recantoExchangeableCoins(save, ex.ledger?.totalFarmCoins);
         const rate = RECANTO_FARM_COINS_PER_ELO_COIN;
+        const $n = n => n.toLocaleString('pt-BR');
         let body;
-        if (!recantoTestTools()) {
-            body = '<p class="recanto-exchange-note">🌱 O câmbio por Elo Coins chega quando o Recanto sair da BETA. Por enquanto, suas moedas continuam valendo aqui na fazenda.</p>';
-        } else if (!inElo) {
-            body = '<p class="recanto-exchange-note">💗 O câmbio funciona dentro de um Elo. Sem Elo, suas moedas continuam valendo aqui na fazenda.</p>';
-        } else if (ex.loading) {
-            body = '<p class="recanto-exchange-note"><i class="ph-bold ph-spinner recanto-spin"></i> Conferindo seu limite de hoje…</p>';
-        } else if (!ex.saved) {
-            body = `<p class="recanto-exchange-note">📱 ${cloudStatus === 'denied' ? 'Sua conta recusou a gravação da fazenda' : cloudStatus === 'conflict' ? 'Sua conta tem outra fazenda, que este aparelho ainda não viu' : 'Sem conexão com a sua conta'}. O câmbio usa a fazenda salva na conta, então não dá para trocar agora. Suas moedas continuam guardadas neste aparelho.</p>
-                <button class="recanto-exchange-go" data-click="recantoExchangeRetry()">Tentar de novo</button>`;
+        if (!recantoTestTools()) body = nota('🌱 O câmbio por Elo Coins chega quando o Recanto sair da BETA. Por enquanto, suas moedas continuam valendo aqui na fazenda.');
+        else if (!inElo) body = nota('💗 O câmbio funciona dentro de um Elo. Sem Elo, suas moedas continuam valendo aqui na fazenda.');
+        else if (ex.loading) body = nota('<i class="ph-bold ph-spinner recanto-spin"></i> Conferindo seu limite de hoje…');
+        else if (!ex.saved) {
+            body = `${nota(`📱 ${cloudStatus === 'denied' ? 'Sua conta recusou a gravação da fazenda' : cloudStatus === 'conflict' ? 'Sua conta tem outra fazenda, que este aparelho ainda não viu' : 'Sem conexão com a sua conta'}. O câmbio usa a fazenda salva na conta, então não dá para trocar agora. Suas moedas continuam guardadas neste aparelho.`)}${receber('Tentar de novo', 'recantoExchangeRetry()')}`;
         } else {
             const why = left <= 0 ? 'Você já trocou o máximo de hoje. Volte amanhã! 🌙'
-                : earnedFree < rate ? `Venda colheitas ou entregue pedidos para ganhar moedas trocáveis (mínimo 🪙 ${rate}).` : '';
+                : earnedFree < rate ? `Venda colheitas ou entregue pedidos para ganhar moedas trocáveis. O mínimo é 🪙 ${rate}.` : '';
             const stuck = save.coins - earnedFree; // moedas do começo da fazenda ou de teste
-            body = `
-                <div class="recanto-exchange-rate"><span>🪙 ${rate}</span><i class="ph-bold ph-arrow-right"></i><span>1 Elo Coin 💗</span></div>
-                <div class="recanto-exchange-stats">
-                    <div><small>Trocáveis</small><b>🪙 ${earnedFree}</b></div>
-                    <div><small>Hoje</small><b>${RECANTO_DAILY_ELO_COIN_CAP - left}/${RECANTO_DAILY_ELO_COIN_CAP}</b></div>
-                </div>
-                ${stuck > 0 ? `<p class="recanto-settings-note">Você tem 🪙 ${save.coins}. Dessas, 🪙 ${stuck} não entram no câmbio: só valem as que você ganhou jogando e ainda não trocou.</p>` : ''}
-                ${why ? `<p class="recanto-exchange-note">${escapeText(why)}</p>` : `
-                <div class="recanto-exchange-stepper">
-                    <button class="recanto-btn is-small" data-click="recantoExchangeStep(-1)" ${ex.amount <= 1 ? 'disabled' : ''}><i class="ph-bold ph-minus"></i></button>
-                    <div><b>${ex.amount}</b><small>Elo Coins</small></div>
-                    <button class="recanto-btn is-small" data-click="recantoExchangeStep(1)" ${ex.amount >= max ? 'disabled' : ''}><i class="ph-bold ph-plus"></i></button>
-                </div>
-                <div class="recanto-pills is-center">
-                    <button class="recanto-pill" data-click="recantoExchangeSet(1)">1</button>
-                    <button class="recanto-pill" data-click="recantoExchangeSet(10)" ${max < 10 ? 'disabled' : ''}>10</button>
-                    <button class="recanto-pill" data-click="recantoExchangeSet(${max})">Máx. ${max}</button>
-                </div>
-                <button class="recanto-exchange-go" data-click="recantoExchangeConfirm()" ${ex.busy || !max ? 'disabled' : ''}>
-                    ${ex.busy ? '<i class="ph-bold ph-spinner recanto-spin"></i> Trocando…' : `Trocar 🪙 ${ex.amount * rate} por ${ex.amount} Elo Coin${ex.amount > 1 ? 's' : ''}`}
-                </button>`}
-                ${ex.error ? `<p class="recanto-exchange-error">${escapeText(ex.error)}</p>` : ''}`;
+            const step = (text, click, off, label) => `<button data-click="${click}" ${off ? 'disabled' : ''} ${label ? `aria-label="${label}"` : ''}>${text}</button>`;
+            body = `<div class="guiche"><div class="guiche-troca">
+                    <div class="guiche-vidro"><div><span class="e">🪙</span><strong>${$n(ex.amount * rate)}</strong><small>moedas da fazenda</small></div><i class="ph-bold ph-arrow-right"></i><div><span class="e">💗</span><strong>${ex.amount}</strong><small>Elo Coin${ex.amount === 1 ? '' : 's'}</small></div></div>
+                    ${why ? nota(escapeText(why)) : `<div class="guiche-passo">${step('<i class="ph-bold ph-minus"></i>', 'recantoExchangeStep(-1)', ex.amount <= 1, 'Menos 1')}${step('1', 'recantoExchangeSet(1)')}${step('10', 'recantoExchangeSet(10)', max < 10)}${step(`Máx. ${max}`, `recantoExchangeSet(${max})`)}${step('<i class="ph-bold ph-plus"></i>', 'recantoExchangeStep(1)', ex.amount >= max, 'Mais 1')}</div>
+                    ${receber(ex.busy ? '<i class="ph-bold ph-spinner recanto-spin"></i> Trocando…' : `Trocar 🪙 ${$n(ex.amount * rate)} por ${ex.amount} Elo Coin${ex.amount > 1 ? 's' : ''}`, 'recantoExchangeConfirm()', ex.busy || !max)}`}
+                    ${ex.error ? `<p class="balcao-erro" role="alert">${escapeText(ex.error)}</p>` : ''}</div>
+                <div class="recibo"><dl><dt>Cada Elo Coin custa</dt><dd>🪙 ${rate}</dd><dt>Você pode trocar</dt><dd>🪙 ${$n(earnedFree)}</dd><dt>Já trocou hoje</dt><dd>${RECANTO_DAILY_ELO_COIN_CAP - left} de ${RECANTO_DAILY_ELO_COIN_CAP}</dd><dt>Sobra na fazenda</dt><dd>🪙 ${$n(save.coins - ex.amount * rate)}</dd></dl>
+                    <div class="soma"><span>Você recebe</span><b>${ex.amount} 💗</b></div></div></div>
+                ${stuck > 0 ? nota(`Das suas 🪙 ${$n(save.coins)}, 🪙 ${$n(stuck)} não entram no câmbio: só valem as que você ganhou jogando e ainda não trocou.`) : ''}`;
         }
-        el.innerHTML = `
-            <div class="recanto-modal-card recanto-exchange">
-                <div class="recanto-settings-head"><div><p class="recanto-eyebrow">Câmbio do Recanto</p><b>Moedas da fazenda → Elo Coins</b></div>
-                <button class="recanto-btn is-small" data-click="recantoCloseExchange()"><i class="ph-bold ph-x"></i></button></div>
-                ${body}
-                <p class="recanto-settings-note">Até ${RECANTO_DAILY_ELO_COIN_CAP} Elo Coins por dia (vira à meia-noite de Brasília). Só contam moedas ganhas vendendo e entregando pedidos. As Elo Coins vão para o seu saldo no Elo.</p>
-            </div>`;
-        el.classList.remove('is-hidden');
+        mostrar(el, balcao({
+            place: 'cambio', title: 'Câmbio', sub: 'Moedas da fazenda viram Elo Coins', coins: save.coins, close: 'recantoCloseExchange()', body,
+            foot: `Até ${RECANTO_DAILY_ELO_COIN_CAP} Elo Coins por dia (vira à meia-noite de Brasília). Só contam moedas ganhas vendendo e entregando pedidos.`
+        }));
     };
     const openExchange = async () => {
         exchangeOpen = true; ex.error = ''; ex.amount = 1;
@@ -1099,7 +1068,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
 
     // ---------- Entrada ----------
     const input = { x: 0, z: 0, keys: new Set(), shift: false, runToggle: (() => { try { return localStorage.getItem(RUN_PREF_KEY) === '1'; } catch (_) { return false; } })() };
-    const running = () => input.shift !== input.runToggle; // Shift inverte o modo do botão
+    const running = () => animals.chasing || input.shift !== input.runToggle; // Shift inverte o modo do botão; no pega-pega é sempre correndo
     const syncRunBtn = () => {
         const btn = $('run');
         if (!btn) return;
@@ -1166,7 +1135,10 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (e.code === 'KeyC' && !e.repeat) { setFreeLook(!freeLook); return; }
         if (e.code === 'KeyV' && !e.repeat) { G?.faceView(); return; }
         if (e.code === 'KeyR' && !e.repeat && farmDecor.active) { e.preventDefault(); farmDecor.rotate(); return; }
-        if ((wardrobe.isOpen || shop.isOpen) && (e.code === 'Space' || e.code === 'Enter')) return; // aperta o botão em foco
+        if (e.code === 'Space' || e.code === 'Enter') {
+            if (vila.open === 'fishing' && (e.repeat || vila.games.key(true))) { e.preventDefault(); return; } // na pesca, puxa e segura a linha
+            if (menuOpen() && root.querySelector('.recanto-modal:not(.is-hidden),.recanto-settings:not(.is-hidden),.recanto-dress:not(.is-hidden)')) return; // aperta o botão em foco
+        }
         if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) window.recantoJump(); return; }
         if (e.code === 'KeyE' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) window.recantoAction(); return; }
         const digit = /^Digit([1-9])$/.exec(e.code);
@@ -1175,6 +1147,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
     const onKeyUp = e => {
         input.keys.delete(e.code);
+        if (e.code === 'Space' || e.code === 'Enter') vila.games.key(false);
         if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.shift = false;
     };
     const onBlurKeys = () => { input.keys.clear(); input.shift = false; };
@@ -1504,6 +1477,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const rawAction = () => {
         if (!player.char) return { label: '', disabled: true };
         if (farmDecor.active) return { label: '', disabled: true };
+        if (animals.chasing && !house.inside && !inVila) return animals.chaseAction(player);
         if (seat) return { kind: 'house', label: 'Levantar', icon: 'ph-person-simple', visitOk: true, anim: null, at: { x: seat.x, z: seat.z }, run: () => standUp() };
         if (inVila) return vila.action(player, { leave: () => goVila(false) }) || { kind: 'idle', label: '', disabled: true };
         if (!visiting && !house.inside && vila.nearFarmGate(player)) {
@@ -1802,11 +1776,12 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
 
     // ---------- Movimento ----------
+    const blockers = () => colliders.concat(estate.colliders, animals.colliders, toolBench.colliders, workshop.colliders, equipment.colliders, mailbox.colliders, vila.farmColliders, farmDecor.colliders);
     const collide = () => {
         if (inVila) { vila.collide(player, PLAYER_RADIUS); return; }
         player.x = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.x));
         player.z = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, player.z));
-        colliders.concat(estate.colliders, animals.colliders, toolBench.colliders, workshop.colliders, equipment.colliders, mailbox.colliders, vila.farmColliders, farmDecor.colliders).forEach(c => {
+        blockers().forEach(c => {
             if (c.lake && deck()) return;
             if (c.type === 'circle') {
                 const dx = player.x - c.x, dz = player.z - c.z, d = Math.hypot(dx, dz), min = c.r + PLAYER_RADIUS;
@@ -2678,15 +2653,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         npcTalk: id => vila.villagerTalk(id),
         npcGift: (id, key) => vila.villagerGift(id, key),
         npcRequest: id => vila.villagerRequest(id),
-        trioStart: () => vila.trioStart(),
-        trioTap: index => vila.trioTap(index),
-        trioFinish: () => vila.trioFinish(),
-        fishStart: () => vila.fishStart(),
-        fishReel: () => vila.fishReel(),
-        fishFinish: () => vila.fishFinish(),
-        memoryStart: () => vila.memoryStart(),
-        memoryTap: index => vila.memoryTap(index),
-        memoryAbort: () => vila.memoryAbort(),
+        vilaGames: vila.games,
         vilaClose: () => vila.close(),
         photoClose() { closePhotoMode(); },
         photoPose(id) { choosePhotoPose(id); },
@@ -2762,6 +2729,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         G.debugSeat = () => seat;
         G.debugVila = () => vila;
         G.debugHouse = () => house;
+        G.debugAnimals = () => animals;
+        G.debugInput = (x, z) => { const l = Math.hypot(x, z) || 1; input.x = x / l; input.z = z / l; }; // como se fosse o joystick
         G.debugRebuild = () => { fieldRects = unlockedFieldRects(save); cropsDirty = true; house.rebuildAll(); estate.rebuild(); animals.sync(); toolBench.sync(); workshop.sync(); equipment.sync(); };
         G.debugSeason = s => { debugSeason = s; };
         G.debugVisits = onVisits; // simula o documento recanto/visits chegando (bloco D2)
@@ -2829,15 +2798,13 @@ window.recantoMuralClaim = i => G?.muralClaim(i);
 window.recantoNpcTalk = id => G?.npcTalk(id);
 window.recantoNpcGift = (id, key) => G?.npcGift(id, key);
 window.recantoNpcRequest = id => G?.npcRequest(id);
-window.recantoTrioStart = () => G?.trioStart();
-window.recantoTrioTap = index => G?.trioTap(index);
-window.recantoTrioFinish = () => G?.trioFinish();
-window.recantoFishStart = () => G?.fishStart();
-window.recantoFishReel = () => G?.fishReel();
-window.recantoFishFinish = () => G?.fishFinish();
-window.recantoMemoryStart = () => G?.memoryStart();
-window.recantoMemoryTap = index => G?.memoryTap(index);
-window.recantoMemoryAbort = () => G?.memoryAbort();
+window.recantoTrioStart = () => G?.vilaGames.trioStart();
+window.recantoTrioTap = index => G?.vilaGames.trioTap(index);
+window.recantoTrioFinish = () => G?.vilaGames.trioFinish();
+window.recantoFishStart = () => G?.vilaGames.fishStart();
+window.recantoFishFinish = () => G?.vilaGames.fishFinish();
+window.recantoMemoryStart = () => G?.vilaGames.memoryStart();
+window.recantoMemoryTap = index => G?.vilaGames.memoryTap(index);
 window.recantoVilaClose = () => G?.vilaClose();
 window.recantoPhotoClose = () => G?.photoClose();
 window.recantoPhotoPose = id => G?.photoPose(id);

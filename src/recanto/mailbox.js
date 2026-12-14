@@ -3,6 +3,7 @@
 // Visita: deixa um presente do próprio inventário e escreve um bilhete (vão pelo Worker, no lote da visita).
 
 import * as THREE from 'three';
+import { balcao, esconder, mostrar, nota, receber } from './balcao.js';
 import { thing } from './things.js';
 import { RECANTO_GIFT_MAX, RECANTO_NOTE_MAX, giftInfo, isGiftKey } from '../../shared/recanto-visits.js';
 
@@ -79,43 +80,34 @@ export function createMailbox(ctx) {
         const mine = getMine?.();
         return mine ? Object.keys(mine.inv || {}).filter(k => isGiftKey(k) && mine.inv[k] > 0).sort() : [];
     };
-    const head = (title, eyebrow) => `<div class="recanto-settings-head"><div>${eyebrow ? `<p class="recanto-eyebrow">${esc(eyebrow)}</p>` : ''}<b>${title}</b></div><button class="recanto-btn is-small" data-click="recantoMailClose()"><i class="ph-bold ph-x"></i></button></div>`;
+    const dayLeft = (n, one) => `Hoje ainda dá para deixar ${n}${n === 1 ? ` ${one}` : ''}`;
     const render = () => {
-        if (!view) { el.classList.add('is-hidden'); el.innerHTML = ''; return; }
+        if (!view) { esconder(el); return; }
         if (view === 'gift') {
             const items = giftable();
             if (pick && !items.includes(pick)) pick = '';
-            const have = pick ? getMine().inv[pick] : 0;
+            const have = pick ? getMine().inv[pick] : 0, g = pick ? giftInfo(pick) : null;
             qty = Math.max(1, Math.min(qty, have || 1, RECANTO_GIFT_MAX));
             const list = items.length
-                ? `<div class="recanto-gift-grid">${items.map(k => { const g = giftInfo(k); return `<button class="recanto-gift ${k === pick ? 'is-active' : ''}" data-click="recantoMailPick('${k}')" title="${esc(g.name)}"><span>${g.emoji}</span><small>${getMine().inv[k]}</small></button>`; }).join('')}</div>`
-                : '<p class="recanto-settings-note">Você não tem colheita, produto, ração nem adubo para dar. Colha alguma coisa na sua fazenda primeiro.</p>';
-            const g = pick ? giftInfo(pick) : null;
-            const send = g ? `
-                <div class="recanto-gift-send">
-                    <button class="recanto-btn is-small" data-click="recantoMailQty(-1)"><i class="ph-bold ph-minus"></i></button>
-                    <b>${qty} ${g.emoji} ${esc(g.name)}</b>
-                    <button class="recanto-btn is-small" data-click="recantoMailQty(1)"><i class="ph-bold ph-plus"></i></button>
-                    <button class="recanto-pill is-active" data-click="recantoMailGive()">Deixar 🎁</button>
-                </div>` : '';
-            el.innerHTML = `<div class="recanto-modal-card recanto-estate">${head('🎁 Deixar um presente', `Hoje ainda dá: ${left().gift} presente${left().gift === 1 ? '' : 's'}`)}${list}${send}
-                <p class="recanto-settings-note">Sai do seu inventário e espera na caixa de correio até abrirem. Até ${RECANTO_GIFT_MAX} de cada vez.</p></div>`;
+                ? `<div class="presentes">${items.map(k => { const it = giftInfo(k); return `<button class="${k === pick ? 'is-active' : ''}" aria-pressed="${k === pick}" data-click="recantoMailPick('${k}')" title="${esc(it.name)}" aria-label="${esc(it.name)}, você tem ${getMine().inv[k]}">${it.emoji}<small>${getMine().inv[k]}</small></button>`; }).join('')}</div>`
+                : nota('Você não tem colheita, produto, ração nem adubo para dar. Colha alguma coisa na sua fazenda primeiro.');
+            const send = g ? `<div class="embrulho"><button class="mini" data-click="recantoMailQty(-1)" aria-label="Menos 1" ${qty <= 1 ? 'disabled' : ''}><i class="ph-bold ph-minus"></i></button><b>${qty} ${g.emoji} ${esc(g.name)}</b>
+                <button class="mini" data-click="recantoMailQty(1)" aria-label="Mais 1" ${qty >= Math.min(have, RECANTO_GIFT_MAX) ? 'disabled' : ''}><i class="ph-bold ph-plus"></i></button>${receber('Deixar na caixa 🎁', 'recantoMailGive()')}</div>` : items.length ? nota('Toque no que quer dar.') : '';
+            mostrar(el, balcao({ place: 'correio', stamp: '💗', title: 'Deixar um presente', sub: dayLeft(left().gift, 'presente'), close: 'recantoMailClose()', body: list + send,
+                foot: `Sai do seu inventário e espera na caixa de correio até abrirem. Até ${RECANTO_GIFT_MAX} de cada vez.` }));
         } else if (view === 'note') {
-            el.innerHTML = `<div class="recanto-modal-card recanto-estate">${head('✉️ Deixar um bilhete', `Hoje ainda dá: ${left().note} bilhete${left().note === 1 ? '' : 's'}`)}
-                <textarea class="recanto-note-input" data-recanto="noteText" maxlength="${RECANTO_NOTE_MAX}" rows="3" placeholder="Escreva algo carinhoso…"></textarea>
-                <div class="recanto-gift-send"><small data-recanto="noteCount">0/${RECANTO_NOTE_MAX}</small><button class="recanto-pill is-active" data-click="recantoMailSendNote()">Prender na placa 📌</button></div></div>`;
+            mostrar(el, balcao({ place: 'correio', stamp: '✉️', title: 'Escrever um bilhete', sub: dayLeft(left().note, 'bilhete'), close: 'recantoMailClose()',
+                body: `<textarea class="carta" data-recanto="noteText" maxlength="${RECANTO_NOTE_MAX}" rows="4" placeholder="Escreva algo carinhoso…" aria-label="Seu bilhete"></textarea>
+                    <div class="embrulho"><b data-recanto="noteCount">0 de ${RECANTO_NOTE_MAX} letras</b>${receber('Prender na placa 📌', 'recantoMailSendNote()')}</div>` }));
             const ta = el.querySelector('textarea');
             const count = el.querySelector('[data-recanto="noteCount"]');
-            ta.addEventListener('input', () => { count.textContent = `${ta.value.length}/${RECANTO_NOTE_MAX}`; });
+            ta.addEventListener('input', () => { count.textContent = `${ta.value.length} de ${RECANTO_NOTE_MAX} letras`; });
             setTimeout(() => ta.focus(), 60);
         } else {
             const notes = save().notes || [];
-            const rows = notes.length
-                ? notes.map(n => `<div class="recanto-note"><p>${esc(n.t)}</p><small>${esc(n.f)} · ${ago(n.at)}</small></div>`).join('')
-                : '<p class="recanto-settings-note">Nenhum bilhete ainda.</p>';
-            el.innerHTML = `<div class="recanto-modal-card recanto-estate">${head('📌 Placa de recados', visiting ? '' : 'Os últimos 10 bilhetes')}${rows}</div>`;
+            mostrar(el, balcao({ place: 'mural', title: 'Placa de recados', sub: visiting ? '' : 'Os últimos 10 bilhetes', close: 'recantoMailClose()',
+                body: notes.length ? `<div class="papeis">${notes.map(n => `<article class="papel"><p>${esc(n.t)}</p><small>${esc(n.f)}, ${ago(n.at)}</small></article>`).join('')}</div>` : nota('Nenhum bilhete ainda.') }));
         }
-        el.classList.remove('is-hidden');
     };
     const open = v => { view = v; pick = ''; qty = 1; render(); sfx('open'); };
     const close = () => { if (!view) return; view = ''; render(); sfx('close'); };

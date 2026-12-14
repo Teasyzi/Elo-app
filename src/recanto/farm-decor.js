@@ -9,13 +9,13 @@ import {
 import { RECANTO_PLOTS } from '../../shared/recanto-farm.js';
 import { RECANTO_HOUSES } from '../../shared/recanto-house.js';
 import { RECANTO_FIELD } from '../../shared/recanto.js';
+import { abas, balcao, botao, esconder, foto, mostrar, nota, pagar, price } from './balcao.js';
 import { FARM_CORE } from './outskirts.js';
 
 // O save do quintal usa células de meio metro no terreno original.
 const BUILD_LIMIT = FARM_CORE - 0.5;
 
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const price = value => Number(value).toLocaleString('pt-BR');
 const emptyState = () => ({ items: [], stock: {} });
 
 export function createFarmDecor(ctx) {
@@ -39,7 +39,7 @@ export function createFarmDecor(ctx) {
     root.insertAdjacentHTML('beforeend', `
         <button class="recanto-btn recanto-garden-btn is-hidden" data-click="recantoGardenOpen()" data-recanto="gardenBtn" aria-label="Personalizar quintal"><i class="ph-bold ph-flower-lotus"></i><span>Meu quintal</span></button>
         <div class="recanto-decor-bar recanto-garden-bar is-hidden" data-recanto="gardenBar"></div>
-        <div class="recanto-modal is-side is-hidden" data-recanto="gardenPanel"></div>`);
+        <div class="recanto-modal is-hidden" data-recanto="gardenPanel"></div>`);
     const $ = name => root.querySelector(`[data-recanto="${name}"]`);
 
     const houseBounds = (id, plotData) => {
@@ -339,29 +339,26 @@ export function createFarmDecor(ctx) {
     };
     const renderPanel = () => {
         const el = $('gardenPanel');
-        if (!panel.open || !decor.active) { el.classList.add('is-hidden'); return; }
-        let content = '';
+        if (!panel.open || !decor.active) { esconder(el); return; }
+        const pots = (ids, under) => `<div class="vasos">${ids.map(id => `<article class="vaso"><span class="e">${foto('quintal', id)}</span><div class="barro"><b>${esc(RECANTO_GARDEN_DECOR[id].name)}</b>${under(id)}</div></article>`).join('')}</div>`;
+        const kept = n => (n ? `${n} guardado${n === 1 ? '' : 's'}` : 'nenhum guardado');
+        let body;
         if (panel.tab === 'shop') {
-            const chips = RECANTO_GARDEN_CATEGORIES.map(([id, label, emoji]) => `<button class="recanto-pill ${panel.cat === id ? 'is-active' : ''}" data-click="recantoGardenCat('${id}')">${emoji} ${label}</button>`).join('');
-            const cards = RECANTO_GARDEN_DECOR_IDS.filter(id => RECANTO_GARDEN_DECOR[id].cat === panel.cat).map(id => {
-                const def = RECANTO_GARDEN_DECOR[id], ready = !!itemModel(id);
-                const btn = `<button class="recanto-pill is-active" ${save().coins >= def.price && ready ? '' : 'disabled'} data-click="recantoGardenBuy('${id}')">🪙 ${price(def.price)}</button>`;
-                return `<div class="recanto-skin"><span class="recanto-skin-emoji">${def.emoji}</span><div><b>${esc(def.name)}</b><small>${ready ? `${stockFor(id)} guardado${stockFor(id) === 1 ? '' : 's'}` : 'Carregando modelo…'}</small></div>${btn}</div>`;
-            }).join('');
-            content = `<div class="recanto-pills recanto-house-cats">${chips}</div>${cards}`;
+            body = `<div class="comodos">${RECANTO_GARDEN_CATEGORIES.map(([id, label, emoji]) => `<button class="${panel.cat === id ? 'is-active' : ''}" aria-pressed="${panel.cat === id}" data-click="recantoGardenCat('${id}')">${emoji} ${label}</button>`).join('')}</div>
+                ${pots(RECANTO_GARDEN_DECOR_IDS.filter(id => RECANTO_GARDEN_DECOR[id].cat === panel.cat), id => {
+                    const ready = !!itemModel(id), cost = RECANTO_GARDEN_DECOR[id].price;
+                    return `<small>${ready ? kept(stockFor(id)) : 'Carregando modelo…'}</small>${pagar(cost, `recantoGardenBuy('${id}')`, { off: save().coins < cost || !ready })}`;
+                })}`;
         } else {
-            const stock = Object.entries(state().stock).filter(([id, count]) => count > 0 && RECANTO_GARDEN_DECOR[id]);
-            content = stock.length ? stock.map(([id, count]) => {
-                const def = RECANTO_GARDEN_DECOR[id];
-                return `<div class="recanto-skin"><span class="recanto-skin-emoji">${def.emoji}</span><div><b>${esc(def.name)}</b><small>${count} guardado${count === 1 ? '' : 's'}</small></div><button class="recanto-pill is-active" data-click="recantoGardenPlace('${id}')">Colocar</button></div>`;
-            }).join('') : '<p class="recanto-settings-note">Nada guardado. Escolha itens no catálogo; ao guardar um objeto colocado, ele volta para cá.</p>';
+            const stock = Object.entries(state().stock).filter(([id, count]) => count > 0 && RECANTO_GARDEN_DECOR[id]).map(([id]) => id);
+            body = stock.length ? pots(stock, id => `<small>${kept(stockFor(id))}</small>${botao('Colocar', `recantoGardenPlace('${id}')`)}`)
+                : nota('Nada guardado. Escolha itens na aba Comprar. Ao guardar um objeto já colocado, ele volta para cá.');
         }
-        el.innerHTML = `<div class="recanto-modal-card recanto-wardrobe recanto-garden-panel">
-            <div class="recanto-settings-head"><div><p class="recanto-eyebrow">ELO · RECANTO</p><b>Personalizar quintal · 🪙 ${price(save().coins)}</b></div><button class="recanto-btn is-small" data-click="recantoGardenPanelClose()"><i class="ph-bold ph-x"></i></button></div>
-            <div class="recanto-pills is-center"><button class="recanto-pill ${panel.tab === 'shop' ? 'is-active' : ''}" data-click="recantoGardenPanel('shop')">🌼 Catálogo</button><button class="recanto-pill ${panel.tab === 'stock' ? 'is-active' : ''}" data-click="recantoGardenPanel('stock')">📦 Guardados</button></div>
-            <div class="recanto-wardrobe-body">${content}</div>
-        </div>`;
-        el.classList.remove('is-hidden');
+        mostrar(el, balcao({
+            place: 'quintal', title: 'Meu quintal', sub: 'Escolha e depois toque no chão para colocar', coins: save().coins, close: 'recantoGardenPanelClose()', tela: `${panel.tab}-${panel.cat}`,
+            nav: abas([['shop', 'Comprar', 'ph-plant'], ['stock', 'Guardados', 'ph-package']], panel.tab, 'recantoGardenPanel'), body,
+            foot: `Cabem ${GARDEN_MAX_ITEMS} objetos no quintal. Você já colocou ${state().items.length}.`
+        }));
     };
     const stockFor = id => Number(state().stock[id] || 0);
     const setPanel = tab => { panel.tab = tab === 'stock' ? 'stock' : 'shop'; panel.open = true; renderPanel(); renderHud(); };

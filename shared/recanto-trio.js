@@ -34,16 +34,17 @@ const findMatches = board => {
     return found;
 };
 
-const hasMove = board => {
+// Uma troca que forma um trio: as duas casas, ou null se não há nenhuma.
+export const recantoTrioMove = board => {
     for (let y = 0; y < RECANTO_TRIO_SIZE; y++) for (let x = 0; x < RECANTO_TRIO_SIZE; x++) {
         const from = y * RECANTO_TRIO_SIZE + x;
         for (const to of [x + 1 < RECANTO_TRIO_SIZE ? from + 1 : -1, y + 1 < RECANTO_TRIO_SIZE ? from + RECANTO_TRIO_SIZE : -1]) {
             if (to < 0) continue;
             const next = copyBoard(board); swap(next, from, to);
-            if (findMatches(next).size) return true;
+            if (findMatches(next).size) return [from, to];
         }
     }
-    return false;
+    return null;
 };
 
 const makeBoard = () => {
@@ -59,7 +60,7 @@ const makeBoard = () => {
 
 const makePlayableBoard = () => {
     let board = makeBoard();
-    for (let attempt = 0; attempt < 30 && !hasMove(board); attempt++) board = makeBoard();
+    for (let attempt = 0; attempt < 30 && !recantoTrioMove(board); attempt++) board = makeBoard();
     return board;
 };
 
@@ -69,19 +70,21 @@ export const createRecantoTrio = () => ({
 
 export const playRecantoTrio = (run, index) => {
     if (!run || run.done || !Number.isInteger(index) || index < 0 || index >= RECANTO_TRIO_SIZE ** 2) return run;
-    if (run.selected < 0) return { ...run, selected: index, notice: '' };
-    if (run.selected === index) return { ...run, selected: -1, notice: '' };
+    if (run.selected < 0) return { ...run, selected: index, notice: '', steps: null };
+    if (run.selected === index) return { ...run, selected: -1, notice: '', steps: null };
     const ax = run.selected % RECANTO_TRIO_SIZE, ay = Math.floor(run.selected / RECANTO_TRIO_SIZE);
     const bx = index % RECANTO_TRIO_SIZE, by = Math.floor(index / RECANTO_TRIO_SIZE);
-    if (Math.abs(ax - bx) + Math.abs(ay - by) !== 1) return { ...run, selected: index, notice: '' };
+    if (Math.abs(ax - bx) + Math.abs(ay - by) !== 1) return { ...run, selected: index, notice: '', steps: null };
 
     const board = copyBoard(run.board);
     swap(board, run.selected, index);
-    if (!findMatches(board).size) return { ...run, selected: -1, notice: 'Esse movimento não forma um trio.' };
+    if (!findMatches(board).size) return { ...run, selected: -1, notice: 'Essa troca não junta três iguais.', steps: null };
 
     let score = run.score, cascades = 0, matches = findMatches(board);
+    const steps = []; // para a tela: o tabuleiro antes de cada sumiço e as casas que somem
     while (matches.size && cascades++ < 12) {
         score += matches.size * 10;
+        steps.push({ board: copyBoard(board), gone: [...matches] });
         for (const cell of matches) board[Math.floor(cell / RECANTO_TRIO_SIZE)][cell % RECANTO_TRIO_SIZE] = -1;
         for (let x = 0; x < RECANTO_TRIO_SIZE; x++) {
             const remaining = [];
@@ -92,8 +95,8 @@ export const playRecantoTrio = (run, index) => {
         matches = findMatches(board);
     }
     const moves = run.moves - 1;
-    const settled = matches.size ? makePlayableBoard() : moves > 0 && !hasMove(board) ? makePlayableBoard() : board;
-    return { board: settled, score, moves, selected: -1, done: moves <= 0, notice: cascades > 1 ? 'Combinação em sequência!' : 'Boa colheita!' };
+    const settled = matches.size ? makePlayableBoard() : moves > 0 && !recantoTrioMove(board) ? makePlayableBoard() : board;
+    return { board: settled, score, moves, selected: -1, done: moves <= 0, notice: cascades > 1 ? 'Combinação em sequência!' : 'Boa colheita!', steps };
 };
 
 export const recantoTrioReward = score => score >= 300 ? 80 : score >= 150 ? 50 : 0;

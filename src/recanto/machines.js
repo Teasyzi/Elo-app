@@ -9,10 +9,10 @@ import { RECANTO_CROPS } from '../../shared/recanto.js';
 import { RECANTO_FEED, productInfo } from '../../shared/recanto-animals.js';
 import { RECANTO_MACHINES, RECANTO_WORKSHOP, RECANTO_WORKSHOP_IDS, machinePlan, machineProgress } from '../../shared/recanto-machines.js';
 import { bubbleTexture } from './animals.js';
+import { balcao, esconder, foto, mostrar, pagar, price, pronto } from './balcao.js';
 import { addSign, clearGroup, thing } from './things.js';
 
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const price = n => Number(n).toLocaleString('pt-BR');
 const left = ms => { const m = Math.ceil(ms / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ''}`; };
 const itemEmoji = key => (key.startsWith('item:') ? RECANTO_FEED.emoji : key.startsWith('crop:') ? RECANTO_CROPS[key.slice(5)]?.emoji : productInfo(key)?.emoji) || '❔';
 const itemName = key => (key.startsWith('item:') ? RECANTO_FEED.name : key.startsWith('crop:') ? RECANTO_CROPS[key.slice(5)]?.name : productInfo(key)?.name) || key;
@@ -148,28 +148,20 @@ export function createMachines(ctx) {
     let isOpen = false;
     const open = () => { isOpen = true; render(); sfx('open'); };
     const close = () => { isOpen = false; render(); };
-    const recipe = def => `${def.per} ${itemEmoji(def.input)} → ${def.outN} ${itemEmoji(def.out)} ${esc(itemName(def.out))} em ${left(def.ms)}`;
     const render = () => {
-        if (!isOpen) { el.classList.add('is-hidden'); return; }
-        const s = save();
+        if (!isOpen) { esconder(el); return; }
+        const s = save(), moinho = RECANTO_MACHINES.moinho, side = (n, key) => `<span><span class="e">${itemEmoji(key).repeat(Math.min(n, 3))}</span>${n}× ${esc(itemName(key).toLowerCase())}</span>`;
         const rows = RECANTO_WORKSHOP_IDS.map(id => {
             const def = RECANTO_MACHINES[id], out = productInfo(def.out), inp = productInfo(def.input);
-            const btn = machines()[id]
-                ? '<span class="recanto-skin-owned">Comprada</span>'
-                : `<button class="recanto-pill is-active" ${s.coins >= def.price ? '' : 'disabled'} data-click="recantoMachineBuy('${id}')">🪙 ${price(def.price)}</button>`;
-            return `<div class="recanto-skin"><span class="recanto-skin-emoji">${def.emoji}</span><div><b>${esc(def.name)}</b>
-                <small>${recipe(def)} · até ${def.cap} de uma vez</small>
-                <small>${out.emoji} vende 🪙 ${out.sellPrice} (${def.per}× ${inp.emoji} = 🪙 ${inp.sellPrice * def.per})</small></div>${btn}</div>`;
+            return `<article class="maquina"><span class="balcao-pic">${foto('maquina', id)}</span><div class="nome"><b>${esc(def.name)}</b></div>
+                <div class="esteira">${side(def.per, def.input)}<span class="tempo"><i class="ph-fill ph-gear"></i>${left(def.ms)}</span>${side(def.outN, def.out)}</div>
+                <span class="conta">O que valia 🪙 ${price(inp.sellPrice * def.per)} passa a valer 🪙 ${price(out.sellPrice * def.outN)}. Até ${def.cap} de uma vez.</span>
+                ${machines()[id] ? pronto('Comprada') : pagar(def.price, `recantoMachineBuy('${id}')`, { off: s.coins < def.price })}</article>`;
         }).join('');
-        const moinho = RECANTO_MACHINES.moinho;
-        el.innerHTML = `
-            <div class="recanto-modal-card recanto-estate">
-                <div class="recanto-settings-head"><div><p class="recanto-eyebrow">Você tem 🪙 ${price(s.coins)}</p><b>⚙️ Oficina</b></div>
-                <button class="recanto-btn is-small" data-click="recantoMachinesClose()"><i class="ph-bold ph-x"></i></button></div>
-                ${rows}
-                <p class="recanto-settings-note">Produto dourado vira produto dourado (vale o dobro). ${moinho.emoji} O <b>Moinho</b> (construção) mói ${moinho.per} colheita em ${moinho.outN} ${RECANTO_FEED.emoji} ração, até ${moinho.cap} de uma vez.</p>
-            </div>`;
-        el.classList.remove('is-hidden');
+        mostrar(el, balcao({
+            place: 'oficina', title: 'Oficina', sub: 'Máquinas que transformam o que os bichos dão', coins: s.coins, close: 'recantoMachinesClose()', body: `<div class="maquinas">${rows}</div>`,
+            foot: `Produto dourado vira produto dourado, que vale o dobro. ${moinho.emoji} O Moinho, que é uma construção, mói ${moinho.per} colheita em ${moinho.outN} rações, até ${moinho.cap} de uma vez.`
+        }));
     };
     const buy = id => {
         const s = save(), def = RECANTO_MACHINES[id];

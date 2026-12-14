@@ -30,7 +30,7 @@ export function createHudFx({ root, camera, host }) {
     };
 
     return {
-        bump,
+        bump, toScreen,
         // kind: coin | energy | cost | water | crop | info (cores no CSS).
         float(pos, text, kind = 'info', { y = 1.4, delay = 0 } = {}) {
             const el = document.createElement('span');

@@ -1149,3 +1149,32 @@ Os 44 móveis da casa foram refeitos no estilo do resto do mapa: madeira mel, te
 - **Ferramentas da mão:** regador, enxada, foice, saquinho de sementes e caixote da colheita também saíram do código e vieram do Blender (`tools.py`, `npm run recanto:tools`, `tools.glb` de 62 KB, carregado com a fazenda). A pegada (`PROP_GRIP`) é a mesma.
 
 Conferido no Casarão com os móveis todos, de dia, à noite, no modo decorar e em 1280×720 e 844×390; e as cinco ferramentas na mão, nas animações de usar. Não testado em celular de verdade. `interior.glb` e `scripts/recanto-world-assets.mjs` ficaram sem uso e podem sair com o ok do usuário.
+
+### 28.40 · Janelas com a cara de cada lugar e minigames refeitos (14/12/2026)
+
+Pedido do usuário: cada local com visual próprio, "tipo o de sementes", e os minigames consertados, com o pega-pega na fazenda toda e mais tempo. As telas foram desenhadas e aprovadas antes de programar.
+
+**Janelas** (`src/recanto/balcao.js` e `src/styles/balcoes.css`):
+
+- `balcao({ place, title, … })` monta a moldura; `place` escolhe o teto e as cores: `caixa`, `cambio`, `oficina`, `bancada`, `planta` (terrenos e construções), `galinheiro`, `celeiro`, `casa`, `quintal`, `feira`, `mural`, `estalagem`, `pier`, `gazebo`, `correio` e `morador`. Cada arquivo continua dono da própria compra; preços, regras, `data-click` e saves não mudaram.
+- `mostrar(el, html)` abre ou redesenha sem perder a rolagem nem o botão em foco. Amarelo paga (`pagar`), verde recebe (`receber`).
+- `planta()` desenha as casas em escala a partir de `shared/recanto-house.js`; `alcance()` mostra os quadrados que a ferramenta pega.
+- **Fotos dos itens** em `public/recanto/fotos/<grupo>-<id>.webp` (76 arquivos, 0,5 MB), tiradas dos modelos por `scripts/recanto-fotos.js`. Móvel, bicho, máquina, ferramenta, enfeite, construção ou morador novo precisa da sua: o teste acusa se faltar.
+- Na aba Cores, a janela da casa fica de lado, para ver a mudança na hora.
+- Space e Enter agora apertam o botão em foco em qualquer janela do Recanto.
+- O estilo antigo dessas janelas saiu de `runtime.css` (115 linhas).
+
+**Pega-pega** (`src/recanto/chicken-chase.js`, `RECANTO_CHASE`): era dentro do cercado, com 25 s e 3 galinhas, e elas prendiam nos fardos e deslizavam paradas. Agora todas fogem pelo miolo da fazenda, com 60 s e 🪙 20 por galinha.
+
+- Elas só aparecem aonde se chega a pé (`walkable`), desviam de tudo (`openWay`), correm mais devagar que a pessoa e cansam.
+- Encostar pega; o botão de ação pega a até 2 m. Durante a brincadeira a pessoa sempre corre.
+- Setas na borda da tela apontam as que não aparecem. Com uma janela aberta o tempo para; ao sair da fazenda, conta o que já foi pego.
+
+**Jogos da vila** (`src/recanto/vila-jogos.js`): a tela era refeita a cada passo e engolia toques. Agora é montada uma vez.
+
+- **Pesca:** 3 iscas, beliscão antes da mordida, 1,6 s para puxar e carretilha (segurar sobe, soltar desce, ficar no verde traz o peixe). Barra de espaço também vale. Fechar no meio paga o que já foi pego; antes, perdia tudo. Os peixes têm nome e tamanho só de enfeite: não entram no save.
+- **Trio:** arrastar ou tocar, peças que somem e caem, e uma dica depois de 7 s parado. Fechar guarda a partida.
+- **Memória:** as cartas viram e não precisa esperar as erradas desvirarem. Fechar guarda a partida.
+- O limite de 🪙 200 por dia, somado, é o mesmo.
+
+Conferido jogando com toques e teclado de verdade em 1280×720, 844×390 e 390×844: pega-pega do começo ao fim, pesca com erro, acerto e perda, Trio até a última troca e memória inteira. `tests/recanto-jogos.test.mjs` cobre as fugas, a carretilha, o Trio e as fotos. Não testado em celular de verdade. Peixes para vender, álbum e pesca fora da janela continuam na proposta (`docs/AKAI-VILLE-PROPOSTA.md`).

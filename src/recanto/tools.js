@@ -3,10 +3,10 @@
 
 import * as THREE from 'three';
 import { AREA_TEXT, RECANTO_TOOLS, RECANTO_TOOL_IDS, toolLevel } from '../../shared/recanto-tools.js';
+import { alcance, balcao, esconder, foto, mostrar, pagar, price, pronto } from './balcao.js';
 import { addSign, clearGroup, thing } from './things.js';
 
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const price = n => Number(n).toLocaleString('pt-BR');
 export const TOOL_BENCH = { x: 15.9, z: -7 };
 
 export function createToolBench(ctx) {
@@ -42,35 +42,20 @@ export function createToolBench(ctx) {
     let isOpen = false;
     const open = () => { isOpen = true; render(); sfx('open'); };
     const close = () => { isOpen = false; render(); };
-    const describe = (tool, lv) => {
-        const L = tool.levels[lv];
-        const bits = [AREA_TEXT[L.area]];
-        if (L.cost) bits.push(`${L.cost} ⚡ por quadrado`);
-        if (L.water) bits.push(`${L.water} 💧`);
-        return bits.join(' · ');
-    };
+    const CELLS = { one: [12], line: [12, 7, 2], square: [6, 7, 8, 11, 12, 13, 16, 17, 18] }; // os 25 quadrados do desenho, de cima para baixo
+    const describe = L => [AREA_TEXT[L.area], L.cost && `${String(L.cost).replace('.', ',')} ⚡ cada`, L.water && `${L.water} 💧`].filter(Boolean).join(', ');
     const render = () => {
-        if (!isOpen) { el.classList.add('is-hidden'); return; }
+        if (!isOpen) { esconder(el); return; }
         const s = save();
         const rows = RECANTO_TOOL_IDS.map(id => {
-            const tool = RECANTO_TOOLS[id], lv = toolLevel(s, id), next = tool.levels[lv + 1];
-            const now = `<small>Agora: <b>${esc(tool.name)} ${esc(tool.levels[lv].name)}</b> · ${esc(describe(tool, lv))}</small>`;
-            const up = next
-                ? `<small>Próximo: <b>${esc(next.name)}</b> · ${esc(describe(tool, lv + 1))}</small>`
-                : '<small>Já está no máximo ✨</small>';
-            const btn = next
-                ? `<button class="recanto-pill is-active" ${s.coins >= next.price ? '' : 'disabled'} data-click="recantoToolBuy('${id}')">🪙 ${price(next.price)}</button>`
-                : '<span class="recanto-skin-owned">Máximo</span>';
-            return `<div class="recanto-skin"><span class="recanto-skin-emoji">${tool.emoji}</span><div><b>${esc(tool.name)}</b>${now}${up}</div>${btn}</div>`;
+            const tool = RECANTO_TOOLS[id], lv = toolLevel(s, id), now = tool.levels[lv], next = tool.levels[lv + 1];
+            return `<article class="ferramenta"><span class="e">${foto('ferramenta', id)}</span><div class="ficha"><b>${esc(tool.name)} ${esc(now.name)}</b>
+                <span class="niveis" role="img" aria-label="Nível ${lv + 1} de ${tool.levels.length}">${tool.levels.map((_, i) => `<i class="${i <= lv ? 'is-on' : ''}"></i>`).join('')}</span>
+                <span class="alcances">${alcance(CELLS[now.area])}${next ? `<i class="ph-bold ph-arrow-right"></i>${alcance(CELLS[next.area])}` : ''}</span>
+                <p>${next ? `A próxima é <b>${esc(next.name)}</b>: ${esc(describe(next))}` : 'Esta já é a melhor que existe'}</p>
+                ${next ? pagar(next.price, `recantoToolBuy('${id}')`, { off: s.coins < next.price }) : pronto('No máximo')}</div></article>`;
         }).join('');
-        el.innerHTML = `
-            <div class="recanto-modal-card recanto-estate">
-                <div class="recanto-settings-head"><div><p class="recanto-eyebrow">Você tem 🪙 ${price(s.coins)}</p><b>🛠️ Bancada de ferramentas</b></div>
-                <button class="recanto-btn is-small" data-click="recantoToolsClose()"><i class="ph-bold ph-x"></i></button></div>
-                ${rows}
-                <p class="recanto-settings-note">A ferramenta melhor trabalha numa área maior em volta do quadrado escolhido (ou 3 em linha, para onde você olha).</p>
-            </div>`;
-        el.classList.remove('is-hidden');
+        mostrar(el, balcao({ place: 'bancada', title: 'Bancada de ferramentas', sub: 'Ferramenta melhor pega mais quadrados de uma vez', coins: s.coins, close: 'recantoToolsClose()', body: `<div class="ferramentas">${rows}</div>` }));
     };
     const buy = id => {
         const s = save(), tool = RECANTO_TOOLS[id];

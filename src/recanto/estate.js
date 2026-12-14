@@ -11,13 +11,13 @@ import {
 } from '../../shared/recanto-farm.js';
 import { RECANTO_FIELD } from '../../shared/recanto.js';
 import { RECANTO_HOUSES, RECANTO_HOUSE_IDS, newHouseOnPlot } from '../../shared/recanto-house.js';
+import { balcao, esconder, foto, mostrar, pagar, planta, price } from './balcao.js';
 import { houseFitsPlot } from './house.js';
 import { RECANTO_ANIMAL_AREAS } from '../../shared/recanto-animals.js';
 import { addSign, clearGroup, fenceLine, ropeOff, thing, things } from './things.js';
 
 const FIELD = RECANTO_FIELD;
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const price = n => Number(n).toLocaleString('pt-BR');
 const GATE_W = 1.6;
 const WINDMILL_HUB = [0, 4.72, 1.42]; // eixo das pás (HUB, em scripts/blender/farm.py)
 
@@ -166,48 +166,32 @@ export function createEstate(ctx) {
     const el = root.querySelector('[data-recanto="estate"]');
     const open = t => { target = t; render(); sfx('open'); };
     const close = () => { target = null; render(); };
-    const card = (emoji, title, sub, body) => `
-        <div class="recanto-modal-card recanto-estate">
-            <div class="recanto-settings-head"><div><p class="recanto-eyebrow">${esc(sub)}</p><b>${emoji} ${esc(title)}</b></div>
-            <button class="recanto-btn is-small" data-click="recantoEstateClose()"><i class="ph-bold ph-x"></i></button></div>
-            ${body}
-            <p class="recanto-settings-note">Você tem 🪙 ${price(save().coins)}</p>
-        </div>`;
-    const buyBtn = (cost, click, label) => `<button class="recanto-pill is-active" ${save().coins >= cost ? '' : 'disabled'} data-click="${click}">${label} · 🪙 ${price(cost)}</button>`;
+    const buyBtn = (cost, click, label) => pagar(cost, click, { label, off: save().coins < cost });
     const render = () => {
-        if (!target) { el.classList.add('is-hidden'); return; }
-        const s = save();
-        let html = '';
+        if (!target) { esconder(el); return; }
+        const s = save(), sheet = more => mostrar(el, balcao({ place: 'planta', coins: s.coins, close: 'recantoEstateClose()', ...more }));
+        const single = (drawing, text, button) => `<div class="projeto-unico">${drawing}<div><p>${text}</p>${button}</div></div>`;
         if (target.type === 'field') {
-            const lv = s.field | 0;
-            html = card('🌱', 'Plantação', 'Expandir', `
-                <p class="recanto-estate-text">De <b>${fieldLevelSize(lv)}</b> para <b>${fieldLevelSize(lv + 1)}</b> quadrados. A cerca anda junto.</p>
-                <div class="recanto-pills is-center">${buyBtn(FIELD_LEVEL_PRICES[lv], 'recantoEstateBuy()', 'Expandir')}</div>`);
+            const lv = s.field | 0, size = n => fieldLevelSize(n).split('×').map(Number), [w, d] = size(lv), [w2, d2] = size(lv + 1);
+            sheet({ title: 'Aumentar a plantação', body: single(planta(w2, d2, { cells: w2, rows: d2, old: [w, d], label: `${w}×${d} para ${w2}×${d2}` }),
+                `Ganha ${w2 * d2 - w * d} quadrados novos. A cerca anda junto.`, buyBtn(FIELD_LEVEL_PRICES[lv], 'recantoEstateBuy()', 'Aumentar')) });
         } else if (target.type === 'plot') {
-            const p = RECANTO_PLOTS[target.id], sz = plotSize(target.id), owned = s.plots?.[target.id];
-            if (!owned) {
-                html = card('🪧', p.name, `${sz.w}×${sz.d} m`, `
-                    <p class="recanto-estate-text">Depois de comprar, escolha: <b>uma casa</b> (cabe até ${RECANTO_HOUSE_IDS.filter(id => houseFitsPlot(RECANTO_HOUSES[id], target.id)).map(id => RECANTO_HOUSES[id].name).slice(-1)[0]}) ou <b>uma plantação</b>.</p>
-                    <div class="recanto-pills is-center">${buyBtn(p.price, 'recantoEstateBuy()', 'Comprar terreno')}</div>`);
+            const p = RECANTO_PLOTS[target.id], lot = plotSize(target.id), homes = RECANTO_HOUSE_IDS.filter(id => houseFitsPlot(RECANTO_HOUSES[id], target.id)), f = p.field;
+            const draw = h => planta(h.w, h.d, { lot, walls: h.walls, door: h.doorX });
+            if (!s.plots?.[target.id]) {
+                const big = RECANTO_HOUSES[homes.at(-1)];
+                sheet({ title: p.name, sub: 'Terreno à venda', tela: 'comprar', body: single(planta(big.w, big.d, { lot, walls: big.walls, door: big.doorX, label: `${lot.w}×${lot.d} m de terreno` }),
+                    `Cabe uma casa (até ${esc(big.name)}, que é a do desenho) ou uma plantação. Você escolhe depois de comprar.`, buyBtn(p.price, 'recantoEstateBuy()', 'Comprar')) });
             } else {
-                const houses = RECANTO_HOUSE_IDS.filter(id => houseFitsPlot(RECANTO_HOUSES[id], target.id)).map(id => {
-                    const h = RECANTO_HOUSES[id];
-                    return `<div class="recanto-skin"><span class="recanto-skin-emoji">${h.emoji}</span><div><b>${esc(h.name)}</b><small>${esc(h.desc)} ${h.w}×${h.d} m</small></div>${buyBtn(h.price, `recantoEstateBuild('${id}')`, 'Construir')}</div>`;
-                }).join('');
-                const f = p.field;
-                html = card('🏗️', p.name, 'O que construir?', `
-                    <p class="recanto-settings-label">Casa</p>${houses}
-                    <p class="recanto-settings-label">Plantação</p>
-                    <div class="recanto-skin"><span class="recanto-skin-emoji">🌾</span><div><b>Plantação</b><small>${f.i1 - f.i0 + 1}×${f.j1 - f.j0 + 1} quadrados, com cerca</small></div>${buyBtn(p.fieldPrice, "recantoEstateBuild('field')", 'Fazer')}</div>`);
+                const card = (drawing, name, text, cost, id) => `<article class="projeto">${drawing}<b>${esc(name)}</b><p>${esc(text)}</p>${buyBtn(cost, `recantoEstateBuild('${id}')`, '')}</article>`;
+                const cols = f.i1 - f.i0 + 1, rows = f.j1 - f.j0 + 1;
+                sheet({ title: p.name, sub: 'O que construir aqui?', tela: 'construir', foot: `Terreno de ${lot.w}×${lot.d} m (linha tracejada). As plantas estão na mesma escala.`,
+                    body: `<div class="projetos">${homes.map(id => card(draw(RECANTO_HOUSES[id]), RECANTO_HOUSES[id].name, RECANTO_HOUSES[id].desc, RECANTO_HOUSES[id].price, id)).join('')}${card(planta(cols, rows, { lot, cells: cols, rows }), 'Plantação', `${cols}×${rows} quadrados, com cerca.`, p.fieldPrice, 'field')}</div>` });
             }
         } else {
             const b = RECANTO_BUILDINGS[target.id];
-            html = card(b.emoji, b.name, 'Construção', `
-                <p class="recanto-estate-text">${b.live ? "Libera" : "Em breve"}: <b>${esc(b.soon)}</b>. Fica pronta na hora.</p>
-                <div class="recanto-pills is-center">${buyBtn(b.price, 'recantoEstateBuy()', 'Construir')}</div>`);
+            sheet({ title: b.name, sub: 'Construção', tela: 'obra', body: single(`<span class="obra">${foto('obra', target.id)}</span>`, `${b.live ? `Libera: ${esc(b.soon)}.` : `Por enquanto só enfeita a fazenda. Em breve: ${esc(b.soon)}.`} Fica pronta na hora.`, buyBtn(b.price, 'recantoEstateBuy()', 'Construir')) });
         }
-        el.innerHTML = html;
-        el.classList.remove('is-hidden');
     };
     const pay = cost => {
         const s = save();
