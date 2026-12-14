@@ -7,7 +7,7 @@ import { nativePlatform } from './platform.js';
 // V37 · Etapa 3: o Worker é OBRIGATÓRIO para tudo que vale moedas, cria/apaga Elos
 // ou mexe no Elo de outro casal. As Rules do Firestore recusam essas escritas
 // vindas do app, então não existe mais "fluxo antigo" de reserva.
-const callEloWorker = async (route, action, payload = {}, { needsCouple = true } = {}) => {
+const callEloWorker = async (route, action, payload = {}, { needsCouple = true, signal } = {}) => {
     if (!currentUser) throw new Error('Entre com sua conta Google primeiro.');
     if (needsCouple && !coupleId) throw new Error('Entre no seu Elo primeiro.');
     const idToken = await currentUser.getIdToken();
@@ -17,10 +17,12 @@ const callEloWorker = async (route, action, payload = {}, { needsCouple = true }
     try {
         res = await fetch(`${ELO_MEDIA_ENDPOINT}${route}`, {
             method: 'POST',
+            signal,
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
             body: JSON.stringify({ action, ...(coupleId ? { coupleId } : {}), ...payload, app })
         });
-    } catch (_) {
+    } catch (error) {
+        if (signal?.aborted) throw error;
         throw new Error('Sem conexão com o servidor do Elo. Tente de novo.');
     }
     const data = await res.json().catch(() => ({}));
@@ -33,5 +35,5 @@ const callEloWorker = async (route, action, payload = {}, { needsCouple = true }
 export const callEconomy = (action, payload) => callEloWorker('/economy', action, payload);
 export const callSocial = (action, payload) => callEloWorker('/social', action, payload);
 export const callEloLifecycle = (action, payload, options) => callEloWorker('/elo', action, payload, options);
-export const callRecanto = (action, payload) => callEloWorker('/recanto', action, payload);
+export const callRecanto = (action, payload, options) => callEloWorker('/recanto', action, payload, options);
 window.eloCallEconomy = callEconomy;

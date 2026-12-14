@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+import { Miniflare } from 'miniflare';
+import { LIVE_PROTOCOL, LIVE_VERSION } from '../../shared/recanto-live.js';
+import { createLiveTicket } from '../src/live-route.js';
+import { parseLiveMessage } from '../src/live-core.js';
+import { signActionToken, verifyActionToken } from '../src/action-token.js';
+
+const key = { FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ client_email: 'local@example.test', private_key: 'chave-sintetica-de-teste' }) };
+const env = { ...key, RECANTO_LIVE: 'casa-teste', RECANTO_ROOM: {} };
+const couple = { ana: { name: 'Ana' }, beto: { name: 'Beto' } };
+const body = { coupleId: 'casa-teste', protocol: LIVE_VERSION };
+const makeTicket = uid => createLiveTicket(env, uid, body, async () => couple).then(result => result.ticket);
+
+test('a sala exige o Elo liberado, a versão correta e dois integrantes autenticados', async () => {
+    await assert.rejects(createLiveTicket(env, 'intruso', body, async () => couple), { code: 'forbidden' });
+    await assert.rejects(createLiveTicket(env, 'ana', { ...body, coupleId: 'outro' }, async () => couple), { code: 'recanto_live_off' });
+    await assert.rejects(createLiveTicket(env, 'ana', { ...body, protocol: 99 }, async () => couple), { code: 'recanto_live_version' });
+    await assert.rejects(createLiveTicket(env, 'ana', body, async () => ({ ana: {} })), { code: 'forbidden' });
+});
+
+test('o bilhete expira e os tokens da sala e das notificações são separados', async () => {
+    const now = Date.now();
+    const room = await makeTicket('ana');
+    const notification = await signActionToken(env, { action: 'reply', exp: now + 60_000 });
+    await assert.rejects(verifyActionToken(env, room), /outra ação/);
+    await assert.rejects(verifyActionToken(env, notification, 'recanto-live'), /outra ação/);
+    await assert.rejects(verifyActionToken(env, room, 'recanto-live', now + 61_000), /expirada/);
+    assert.equal((await verifyActionToken(env, room, 'recanto-live')).uid, 'ana');
+    assert.equal((await verifyActionToken(env, notification)).action, 'reply');
+});
+
+test('o servidor rejeita protocolo divergente, excesso de mensagens e texto grande', () => {
+    const sender = { uid: 'ana', partnerUid: 'beto', name: 'Ana', at: 0, tokens: 20 };
+    assert.equal(parseLiveMessage('{"t":"oi","v":9}', sender, 0).close, 4002);
+    for (let i = 0; i < 19; i++) assert.equal(parseLiveMessage('{"t":"vis","active":true}', sender, 0).close, undefined);
+    assert.equal(parseLiveMessage('{"t":"vis","active":true}', sender, 0).close, 1008);
+    assert.equal(parseLiveMessage('é'.repeat(140_000), sender, 0).close, 1009);
+});
+
+test('Durable Object real recebe presença, carimba o remetente e substitui a sessão duplicada', async () => {
+    const bundle = await build({
+        stdin: {
+            contents: "import {connectLiveRoom} from './cloudflare-worker/src/live-route.js';" +
+                "export {RecantoRoom} from './cloudflare-worker/src/live-room.js';" +
+                "export default {fetch:connectLiveRoom};",
+            resolveDir: new URL('../..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+        },
+        bundle: true, write: false, format: 'esm'
+    });
+    const mf = new Miniflare({
+        telemetry: { enabled: false },
+        workers: [{
+            config: {
+                name: 'live-room-test', type: 'worker', compatibilityDate: '2026-08-01',
+                manifest: { mainModule: 'main.mjs', modules: { 'main.mjs': { type: 'esm', contents: bundle.outputFiles[0].text } } },
+                env: {
+                    FIREBASE_SERVICE_ACCOUNT_JSON: { type: 'json', value: key.FIREBASE_SERVICE_ACCOUNT_JSON },
+                    RECANTO_LIVE: { type: 'json', value: 'casa-teste' },
+                    RECANTO_ROOM: { type: 'durable-object', worker: 'live-room-test', exportName: 'RecantoRoom' }
+                },
+                exports: { RecantoRoom: { type: 'durable-object', storage: 'sqlite' } }
+            }
+        }]
+    });
+    const sockets = new Set();
+    async function connect(uid, ticket) {
+        const response = await mf.dispatchFetch('http://worker/recanto/live', {
+            headers: { Upgrade: 'websocket', 'Sec-WebSocket-Protocol': LIVE_PROTOCOL + ', ' + (ticket ?? await makeTicket(uid)) }
+        });
+        if (response.status !== 101) return response;
+        const socket = response.webSocket;
+        sockets.add(socket);
+        const queue = [];
+        socket.addEventListener('message', event => queue.push(JSON.parse(event.data)));
+        socket.accept();
+        return { socket, send: value => socket.send(JSON.stringify(value)), queue };
+    }
+    const next = async (device, kind) => {
+        for (let i = 0; i < 80; i++) {
+            const index = device.queue.findIndex(message => message.t === kind);
+            if (index >= 0) return device.queue.splice(index, 1)[0];
+            await new Promise(resolve => setTimeout(resolve, 20));
+        }
+        throw new Error('Mensagem não recebida: ' + kind);
+    };
+    try {
+        const token = await makeTicket('ana');
+        const first = await connect('ana', token);
+        assert.deepEqual(await next(first, 'ready'), { t: 'ready', peer: false });
+        assert.equal((await connect('ana', token)).status, 409);
+        const second = await connect('beto');
+        assert.equal((await next(second, 'ready')).peer, true);
+        assert.equal((await next(first, 'peer')).online, true);
+        first.send({ t: 'oi', v: LIVE_VERSION, place: 'f:ana', look: { body: 'f' }, uid: 'beto' });
+        assert.equal((await next(second, 'oi')).uid, 'ana');
+        first.send({ t: 'a', place: 'f:ana', area: 'outside', name: 'Wave' });
+        assert.equal((await next(second, 'a')).name, 'Wave');
+        second.send({ t: 'move', id: 'visita', place: 'f:ana' });
+        assert.equal((await next(second, 'move')).allowed, true);
+        const replaced = new Promise(resolve => first.socket.addEventListener('close', event => resolve(event.code), { once: true }));
+        const third = await connect('ana');
+        assert.equal((await next(third, 'ready')).peer, true);
+        assert.equal(await replaced, 4001);
+        third.socket.close(1000);
+        assert.equal((await next(second, 'peer')).online, true);
+        const goodbye = await next(second, 'peer');
+        assert.equal(goodbye.online, false);
+    } finally {
+        for (const socket of sockets) if (socket.readyState === 1) socket.close(1000);
+        await mf.dispose();
+    }
+});

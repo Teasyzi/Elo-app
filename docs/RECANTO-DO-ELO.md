@@ -1268,3 +1268,7 @@ O verificador Android dispara a gravação local da fazenda e inicia o envio à 
 ### 28.47 · Ultra adaptativo (14/12/2026)
 
 O Ultra acompanha os quadros desenhados, desce pelos degraus sem recriar o jogo e volta ao Alto após permanecer lento no último. Configurações deixam tentar de novo após uma falha. O atalho de desenvolvimento window.__recanto.debugBench({ width, height, night, frames }) mede a cena parada. A tabela da Radeon integrada está no changelog da V37.
+
+### 28.48 · Recanto ao vivo: presença do par (14/12/2026)
+
+O navegador pede um bilhete ao Worker e abre a sala privada pelo subprotocolo WebSocket. Cada pessoa publica a posição apenas quando muda, em até oito mensagens por segundo, e o segundo personagem aparece no mesmo lugar. O painel do par mostra onde ele está, controla convites e evita trocar de fazenda ao mesmo tempo. No Sandbox, Simular parceiro ao vivo cria um par que anda e acena no aparelho. A visita tradicional continua disponível durante falha de conexão ou enquanto a chave RECANTO_LIVE estiver desligada.

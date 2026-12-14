@@ -1,0 +1,33 @@
+import { LIVE_MAX_MESSAGE, LIVE_VERSION, liveMessage } from '../../shared/recanto-live.js';
+
+export const liveEnabled = (setting, id) => {
+    const list = typeof setting === 'string' ? setting.split(',').map(part => part.trim()) : [];
+    return list.includes('on') || (id !== 'off' && list.includes(id));
+};
+
+export function parseLiveMessage(raw, sender, now = Date.now()) {
+    if (typeof raw !== 'string' || raw.length > LIVE_MAX_MESSAGE || new TextEncoder().encode(raw).length > LIVE_MAX_MESSAGE) return { close: 1009 };
+    const elapsed = Math.max(0, now - sender.at);
+    sender.tokens = Math.min(20, sender.tokens + elapsed / 50);
+    sender.at = now;
+    if (sender.tokens < 1) return { close: 1008 };
+    sender.tokens -= 1;
+    let input;
+    try { input = JSON.parse(raw); } catch (_) { return {}; }
+    if (input?.t === 'oi' && input.v !== LIVE_VERSION) return { close: 4002 };
+    const message = liveMessage(input, [sender.uid, sender.partnerUid]);
+    if (!message) return {};
+    if (message.t === 'oi') {
+        sender.hello = message;
+        if (sender.move?.place === message.place) sender.move = null;
+    }
+    if (message.t === 'p') {
+        if (sender.active === false || message.place !== sender.hello?.place) return {};
+        sender.position = message;
+    }
+    if (message.t === 'vis') sender.active = message.active;
+    if (['a', 'vem', 'move'].includes(message.t) && sender.active === false) return {};
+    if (message.t === 'a' && message.place !== sender.hello?.place) return {};
+    if (message.t === 'vem' && message.place !== sender.hello?.place) return {};
+    return { message: { ...message, uid: sender.uid, ...(message.t === 'oi' ? { name: sender.name } : {}) } };
+}

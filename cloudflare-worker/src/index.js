@@ -4,6 +4,9 @@ import { handleSocialAction } from './social.js';
 import { handleRecantoAction } from './recanto.js';
 import { handleEloAction } from './elo.js';
 import { needsAndroidUpdate } from '../../shared/app-version.js';
+import { serviceAccount, signActionToken, verifyActionToken } from './action-token.js';
+import { connectLiveRoom, createLiveTicket } from './live-route.js';
+export { RecantoRoom } from './live-room.js';
 
 const FIREBASE_CERTS = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 
@@ -24,41 +27,6 @@ const b64urlJson = part => JSON.parse(new TextDecoder().decode(
 ));
 
 
-const b64urlBytes = bytes => {
-  let bin = '';
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-};
-const textB64url = text => b64urlBytes(new TextEncoder().encode(text));
-const decodeB64urlText = part => new TextDecoder().decode(
-  Uint8Array.from(atob(part.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(part.length/4)*4,'=')), c => c.charCodeAt(0))
-);
-
-async function actionHmacKey(env) {
-  const sa = await serviceAccount(env);
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sa.private_key));
-  return crypto.subtle.importKey('raw', digest, {name:'HMAC', hash:'SHA-256'}, false, ['sign','verify']);
-}
-
-async function signActionToken(env, payload) {
-  const body = textB64url(JSON.stringify(payload));
-  const key = await actionHmacKey(env);
-  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(body));
-  return `${body}.${b64urlBytes(new Uint8Array(signature))}`;
-}
-
-async function verifyActionToken(env, token) {
-  const parts = String(token || '').split('.');
-  if (parts.length !== 2) throw new Error('Token de ação inválido');
-  const key = await actionHmacKey(env);
-  const sig = Uint8Array.from(atob(parts[1].replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(parts[1].length/4)*4,'=')), c => c.charCodeAt(0));
-  const ok = await crypto.subtle.verify('HMAC', key, sig, new TextEncoder().encode(parts[0]));
-  if (!ok) throw new Error('Assinatura da ação inválida');
-  const payload = JSON.parse(decodeB64urlText(parts[0]));
-  if (!payload.exp || Date.now() > Number(payload.exp)) throw new Error('Ação expirada');
-  return payload;
-}
-
 async function verifyFirebaseIdToken(token, env) {
   const parts = token.split('.');
   if (parts.length !== 3) throw new Error('Token inválido');
@@ -78,13 +46,6 @@ async function verifyFirebaseIdToken(token, env) {
   });
   if (!payload.sub || typeof payload.sub !== 'string') throw new Error('UID ausente');
   return payload;
-}
-
-async function serviceAccount(env) {
-  if (!env.FIREBASE_SERVICE_ACCOUNT_JSON) throw new Error('Secret FIREBASE_SERVICE_ACCOUNT_JSON não configurado');
-  const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
-  if (!sa.client_email || !sa.private_key) throw new Error('Service Account inválida');
-  return sa;
 }
 
 // V37 · O token OAuth vale 1h. Reaproveitar entre requisições do mesmo isolate
@@ -499,6 +460,7 @@ export default {
       if (request.method !== 'POST') return json(env,{ok:false,error:'Use POST /media/upload'},405);
       return handleMediaUpload(request, env, url);
     }
+    if (url.pathname === '/recanto/live') return connectLiveRoom(request, env);
     if (url.pathname === '/economy' || url.pathname === '/social' || url.pathname === '/elo' || url.pathname === '/recanto') {
       if (request.method !== 'POST') return json(env,{ok:false,error:`Use POST ${url.pathname}`},405);
       try {
@@ -510,7 +472,15 @@ export default {
         const accessToken = await getGoogleAccessToken(env);
         if (url.pathname === '/social') return json(env, await handleSocialAction(env, accessToken, caller.sub, body, firestoreRoot(env)));
         if (url.pathname === '/elo') return json(env, await handleEloAction(env, accessToken, caller.sub, caller, body, { bucket: resolveMediaBucket(env) }));
-        if (url.pathname === '/recanto') return json(env, await handleRecantoAction(env, accessToken, caller.sub, body));
+        if (url.pathname === '/recanto') {
+          if (body?.action === 'recanto.live') {
+            return json(env, await createLiveTicket(env, caller.sub, body, async coupleId => {
+              const relationship = await fsGet(env, accessToken, 'relationships/' + encodeURIComponent(coupleId));
+              return field(relationship, 'users');
+            }));
+          }
+          return json(env, await handleRecantoAction(env, accessToken, caller.sub, body));
+        }
         return json(env, await handleEconomyAction(env, accessToken, caller.sub, body));
       } catch (err) {
         if (err instanceof EconomyError) return json(env,{ok:false,error:err.message,code:err.code},err.status);

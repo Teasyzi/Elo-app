@@ -30,7 +30,7 @@ window.openRecanto = async () => {
         await startRecanto({
             uid,
             avatarCharacter: users[uid]?.character || null,
-            partner: partnerUid ? { uid: partnerUid, name: partnerName } : null,
+            partner: partnerUid ? { uid: partnerUid, name: partnerName, photoUrl: users[partnerUid]?.photoUrl } : null,
             onClose: exitRecantoImmersive
         });
     } catch (error) {

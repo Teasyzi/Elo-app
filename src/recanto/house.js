@@ -797,6 +797,7 @@ export function createHouses(ctx) {
     sync();
     return {
         get inside() { return !!cur; },
+        get plotId() { return cur?.plotId ?? null; },
         get decorating() { return !!cur && decor.on; },
         get panelOpen() { return panel.open; },
         get stage() { return stage(); },

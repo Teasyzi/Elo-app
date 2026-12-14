@@ -875,3 +875,7 @@ Edge headless com a Radeon integrada do PC. Média em ms de 120 quadros com câm
 | 1080p noite | 5,3 → 5,4 | 5,2 → 5,2 | 6,7 → 7,3 | 6,3 → 6,3 | 6,9 → 6,5 | 6,7 → 6,5 |
 
 O teste de desenho não reproduziu o travamento durante uma partida. Sintaxe, build, 103 unitários, dez trocas de qualidade no Edge e perda/restauração via WEBGL_lose_context passaram. Ainda faltam a comparação visual lado a lado e a sessão jogada em aparelho.
+
+### Recanto ao vivo · presença do par (14/12/2026)
+
+A entrada usa um bilhete de 60 segundos válido para as duas pessoas do Elo. O Durable Object mantém a conexão com hibernação, identifica o remetente e substitui a sessão antiga se a mesma conta abrir em outro aparelho. O par aparece na mesma fazenda, interior ou vila, com movimento interpolado, roupa e nome. O painel mostra onde o par está e permite ir até ele ou convidá-lo. O Sandbox tem um parceiro simulado. RECANTO_LIVE começa em off. Build, 106 unitários e 45 testes do Worker passaram, incluindo conexão, desconexão e troca de sessão num Durable Object em SQLite no Miniflare. Falta uma sessão entre duas contas e dois aparelhos.

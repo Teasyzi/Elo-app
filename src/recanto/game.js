@@ -60,6 +60,8 @@ import {
     QUALITY_PRESETS, lowerQuality, pixelRatioFor, qualityFromFrameTime, readQualitySetting, recoverQualitySetting, saveQualitySetting
 } from './quality.js';
 import { createUltraTuner, integratedGraphics, ULTRA_STEPS } from './ultra-tuner.js';
+import { createRecantoLive, simulatedRecantoLive } from './live.js';
+import { attachRecantoLive } from './live-ui.js';
 
 const FIELD = RECANTO_FIELD;
 // Centro da plantação inicial (3×3), para o tutorial apontar.
@@ -112,6 +114,7 @@ const SPOTS = {
 };
 
 let G = null;
+let liveSession = null, liveMock = null;
 let carryFreeLook = false; // a câmera livre estava ligada ao atravessar o portal
 
 const smooth = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
@@ -165,6 +168,13 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         </div>
         <div class="recanto-chip recanto-fps" data-recanto="fps">-- fps</div>
         ${visiting ? `<div class="recanto-visit-banner"><b>Visitando a fazenda de ${escapeText(visit.ownerName || 'seu amor')} 💗</b><small>Só para olhar · volte pelo portal</small></div>` : ''}
+        <div class="recanto-live-top" data-live="hud" hidden>
+            <button type="button" data-live="toggle" aria-expanded="false"><span class="live-face" data-live="face"></span><span><b data-live="name"></b><small data-live="status"></small></span></button>
+            <div class="live-card" data-live="card" hidden><p data-live="note"></p>
+                <button type="button" data-live="join">Ir até lá</button>
+                <button type="button" data-live="invite">Chamar para cá</button>
+            </div>
+        </div>
         <div class="recanto-settings is-hidden" data-recanto="settings"></div>
         <div class="recanto-joystick" data-recanto="joystick"><div class="recanto-joystick-knob"></div></div>
         <div class="recanto-hotbar" data-recanto="hotbar"></div>
@@ -924,6 +934,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     });
     // Akai Ville (bloco E3): a vila fica na mesma cena, longe; o portão está no fim da estrada principal.
     let worldAssets = null, inVila = false, vilaBusy = false;
+    let liveView = null;
+    let lastLivePlace = '';
     let photoMode = null, photoReturn = null, startPhotoMode = () => {}, closePhotoMode = () => {};
     const vila = createVila({
         scene, lambert, root, sfx, toast, invAdd, invCount, persist, escapeText, makeInstanced,
@@ -1024,6 +1036,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             ${saveFailing ? `<div class="recanto-pills"><button class="recanto-pill" data-click="recantoRetrySave()">☁️ ${cloudStatus === 'conflict' ? 'Escolher a fazenda' : 'Tentar salvar agora'}</button></div>` : ''}
             <div class="recanto-pills">${visiting ? '' : '<button class="recanto-pill" data-click="recantoStartTour()">📖 Ver tutorial de novo</button>'}<button class="recanto-pill" data-click="recantoClose()"><i class="ph-bold ph-sign-out"></i> Sair do Recanto</button></div>
             ${recantoTestTools() ? `<p class="recanto-settings-label">Testes (Sandbox ADM)</p>
+                <div class="recanto-pills"><button class="recanto-pill" data-click="recantoToggleLiveMock()">${liveMock ? 'Desligar parceiro de teste' : 'Simular parceiro ao vivo'}</button></div>
             <div class="recanto-pills">
                 <button class="recanto-pill ${save.fast ? 'is-active' : ''}" data-click="recantoToggleFast()">Tempo ×${PROTO_SPEED}</button>
                 <button class="recanto-pill" data-click="recantoShiftClock()">Avançar 5 min</button>
@@ -2143,6 +2156,17 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             diff = Math.atan2(Math.sin(diff), Math.cos(diff));
             g.rotation.y += diff * Math.min(1, dt * 14);
             player.char.update(dt, moving, k, { gait, speed: speedNow, airborne });
+            const live = getLive();
+            if (live) {
+                const place = getLivePlace(), area = getLiveArea();
+                const motion = seat ? 'sit' : airborne ? 'jump' : moving ? (running() ? 'run' : 'walk') : 'idle';
+                const view = player.char.group;
+                const quantize = value => Math.round(value * 100) / 100;
+                live.publish(visiting ? (visit.visitorLook || fallbackLiveLook) : (save.look || fallbackLiveLook), {
+                    place, area, motion, x: quantize(player.x), y: quantize(view.position.y), z: quantize(player.z), yaw: quantize(view.rotation.y)
+                });
+                if (lastLivePlace !== place) { lastLivePlace = place; liveView?.render(); }
+            }
             if (photoMode && photoMode.pose !== 'sit') {
                 photoMode.poseTimer -= dt;
                 if (photoMode.poseTimer <= 0) {
@@ -2350,13 +2374,14 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
 
     // Dono da fazenda (só na visita): fica na porta de casa e acena quando a visita chega perto.
-    let ownerNpc = null, ownerSpot = null, ownerWave = 0;
+    let ownerNpc = null, ownerSpot = null, ownerCollider = null, ownerWave = 0, hidingOwner = false, previousOwnerVisibility = true;
     if (visiting && save.look) {
         const door = Object.keys(save.plots || {}).map(pid => house.doorOf(pid)).find(Boolean);
         if (door) {
             const side = door.front === 'north' ? -1 : 1;
             ownerSpot = { x: door.x + 1.1 * side, z: door.z + 0.3 * side, rot: door.front === 'north' ? Math.PI : 0 };
-            colliders.push({ type: 'circle', x: ownerSpot.x, z: ownerSpot.z, r: 0.35 });
+            ownerCollider = { type: 'circle', x: ownerSpot.x, z: ownerSpot.z, r: 0.35 };
+            colliders.push(ownerCollider);
             const placeOwner = next => {
                 if (!root.isConnected) { next.dispose(); return; }
                 if (ownerNpc) { scene.remove(ownerNpc.group); ownerNpc.dispose(); }
@@ -2375,6 +2400,20 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     }
     const updateOwner = dt => {
         if (!ownerNpc) return;
+        const joined = getLive()?.state.active && getLive()?.state.profile?.place === getLivePlace();
+        if (joined) {
+            if (!hidingOwner || ownerNpc.group.visible) previousOwnerVisibility = ownerNpc.group.visible;
+            hidingOwner = true;
+            ownerNpc.group.visible = false;
+            const index = colliders.indexOf(ownerCollider);
+            if (index >= 0) colliders.splice(index, 1);
+            return;
+        }
+        if (hidingOwner) {
+            hidingOwner = false;
+            ownerNpc.group.visible = previousOwnerVisibility;
+            colliders.push(ownerCollider);
+        }
         ownerNpc.update(dt, false, 0);
         ownerWave = Math.max(0, ownerWave - dt);
         const d = Math.hypot(player.x - ownerSpot.x, player.z - ownerSpot.z);
@@ -2396,7 +2435,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     // Akai Ville (bloco E3): uma tela curta com o nome, a troca de lugar e a volta. Na primeira ida os
     // prédios carregam enquanto a tela está fechada.
     const goVila = on => {
-        if (vilaBusy || visiting || traveling || on === inVila) return;
+        if (vilaBusy || (visiting && on) || traveling || on === inVila) return;
         vilaBusy = true;
         const fade = $('fade');
         fade.querySelector('b').textContent = on ? VILA_NAME : 'Sua fazenda';
@@ -2407,6 +2446,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             if (!root.isConnected) return;
             if (!on && photoMode) closePhotoMode();
             inVila = on;
+            liveView?.render();
             vila.setActive(on);
             const spot = on ? VILA_SPAWN : { x: FARM_GATE.x - 2.3, z: FARM_GATE.z };
             player.x = spot.x; player.z = spot.z; player.y = 0; player.vy = 0;
@@ -2485,6 +2525,43 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         focus.set(player.x, 0, player.z); photoMode = { pose: 'smile', frame: 'full', poseTimer: 1.5, freeW: 1, freeH: 1, look: 0, ready: false };
         syncFaceBtn(); vila.openPhoto(); applyPhotoPose('smile'); applyPhotoFrame('full'); sfx('open');
     };
+    const fallbackLiveLook = defaultRecantoLook();
+    const getLive = () => liveMock || liveSession;
+    const getLivePlace = () => inVila ? 'v' : 'f:' + (visiting ? (visit.ownerUid || 'teste') : (uid || 'sandbox'));
+    const getLiveArea = () => house.plotId || 'outside';
+    const liveGo = async destination => {
+        if (!root.isConnected || traveling || !player.char || destination === getLivePlace()) return;
+        if (destination === 'v') {
+            if (!visiting) goVila(true);
+            else travel({ home: true, vila: true });
+            return;
+        }
+        if (destination === 'f:' + uid) { travel({ home: true }); return; }
+        if (destination !== 'f:' + partner?.uid) return;
+        const state = await loadPartnerFarm(partner.uid);
+        if (root.isConnected && !traveling) travel({ refresh: partner.uid, ownerName: partner.name, state });
+    };
+    const bindLive = () => {
+        liveView?.dispose();
+        const live = getLive();
+        liveView = live ? attachRecantoLive({
+            live, scene, host, camera, root, partner, toast, shadows: applyShadowFlags,
+            getPlace: getLivePlace, getArea: getLiveArea, go: liveGo,
+            notify: async () => {
+                await createPartnerNotification({
+                    title: '🌱 Vamos jogar no Recanto?', body: 'Seu par está no Recanto e chamou você para jogar.', type: 'recanto'
+                });
+                toast('Convite enviado.');
+            }
+        }) : null;
+    };
+    const toggleLiveMock = () => {
+        if (!recantoTestTools()) return;
+        if (liveMock) { liveMock.close(); liveMock = null; }
+        else liveMock = simulatedRecantoLive(getLivePlace());
+        bindLive();
+        renderSettings();
+    };
     const choosePhotoPose = id => applyPhotoPose(id);
     const choosePhotoFrame = id => applyPhotoFrame(id);
     const togglePhotoClean = () => vila.togglePhotoClean();
@@ -2555,6 +2632,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         // a prévia e os objetos enquanto a pessoa coloca, move ou gira as peças. O modo foto também precisa do quadro vivo.
         if (menuOpen() && !farmDecor.active && !photoMode && !benchmarking && !house.stage && !vila.stage) { ultraFrameAt = 0; return; } // nas cores da casa e nas conversas da vila, a cena continua
         update(dt, now / 1000);
+        liveView?.frame(dt);
         setWind(now / 1000, wind);
         setFocus(player.x, (player.y || 0) + 0.95, player.z);
         draw();
@@ -2609,7 +2687,11 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             a.run();
             syncFreeLook(); // janela aberta: o mouse volta para clicar nela
             const anim = a.anim === undefined ? ACTION_ANIM[a.kind] : a.anim;
-            if (anim) { if (player.char?.act) player.char.act(anim.name, anim); else player.char?.swing(); }
+            if (anim) {
+                if (player.char?.act) player.char.act(anim.name, anim);
+                else player.char?.swing();
+                getLive()?.action({ ...anim, place: getLivePlace(), area: getLiveArea() });
+            }
             persist();
             lastActionKey = '';
             lastHotbar = '';
@@ -2745,6 +2827,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             burst({ x: player.x, z: player.z }, 'dust', 0.05);
             sfx('jump');
         },
+        toggleLiveMock,
         toggleSettings() { settingsOpen = !settingsOpen; confirmUltra = false; renderSettings(); sfx(settingsOpen ? 'open' : 'close'); },
         toggleMute() { audio.unlock(); audio.toggleMute(); renderMute(); if (!audio.settings.muted) sfx('select'); },
         setVolume(kind, value) { audio.unlock(); audio.setVolume(kind, Number(value) / 100); renderMute(); if (kind === 'sfx') sfx('select'); },
@@ -2901,6 +2984,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             post = null;
             charEnv?.dispose();
             charEnv = null;
+            liveView?.dispose();
+            if (!travel) closeLiveSessions();
             clearTimeout(recoverTimer);
             if (quality.trying && !contextLost) {
                 quality.trying = null;
@@ -2975,6 +3060,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     if (myLook) setCharacter(myLook); else showChooser();
     if (myLook && !visiting) worldReady.finally(() => setTimeout(() => { if (G && root.isConnected) { maybeStartTour(); renderSteps(); } }, 700));
     G.lookNow = () => (visiting ? myLook : save.look);
+    bindLive();
     camera.position.set(player.x, 0, player.z).add(CAMERA_OFFSET);
     if (benchmarking) toast('Medindo o desempenho…');
     worldReady.finally(() => $('loading')?.remove());
@@ -2984,6 +3070,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
 
 // Funções chamadas pelo HUD (data-click).
 window.recantoClose = () => G?.close();
+window.recantoToggleLiveMock = () => G?.toggleLiveMock();
 window.recantoAction = () => G?.doAction();
 window.recantoJump = () => G?.jump();
 window.recantoToggleRun = () => G?.toggleRun();
@@ -3123,7 +3210,10 @@ async function switchWorld(target, overlay) {
     G?.close({ travel: true });
     let next;
     try {
-        if (target.home) next = await createGame({ ...base, viaPortal: true });
+        if (target.home) {
+            next = await createGame({ ...base, viaPortal: true });
+            if (target.vila) next?.goVila(true);
+        }
         else {
             // Lê de novo na hora (a fazenda pode ter mudado desde que o portal acendeu).
             const fresh = target.refresh ? await loadPartnerFarm(target.refresh) : null;
@@ -3135,7 +3225,7 @@ async function switchWorld(target, overlay) {
         next?.toast('O portal falhou, você voltou para casa');
     }
     await overlay.finish();
-    if (!next) base.onClose?.();
+    if (!next) { closeLiveSessions(); base.onClose?.(); }
 }
 
 // Fecha e abre a própria fazenda de novo: a tela de abertura (farm-gate.js) resolve qual vale.
@@ -3147,9 +3237,28 @@ async function reopenFarm() {
 }
 
 let starting = null;
+function closeLiveSessions() {
+    liveSession?.close();
+    liveMock?.close();
+    liveSession = liveMock = null;
+}
+
 export function startRecanto(options) {
-    baseOptions = options;
     if (G) return Promise.resolve(G);
-    if (!starting) starting = createGame(options).then(game => { if (!game) options.onClose?.(); return game; }).finally(() => { starting = null; });
+    if (starting) return starting;
+    baseOptions = options;
+    if (!liveSession && options.uid && options.partner?.uid && !options.visit?.test) {
+        liveSession = createRecantoLive({ uid: options.uid, partner: options.partner });
+    }
+    starting = createGame(options).then(game => {
+        if (!game) {
+            closeLiveSessions();
+            options.onClose?.();
+        }
+        return game;
+    }).catch(error => {
+        closeLiveSessions();
+        throw error;
+    }).finally(() => { starting = null; });
     return starting;
 }

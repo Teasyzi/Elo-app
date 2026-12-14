@@ -280,3 +280,5 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 **APK · Parte 1 implementada na feat/etapa5.** O Gradle prepara a 0.9.2-rc7 (47), o atualizador conhece a mínima e o Worker tem o bloqueio desativado. O manifesto mantém versão e mínima 46. Verificar em aparelho a origem HTTP, atualização sobre rc6, permissão, retorno do segundo plano e bloqueio offline com um manifesto de teste. Próximo desenvolvimento: medir o Ultra e implementar os ajustes gráficos. A publicação segue as aprovações da seção 7 do plano.
 
 **Ultra · Parte 2 implementada.** Medição feita na Radeon integrada em 720p e 1080p de dia e de noite. Sintaxe, build, testes e perda/restauração de contexto no Edge passaram. Falta comparar o visual em jogo e medir uma sessão real. Próximo desenvolvimento: sala privada com presença do par.
+
+**Ao vivo · etapa A implementada.** A sala é privada do Elo e inicia desligada. A simulação fica nas ferramentas de teste do Recanto. Worker e Miniflare passaram localmente. Próxima etapa: sincronizar a fazenda e validar as ações da visita no aparelho do dono.
