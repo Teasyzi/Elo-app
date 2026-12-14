@@ -1319,7 +1319,7 @@ body[data-elo-tab="chat"] .elo-chat-voucher p { font-size:12px!important; }
 .recanto-decor-bar .recanto-pill{white-space:nowrap;display:inline-flex;align-items:center;gap:.25rem}
 .recanto-decor-bar .recanto-pill.is-active{background:linear-gradient(145deg,#f472b6,#db2777);border-color:transparent;color:#fff}
 .recanto-decor-bar .recanto-pill:disabled{opacity:.45}
-.recanto-decor-info{display:flex;flex-direction:column;min-width:7.5rem;margin-right:.2rem}
+.recanto-decor-info{flex:none;display:flex;flex-direction:column;min-width:7.5rem;margin-right:.2rem}
 .recanto-decor-info b{font-size:.74rem;font-weight:900;color:#0f172a;white-space:nowrap}
 .recanto-decor-info small{font-size:.6rem;color:#64748b;white-space:nowrap}
 .recanto-root.is-decorating .recanto-hotbar,.recanto-root.is-decorating .recanto-jump,.recanto-root.is-decorating .recanto-action-wrap{display:none}

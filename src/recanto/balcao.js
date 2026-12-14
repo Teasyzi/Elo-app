@@ -30,8 +30,7 @@ const TOPS = {
     mural: svg('0 0 100 30', '<path class="telha" d="M0 30 50 4 100 30 100 22 50 -4 0 22Z"/>', stretch),
     estalagem: '<b></b><span class="luzes"></span><i class="ph-fill ph-heart"></i>',
     gazebo: `${svg('0 0 100 40', '<path class="telha" d="M0 40C24 33 41 20 49 5Q50 1 51 5C59 20 76 33 100 40Z"/><path class="ripa" d="M50 4C47 18 37 32 25 40M50 4C49 18 45 32 41 40M50 4C51 18 55 32 59 40M50 4C53 18 63 32 75 40"/>', stretch)}<span class="flores is-esq">🌸</span><span class="flores is-dir">🌸</span>`,
-    correio: '<b></b>',
-    morador: ''
+    correio: '<b></b>'
 };
 
 // place: o lugar (chave de TOPS). coins: null quando ali não se gasta. nav: abas já prontas (abas()). style: variáveis CSS.

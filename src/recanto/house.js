@@ -16,6 +16,8 @@ import { RECANTO_PLOTS, plotSize } from '../../shared/recanto-farm.js';
 import { abas, balcao, botao, esconder, foto, mostrar, nota, pagar, planta, price, pronto } from './balcao.js';
 import { GAP_TYPES, HOUSE_DOOR_COLORS, HOUSE_FLOORS, HOUSE_PAPERS, HOUSE_ROOF_COLORS, HOUSE_WALL_COLORS, lockedRooms, moveDoor, packPlan, planOf, readPlan, wallSlots, wallsOf } from '../../shared/recanto-house-plan.js';
 import { dressHouse, loadOutside, outsideOf, setHouseLights } from './house-outside.js';
+import { FURNITURE_PARTS, HOUSE_DYES, cleanDye } from '../../shared/recanto-house-dyes.js';
+import { dyedMaterial } from './painted.js';
 import { badgeMaterial, finishSample, floorTexture, paperTexture } from './house-finishes.js';
 
 export const HOUSE_CAMERA = new THREE.Vector3(0, 10.5, 6.4);
@@ -57,14 +59,14 @@ export function createHouses(ctx) {
     const houses = new Map(); // plotId → casa
     let cur = null;           // casa em que o personagem está dentro
 
-    const placeModel = (name, x, z, rotY, y = 0) => {
+    const placeModel = (name, x, z, rotY, y = 0, id = '', colors = null) => {
         const parts = assets?.get(name);
         if (!parts) return null;
         const g = new THREE.Group();
         const box = parts.box;
         const inner = new THREE.Group();
         parts.parts.forEach(p => {
-            const mesh = new THREE.Mesh(p.geometry, p.material);
+            const mesh = new THREE.Mesh(p.geometry, colors && p.material.map && (p.material.name !== 'glass' || RECANTO_FURNITURE[id].cat === 'luz') ? dyedMaterial(p.material, FURNITURE_PARTS[id], colors) : p.material);
             mesh.userData.shared = true;
             mesh.matrixAutoUpdate = false;
             mesh.matrix.copy(p.matrix);
@@ -255,7 +257,7 @@ export function createHouses(ctx) {
                 const def = RECANTO_FURNITURE[it.i];
                 const fp = footprint(it.i, it.r);
                 const at = H.cellToLocal(it.x, it.z, fp);
-                const g = placeModel(def.model, at.x, at.z, -it.r * Math.PI / 2, def.floor ? 0.035 : 0.025);
+                const g = placeModel(def.model, at.x, at.z, -it.r * Math.PI / 2, def.floor ? 0.035 : 0.025, it.i, it.c);
                 if (!g) return;
                 furniture.add(g);
                 if (!def.floor) {
@@ -376,8 +378,9 @@ export function createHouses(ctx) {
         }
         if (cur) {
             paperMaterials.forEach(m => { m.emissiveIntensity = night ? 0.1 : 0.34; }); // de dia a luz da janela clareia as paredes
-            const l = cur.toLocal(player.x, player.z);
-            cur.view = [true, camYaw, l.x, l.z];
+            const l = cur.toLocal(player.x, player.z), on = stage();
+            cur.at = l; cur.view = on?.out ? [false] : [true, camYaw, on ? on.lx : l.x, on ? on.lz : l.z];
+            cur.roof.visible = !!on?.out;
             cur.setWalls(false, ...cur.view);
             insideLight.position.set(cur.cx, 2.2, cur.cz);
             insideLight.intensity = night ? 2.2 : 0.4;
@@ -407,12 +410,13 @@ export function createHouses(ctx) {
     let gridLines = null, ghost = null, ghostKey = '';
     // wall: peça da parede escolhida { kind: 'door' | 'gap' | 'window', index (-1 = nova), t }.
     const decor = { on: false, mode: 'idle', sel: -1, ghost: null, from: -1, wall: null };
-    let panel = { open: false, tab: 'shop', cat: 'quarto', room: 0 };
+    let panel = { open: false, tab: 'shop', cat: 'quarto', room: 0, part: 0 }; // room: cômodo da aba Cores (-1 = a casa por fora); part: parte do móvel
     let pads = [];            // bolinhas do modo Paredes: { x, z, run }
+    const keyOf = g => g && `${g.id}|${g.r}|${g.c || ''}`;
     const refreshMarks = () => {
         [footMesh, footEdge, gridLines, ghost].forEach(o => o?.parent?.remove(o));
         if (gridLines) { gridLines.geometry.dispose(); gridLines = null; }
-        if (ghost && (decor.mode !== 'place' || ghostKey !== `${decor.ghost?.id}|${decor.ghost?.r}`)) { ghost = null; ghostKey = ''; }
+        if (ghost && (decor.mode !== 'place' || ghostKey !== keyOf(decor.ghost))) { ghost = null; ghostKey = ''; }
         pads.forEach(p => p.mesh.parent?.remove(p.mesh)); pads = [];
         if (!cur || !decor.on) { ghost = null; return; }
         if (decor.mode === 'walls') { showPads(); return; }
@@ -437,7 +441,7 @@ export function createHouses(ctx) {
             showFoot(gh.x, gh.z, fp, cur.canPlace(gh.id, gh.x, gh.z, gh.r, decor.from) ? '#22c55e' : '#ef4444');
             const def = RECANTO_FURNITURE[gh.id];
             const at = cur.cellToLocal(gh.x, gh.z, fp);
-            if (!ghost) { ghost = placeModel(def.model, at.x, at.z, -gh.r * Math.PI / 2, def.floor ? 0.04 : 0.06); ghostKey = `${gh.id}|${gh.r}`; }
+            if (!ghost) { ghost = placeModel(def.model, at.x, at.z, -gh.r * Math.PI / 2, def.floor ? 0.04 : 0.06, gh.id, gh.c); ghostKey = keyOf(gh); }
             if (ghost) { ghost.position.set(at.x, ghost.position.y, at.z); cur.marks.add(ghost); }
         } else if (decor.sel >= 0 && cur.data().it[decor.sel]) {
             const it = cur.data().it[decor.sel];
@@ -509,10 +513,17 @@ export function createHouses(ctx) {
         }
         sfx('select'); refreshMarks(); renderHud();
     };
+    let before = null; // a casa como estava quando a aba Cores abriu: "Voltar como estava"
     const setFinish = (what, value) => {
         if (!cur) return;
+        if (what === 'room') { panel.room = value; sfx('select'); renderPanel(); return; }
+        if (what === 'undo') {
+            const d = cur.data(), pl = { ...(d.pl || {}) };
+            if (before) pl[d.m] = before; else delete pl[d.m];
+            if (Object.keys(pl).length) d.pl = pl; else delete d.pl;
+            persist(); cur.rebuild(); sfx('select'); renderPanel(); return;
+        }
         const plan = copyPlan();
-        if (what === 'room') { panel.room = value; renderPanel(); return; }
         if (what === 'floor') plan.floors[panel.room] = value; else if (what === 'paper') plan.papers[panel.room] = value; else if (what === 'out') plan.out = value; else if (what === 'roof') plan.roof = value; else if (what === 'door') plan.entry = value;
         if (applyPlan(plan)) { sfx('plant'); renderPanel(); }
     };
@@ -578,11 +589,12 @@ export function createHouses(ctx) {
         const g = decor.ghost;
         if (!cur.canPlace(g.id, g.x, g.z, g.r, decor.from)) { sfx('error'); toast('Não cabe aqui'); return; }
         const d = cur.data();
-        if (decor.from >= 0) Object.assign(d.it[decor.from], { x: g.x, z: g.z, r: g.r });
+        const c = cleanDye(g.id, g.c);
+        if (decor.from >= 0) { const it = d.it[decor.from]; Object.assign(it, { x: g.x, z: g.z, r: g.r }); if (c) it.c = c; else delete it.c; }
         else {
             furn()[g.id] = (furn()[g.id] || 0) - 1;
             if (furn()[g.id] <= 0) delete furn()[g.id];
-            d.it.push({ i: g.id, x: g.x, z: g.z, r: g.r });
+            d.it.push({ i: g.id, x: g.x, z: g.z, r: g.r, ...(c ? { c } : {}) });
             if (RECANTO_FURNITURE[g.id].wardrobe) toast('Guarda-roupa no lugar! Chegue perto dele para trocar de roupa.');
         }
         decor.mode = 'idle'; decor.ghost = null; decor.from = -1; decor.sel = -1;
@@ -598,7 +610,7 @@ export function createHouses(ctx) {
         const it = cur?.data().it[decor.sel];
         if (!it) return;
         decor.mode = 'place'; decor.from = decor.sel; decor.sel = -1;
-        decor.ghost = { id: it.i, x: it.x, z: it.z, r: it.r };
+        decor.ghost = { id: it.i, x: it.x, z: it.z, r: it.r, c: it.c };
         cur.buildFurniture(); refreshMarks(); renderHud();
     };
     const storeSel = () => {
@@ -608,8 +620,35 @@ export function createHouses(ctx) {
         furn()[it.i] = Math.min(99, (furn()[it.i] || 0) + 1);
         decor.sel = -1;
         persist(); cur.buildFurniture(); refreshMarks(); renderHud(); sfx('select');
-        toast(`${RECANTO_FURNITURE[it.i].emoji} Guardado`);
+        toast(`${RECANTO_FURNITURE[it.i].emoji} Guardado${it.c ? ' (volta à cor de origem)' : ''}`);
     };
+    // Cor do móvel escolhido ou do que está na mão. value null = cor de origem; live: a pessoa ainda está arrastando a cor livre.
+    const inHand = () => (decor.mode === 'place' ? decor.ghost : cur?.data().it[decor.sel]) || null;
+    const setDye = (value, live = false) => {
+        const it = inHand();
+        if (!it) return;
+        const id = it.id || it.i, colors = cleanDye(id, it.c) || FURNITURE_PARTS[id].map(() => '');
+        colors[panel.part] = value || '';
+        const c = cleanDye(id, colors);
+        if (c) it.c = c; else delete it.c;
+        if (decor.mode === 'place') refreshMarks(); else cur.buildFurniture();
+        if (live) return;
+        if (decor.mode !== 'place') persist();
+        sfx('select'); renderPanel();
+    };
+    // Enquanto se escolhe uma cor, o jogo continua desenhando e a câmera vai até o cômodo, o móvel ou a frente da casa.
+    const stage = () => {
+        if (!cur || !panel.open || !['finish', 'dye'].includes(panel.tab)) return null;
+        const m = cur.model(), it = panel.tab === 'dye' ? inHand() : null;
+        if (it) {
+            const fp = footprint(it.id || it.i, it.r), l = cur.cellToLocal(it.x, it.z, fp);
+            return { ...cur.toWorld(l.x, l.z), lx: l.x, lz: l.z, w: Math.max(3, fp.w * HOUSE_CELL + 1.6), d: Math.max(2.6, fp.d * HOUSE_CELL + 1.4) };
+        }
+        if (panel.room < 0) return { ...cur.toWorld(0, m.d / 2 - 1), out: true, yaw: cur.plot.front === 'north' ? Math.PI : 0, w: m.w + 3.4, d: m.tall ? 11.5 : 9 };
+        const r = cur.base().rooms[panel.room] || cur.base().rooms[0], lx = (r.x0 + r.x1) / 2, lz = (r.z0 + r.z1) / 2;
+        return { ...cur.toWorld(lx, lz), lx, lz, w: r.x1 - r.x0 + 1.2, d: r.z1 - r.z0 + 1.6 };
+    };
+    const roomOf = (x, z) => Math.max(0, cur.base().rooms.findIndex(r => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1));
 
     // ---------- Comprar ----------
     const hasWardrobe = () => housesHaveWardrobe(save().plots) || furn().wardrobe > 0;
@@ -661,6 +700,7 @@ export function createHouses(ctx) {
             const ok = cur.canPlace(decor.ghost.id, decor.ghost.x, decor.ghost.z, decor.ghost.r, decor.from);
             html = `<span class="recanto-decor-info"><b>${def.emoji} ${esc(def.name)}</b><small>${ok ? 'Toque no piso para escolher o lugar' : 'Não cabe aqui: toque em outro lugar'}</small></span>
                 <button class="recanto-pill" data-click="recantoHouseRotate()"><i class="ph-bold ph-arrow-clockwise"></i> Girar</button>
+                <button class="recanto-pill" data-click="recantoHousePanel('dye')"><i class="ph-bold ph-palette"></i> Cor</button>
                 <button class="recanto-pill is-active" ${ok ? '' : 'disabled'} data-click="recantoHouseConfirm()"><i class="ph-bold ph-check"></i> Colocar</button>
                 <button class="recanto-pill" data-click="recantoHouseCancel()"><i class="ph-bold ph-x"></i></button>`;
         } else if (decor.mode === 'walls' && decor.wall) {
@@ -678,13 +718,14 @@ export function createHouses(ctx) {
         } else if (decor.sel >= 0 && cur.data().it[decor.sel]) {
             const def = RECANTO_FURNITURE[cur.data().it[decor.sel].i];
             html = `<span class="recanto-decor-info"><b>${def.emoji} ${esc(def.name)}</b><small>O que fazer com ele?</small></span>
+                <button class="recanto-pill is-active" data-click="recantoHousePanel('dye')"><i class="ph-bold ph-palette"></i> Cor</button>
                 <button class="recanto-pill" data-click="recantoHouseMove()"><i class="ph-bold ph-arrows-out-cardinal"></i> Mover</button>
                 <button class="recanto-pill" data-click="recantoHouseRotate()"><i class="ph-bold ph-arrow-clockwise"></i> Girar</button>
                 <button class="recanto-pill" data-click="recantoHouseStore()"><i class="ph-bold ph-archive-box"></i> Guardar</button>
                 <button class="recanto-pill" data-click="recantoHouseCancel()"><i class="ph-bold ph-x"></i></button>`;
         } else {
             const stored = Object.values(furn()).reduce((a, b) => a + b, 0);
-            html = `<span class="recanto-decor-info"><b>🎨 Decorando</b><small>Toque num móvel para mexer nele</small></span>
+            html = `<span class="recanto-decor-info"><b>🎨 Decorando</b><small>Toque num móvel para mudar a cor ou o lugar</small></span>
                 <button class="recanto-pill is-active" data-click="recantoHousePanel('shop')"><i class="ph-bold ph-storefront"></i> Móveis</button>
                 <button class="recanto-pill" data-click="recantoHousePanel('stored')"><i class="ph-bold ph-archive-box"></i> Guardados${stored ? ` (${stored})` : ''}</button>
                 <button class="recanto-pill" data-click="recantoHouseWall('open')"><i class="ph-bold ph-door"></i> Paredes</button>
@@ -696,6 +737,7 @@ export function createHouses(ctx) {
     };
     const renderPanel = () => {
         const el = $('housePanel');
+        if (panel.tab === 'dye' && !inHand()) panel.open = false;
         if (!panel.open || !cur) { esconder(el); return; }
         const s = save(), d = cur.data(), ps = plotSize(cur.plotId);
         const card = (id, under) => `<article class="movel"><span class="cena">${foto('movel', id)}</span><b>${esc(RECANTO_FURNITURE[id].name)}</b>${under}</article>`;
@@ -715,13 +757,21 @@ export function createHouses(ctx) {
                 : nota('Nada guardado. Compre na aba Móveis ou guarde um móvel que já está na casa.');
             foot = 'Guardados valem para todas as suas casas.';
         } else if (panel.tab === 'finish') {
-            const plan = cur.plan(), list = cur.base().rooms, room = panel.room = Math.min(panel.room, list.length - 1);
+            const plan = cur.plan(), list = cur.base().rooms, room = panel.room = Math.min(panel.room, list.length - 1), raw = cur.data().pl?.[d.m];
             const look = (type, id) => `background-image:url(${finishSample(type, id)})`;
             const grid = (title, what, items, now, style) => `<h3><b>${title}</b></h3><div class="amostras">${items.map(([id, name]) => `<button class="is-${what} ${now === id ? 'is-active' : ''}" aria-pressed="${now === id}" data-click="recantoHouseFinish('${what}','${id}')"><i style="${style(id)}"></i><span>${name}</span></button>`).join('')}</div>`;
-            body = `${list.length > 1 ? rooms(list.map((r, i) => [i, esc(r.name)]), room, i => `recantoHouseFinish('room',${i})`) : ''}
-                ${grid('Piso', 'floor', HOUSE_FLOORS, plan.floors[room], id => look('floor', id))}${grid('Parede', 'paper', HOUSE_PAPERS, plan.papers[room], id => look('paper', id))}
-                ${grid('Por fora', 'out', HOUSE_WALL_COLORS, plan.out, id => `background:${id}`)}${grid('Telhado', 'roof', HOUSE_ROOF_COLORS, plan.roof, id => `background:${id}`)}${grid('Porta e venezianas', 'door', HOUSE_DOOR_COLORS, plan.entry, id => `background:${id}`)}`;
-            foot = 'Mudar é de graça. Portas e janelas mudam no botão Paredes.';
+            body = `${rooms([...list.map((r, i) => [i, esc(r.name)]), [-1, '🏡 Por fora']], room, i => `recantoHouseFinish('room',${i})`)}${room < 0
+                ? `${grid('Fachada', 'out', HOUSE_WALL_COLORS, plan.out, id => `background:${id}`)}${grid('Telhado', 'roof', HOUSE_ROOF_COLORS, plan.roof, id => `background:${id}`)}${grid('Porta e venezianas', 'door', HOUSE_DOOR_COLORS, plan.entry, id => `background:${id}`)}`
+                : `${grid('Piso', 'floor', HOUSE_FLOORS, plan.floors[room], id => look('floor', id))}${grid('Parede', 'paper', HOUSE_PAPERS, plan.papers[room], id => look('paper', id))}`}`;
+            foot = JSON.stringify(raw || null) !== JSON.stringify(before) ? `Já está na casa. ${botao('Voltar como estava', `recantoHouseFinish('undo')`)}` : 'Toque numa cor para ver na casa. Mudar é de graça.';
+        } else if (panel.tab === 'dye') {
+            const it = inHand(), id = it.id || it.i, parts = FURNITURE_PARTS[id], part = panel.part = Math.min(panel.part, parts.length - 1), now = it.c?.[part] || '', free = now && !HOUSE_DYES.some(([hex]) => hex === now);
+            const swatch = (hex, name, style) => `<button class="${now === hex ? 'is-active' : ''}" aria-pressed="${now === hex}" data-click="recantoHouseDye('${hex}')"><i style="${style}"></i><span>${name}</span></button>`;
+            tela = `dye-${id}`;
+            body = `${parts.length > 1 ? rooms(parts.map(([name], i) => [i, name]), part, i => `recantoHousePart(${i})`) : ''}
+                <div class="amostras is-tintas">${swatch('', 'De origem', `background:${parts[part][1]}`)}${HOUSE_DYES.map(([hex, name]) => swatch(hex, name, `background:${hex}`)).join('')}
+                    <label class="${free ? 'is-active' : ''}"><i class="is-livre" ${free ? `style="background:${now}"` : ''}></i><span>Outra cor</span><input type="color" value="${now || parts[part][1]}" data-input="recantoHouseDye(this.value, true)" data-change="recantoHouseDye(this.value)"></label></div>`;
+            foot = 'Trocar a cor é de graça, quantas vezes quiser.';
         } else {
             body = `<div class="casas">${RECANTO_HOUSE_IDS.map(id => {
                 const def = RECANTO_HOUSES[id], now = d.m === id, owned = d.hs.includes(id);
@@ -730,10 +780,11 @@ export function createHouses(ctx) {
             }).join('')}</div>`;
             foot = `Este terreno tem ${ps.w}×${ps.d} m. Casa comprada aqui é para sempre. Móveis que não couberem vão para Guardados.`;
         }
-        el.classList.toggle('is-side', panel.tab === 'finish'); // nas cores, a casa continua à vista
+        const side = ['finish', 'dye'].includes(panel.tab), dye = panel.tab === 'dye' && RECANTO_FURNITURE[inHand().id || inHand().i];
+        el.classList.toggle('is-side', side); // nas cores, a casa continua à vista
         mostrar(el, balcao({
-            place: 'casa', kind: panel.tab === 'finish' ? 'is-lado' : '', title: esc(cur.model().name), sub: esc(cur.plot.name), coins: s.coins, close: 'recantoHousePanelClose()', tela,
-            nav: abas([['shop', 'Móveis', 'ph-armchair'], ['stored', 'Guardados', 'ph-package'], ['finish', 'Cores', 'ph-paint-roller'], ['houses', 'Trocar de casa', 'ph-house-line']], panel.tab, 'recantoHousePanel'), body, foot
+            place: 'casa', kind: `${side ? 'is-lado' : ''}${dye ? ' is-tinta' : ''}`, title: esc(dye ? dye.name : cur.model().name), sub: dye ? 'Escolha a cor' : esc(cur.plot.name), coins: dye ? null : s.coins, close: 'recantoHousePanelClose()', tela, back: !!dye,
+            nav: dye ? '' : abas([['shop', 'Móveis', 'ph-armchair'], ['stored', 'Guardados', 'ph-package'], ['finish', 'Cores', 'ph-paint-roller'], ['houses', 'Trocar de casa', 'ph-house-line']], panel.tab, 'recantoHousePanel'), body, foot
         }));
     };
 
@@ -748,6 +799,7 @@ export function createHouses(ctx) {
         get inside() { return !!cur; },
         get decorating() { return !!cur && decor.on; },
         get panelOpen() { return panel.open; },
+        get stage() { return stage(); },
         preload, sync, collide, update, floorPoint, tap, nearWardrobe, nearDoorOutside, nearDoorInside, walkIn, walkOut, hasWardrobe,
         enterPlot: (pid, player) => { const H = houses.get(pid); if (H) walkIn(H, player); },
         // Ponto em frente à porta (lado de fora) e para onde a porta olha: o dono fica ali na visita (bloco D1).
@@ -755,7 +807,12 @@ export function createHouses(ctx) {
         contains: (x, z, pad = 0.3) => [...houses.values()].some(H => H.near(x, z, pad)),
         rebuildAll: () => { sync(); houses.forEach(H => H.rebuild()); },
         decor: on => setDecor(on),
-        openPanel: tabId => { if (!cur) return; decor.on = true; panel = { ...panel, open: true, tab: tabId || panel.tab }; renderPanel(); renderHud(); refreshMarks(); },
+        openPanel: tabId => {
+            if (!cur) return;
+            if (tabId === 'finish' && !(panel.open && panel.tab === 'finish')) { before = cur.data().pl?.[cur.data().m] || null; panel.room = cur.at ? roomOf(cur.at.x, cur.at.z) : 0; }
+            if (tabId === 'dye') panel.part = 0;
+            decor.on = true; panel = { ...panel, open: true, tab: tabId || panel.tab }; renderPanel(); renderHud(); refreshMarks();
+        },
         closePanel: () => { panel.open = false; renderPanel(); renderHud(); },
         // Esc: volta um passo (catálogo → móvel na mão ou escolhido → fim da decoração). false = não havia o que fechar.
         back: () => {
@@ -765,10 +822,12 @@ export function createHouses(ctx) {
             else setDecor(false);
             return true;
         },
+        setDye, setPart: i => { panel.part = i; sfx('select'); renderPanel(); },
         setCat: id => { panel.cat = id; renderPanel(); },
         buy: (id, player) => buyFurniture(id, player),
         place: (id, player) => startPlace(id, player),
         switchHouse, rotate, confirm, cancel, moveSel, storeSel, wallAction, setFinish,
+        itemAt: k => { const it = cur?.data().it[k], l = it && cur.cellToLocal(it.x, it.z, footprint(it.i, it.r)); return l ? cur.toWorld(l.x, l.z) : null; },
         plan: () => cur?.plan() || null, pads: () => pads.map(p => ({ ...cur.toWorld(p.x, p.z), slot: p.mesh.scale.x < 0.5 }))
     };
 }

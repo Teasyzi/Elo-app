@@ -4,6 +4,7 @@
 // Pagos com as moedas da fazenda (save.coins), como sementes e skins: nada passa pelo Worker.
 
 import { packPlan, readPlan } from './recanto-house-plan.js';
+import { cleanDye } from './recanto-house-dyes.js';
 
 export const HOUSE_CELL = 0.5;           // lado de um quadradinho do piso
 export const HOUSE_WALL_HEIGHT = 2.4;
@@ -130,7 +131,7 @@ export const RECANTO_FURNITURE = Object.fromEntries(FURNITURE.map(([id, model, n
 }]));
 export const RECANTO_FURNITURE_IDS = Object.keys(RECANTO_FURNITURE);
 
-// Casa num terreno: m = modelo atual, hs = modelos comprados para este terreno, it = móveis colocados.
+// Casa num terreno: m = modelo atual, hs = modelos comprados para este terreno, it = móveis colocados (c = cores trocadas, recanto-house-dyes.js).
 export const newHouseOnPlot = (m = 'casinha') => ({ k: 'house', m, hs: [m], it: [] });
 
 const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : null);
@@ -148,7 +149,8 @@ export const cleanHouseOnPlot = (raw, furn) => {
         if (!item || !RECANTO_FURNITURE[item.i]) return;
         const x = int(item.x, 0, house.w / HOUSE_CELL - 1), z = int(item.z, 0, house.d / HOUSE_CELL - 1), r = int(item.r, 0, 3);
         if (x === null || z === null || r === null || it.length >= HOUSE_MAX_ITEMS) { furn[item.i] = Math.min(99, (furn[item.i] || 0) + 1); return; }
-        it.push({ i: item.i, x, z, r });
+        const c = cleanDye(item.i, item.c);
+        it.push({ i: item.i, x, z, r, ...(c ? { c } : {}) });
     });
     // Planta mudada pelo casal, uma por modelo comprado (recanto-house-plan.js).
     const pl = {};

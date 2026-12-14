@@ -14,7 +14,7 @@ import { createRecantoAudio } from './audio.js';
 import { buildCharacter } from './character.js';
 import { loadCharacter, setCharacterLight, setClothingMotionEnabled } from './character-gltf.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { balcao, barra, esconder, mostrar, nota, receber } from './balcao.js';
+import { balcao, barra, esconder, mostrar, nota, receber, titulo } from './balcao.js';
 import { createFishing } from './fishing.js';
 import { createHudFx } from './hud-fx.js';
 import { closeRecantoShowcase, openRecantoShowcase } from './showcase.js';
@@ -830,6 +830,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         clockNow: () => clockNow(),
         updateCoins: () => updateCoins(),
         progressOrder: (type, cropId, n) => progressOrder(type, cropId, n),
+        camYaw: () => cam.yaw,
         startPhoto: player => startPhotoMode(player)
     });
     // Pesca (fishing.js): no lago da fazenda e no da vila, do píer ou da margem.
@@ -840,7 +841,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             { x: VILA_ORIGIN.x - 11, z: VILA_ORIGIN.z + 15, rx: 4.2, rz: 4.2, boat: { x: VILA_ORIGIN.x - 12.4, z: VILA_ORIGIN.z + 16, r: 1.2 }, deck: p => vila.deckAt(p), here: () => inVila }
         ],
         night: () => lastNight, paused: () => menuOpen(), allowed: () => !visiting && !seat && !tour && !photoMode && !farmDecor?.active && !animals.chasing,
-        pay: base => vila.payGame(base), left: () => vila.gameLeft(), coins: () => $('coins')
+        pay: base => { vila.track('fish'); return vila.payGame(base); }, left: () => vila.gameLeft(), coins: () => $('coins')
     });
     farmDecor = createFarmDecor({
         scene, root, getSave: () => save, persist, toast, sfx, makeProp, staticMeshes,
@@ -980,6 +981,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         $('ordersBtn').classList.toggle('is-done', orders.length > 0 && save.daily.c.every(Boolean));
     };
     const progressOrder = (type, cropId = '', n = 1) => {
+        if (!visiting) vila.track(type, n); // pedidos dos moradores da vila
         ensureDaily();
         orders.forEach((order, i) => {
             if (save.daily.c[i] || save.daily.p[i] >= order.goal || !recantoOrderMatches(order, type, cropId)) return;
@@ -1001,9 +1003,10 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 ? `<span class="carimbo">Entregue</span><small>Você ganhou 🪙 ${prize}</small>`
                 : `${barra(n, order.goal)}<small>${n} de ${order.goal}</small>${receber(`Receber 🪙 ${prize}`, `recantoClaimOrder(${i})`, !orderReady(i))}`}</article>`;
         }).join('');
+        const town = vila.missions().map(m => `<article class="etiqueta is-vila"><span class="e">${m.icon}</span><b>${escapeText(m.name)}: ${escapeText(m.label)}</b>${m.type === 'carry' ? '' : barra(m.done, m.goal)}<small>${m.ready ? `Pronto! Fale com ${escapeText(m.name)} na vila` : m.type === 'carry' ? 'Leve até a vila' : `${m.done} de ${m.goal}`}</small><small>Recompensa: 🪙 ${m.coins.toLocaleString('pt-BR')}</small></article>`).join('');
         mostrar(el, balcao({
             place: 'caixa', title: 'Pedidos do dia', sub: save.daily.c.every(Boolean) ? 'Tudo entregue hoje 💗' : 'Entregue e ganhe moedas', close: 'recantoToggleOrders()',
-            body: `<div class="etiquetas">${rows}</div>`, foot: 'Pedidos novos todo dia à meia-noite (horário de Brasília). Seu amor recebe os mesmos pedidos.'
+            body: `<div class="etiquetas">${rows}</div>${town ? `${titulo('Pedidos da vila', 'Aceitos em Akai Ville')}<div class="etiquetas">${town}</div>` : ''}`, foot: 'Pedidos novos todo dia à meia-noite (horário de Brasília). Seu amor recebe os mesmos pedidos.'
         }));
     };
 
@@ -1144,6 +1147,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         }
         if (e.target?.closest?.('input, textarea')) return;
         unlockAudio();
+        if (vila.talk.on && !e.target?.closest?.('.conversa-x') && vila.talk.key(e.code, e.repeat)) { e.preventDefault(); return; }
         if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { input.shift = true; return; }
         if (e.code === 'KeyC' && !e.repeat) { setFreeLook(!freeLook); return; }
         if (e.code === 'KeyV' && !e.repeat) { G?.faceView(); return; }
@@ -1846,6 +1850,32 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         else camReach = full;
     };
 
+    // ---------- Câmera das cores da casa e das conversas ----------
+    // Enquanto a pessoa escolhe uma cor, a câmera enquadra o que está sendo pintado na parte livre da tela (a janela fica de
+    // lado); na conversa com um morador, chega perto dos dois (a caixa fica embaixo). Ao fechar, tudo volta ao que era.
+    const mix = (a, b, t) => a + (b - a) * t;
+    const stageCam = { on: 0, far: 1, look: null, held: null, side: 0, low: 0 };
+    const houseStage = dt => {
+        const s = house.stage || vila.stage, k = 1 - Math.exp(-dt * 7);
+        if (s && !stageCam.held) stageCam.held = { yaw: cam.tYaw, pitch: cam.tPitch };
+        if (s) {
+            const box = root.querySelector(s.el || '[data-recanto="housePanel"] .balcao')?.getBoundingClientRect(), all = root.getBoundingClientRect(), upright = all.height > all.width, tall = s.el || upright;
+            const side = !box || tall ? 0 : Math.min(0.7, (all.right - box.left) / all.width), low = !box || !tall ? 0 : Math.min(0.7, (all.bottom - box.top) / all.height);
+            const near = Math.hypot(camBase.y, camBase.z), high = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * near;
+            stageCam.look = s.look ?? null;
+            stageCam.far = mix(stageCam.far, s.dist ? s.dist * (upright ? 1.3 : 1) / near : Math.max(0.42, s.w / (high * camera.aspect * (1 - side)), s.d / (high * (1 - low))), k);
+            stageCam.side = side; stageCam.low = low;
+            if (s.yaw !== undefined) { cam.tYaw = s.yaw + Math.round((cam.yaw - s.yaw) / (Math.PI * 2)) * Math.PI * 2; cam.tPitch = (s.pitch ?? 0.42) - Math.atan2(camBase.y, camBase.z); }
+            else if (stageCam.held) { cam.tYaw = stageCam.held.yaw; cam.tPitch = 0; }
+        } else if (stageCam.held) { cam.tYaw = stageCam.held.yaw; cam.tPitch = stageCam.held.pitch; stageCam.held = null; }
+        const was = stageCam.on;
+        stageCam.on = mix(stageCam.on, s ? 1 : 0, k);
+        if (!s && stageCam.on < 0.004) stageCam.on = 0;
+        if (stageCam.on) camera.setViewOffset(camera.aspect, 1, camera.aspect * stageCam.side / 2 * stageCam.on, stageCam.low / 2 * stageCam.on, camera.aspect, 1);
+        else if (was) { camera.clearViewOffset(); stageCam.far = cam.zoom; stageCam.look = null; }
+        return s;
+    };
+
     // ---------- Sentar, carregar e ver de frente (Bloco E1) ----------
     let seat = null, moveLock = 0;
     let seatMove = null, seatLift = 0; // ida e volta entre o chão e o assento
@@ -2018,28 +2048,29 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         blob.position.set(player.x, 0.02 + (photoMode ? PHOTO_STAGE.y : deck()), player.z);
         blob.scale.setScalar(1 - Math.min(0.5, player.y * 0.6));
 
-        const ft = tour?.focus || player;
+        const stage = houseStage(dt), ft = stage || tour?.focus || player;
         focus.lerp(lookTarget.set(ft.x, 0, ft.z), 1 - Math.exp(-dt * (tour ? 2.6 : 6)));
         if (tour || steps) placeTourPin();
         // Dentro de casa a câmera sobe (vista de cima); a troca é suave.
-        camBase.lerp(house.inside ? HOUSE_CAMERA : CAMERA_OFFSET, 1 - Math.exp(-dt * 5));
+        camBase.lerp(house.inside && !stage?.out ? HOUSE_CAMERA : CAMERA_OFFSET, 1 - Math.exp(-dt * 5));
         // Câmera livre: altura (pitch) e distância em volta do personagem, indo até os alvos com suavidade.
         const basePitch = Math.atan2(camBase.y, camBase.z), baseDist = Math.hypot(camBase.y, camBase.z);
-        const minPitch = house.inside ? 0.8 : 0.1, maxPitch = 1.38;
+        const minPitch = house.inside && !stage?.out ? 0.8 : 0.1, maxPitch = 1.38;
         cam.tPitch = Math.max(minPitch - basePitch, Math.min(maxPitch - basePitch, cam.tPitch));
         const ease = 1 - Math.exp(-dt * 10);
         if (photoMode) photoLens(ease, basePitch, baseDist);
         cam.yaw += (cam.tYaw - cam.yaw) * ease;
         cam.pitch += (cam.tPitch - cam.pitch) * ease;
         cam.zoom += (cam.tZoom - cam.zoom) * ease;
-        const pitch = Math.max(minPitch, Math.min(maxPitch, basePitch + cam.pitch)), dist = baseDist * cam.zoom;
+        const pitch = Math.max(minPitch, Math.min(maxPitch, basePitch + cam.pitch)), dist = baseDist * mix(cam.zoom, stageCam.far, stageCam.on);
         camOffset.set(Math.sin(cam.yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, Math.cos(cam.yaw) * Math.cos(pitch) * dist);
         // De perto, a câmera olha para o peito/rosto em vez do pé.
-        const lookY = photoMode ? photoMode.look : cam.face ? 1.42 : 0.6 + 0.55 * (1 - smooth((cam.zoom - 0.25) / 0.55)) + (seat ? -0.25 : 0);
+        let lookY = photoMode ? photoMode.look : cam.face ? 1.42 : 0.6 + 0.55 * (1 - smooth((cam.zoom - 0.25) / 0.55)) + (seat ? -0.25 : 0);
+        if (stageCam.look) lookY = mix(lookY, stageCam.look, stageCam.on);
         house.update(cam.yaw, player, lastNight);
         camera.position.copy(focus).add(camOffset);
         camera.position.y += photoMode ? lookY : lookY - 0.6;
-        if (!photoMode) keepCameraClear(dt, lookY);
+        if (stage && !stage.clear) camReach = Infinity; else if (!photoMode) keepCameraClear(dt, lookY);
         camera.lookAt(focus.x, lookY, focus.z);
         if (shake > 0) {
             camera.position.x += (Math.random() - 0.5) * shake;
@@ -2416,7 +2447,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (wardrobe.isOpen) { wardrobe.render(renderer, dt); return; } // a fazenda para e o palco das skins usa a tela
         // Construção bloqueia as ações do personagem, mas precisa desenhar a grade,
         // a prévia e os objetos enquanto a pessoa coloca, move ou gira as peças. O modo foto também precisa do quadro vivo.
-        if (menuOpen() && !farmDecor.active && !photoMode && !benchmarking) return;
+        if (menuOpen() && !farmDecor.active && !photoMode && !benchmarking && !house.stage && !vila.stage) return; // nas cores da casa e nas conversas da vila, a cena continua
         update(dt, now / 1000);
         setWind(now / 1000, wind);
         setFocus(player.x, (player.y || 0) + 0.95, player.z);
@@ -2665,9 +2696,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         feiraSell: key => vila.feiraSell(key),
         muralGive: i => vila.muralGive(i),
         muralClaim: i => vila.muralClaim(i),
-        npcTalk: id => vila.villagerTalk(id),
-        npcGift: (id, key) => vila.villagerGift(id, key),
-        npcRequest: id => vila.villagerRequest(id),
+        talkNext: () => vila.talk.next(),
+        talkPick: i => vila.talk.pick(i),
         vilaGames: vila.games,
         vilaClose: () => vila.close(),
         photoClose() { closePhotoMode(); },
@@ -2812,9 +2842,9 @@ window.recantoClaimOrder = i => G?.claimOrder(i);
 window.recantoFeiraSell = key => G?.feiraSell(key);
 window.recantoMuralGive = i => G?.muralGive(i);
 window.recantoMuralClaim = i => G?.muralClaim(i);
-window.recantoNpcTalk = id => G?.npcTalk(id);
-window.recantoNpcGift = (id, key) => G?.npcGift(id, key);
-window.recantoNpcRequest = id => G?.npcRequest(id);
+window.recantoTalkNext = () => G?.talkNext();
+window.recantoTalkPick = i => G?.talkPick(i);
+window.recantoTalkClose = () => G?.vilaClose();
 window.recantoTrioStart = () => G?.vilaGames.trioStart();
 window.recantoTrioTap = index => G?.vilaGames.trioTap(index);
 window.recantoTrioFinish = () => G?.vilaGames.trioFinish();
@@ -2887,6 +2917,8 @@ window.recantoHouseCancel = () => G?.house.cancel();
 window.recantoHouseMove = () => G?.house.moveSel();
 window.recantoHouseStore = () => G?.house.storeSel();
 window.recantoHouseWall = (what, value) => G?.house.wallAction(what, value);
+window.recantoHouseDye = (hex, live) => G?.house.setDye(hex, live);
+window.recantoHousePart = i => G?.house.setPart(i);
 window.recantoHouseFinish = (what, value) => G?.house.setFinish(what, value);
 window.recantoGardenOpen = () => G?.gardenOpen();
 window.recantoGardenDone = () => G?.gardenDone();

@@ -459,6 +459,11 @@ test('Recanto (E4 a E7): quintal, moradores e limite dos minijogos com formato v
     await assertFails(setDoc(mine, { ...farm, vila: { ...farm.vila, [field]: [1, 2, 3] } }));
   }
   // Minijogos (E5/E6): td = dia, tc = moedas ganhas no dia (de 0 a 200).
+  // Pedidos por conversa: amizade em quartos de coração e o andamento dentro de r.
+  const quest = { n: 12, s: 1, p: 9, k: 'crop:watermelon', g: 10, d: 20800 };
+  await assertSucceeds(setDoc(mine, { ...farm, vila: { ...farm.vila, f: { ...farm.vila.f, lina: 1.25 }, r: Object.fromEntries(RECANTO_VILLAGER_IDS.map(id => [id, quest])) } }));
+  // Móvel pintado.
+  await assertSucceeds(setDoc(mine, { ...farm, plots: { p1: { k: 'house', m: 'casinha', hs: ['casinha'], it: [{ i: 'bed_double', x: 1, z: 1, r: 0, c: ['#3a74cf', ''] }] } } }));
   await assertSucceeds(setDoc(mine, { ...farm, vila: { ...farm.vila, td: 20797, tc: 200 } }));
   for (const tc of [201, -1, 10.5, '50']) await assertFails(setDoc(mine, { ...farm, vila: { ...farm.vila, td: 20797, tc } }));
   await assertFails(setDoc(mine, { ...farm, vila: { ...farm.vila, td: 'hoje' } }));

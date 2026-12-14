@@ -1,0 +1,201 @@
+// Recanto do Elo · Akai Ville: a conversa com os moradores. O morador para, vira para você, a câmera chega perto e a fala
+// aparece embaixo (conversa.js). Dali saem os assuntos, os presentes e os pedidos, com a recompensa junto da pergunta.
+// As falas estão em shared/recanto-vila-falas.js e o andamento dos pedidos em shared/recanto-vila-missoes.js.
+
+import * as THREE from 'three';
+import { RECANTO_CROPS } from '../../shared/recanto.js';
+import { productInfo } from '../../shared/recanto-animals.js';
+import { RECANTO_VILLAGERS } from '../../shared/recanto-vila.js';
+import { VILLAGER_LINES } from '../../shared/recanto-vila-falas.js';
+import { VILA_HEARTS, acceptMission, addHearts, deliverParcel, finishMission, parcelsFor, trackMissions, villagerMission } from '../../shared/recanto-vila-missoes.js';
+import { createTalkBox } from './conversa.js';
+
+const personOf = id => RECANTO_VILLAGERS.find(p => p.id === id);
+const he = id => id === 'ivo' || id === 'teo';
+const named = (id, m, f) => `${he(id) ? m : f} ${personOf(id).name}`; // named(id, 'ao', 'à') → "ao Ivo", "à Lina"
+const one = list => list[Math.floor(Math.random() * list.length)];
+const part = line => (Array.isArray(line) ? line : ['', line]); // [gesto, texto]
+
+// Sinal em cima da cabeça: ! tem pedido novo, ✓ dá para entregar ou contar.
+const SIGNS = { new: ['!', '#f5b72b', '#4a2a05'], ready: ['✓', '#2fa35c', '#ffffff'] };
+const signMaps = {};
+const signMap = kind => {
+    if (signMaps[kind]) return signMaps[kind];
+    const [mark, back, ink] = SIGNS[kind], c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 96; c.height = 120;
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(48, 46, 44, 0, 7); g.fill(); g.beginPath(); g.moveTo(30, 80); g.lineTo(48, 116); g.lineTo(66, 80); g.fill();
+    g.fillStyle = back; g.beginPath(); g.arc(48, 46, 36, 0, 7); g.fill();
+    g.fillStyle = ink; g.font = '900 56px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(mark, 48, 50);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return signMaps[kind] = t;
+};
+
+// ctx: o da vila · state(): campo vila limpo · today(): dia de Brasília · season(), hour() · origin: centro da vila no mapa
+export function createVillagerTalks({ ctx, villagers, state, today, season, hour, origin, onOpen, onClose }) {
+    const box = createTalkBox(ctx.root, { sfx: ctx.sfx });
+    const turn = {}; // assunto da vez de cada morador, enquanto a página está aberta
+    let npc = null, player = null, run = 0, view = null;
+
+    const have = key => ctx.invCount(ctx.save, key);
+    const missionOf = id => villagerMission(id, state().r[id], { season: season(), day: today(), animals: (ctx.save.animals || []).some(a => a.s === 'chicken'), have });
+    const labelOf = m => m.label || `${m.thing[0].toUpperCase()}${m.thing.slice(1)} para ${named(m.to, 'o', 'a')}`;
+    const prize = r => `<b>🪙 ${r.coins.toLocaleString('pt-BR')}</b><b class="is-amor"><i class="ph-fill ph-heart"></i> ${r.hearts === 1 ? '1 coração' : 'meio coração'}</b>${r.seeds ? `<b>${RECANTO_CROPS[r.seed].emoji} ${r.seeds} sementes de ${RECANTO_CROPS[r.seed].name.toLowerCase()}</b>` : ''}`;
+    const card = m => `<div><small>${m.chapter ? `Pedido ${m.chapter} de ${VILLAGER_LINES[m.id].missions.length}` : 'Pedido'}: ${m.title}</small><b><span class="e">${m.icon}</span> ${labelOf(m)}</b>${m.type === 'bring' ? `<small>Você tem ${have(m.key)}</small>` : m.type === 'do' && state().r[m.id].s ? `<small>${m.done} de ${m.goal}</small>` : ''}</div><div><small>Recompensa</small>${prize(m.reward)}</div>`;
+
+    // ---------- Falar ----------
+    const mood = kind => { const c = npc?.character; if (!c) return; if (kind) c.setMood?.(kind); else if (c.has?.('Talk')) c.act('Talk', { upTo: 1.6 + Math.random() }); };
+    // Só continua enquanto esta conversa for a que está aberta.
+    const alive = async (id, promise) => { const out = await promise; return id === run ? out : new Promise(() => {}); };
+    const say = async (id, lines, m) => { for (const line of lines) { const [kind, text] = part(line); mood(kind); await alive(id, box.say(m ? m.fill(text) : text)); } };
+    const ask = (id, line, list, options) => { const [kind, text] = part(line); mood(kind); return alive(id, box.ask(text, list, options)); };
+    const tell = (id, text, options = {}) => alive(id, box.say(text, { ...options, narrator: true }));
+    const hearts = (who, pulse) => box.hearts(state().f[who] || 0, pulse);
+
+    // Amizade pela conversa do dia (t) ou pelo presente do dia (g).
+    const bond = (who, amount, field) => {
+        const v = state(); v[field][who] = today();
+        if ((v.f[who] || 0) < 5) { addHearts(v, who, amount); hearts(who, true); ctx.sfx('claim'); }
+        ctx.persist();
+    };
+
+    const chat = async (id, who) => {
+        const { chats } = VILLAGER_LINES[who];
+        turn[who] = (turn[who] ?? -1) + 1;
+        const { say: lines, pick } = chats[(today() + RECANTO_VILLAGERS.findIndex(p => p.id === who) * 2 + turn[who]) % chats.length];
+        await say(id, lines.slice(0, -1));
+        const i = await ask(id, lines.at(-1), pick.map(([label]) => ({ label })));
+        await say(id, pick[i][1]);
+        if (state().t[who] !== today()) bond(who, VILA_HEARTS.talk, 't');
+    };
+
+    const gift = async (id, who) => {
+        const L = VILLAGER_LINES[who].gift, v = state(), { likes, name } = personOf(who);
+        if ((v.f[who] || 0) >= 5) { await say(id, L.full); return; }
+        if (v.g[who] === today()) { await say(id, L.enough); return; }
+        const keys = Object.keys(ctx.save.inv || {}).filter(k => /^(crop|prod):/.test(k) && have(k) > 0).sort((a, b) => likes.includes(b) - likes.includes(a)).slice(0, 4);
+        const info = k => (k.startsWith('prod:') ? productInfo(k) : RECANTO_CROPS[k.slice(5)]);
+        if (!keys.length) { await tell(id, `Você não tem nada para dar. Traga uma colheita da fazenda para ${name}.`); return; }
+        const i = await ask(id, 'Um presente?', [...keys.map(k => ({ label: info(k).name, icon: info(k).emoji, note: `${likes.includes(k) ? 'preferido, ' : ''}você tem ${have(k)}`, tone: likes.includes(k) ? 'amor' : '' })), { label: 'Deixa para depois', icon: '👋' }]);
+        const key = keys[i];
+        if (!key || !have(key)) return;
+        ctx.invAdd(ctx.save, key, -1);
+        const love = likes.includes(key);
+        bond(who, love ? VILA_HEARTS.love : VILA_HEARTS.like, 'g');
+        await say(id, love ? L.love : L.like);
+    };
+
+    // O pedido: conta, pergunta com a recompensa embaixo, e a pessoa aceita, quer saber mais ou recusa.
+    const offer = async (id, m) => {
+        await say(id, m.lines.say, m);
+        let why = !!m.lines.why;
+        for (;;) {
+            const i = await ask(id, m.fill(m.lines.ask), [{ label: 'Pode deixar comigo!', icon: '🤝', tone: 'sim' }, ...(why ? [{ label: 'Para que você precisa?', icon: '💭' }] : []), { label: 'Agora não dá', icon: '✋' }], { card: card(m) });
+            if (why && i === 1) { await say(id, m.lines.why, m); why = false; continue; }
+            if (i) { player?.char?.setMood?.('no'); await say(id, m.lines.no, m); return; }
+            acceptMission(state(), m); ctx.persist(); ctx.sfx('orderDone'); player?.char?.setMood?.('yes');
+            await say(id, m.lines.yes, m);
+            if (m.type === 'carry') await tell(id, `Você recebeu ${m.thing}. Entregue ${named(m.to, 'ao', 'à')}.`);
+            return;
+        }
+    };
+    const conclude = async (id, m) => {
+        if (m.type === 'bring') {
+            const i = await ask(id, m.fill(part(m.lines.wait[0])[1]), [{ label: `Entregar ${m.label}`, icon: m.icon, tone: 'sim' }, { label: 'Ainda não', icon: '✋' }], { card: card(m) });
+            if (i || have(m.key) < m.goal) return;
+            ctx.invAdd(ctx.save, m.key, -m.goal);
+        }
+        const r = m.reward;
+        finishMission(state(), m, today());
+        ctx.save.coins += r.coins; ctx.save.stats.earned += r.coins;
+        if (r.seeds) ctx.invAdd(ctx.save, `seed:${r.seed}`, r.seeds);
+        ctx.updateCoins(); ctx.persist();
+        await say(id, m.lines.done, m);
+        ctx.sfx('claim'); hearts(m.id, true); player?.char?.setMood?.('happy');
+        await tell(id, `Pedido concluído: ${m.title}.`, { card: `<div><small>Você recebeu</small>${prize(r)}</div>` });
+    };
+    const parcel = async (id, from) => {
+        const m = missionOf(from);
+        player?.char?.act?.('Interact', { speed: 1.2 });
+        await say(id, m.lines.there, m);
+        deliverParcel(state(), from); ctx.persist(); ctx.sfx('orderDone');
+        await tell(id, `Você entregou ${m.thing}. Volte e conte ${named(from, 'ao', 'à')}.`);
+    };
+
+    const converse = async (id, who) => {
+        const L = VILLAGER_LINES[who];
+        let line;
+        if (state().t[who] < 0 && !state().f[who]) { // a primeira vez
+            await say(id, L.meet.say.slice(0, -1));
+            const i = await ask(id, L.meet.say.at(-1), L.meet.pick.map(([label]) => ({ label })));
+            await say(id, L.meet.pick[i][1]);
+            bond(who, VILA_HEARTS.talk, 't');
+            line = one(L.more);
+        } else {
+            const h = hour(), slot = h >= 22 || h < 6 ? 3 : h < 12 ? 0 : h < 18 ? 1 : 2;
+            line = one(state().f[who] >= 3 && Math.random() < 0.4 ? L.friend : L.hi[slot]);
+        }
+        for (;;) {
+            const m = missionOf(who), options = [];
+            const add = (label, icon, go, more) => options.push({ label, icon, go, ...more });
+            parcelsFor(state(), who).forEach(from => { const p = missionOf(from); add(`Entregar ${p.thing} ${named(from, 'do', 'da')}`, p.icon, () => parcel(id, from), { tone: 'sim' }); });
+            if (m.state === 'ready') add(m.type === 'bring' ? 'Trouxe o que você pediu!' : 'Fiz o que você pediu!', '✅', () => conclude(id, m), { tone: 'sim' });
+            else if (m.state === 'active') add('Sobre o seu pedido', m.icon, () => { const [kind, text] = part(m.lines.wait[0]); mood(kind); return alive(id, box.say(m.fill(text), { card: card(m) })); }, { note: m.type === 'carry' ? labelOf(m) : `${labelOf(m)} (${m.done} de ${m.goal})` });
+            else if (m.state === 'new') add('Você precisa de alguma coisa?', '❗', () => offer(id, m), { tone: 'novo' });
+            else add('Precisa de mais ajuda?', '🌙', () => say(id, L.rest));
+            add('Conversar', '💬', () => chat(id, who));
+            add('Dar um presente', '🎁', () => gift(id, who));
+            add('Até mais!', '👋', null);
+            const { go } = options[await ask(id, line, options)];
+            if (!go) { await say(id, [one(L.bye)]); break; }
+            await go();
+            line = one(L.more);
+        }
+        onClose();
+    };
+
+    const start = (who, p) => {
+        npc = villagers.find(v => v.person.id === who); player = p;
+        if (!npc) return;
+        const { person } = npc, id = ++run, dx = p.x - origin.x - npc.x, dz = p.z - origin.z - npc.z, a = Math.atan2(dx, dz), now = ctx.camYaw?.() ?? 0;
+        onOpen(who);
+        p.dir.set(-dx, 0, -dz).normalize();
+        // A câmera fica de lado, do lado mais perto de onde já estava, vendo os dois e o rosto de quem fala.
+        const turnTo = t => Math.abs(Math.atan2(Math.sin(t - now), Math.cos(t - now))), yaw = [a + 1.2, a - 1.2].sort((x, y) => turnTo(x) - turnTo(y))[0];
+        const mid = ctx.root.clientHeight > ctx.root.clientWidth ? 0.1 : 0.5; // com a tela em pé só cabe quem fala
+        view = { x: origin.x + npc.x + Math.sin(a) * mid, z: origin.z + npc.z + Math.cos(a) * mid, yaw, pitch: 0.17, dist: 4.3, look: 1.15, el: '.conversa-caixa', clear: true };
+        box.open({ name: person.name, sub: person.role, color: person.topColor, pitch: VILLAGER_LINES[who].pitch });
+        hearts(who); mood('wave');
+        converse(id, who);
+    };
+    const stop = () => { run++; npc = null; view = null; box.close(); };
+
+    // ---------- Sinais em cima da cabeça ----------
+    let signAge = 9;
+    const signs = (dt, time) => {
+        if ((signAge += dt) > 0.7) {
+            signAge = 0;
+            const v = state();
+            villagers.forEach(n => {
+                if (!n.character) return;
+                const m = missionOf(n.person.id), kind = parcelsFor(v, n.person.id).length || m.state === 'ready' ? 'ready' : m.state === 'new' ? 'new' : '';
+                if (!n.sign) { n.sign = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })); n.sign.scale.set(0.34, 0.425, 1); n.sign.renderOrder = 6; n.character.group.add(n.sign); }
+                if (n.signKind !== kind) { n.signKind = kind; if (kind) { n.sign.material.map = signMap(kind); n.sign.material.needsUpdate = true; } }
+            });
+        }
+        villagers.forEach((n, i) => {
+            if (n.plate) n.plate.visible = n !== npc; // na conversa, o nome já está na caixa
+            if (n.sign) { n.sign.position.y = 2.46 + Math.sin(time * 2.6 + i) * 0.045; n.sign.visible = !!n.signKind && n !== npc; }
+        });
+    };
+
+    // Conta o que aconteceu na fazenda ou na vila para quem pediu.
+    const track = (act, n = 1) => {
+        const v = state(), before = JSON.stringify(v.r), ready = trackMissions(v, act, n);
+        if (before !== JSON.stringify(v.r)) ctx.persist();
+        ready.forEach(id => ctx.toast(`${personOf(id).emoji} Pedido pronto! Volte e conte ${named(id, 'ao', 'à')}.`));
+    };
+    // Pedidos aceitos, para a lista de pedidos da fazenda.
+    const active = () => RECANTO_VILLAGERS.map(p => [p, missionOf(p.id)]).filter(([, m]) => m.state === 'active' || m.state === 'ready')
+        .map(([p, m]) => ({ name: p.name, icon: m.icon, label: labelOf(m), done: m.done, goal: m.goal, ready: m.state === 'ready', type: m.type, coins: m.reward.coins }));
+
+    return { box, start, stop, signs, track, active, missionOf, get npc() { return npc; }, get player() { return player; }, get stage() { return view; } };
+}

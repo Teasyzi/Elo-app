@@ -4,6 +4,7 @@
 
 import { RECANTO_CROPS, recantoOrderDay, recantoSeedsForSeason, recantoWeekIndex } from './recanto.js';
 import { RECANTO_PRODUCTS } from './recanto-animals.js';
+import { cleanMission } from './recanto-vila-missoes.js';
 
 export const VILA_NAME = 'Akai Ville';
 
@@ -12,30 +13,17 @@ export const VILA_NAME = 'Akai Ville';
 // linha reta de um para o outro, então o caminho não pode cruzar prédio; e longe (1,9 m) da feira, do mural, do píer
 // e dos outros pontos de ação, senão "Falar com…" toma o lugar da ação de lá.
 export const RECANTO_VILLAGERS = [
-    { id: 'lina', name: 'Lina', role: 'florista', emoji: '🌼', body: 'f', skin: '#c9875b', hair: 'long', hairColor: '#38221d', top: 'dress', topColor: '#a855f7', walkSpeed: 1.12, likes: ['crop:berries', 'crop:carrot'], spots: [[5.6, 7.2], [6.4, 4.4], [4.4, 4.6], [1.5, 3.7]], greetings: ['As flores da praça estão mais bonitas hoje.', 'Trouxe umas sementes novas para o jardim.', 'Ainda tem um lugar quentinho perto da fogueira.'] },
-    { id: 'teo', name: 'Téo', role: 'padeiro', emoji: '🥖', body: 'm', skin: '#edb98a', hair: 'short', hairColor: '#5b372a', top: 'tshirt', topColor: '#eab308', walkSpeed: 1.18, likes: ['crop:wheat', 'crop:rice'], spots: [[5.2, -1.6], [2.6, -2.4], [3.9, -0.6], [1.75, 0.5]], greetings: ['O forno acordou antes de mim hoje.', 'Um pão quentinho resolve qualquer tarde.', 'A praça fica bonita quando as lanternas acendem.'] },
-    { id: 'nami', name: 'Nami', role: 'pescadora', emoji: '🐟', body: 'f', skin: '#edb98a', hair: 'bun', hairColor: '#26344a', top: 'tshirt', topColor: '#0ea5e9', walkSpeed: 1.02, likes: ['crop:rice', 'crop:berries'], spots: [[-5, 12.4], [-5.6, 10], [-3.6, 7.6], [0, 4.3]], greetings: ['A água está calma. Dia bom para pescar.', 'Ouvi um barulho diferente vindo do lago.', 'Amanhã quero chegar ao píer bem cedinho.'] },
-    { id: 'ivo', name: 'Ivo', role: 'ferreiro', emoji: '🔨', body: 'm', skin: '#9b5e3c', hair: 'short', hairColor: '#211a18', facialHair: 'beard', facialHairColor: '#211a18', top: 'hoodie', topColor: '#64748b', walkSpeed: 0.98, likes: ['crop:corn', 'crop:beet'], spots: [[-8.6, 6.6], [-9, 3.4], [-5.6, 4], [-1.5, 3.7]], greetings: ['A bigorna está quieta. Hora de uma pausa.', 'Ferramenta bem cuidada dura muitas estações.', 'O trabalho pode esperar até depois do jantar.'] },
-    { id: 'cora', name: 'Cora', role: 'estalajadeira', emoji: '🫖', body: 'f', skin: '#f7d8c0', hair: 'bob', hairColor: '#a0523c', top: 'blazer', topColor: '#c2416c', glasses: 'glasses', glassesColor: '#713f2a', walkSpeed: 1.08, likes: ['crop:lettuce', 'crop:mushroom'], spots: [[-2.6, -5], [-3, -2.6], [-3.6, -0.6], [-1.75, 0.5]], greetings: ['Deixei a chaleira pronta para quem chegar.', 'Tenho uma história nova para contar na estalagem.', 'Pode descansar um pouco. A noite está tranquila.'] }
+    { id: 'lina', name: 'Lina', role: 'florista', emoji: '🌼', body: 'f', skin: '#c9875b', hair: 'long', hairColor: '#38221d', top: 'dress', topColor: '#a855f7', walkSpeed: 1.12, likes: ['crop:berries', 'crop:carrot'], spots: [[5.6, 7.2], [6.4, 4.4], [4.4, 4.6], [1.5, 3.7]] },
+    { id: 'teo', name: 'Téo', role: 'padeiro', emoji: '🥖', body: 'm', skin: '#edb98a', hair: 'short', hairColor: '#5b372a', top: 'tshirt', topColor: '#eab308', walkSpeed: 1.18, likes: ['crop:wheat', 'crop:rice'], spots: [[5.2, -1.6], [2.6, -2.4], [3.9, -0.6], [1.75, 0.5]] },
+    { id: 'nami', name: 'Nami', role: 'pescadora', emoji: '🐟', body: 'f', skin: '#edb98a', hair: 'bun', hairColor: '#26344a', top: 'tshirt', topColor: '#0ea5e9', walkSpeed: 1.02, likes: ['crop:rice', 'crop:berries'], spots: [[-5, 12.4], [-5.6, 10], [-3.6, 7.6], [0, 4.3]] },
+    { id: 'ivo', name: 'Ivo', role: 'ferreiro', emoji: '🔨', body: 'm', skin: '#9b5e3c', hair: 'short', hairColor: '#211a18', facialHair: 'beard', facialHairColor: '#211a18', top: 'hoodie', topColor: '#64748b', walkSpeed: 0.98, likes: ['crop:corn', 'crop:beet'], spots: [[-8.6, 6.6], [-9, 3.4], [-5.6, 4], [-1.5, 3.7]] },
+    { id: 'cora', name: 'Cora', role: 'estalajadeira', emoji: '🫖', body: 'f', skin: '#f7d8c0', hair: 'bob', hairColor: '#a0523c', top: 'blazer', topColor: '#c2416c', glasses: 'glasses', glassesColor: '#713f2a', walkSpeed: 1.08, likes: ['crop:lettuce', 'crop:mushroom'], spots: [[-2.6, -5], [-3, -2.6], [-3.6, -0.6], [-1.75, 0.5]] }
 ];
 // Parte do dia dos moradores (índice em "spots"): manhã 6–12h, tarde 12–18h, começo da noite 18–22h e
 // noite 22–6h, quando todos ficam em volta da fogueira da praça. Ninguém some: dá para falar a qualquer hora.
 export const RECANTO_VILLAGER_NIGHT = 3;
 export const recantoVillagerSlot = hour => (hour >= 22 || hour < 6 ? RECANTO_VILLAGER_NIGHT : hour < 12 ? 0 : hour < 18 ? 1 : 2);
 export const RECANTO_VILLAGER_IDS = RECANTO_VILLAGERS.map(person => person.id);
-
-export const recantoVillagerRequest = (id, week) => {
-    const personIndex = RECANTO_VILLAGERS.findIndex(person => person.id === id);
-    if (personIndex < 0) return null;
-    const crops = recantoSeedsForSeason(week % 4);
-    const cropId = crops[(week * 2 + personIndex * 3) % crops.length] || 'wheat';
-    const crop = RECANTO_CROPS[cropId];
-    const goal = crop.sellPrice <= 15 ? 6 : crop.sellPrice <= 45 ? 4 : crop.sellPrice <= 100 ? 3 : 2;
-    return {
-        key: `crop:${cropId}`, goal, emoji: crop.emoji, name: crop.name,
-        reward: Math.max(60, Math.round(goal * crop.sellPrice * 1.25 / 5) * 5)
-    };
-};
 
 const seeded = seed => () => {
     seed = (seed + 0x6D2B79F5) | 0;
@@ -95,23 +83,24 @@ export const recantoMuralOrders = week => {
 };
 
 // ---------- Estado salvo (campo `vila` da fazenda) ----------
-// { w/p/c: mural, f/t/g/r: moradores, td/tc: dia e moedas ganhas nos minigames }
+// { w/p/c: mural, f/t/g/r: moradores (corações, dia da conversa, dia do presente, pedido), td/tc: dia e moedas ganhas nos minigames }
 const emptyPeopleMap = value => Object.fromEntries(RECANTO_VILLAGER_IDS.map(id => [id, value]));
-const safePeopleMap = (raw, fallback, min, max) => Object.fromEntries(RECANTO_VILLAGER_IDS.map(id => {
+const missionMap = raw => Object.fromEntries(RECANTO_VILLAGER_IDS.map(id => [id, cleanMission(raw?.[id])]));
+const safePeopleMap = (raw, fallback, min, max, parts = 1) => Object.fromEntries(RECANTO_VILLAGER_IDS.map(id => {
     const value = Number(raw?.[id]);
-    return [id, Number.isFinite(value) ? Math.max(min, Math.min(max, Math.floor(value))) : fallback];
+    return [id, Number.isFinite(value) ? Math.max(min, Math.min(max, Math.floor(value * parts) / parts)) : fallback];
 }));
 export const emptyVila = week => ({
     w: week, p: Array(RECANTO_MURAL_COUNT).fill(0), c: Array(RECANTO_MURAL_COUNT).fill(0),
-    f: emptyPeopleMap(0), t: emptyPeopleMap(-1), g: emptyPeopleMap(-1), r: emptyPeopleMap(-1), td: -1, tc: 0
+    f: emptyPeopleMap(0), t: emptyPeopleMap(-1), g: emptyPeopleMap(-1), r: missionMap(null), td: -1, tc: 0
 });
 export const cleanVila = raw => {
     if (!raw || typeof raw !== 'object') return emptyVila(0);
     const list = (arr, max) => Array.from({ length: RECANTO_MURAL_COUNT }, (_, i) => Math.max(0, Math.min(max, Math.floor(Number(arr?.[i]) || 0))));
     return {
         w: Math.max(0, Math.floor(Number(raw.w) || 0)), p: list(raw.p, 999), c: list(raw.c, 1),
-        f: safePeopleMap(raw.f, 0, 0, 5), t: safePeopleMap(raw.t, -1, -1, 100000),
-        g: safePeopleMap(raw.g, -1, -1, 100000), r: safePeopleMap(raw.r, -1, -1, 100000),
+        f: safePeopleMap(raw.f, 0, 0, 5, 4), t: safePeopleMap(raw.t, -1, -1, 100000),
+        g: safePeopleMap(raw.g, -1, -1, 100000), r: missionMap(raw.r),
         td: Number.isFinite(Number(raw.td)) ? Math.max(-1, Math.floor(Number(raw.td))) : -1,
         tc: Number.isFinite(Number(raw.tc)) ? Math.max(0, Math.min(200, Math.floor(Number(raw.tc)))) : 0
     };

@@ -811,6 +811,15 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - Validado o download no navegador com save local de teste. A falha de rede não consumiu moedas. A compra do Pirata funcionou ao reconectar e nove arquivos voltaram pelo cache sem rede.
 - Build e 139 testes passaram (68 unitários, 41 do Worker e 30 das Rules). Pendente validação em aparelho físico. Sem publicação. Ver §28.37 de RECANTO-DO-ELO.
 
+### Recanto · Conversas na vila, cor nos móveis e onze skins novas (14/12/2026, `feat/etapa5`, não publicado)
+
+- **Akai Ville:** conversar com um morador agora é conversar mesmo, com fala letra por letra, respostas para escolher e pedidos com a recompensa embaixo. Cinco histórias de cinco capítulos, e depois pedidos que se repetem. ❗ e ✓ em cima da cabeça mostram quem procurar. A amizade sobe aos quartos de coração; os corações que você já tinha ficam. Ver §28.44 de RECANTO-DO-ELO.
+- **Móveis com cor:** 21 cores prontas e uma livre, por parte do móvel, de graça. Guardar o móvel volta à cor de origem. Ver §28.43.
+- **Corrigido:** a cor do piso, da parede e da fachada só aparecia depois de fechar a janela. Agora cada toque já mostra na casa, e dá para voltar como estava.
+- **Skins refeitas com foto de referência:** astronauta, piloto, mergulhador, super-herói, gamer, cyberpunk, robô, bruxo, mago das estrelas, galáxia e galáctico. O galáctico virou lendária (🪙 4.200) e a galáxia passou a 🪙 5.000. Ver §28.42.
+- **Corrigido:** botas largas ligavam uma perna na outra ao andar.
+- Verificado em 14/12/2026: `npm run check`, `npm run build`, 84 testes do jogo, 41 do Worker e 30 das Rules. Não precisa publicar Rules.
+
 ### Recanto · Pesca no estilo do Minecraft (13/12/2026, `feat/etapa5`, não publicado)
 
 - A pesca saiu da janela: lança a boia no lago (da fazenda ou da vila), o rastro do peixe vem chegando, a boia afunda e você puxa. Seis peixes, bota velha e concha dourada, com modelos em 3D. No inverno, pesca no gelo. Ver §28.41 de RECANTO-DO-ELO.

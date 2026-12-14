@@ -45,26 +45,44 @@ export const snowInto = (shader, amount, from = -1) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uSnow; varying float vUp; varying vec3 vAt;${SNOW}`);
     return `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.98), uSnow * ${amount.toFixed(2)} * step(${from.toFixed(2)}, vAt.y) * smoothstep(0.5, 0.72, vUp + 0.16 * eloPatch(vAt.xz * 1.7 + vAt.y)));`;
 };
+// Cor trocada pelo casal (móveis): até quatro partes, achadas na pintura pela cor de origem, sem mexer em sombra, costura e veio.
+// how = liga, folga, claridade da cor de origem, pálida (a cor se mistura com branco: xadrez, listra). A mais parecida ganha.
+const DYE = `
+    uniform vec3 uDyeFrom[4], uDyeTo[4]; uniform vec4 uDyeHow[4];
+    vec3 eloDye(vec3 c) {
+        float m = max(max(c.r, c.g), max(c.b, 0.004)), best = 1.0; vec3 k = c / m, made = c;
+        for (int i = 0; i < 4; i++) {
+            vec4 how = uDyeHow[i]; vec3 gap = uDyeFrom[i] - 1.0, to = uDyeTo[i];
+            float part = how.w > 0.5 ? clamp(dot(k - 1.0, gap) / max(dot(gap, gap), 0.001), 0.0, 1.15) : 1.0;
+            float far = (distance(k, 1.0 + gap * part) + 0.5 * how.y * smoothstep(0.3, 0.08, part)) / how.y;
+            if (how.y < 0.001 || far >= best) continue;
+            best = far;
+            vec3 dyed = mix(vec3(0.88), to, min(part, 1.0)) * m / mix(0.88, how.z, min(part, 1.0));
+            made = how.x > 0.5 ? mix(c, min(dyed, vec3(1.0)), smoothstep(1.0, 0.62, far)) : c;
+        }
+        return made;
+    }`;
 const swap = (code, pairs) => pairs.reduce((c, [a, b]) => { if (!c.includes(a)) throw new Error(`painted.js: trecho não achado: ${a}`); return c.replace(a, b); }, code);
 
 // Pintura pronta. light: a malha traz a luz de contato e a cor (azulejos, que são neutros). snow: 0 não pega neve.
 // sky: a malha diz o que está a céu aberto; debaixo de telhado não neva. coat: pelagem, a cor que entra só onde o alfa da pintura deixa.
-export const paintedMaterial = (map, { name = 'detail', light = false, sky = false, snow = 1, side = THREE.FrontSide, coat = null } = {}) => {
+export const paintedMaterial = (map, { name = 'detail', light = false, sky = false, snow = 1, side = THREE.FrontSide, coat = null, dye = null } = {}) => {
     const material = new THREE.MeshLambertMaterial({ name, map, side, shadowSide: light ? THREE.DoubleSide : null, color: coat || '#ffffff' });
     material.onBeforeCompile = shader => {
-        Object.assign(shader.uniforms, shared);
+        Object.assign(shader.uniforms, shared, dye);
         shader.vertexShader = swap(shader.vertexShader, [
             ['#include <common>', `#include <common>\nvarying float vUp; varying vec3 vAt;${light ? ' varying vec4 vLight; attribute vec4 _light;' : ''}${sky ? ' varying float vSky; attribute float _sky;' : ''}`],
             ['#include <project_vertex>', `${UP_VERTEX}${light ? '\nvLight = _light / 255.0;' : ''}${sky ? '\nvSky = _sky / 255.0;' : ''}\n#include <project_vertex>`]
         ]);
         shader.fragmentShader = swap(shader.fragmentShader, [
-            ['#include <common>', `#include <common>\nuniform float uSnow; varying float vUp; varying vec3 vAt;${light ? ' varying vec4 vLight;' : ''}${sky ? ' varying float vSky;' : ''}${SNOW}`],
-            ['#include <map_fragment>', `vec4 eloPaint = texture2D(map, vMapUv); diffuseColor.rgb = eloPaint.rgb * ${coat ? 'mix(vec3(1.0), diffuseColor.rgb, clamp(2.0 - 2.0 * eloPaint.a, 0.0, 1.0))' : 'diffuseColor.rgb'};${light ? '\ndiffuseColor.rgb *= vLight.yzw * vLight.yzw * mix(vec3(0.42, 0.38, 0.52), vec3(1.0), vLight.x);' : ''}
+            ['#include <common>', `#include <common>\nuniform float uSnow; varying float vUp; varying vec3 vAt;${light ? ' varying vec4 vLight;' : ''}${sky ? ' varying float vSky;' : ''}${SNOW}${dye ? DYE : ''}`],
+            ['#include <map_fragment>', `vec4 eloPaint = texture2D(map, vMapUv); ${dye ? 'eloPaint.rgb = eloDye(eloPaint.rgb); ' : ''}diffuseColor.rgb = eloPaint.rgb * ${coat ? 'mix(vec3(1.0), diffuseColor.rgb, clamp(2.0 - 2.0 * eloPaint.a, 0.0, 1.0))' : 'diffuseColor.rgb'};${light ? '\ndiffuseColor.rgb *= vLight.yzw * vLight.yzw * mix(vec3(0.42, 0.38, 0.52), vec3(1.0), vLight.x);' : ''}
                 float eloSnow = uSnow * ${snow.toFixed(2)} * ${sky ? 'smoothstep(0.3, 0.7, vSky) * ' : ''}smoothstep(0.5, 0.72, vUp + 0.16 * eloPatch(vAt.xz * 1.7 + vAt.y)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.98), eloSnow);`],
+            ...(dye ? [['#include <emissivemap_fragment>', '#ifdef USE_EMISSIVEMAP\ntotalEmissiveRadiance *= diffuseColor.rgb;\n#endif']] : []), // a cúpula do abajur acende na cor nova
             ['#include <lights_fragment_end>', BOUNCE]
         ]);
     };
-    material.customProgramCacheKey = () => `elo-painted-${light}-${sky}-${snow}-${!!coat}`;
+    material.customProgramCacheKey = () => `elo-painted-${light}-${sky}-${snow}-${!!coat}-${!!dye}`;
     return material;
 };
 
@@ -119,6 +137,24 @@ export const blenderMaterial = (name, map, { _light: light, _sky: sky }) => {
     if (!light) return null;
     map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 8; map.needsUpdate = true;
     return paintedMaterial(map, { name, light: true, sky: !!sky });
+};
+// O mesmo material com as cores do casal. parts: FURNITURE_PARTS do móvel; colors: item.c do save.
+const dyed = new Map();
+export const dyedMaterial = (base, parts, colors) => {
+    const key = `${base.uuid}|${parts.map((p, i) => `${p[1]}${colors[i] || ''}`).join()}`;
+    let m = dyed.get(key);
+    if (m) return m;
+    const four = make => Array.from({ length: 4 }, (_, i) => make(parts[i], colors[i])), tone = hex => new THREE.Color(hex), top = c => Math.max(c.r, c.g, c.b);
+    const dye = {
+        uDyeFrom: { value: four(p => { const c = tone(p?.[1] || '#ffffff'); return new THREE.Vector3(c.r, c.g, c.b).divideScalar(top(c)); }) },
+        uDyeTo: { value: four((p, c) => { const t = tone(c || '#ffffff'); return new THREE.Vector3(t.r, t.g, t.b); }) },
+        uDyeHow: { value: four((p, c) => new THREE.Vector4(p && c ? 1 : 0, p ? p[2] || 0.18 : 0, p ? top(tone(p[1])) : 1, p?.[3] ? 1 : 0)) }
+    };
+    m = paintedMaterial(base.map, { name: base.name, snow: 0, dye });
+    if (base.emissiveMap) { m.emissiveMap = base.emissiveMap; m.emissive = base.emissive.clone(); m.emissiveIntensity = glow; glasses.add(m); }
+    dyed.set(key, m);
+    if (dyed.size > 90) { const [old, gone] = dyed.entries().next().value; dyed.delete(old); glasses.delete(gone); gone.dispose(); } // cor livre: muitas tentativas
+    return m;
 };
 const glasses = new Set();
 let glow = 0; // quem chega depois (os móveis, ao entrar em casa) já acende

@@ -1192,3 +1192,48 @@ Pedido do usuário: "queria que o de pescar fosse quase como a pesca no minecraf
 - **Modelos:** vara, boia, seis peixes, bota e concha em `tools.glb` (209 KB, textura de 1024).
 
 Conferido jogando no píer da vila e no da fazenda, no inverno, no verão e à noite, em 1280×720 (mouse) e 844×390 (toque). Não testado em celular de verdade.
+
+### 28.42 · Onze skins refeitas a partir de fotos (14/12/2026)
+
+Pedido do usuário: capacetes que pareçam os da profissão, usando imagem real como base, e fim das skins repetidas (bruxo, mago e galáxia eram quase a mesma). Um arquivo por skin em `scripts/blender/skins/`, com as peças comuns em `scripts/blender/gear_kit.py`. As fotos serviram só de estudo: nada delas entra no modelo.
+
+| Skin | O que é agora |
+|---|---|
+| **Astronauta** | Capacete redondo com bolha de vidro, pala dourada, lanternas e câmera; touca por baixo, painel no peito, mochila de vida |
+| **Piloto** | Capacete fechado de corrida com viseira, tira de patrocínio, entradas de ar e aerofólio; macacão com faixas |
+| **Mergulhador** | Touca de neoprene, máscara com vidro, regulador com mangueira, cilindro, colete e nadadeiras |
+| **Super-herói** | Máscara, emblema do raio, cinto, luvas e botas altas, capa de duas cores. Sem capacete |
+| **Robô** | Cabeça de robô com tela no rosto, antenas, juntas sanfonadas e garras |
+| **Gamer** | Headset com orelhas de gatinho e microfone, moletom com estampa de pixel, controle no cinto |
+| **Cyberpunk** | Visor transparente sobre os olhos, jaqueta amarela e preta com luz, braço mecânico |
+| **Bruxo e bruxa** | Chapéu torto com remendo e cogumelos, vassoura nas costas, poções; saia rasgada com meia listrada nela |
+| **Mago das estrelas** | Cone azul com constelações de verdade, lua na ponta, mozeta, grimório |
+| **Galáxia** (lendária, 🪙 5.000) | Realeza do cosmos: coroa com planetas, órbitas em volta da cabeça, nebulosa que se move no tecido |
+| **Galáctico** (agora lendária, 🪙 4.200) | Cavaleiro das estrelas: elmo aberto com asas de cometa, portal com nebulosa nas costas, armadura de pérola |
+
+- **Vidro:** capacete, visor e máscara são uma quinta peça do modelo (`visor`), transparente, com reflexo. **Cosmos:** tom novo no material, com nebulosa e estrelas animadas (`character-elo.js`).
+- **Correção:** bota larga que passava do meio do corpo ganhava osso da outra perna e virava tira. Agora cada bota é de uma perna só (`recanto-painted.mjs`).
+- Os moldes antigos saíram de `collections_elo.py`, `headwear.py` e `atelier.py`. As fotos da loja foram refeitas.
+
+Conferido em fotos: correndo, sentando, dançando e acenando, e com cabelo comprido, black power, véu, barba e óculos. Não testado em celular de verdade.
+
+### 28.43 · Cor nos móveis e prévia de piso e parede (14/12/2026)
+
+- **Cor dos móveis:** com o móvel na mão ou escolhido, o botão **Cor** abre 21 cores prontas e uma livre. Cada um dos 44 móveis tem de 1 a 4 partes (por exemplo retalhos e madeira, na cama). É de graça e dá para voltar à cor de origem.
+- **Como funciona:** `shared/recanto-house-dyes.js` diz onde cada parte está na pintura; o material troca a cor e mantém o sombreado e o desenho (`painted.js`, `dyedMaterial`). Nos móveis de luz, o vidro acende na cor nova. No save, o item da casa ganha `c`. As Rules não mudam.
+- **Guardar** um móvel pintado na caixa faz ele voltar à cor de origem, e o jogo avisa.
+- **Prévia:** nas cores da casa, a câmera vai para o cômodo (ou para fora, na fachada e no telhado) e cada toque já pinta a casa de verdade ao lado da janela. **Voltar como estava** desfaz tudo o que foi mexido desde que abriu. Antes a cor só aparecia depois de fechar, porque o jogo para de desenhar com janela aberta.
+
+### 28.44 · Conversas e pedidos dos moradores (14/12/2026)
+
+Pedido do usuário: conversa de verdade na Akai Ville, com missões "como em jogos de pokemon", o pedido na fala e a recompensa logo embaixo. A janela do morador saiu.
+
+- **Conversa:** o morador para, vira para você, a câmera chega perto dos dois e a fala aparece letra por letra numa caixa embaixo, com um som na altura da voz de cada um. Toque, Espaço, Enter ou E avançam; as teclas 1 a 9 ou as setas escolhem a resposta; Esc sai. O jogo continua vivo atrás.
+- **O que se fala** (`shared/recanto-vila-falas.js`): apresentação no primeiro encontro, cumprimento pela hora do dia, 6 assuntos por morador com 2 ou 3 respostas e reações, presentes e despedida. Cada um tem o seu jeito, como no desenho da proposta.
+- **Pedidos** (`shared/recanto-vila-missoes.js`): cada morador tem uma história de 5 capítulos, um pedido por dia, e depois pedidos que se repetem com a cultura da estação. Três tipos: trazer itens, levar uma encomenda a outro morador (que também responde) e fazer algo (regar, arar, colher, comer, pescar ou jogar). Na pergunta aparecem o pedido e a recompensa: moedas, corações e, às vezes, sementes. Dá para perguntar o motivo e recusar sem perder nada.
+- **Sinais:** ❗ sobre quem tem pedido novo e ✓ sobre quem está esperando você entregar ou contar. Os pedidos aceitos aparecem também em **Pedidos do dia**.
+- **Amizade:** conversa do dia vale ¼ de coração, presente ¼ (ou ½ se for o preferido), capítulo 1 inteiro e pedido repetido ½. Antes dava para encher os 5 corações num dia. Quem já tinha corações continua com eles.
+- **No save**, dentro de `vila`: `f` passa a ter quartos e `r[id]` guarda `{ n: capítulo, s: passo, p: feito, k: item, g: quantos, d: dia }`. As Rules publicadas já aceitam.
+- **Arquivos:** `conversa.js` (caixa de diálogo, serve para outros lugares), `vila-conversas.js` (o que acontece na conversa), `styles/conversa.css`.
+
+Conferido com cliques e teclado em 1280×720, 844×390 e 390×844: apresentação, pedido aceito, entregue e pago, presente, encomenda da Lina para o Ivo e pedido de regar. Testes em `tests/recanto-vila-missoes.test.mjs` e `tests/recanto-house-dyes.test.mjs`. Não testado em celular de verdade.

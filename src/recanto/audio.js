@@ -178,6 +178,8 @@ export function createRecantoAudio() {
             tone(hz(91), { type: 'triangle', at: 0.07, dur: 0.18, gain: 0.18 });
             noise({ at: 0.02, dur: 0.06, freq: 2500, gain: 0.05 });
         },
+        // A voz dos moradores: um tiquinho curto por sílaba, na altura de cada um.
+        fala: ({ pitch = 1 } = {}) => tone(330 * pitch, { type: 'triangle', dur: 0.055, gain: 0.07, to: 300 * pitch }),
         select: () => tone(1250, { type: 'triangle', dur: 0.04, gain: 0.08 }),
         open: () => arp([72, 79], { step: 0.05, gain: 0.1, dur: 0.15, type: 'sine' }),
         close: () => arp([79, 72], { step: 0.05, gain: 0.08, dur: 0.12, type: 'sine' }),
