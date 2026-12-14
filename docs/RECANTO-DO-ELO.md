@@ -1260,3 +1260,7 @@ Pedido do usuário: "Rotina dos moradores, inclusive podemos refazer eles no ble
 Conferido no navegador: um dia inteiro do jogo acelerado, sem salto, sem atravessar parede e com a mesma cena ao entrar no meio; conversas, presente, pedido e encomenda com cliques em 1280×720 e 844×390, e a câmera da conversa também em 390×844; feira, mural, Trio, Memória e pesca continuam funcionando. Cerca de 60 quadros por segundo no Alto, no computador. Não testado em celular de verdade.
 
 **Fumaça das chaminés (corrigida com o ok do usuário):** nunca aparecia na vila, porque o desenho em `src/recanto/fire.js` tinha um `#include` no meio da linha, que o three não troca, e por isso não compilava, sem aviso na tela. Agora sai da estalagem, da padaria e da ferraria, mais fraca à noite, com 10 bolinhas por chaminé para o rastro ficar contínuo. `tests/recanto-vila.test.mjs` procura esse erro em todos os desenhos de `src/recanto/`. Conferida de dia, no fim da tarde e à noite, no Alto e no Baixo.
+
+### 28.46 · Salvar a fazenda antes de exigir atualização (14/12/2026)
+
+O verificador Android dispara a gravação local da fazenda e inicia o envio à conta antes de abrir a tela obrigatória. Em visita, também grava os dados locais da pessoa que visita. A publicação e a ativação da versão mínima seguem o plano do APK.

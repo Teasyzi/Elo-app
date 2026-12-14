@@ -2,6 +2,7 @@
 // Extraído de src/app.js na Etapa 4 (divisão por domínio). Funções chamadas pelo HTML ficam em window.*.
 
 import { ELO_MEDIA_ENDPOINT } from '../notifications/config.js';
+import { nativePlatform } from './platform.js';
 
 // V37 · Etapa 3: o Worker é OBRIGATÓRIO para tudo que vale moedas, cria/apaga Elos
 // ou mexe no Elo de outro casal. As Rules do Firestore recusam essas escritas
@@ -10,12 +11,14 @@ const callEloWorker = async (route, action, payload = {}, { needsCouple = true }
     if (!currentUser) throw new Error('Entre com sua conta Google primeiro.');
     if (needsCouple && !coupleId) throw new Error('Entre no seu Elo primeiro.');
     const idToken = await currentUser.getIdToken();
+    const android = nativePlatform === 'android';
+    const app = { p: android ? 'android' : 'web', v: android ? (window.__ELO_BUILD_INFO__?.android?.versionCode ?? 0) : 0 };
     let res;
     try {
         res = await fetch(`${ELO_MEDIA_ENDPOINT}${route}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
-            body: JSON.stringify({ action, ...(coupleId ? { coupleId } : {}), ...payload })
+            body: JSON.stringify({ action, ...(coupleId ? { coupleId } : {}), ...payload, app })
         });
     } catch (_) {
         throw new Error('Sem conexão com o servidor do Elo. Tente de novo.');

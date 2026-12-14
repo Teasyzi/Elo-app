@@ -58,6 +58,7 @@ import './chat/partner-profile.js';
 import './ui/render.js';
 import './core/sync.js';
 
+import { androidEntryReady } from './android/update-gate.js';
 import { auth } from './core/firebase.js';
 import { onAuthStateChanged } from 'firebase/auth';
 import { S } from './core/state.js';
@@ -124,6 +125,8 @@ window.addEventListener('popstate',()=>{
 
 // Auth Loop — Google obrigatório, sem login anônimo.
 onAuthStateChanged(auth, async (u) => {
+    await androidEntryReady;
+    if (auth.currentUser !== u) return;
     currentUser = u || null;
     S.firstEntryExperienceScheduled = false;
     S.firstEntryExperienceRunning = false;

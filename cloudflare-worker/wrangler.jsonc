@@ -5,7 +5,8 @@
   "compatibility_date": "2026-08-01",
   "vars": {
     "FIREBASE_PROJECT_ID": "elo-app-82e6e",
-    "ALLOWED_ORIGIN": "*"
+    "ALLOWED_ORIGIN": "*",
+    "MIN_ANDROID_VERSION": 0
   },
   "r2_buckets": [
     {

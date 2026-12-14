@@ -8,6 +8,7 @@ import { startAppearanceSync, onAppearanceUser } from './themes/appearance-sync.
 import { onAdminUser } from './admin/admin.js';
 import { startSessionRestore } from './core/auth-recovery.js';
 import { startAndroidSidecars } from './android/index.js';
+import { androidEntryReady } from './android/update-gate.js';
 import { updateUI } from './ui/render.js';
 
 startFluidityUi();
@@ -19,7 +20,7 @@ onAuthStateChanged(auth, async user => {
     // Cards só de ADM (ex.: Recanto do Elo) dependem dessa verificação: redesenha a aba atual.
     if (user && window.coupleData) updateUI();
 });
-startSessionRestore();
+void androidEntryReady.then(startSessionRestore);
 startAndroidSidecars();
 
 console.info('[Elo] Runtime V37 · hotfixes V36.11–V36.12 incorporados ao código-fonte.');

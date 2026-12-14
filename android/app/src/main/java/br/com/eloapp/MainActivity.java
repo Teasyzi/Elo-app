@@ -59,7 +59,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onBackPressed() {
         if (getBridge() != null && getBridge().getWebView() != null) {
-            getBridge().getWebView().evaluateJavascript("(function(){try{return !!window.eloHandleAndroidBack && window.eloHandleAndroidBack();}catch(e){return false;}})()", value -> {
+            getBridge().getWebView().evaluateJavascript("(function(){try{return !!document.querySelector('.elo-update-required[open]') || !!window.eloHandleAndroidBack && window.eloHandleAndroidBack();}catch(e){return false;}})()", value -> {
                 if (!"true".equals(value)) performDefaultBack();
             });
             return;

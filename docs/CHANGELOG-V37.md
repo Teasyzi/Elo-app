@@ -853,3 +853,10 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - As skins mantêm ids, nomes e preços. Fotos da loja refeitas para as que mudaram.
 - Os testes agora recusam um modelo com peça ligando as duas pernas. Ver §28.38 de RECANTO-DO-ELO.
 - Verificado em 13/12/2026: `npm run check`, `npm run build`, 68 testes do jogo, 41 do Worker e 30 das Rules.
+
+### Android · atualização obrigatória e instalador retomável (14/12/2026)
+
+- APK 0.9.2-rc7 (47) consulta a versão mínima antes de liberar a entrada e ao voltar ao app. Uma exigência já recebida continua valendo offline, até o APK alcançar a mínima ou um manifesto válido liberar a entrada.
+- O instalador retoma o download salvo, confere o SHA-256 e o pacote e abre assim que o app está visível e tem permissão. O painel do Elo oferece progresso, nova tentativa e download pelo navegador.
+- O Worker pode devolver 426 em economia, social, ciclo do Elo e Recanto para APKs abaixo da mínima. A configuração continua em 0. O manifesto ainda aponta para o APK 46 publicado.
+- Verificações locais: sintaxe, build web, sincronização do Capacitor, 97 unitários e 41 testes do Worker em Firestore de demonstração. Falta testar a migração sobre rc6, a permissão e a origem HTTP do APK em aparelho físico.

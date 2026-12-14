@@ -1,0 +1,49 @@
+#elo-android-update {
+    --update-bg: #101827;
+    max-width: min(92vw, 28rem);
+    max-height: 94dvh;
+    margin: auto;
+    padding: 0;
+    border: 1px solid #475569;
+    border-radius: 1rem;
+    color: #f8fafc;
+    background: var(--update-bg);
+    text-align: center;
+}
+#elo-android-update::backdrop { background: #020617e8; }
+#elo-android-update.elo-update-required {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+}
+.elo-update-panel {
+    box-sizing: border-box;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 1rem;
+    width: min(100%, 28rem);
+    min-height: 100%;
+    margin: auto;
+    padding: max(2rem, env(safe-area-inset-top)) 1.5rem max(2rem, env(safe-area-inset-bottom));
+}
+.elo-update-panel h1 { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+.elo-update-panel p { color: #cbd5e1; }
+.elo-update-panel .elo-update-version { font-size: .875rem; }
+.elo-update-panel a { color: #fbcfe8; text-decoration: underline; }
+.elo-update-panel progress { width: 100%; accent-color: #ec4899; }
+.elo-update-panel button {
+    min-height: 2.75rem;
+    padding: .625rem 1.25rem;
+    border-radius: .75rem;
+    color: white;
+    background: #be185d;
+    font-weight: 700;
+}
+.elo-update-panel button[data-update-close] { background: #334155; }
+.elo-update-panel button:disabled { opacity: .6; }
+.elo-update-panel [hidden] { display: none !important; }

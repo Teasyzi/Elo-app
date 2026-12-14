@@ -274,3 +274,7 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 - Corrigir o que estiver claramente quebrado, mas consultar antes e registrar cada diferença no changelog.
 - Nada de compras, mensagens ou gravações no Elo real `8862`.
 - Gosta de detalhes visuais caprichados (cores, ícones, partículas, animações): "esses mínimos detalhes fazem a diferença".
+
+## 11. Plano APK, Ultra e Recanto ao vivo (14/12/2026)
+
+**APK · Parte 1 implementada na feat/etapa5.** O Gradle prepara a 0.9.2-rc7 (47), o atualizador conhece a mínima e o Worker tem o bloqueio desativado. O manifesto mantém versão e mínima 46. Verificar em aparelho a origem HTTP, atualização sobre rc6, permissão, retorno do segundo plano e bloqueio offline com um manifesto de teste. Próximo desenvolvimento: medir o Ultra e implementar os ajustes gráficos. A publicação segue as aprovações da seção 7 do plano.

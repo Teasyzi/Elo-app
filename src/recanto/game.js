@@ -1327,6 +1327,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     onFullscreenChange();
     const onVisibility = () => { if (document.hidden) saver.flush(); };
     document.addEventListener('visibilitychange', onVisibility);
+    const saveBeforeUpdate = () => { saver.flush(); mySaver?.flush(); };
+    window.addEventListener('elo:android-update-required', saveBeforeUpdate);
 
     // Onde a ação acontece: o objeto (at) ou o quadrado da plantação.
     const actionSpot = a => a?.at || (a?.tile ? tilePos(a.tile) : null);
@@ -2751,6 +2753,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             document.removeEventListener('fullscreenchange', onFullscreenChange);
             document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
             document.removeEventListener('visibilitychange', onVisibility);
+            window.removeEventListener('elo:android-update-required', saveBeforeUpdate);
             player.char?.dispose();
             // Geometrias e materiais do cenário ficam em cache para reabrir rápido; o renderer libera a GPU.
             post?.dispose();

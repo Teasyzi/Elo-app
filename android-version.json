@@ -10,6 +10,7 @@
   "sizeBytes": 13778051,
   "signingCertificateSha256": "13D2FB5E37FCE7D69604771E97281ED5A92B7C33E51012152E9D3BCC6ED06FC2",
   "changes": [
+    "Se a instalação não abrir sozinha, toque na notificação do download.",
     "🌱 Correção importante no Recanto: abrir com internet ruim num aparelho novo ou reinstalado não apaga mais a sua fazenda. Atualize antes de jogar.",
     "🏘️ Recanto: Akai Ville, a vila no fim da estrada, com feira (preço do dia) e mural de encomendas da semana.",
     "Recanto: a fazenda nova já vem plantada, com culturas rápidas (5, 10 e 20 min) e primeiros passos para aprender o ciclo.",

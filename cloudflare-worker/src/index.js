@@ -3,6 +3,7 @@ import { handleEconomyAction, EconomyError, firestoreRoot } from './economy.js';
 import { handleSocialAction } from './social.js';
 import { handleRecantoAction } from './recanto.js';
 import { handleEloAction } from './elo.js';
+import { needsAndroidUpdate } from '../../shared/app-version.js';
 
 const FIREBASE_CERTS = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 
@@ -503,6 +504,9 @@ export default {
       try {
         const caller = await requireCaller(request, env);
         const body = await request.json().catch(() => ({}));
+        if (needsAndroidUpdate({ minimum: env.MIN_ANDROID_VERSION, origin: request.headers.get('Origin'), app: body?.app })) {
+          return json(env, { ok: false, error: 'Atualize o Elo para continuar', code: 'android_update_required' }, 426);
+        }
         const accessToken = await getGoogleAccessToken(env);
         if (url.pathname === '/social') return json(env, await handleSocialAction(env, accessToken, caller.sub, body, firestoreRoot(env)));
         if (url.pathname === '/elo') return json(env, await handleEloAction(env, accessToken, caller.sub, caller, body, { bucket: resolveMediaBucket(env) }));
