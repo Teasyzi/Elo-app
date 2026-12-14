@@ -105,6 +105,54 @@ def crate():
         with turned(a): mark(p, heart, (0, -.012, d / 2 + .001), .038, .01, plain('#e8607c', light=.3))
 
 
+# ---------- Trabalho dos moradores da vila ----------
+def hammer():
+    """Martelo de forja: a face que bate aponta para −Y, como a lâmina da enxada."""
+    p = model('HandHammer')
+    tube('cabo', [(0, 0, -.13), (0, 0, 0), (0, 0, .16), (0, 0, .36)], lambda t: mix(.021, .016, math.sin(t * math.pi)), p, wood('#b57c45', 2, grain=.24), sides=9, up=(0, 1, 0), sharp=60)
+    grip(p, -.09, .05, .0245)
+    tube('cabeca', [(0, .095, .34), (0, .085, .34), (0, .03, .34), (0, -.03, .34), (0, -.085, .34), (0, -.1, .34)], lambda t: (.034, .04, .034, .034, .05, .046)[round(t * 5)], p, steel(lambda s: smooth(-.085, -.098, s.y)), sides=8, up=(0, 0, 1), sharp=35)
+    tube('cunha', [(0, 0, .37), (0, 0, .385)], .012, p, BRASS, sides=7, up=(0, 1, 0), sharp=40)
+
+
+def tongs():
+    """Tenaz segurando um ferro em brasa."""
+    p = model('HandTongs')
+    for s in (1, -1):
+        tube('braco', [(s * .022, 0, -.1), (s * .016, 0, .02), (0, s * .004, .16), (-s * .02, 0, .23), (-s * .012, 0, .31)], .0095, p, IRON, sides=6, up=(0, 1, 0), sharp=60, dup='braco')
+    stud('pino', (0, .012, .16), (0, 1, 0), .014, p, BRASS, sides=8)
+    hot = lambda s: (blend(np.repeat(rgb('#ff7a1c')[None], len(s.z), 0), rgb('#fff0a0'), smooth(.36, .52, s.z)) * (1 + .12 * noise(s.p, 60))[:, None], np.zeros(len(s.z)))
+    block('ferro', (0, 0, .42), (.036, .026, .28), p, hot, axis=2)
+
+
+def broom():
+    """Vassoura de palha: a ponta encosta no chão a 1,16 da mão."""
+    p = model('HandBroom')
+    tube('cabo', [(0, 0, -.24), (0, .003, .2), (0, 0, .5), (0, 0, .84)], lambda t: .019 - .002 * math.sin(t * math.pi), p, wood('#c08a52', 2, grain=.22), sides=9, up=(0, 1, 0), sharp=60)
+    grip(p, -.05, .08, .0225)
+    straw = lambda s: (shaded(s, rgb('#e2b65a') * (.82 + .30 * np.abs(np.sin(s.u * 70 + noise(s.p, 30) * 2)) + .1 * s.n[:, 1] - .25 * smooth(1.08, 1.16, s.z))[:, None]), np.zeros(len(s.u)))
+    grid('palha', lambda u, v: (np.sin(u * TAU) * mix(.034, .165, np.clip(v, 0, 1) ** 1.25) * (1 + .03 * np.cos(u * 60) * v), np.cos(u * TAU) * mix(.03, .05, v), .80 + .36 * v - .012 * np.abs(np.cos(u * 40)) * v), 26, 6, p, straw, sharp=70)
+    grid('palha-fundo', lambda u, v: (np.sin(u * TAU) * .165 * (1 - v), np.cos(u * TAU) * .05 * (1 - v), 1.155 - .02 * v), 26, 1, p, straw)
+    for z, w, h in ((.82, .038, .034), (.90, .066, .038)): grid('amarra', lambda u, v, z=z, w=w, h=h: (np.sin(u * TAU) * (w + .004), np.cos(u * TAU) * (h + .004), z + (v - .5) * .022), 18, 1, p, STRAP, solid=.006)
+
+
+def tray():
+    """Bandeja com o bule e duas xícaras. Centrada entre as duas mãos, como o caixote."""
+    p = model('HandTray')
+    china, blue = plain('#fff6ea', light=.35), plain('#3c8f8a', light=.35)
+    grid('bandeja', lambda u, v: (np.sin(u * TAU) * .215 * (.9 + .1 * v), -.035 + .04 * v ** 2, np.cos(u * TAU) * .15 * (.9 + .1 * v)), 24, 2, p, wood('#b9763f', 0), solid=.012)
+    grid('bandeja-fundo', lambda u, v: (np.sin(u * TAU) * .195 * (1 - v), np.full_like(u, -.028), np.cos(u * TAU) * .136 * (1 - v)), 24, 1, p, wood('#cf8f55', 0))
+    lathe('bule', p, (-.05, -.028, -.01), [(.04, 0), (.066, .02), (.076, .055), (.062, .095), (.036, .112), (.038, .118), (.03, .13), (0, .138)], china, 16, sharp=50)
+    lathe('bule-faixa', p, (-.05, .012, -.01), [(.0745, 0), (.079, .012), (.0765, .026)], blue, 16)
+    ball('bule-pomo', (-.05, .118, -.01), .013, p, blue)
+    tube('bule-bico', [(.015, .01, -.01), (.045, .03, -.01), (.06, .068, -.01)], lambda t: mix(.017, .009, t), p, china, sides=8, up=(0, 0, 1), sharp=70)
+    tube('bule-alca', [(-.11, .07, -.01), (-.15, .066, -.01), (-.155, .026, -.01), (-.118, .006, -.01)], .0085, p, blue, sides=7, up=(0, 0, 1), sharp=70)
+    for x, z in ((.115, .05), (.125, -.055)):
+        lathe('pires', p, (x, -.028, z), [(.018, 0), (.044, .01), (.04, .012), (0, .008)], china, 12, sharp=50, dup='pires')
+        lathe('xicara', p, (x, -.018, z), [(.015, 0), (.027, .016), (.032, .042), (.028, .04), (0, .034)], blue, 12, sharp=50, dup='xicara')
+        lathe('cha', p, (x, .019, z), [(.0285, 0), (0, .0015)], plain('#b5672a', light=.2), 10, dup='cha')
+
+
 # ---------- Pesca ----------
 def rod():
     p = model('HandRod')
@@ -205,6 +253,6 @@ if __name__ == '__main__':
     name, out, *rest = sys.argv[sys.argv.index('--') + 1:]
     elo_kit.reset()
     only = os.environ.get('ELO_ONLY')
-    for make in (can, hoe, sickle, seeds, crate, rod, bobber, fishes):
+    for make in (can, hoe, sickle, seeds, crate, rod, bobber, fishes, hammer, tongs, broom, tray):
         if not only or make.__name__ in only.split(','): make()
     elo_kit.finish(os.path.abspath(out), *(int(v) for v in rest))

@@ -1003,7 +1003,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 ? `<span class="carimbo">Entregue</span><small>Você ganhou 🪙 ${prize}</small>`
                 : `${barra(n, order.goal)}<small>${n} de ${order.goal}</small>${receber(`Receber 🪙 ${prize}`, `recantoClaimOrder(${i})`, !orderReady(i))}`}</article>`;
         }).join('');
-        const town = vila.missions().map(m => `<article class="etiqueta is-vila"><span class="e">${m.icon}</span><b>${escapeText(m.name)}: ${escapeText(m.label)}</b>${m.type === 'carry' ? '' : barra(m.done, m.goal)}<small>${m.ready ? `Pronto! Fale com ${escapeText(m.name)} na vila` : m.type === 'carry' ? 'Leve até a vila' : `${m.done} de ${m.goal}`}</small><small>Recompensa: 🪙 ${m.coins.toLocaleString('pt-BR')}</small></article>`).join('');
+        const town = vila.missions().map(m => `<article class="etiqueta is-vila"><span class="e">${m.icon}</span><b>${escapeText(m.name)}: ${escapeText(m.label)}</b>${m.type === 'carry' ? '' : barra(m.done, m.goal)}<small>${m.ready ? `Pronto! ${escapeText(m.where)}` : m.type === 'carry' ? escapeText(m.where) : `${m.done} de ${m.goal}`}</small><small>Recompensa: 🪙 ${m.coins.toLocaleString('pt-BR')}</small></article>`).join('');
         mostrar(el, balcao({
             place: 'caixa', title: 'Pedidos do dia', sub: save.daily.c.every(Boolean) ? 'Tudo entregue hoje 💗' : 'Entregue e ganhe moedas', close: 'recantoToggleOrders()',
             body: `<div class="etiquetas">${rows}</div>${town ? `${titulo('Pedidos da vila', 'Aceitos em Akai Ville')}<div class="etiquetas">${town}</div>` : ''}`, foot: 'Pedidos novos todo dia à meia-noite (horário de Brasília). Seu amor recebe os mesmos pedidos.'
@@ -2114,7 +2114,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         updateClock(night);
         scenery.update(time, night);
         estate.update(dt, wind > 0);
-        vila.update(dt, { night, time, active: inVila, hour: Number(recantoClockLabel(clockNow()).slice(0, 2)) });
+        vila.update(dt, { night, time, active: inVila, player, hour: Number(recantoClockLabel(clockNow()).slice(0, 2)) });
         animals.update(dt, time);
         fishing.update(dt, time);
         equipment.update(dt, time);

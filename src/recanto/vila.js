@@ -15,19 +15,18 @@ import { VILLAGE_PIER, pierHeight } from './pier.js';
 import { createWater } from './water.js';
 import { createGround } from './ground.js';
 import { loadVilaAssets } from './world-assets.js';
-import { FIRE, TOWN_ROADS, buildTown } from './town.js';
+import { TOWN_ROADS, buildTown } from './town.js';
 import { fenceLine, fitLine, paintedText, thing, things } from './things.js';
-import { loadCharacter } from './character-gltf.js';
-import { buildCharacter } from './character.js';
-import { defaultRecantoLook } from './appearance.js';
 import { RECANTO_CROPS, recantoClockLabel } from '../../shared/recanto.js';
 import { productInfo } from '../../shared/recanto-animals.js';
 import {
-    RECANTO_VILLAGERS, RECANTO_VILLAGER_NIGHT, VILA_NAME, cleanVila, recantoFeiraDay, recantoFeiraDeals, recantoFeiraPrice, recantoMuralOrders, recantoMuralWeek, recantoVillagerSlot
+    VILA_NAME, cleanVila, recantoFeiraDay, recantoFeiraDeals, recantoFeiraPrice, recantoMuralOrders, recantoMuralWeek
 } from '../../shared/recanto-vila.js';
 import { feiraBoost } from '../../shared/recanto-perks.js';
 import { RECANTO_TRIO_DAILY_CAP } from '../../shared/recanto-trio.js';
+import { VILA_BEDS, VILA_PLACES } from '../../shared/recanto-vila-rotina.js';
 import { createVillagerTalks } from './vila-conversas.js';
+import { createVillagers } from './vila-moradores.js';
 import { balcao, barra, botao, esconder, mostrar, nota, price, pronto, receber } from './balcao.js';
 import { createVilaGames } from './vila-jogos.js';
 
@@ -50,6 +49,13 @@ export const VILA_SPAWN = { x: VILA_ORIGIN.x, z: VILA_ORIGIN.z + 15.6 };
 // Portão da fazenda: no fim da estrada principal (lado leste).
 export const FARM_GATE = { x: 21.6, z: -1.6, r: 1.9 };
 const GATE_FACE = 0.065; // frente da tábua do nome (vila_gate, em scripts/blender/farm_things.py)
+
+// Calçada ou estrada? É por onde os moradores preferem andar.
+const PLAZA = { x: 0, z: 2, r: 6.8 };
+const onRoad = (x, z) => Math.hypot(x - PLAZA.x, z - PLAZA.z) < PLAZA.r || TOWN_ROADS.some(({ line, w }) => line.slice(1).some(([bx, bz], i) => {
+    const [ax, az] = line[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - ax - dx * t, z - az - dz * t) < w / 2;
+}));
 
 // Portão da vila (dos dois lados): o nome e o fio vermelho embaixo (o "akai ito"), pintados na placa.
 const makeGate = label => {
@@ -99,53 +105,7 @@ export function createVila(ctx) {
     scene.add(group);
     const colliders = [];
     let fireLight = null, photoStool = null, ground = null, water = null, town = null;
-    const villagers = RECANTO_VILLAGERS.map(person => ({
-        person, character: null, placed: false, x: person.spots[0][0], z: person.spots[0][1], yaw: 0,
-        idleFor: 0, nextGesture: 6 + Math.random() * 10
-    }));
-    let villagersLoading = false, disposed = false;
-
-    const makeVillagerNameplate = person => {
-        const canvas = document.createElement('canvas'); canvas.width = 384; canvas.height = 96;
-        const g = canvas.getContext('2d');
-        g.fillStyle = 'rgba(15,23,42,.78)'; g.beginPath(); g.roundRect(8, 8, 368, 80, 34); g.fill();
-        g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 44px system-ui, sans-serif';
-        g.fillText(`${person.emoji} ${person.name}`, 192, 48);
-        const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
-        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
-        sprite.scale.set(1.28, 0.32, 1); sprite.position.y = 2.03; sprite.renderOrder = 5;
-        return sprite;
-    };
-    const loadVillagers = () => {
-        if (villagersLoading) return;
-        villagersLoading = true;
-        const queue = [...villagers];
-        const loadOne = async npc => {
-            const p = npc.person;
-            const look = { ...defaultRecantoLook(), body: p.body, skin: p.skin, hair: p.hair, hairColor: p.hairColor, top: p.top, topColor: p.topColor,
-                facialHair: p.facialHair || 'none', facialHairColor: p.facialHairColor || p.hairColor,
-                glasses: p.glasses || 'none', glassesColor: p.glassesColor || '#1f2937' };
-            let character;
-            try { character = await loadCharacter(look); }
-            catch (error) {
-                console.warn(`Recanto: modelo de ${p.name} indisponível`, error);
-                character = buildCharacter(look);
-            }
-            if (!character) return;
-            if (disposed) { character.dispose(); return; }
-            npc.character = character;
-            character.group.position.set(npc.x, 0, npc.z);
-            character.group.add(npc.plate = makeVillagerNameplate(p));
-            group.add(character.group);
-            character.group.visible = false;
-        };
-        const worker = async () => {
-            while (queue.length && !disposed) await loadOne(queue.shift());
-        };
-        // Limita o decode simultâneo de modelos na primeira ida à vila; cinco pessoas carregando
-        // cabeça, roupa e animações ao mesmo tempo causavam picos no notebook.
-        Promise.all([worker(), worker()]).finally(() => { villagersLoading = false; });
-    };
+    const villagers = createVillagers({ ctx, group, origin: O, talks: () => talks });
     let built = false, loading = null;
 
     // Portão do lado da fazenda (sempre presente).
@@ -165,13 +125,13 @@ export function createVila(ctx) {
         group.add(ground.mesh);
         buildTrails(group, ground, colliders, O);
         const shapes = TOWN_ROADS.map(r => ({ kind: 'earth', line: r.line.map(([x, z]) => [O.x + x, O.z + z]), w: r.w }));
-        ground.set('vila', [...shapes, { kind: 'cobble', x: O.x, z: O.z + 2, rx: 6.8 }, { kind: 'sand', x: O.x - 11, z: O.z + 15, rx: 4.95 }]);
+        ground.set('vila', [...shapes, { kind: 'cobble', x: O.x + PLAZA.x, z: O.z + PLAZA.z, rx: PLAZA.r }, { kind: 'sand', x: O.x - 11, z: O.z + 15, rx: 4.95 }]);
         water = createWater({ x: -11, z: 15, rx: 4.2, rz: 4.2 });
         group.add(water.mesh);
         colliders.push({ type: 'circle', lake: true, x: O.x - 11, z: O.z + 15, r: 3.9 });
 
         // Prédios, praça, mural e cantinho de fotos. O mato não nasce onde se passa, se conversa ou se joga.
-        const keep = [...Object.values(SPOTS).map(p => [p.x, p.z, 1.2]), ...RECANTO_VILLAGERS.flatMap(v => v.spots.map(([x, z]) => [x, z, 0.8]))];
+        const keep = [...Object.values(SPOTS).map(p => [p.x, p.z, 1.2]), ...Object.values(VILA_PLACES).map(({ at }) => [...at, 0.8]), ...VILA_BEDS.map(at => [...at, 0.9])];
         town = buildTown({ group, assets, colliders, origin: O, photo: { ...SPOTS.photo, y: PHOTO_STAGE.y, stand: PHOTO_STAGE.z }, half: HALF, keep });
         photoStool = town.photoStool;
 
@@ -215,7 +175,7 @@ export function createVila(ctx) {
         fireLight = new THREE.PointLight('#ff9a3c', 0, 14, 1.6);
         group.add(fireLight);
         built = true;
-        loadVillagers();
+        villagers.build({ colliders, half: HALF - 0.4, road: onRoad });
     };
 
     const ensure = () => {
@@ -368,10 +328,10 @@ export function createVila(ctx) {
     const action = (player, { leave }) => {
         const at = s => W(s.x, s.z);
         if (near(player, SPOTS.gate)) return { kind: 'vila', label: 'Voltar para a fazenda', icon: 'ph-house-line', at: at(SPOTS.gate), run: leave };
-        // O mais perto: na fogueira eles ficam lado a lado.
-        const far = npc => Math.hypot(player.x - (O.x + npc.x), player.z - (O.z + npc.z));
-        const person = villagers.filter(npc => npc.character?.group.visible && far(npc) < 1.45).sort((a, b) => far(a) - far(b))[0];
-        if (person) return { kind: 'vila', label: `${person.person.emoji} Falar com ${person.person.name}`, icon: 'ph-chat-circle-dots', at: W(person.x, person.z), run: () => talks.start(person.person.id, player) };
+        // Quem está parado vem antes do lugar; quem só está passando, depois.
+        const talkTo = npc => npc && { kind: 'vila', label: `${npc.person.emoji} Falar com ${npc.person.name}`, icon: 'ph-chat-circle-dots', at: W(npc.x, npc.z), run: () => talks.start(npc.id, player) };
+        const person = villagers.near(player);
+        if (person) return talkTo(person);
         if (near(player, SPOTS.feira)) return { kind: 'vila', label: 'Feira 🧺', icon: 'ph-storefront', at: at(SPOTS.feira), run: () => show('feira') };
         if (near(player, SPOTS.mural)) {
             const v = vilaState(), orders = recantoMuralOrders(v.w);
@@ -381,7 +341,7 @@ export function createVila(ctx) {
         if (near(player, SPOTS.photo)) return { kind: 'vila', label: 'Cantinho de fotos 📸', icon: 'ph-camera', at: at(SPOTS.photo), run: () => ctx.startPhoto?.(player) };
         if (near(player, SPOTS.memory)) return { kind: 'vila', label: 'Memória a dois 🃏', icon: 'ph-brain', at: at(SPOTS.memory), run: () => show('memory') };
         if (near(player, SPOTS.inn)) return { kind: 'vila', label: 'Trio da Colheita 🌾', icon: 'ph-game-controller', at: at(SPOTS.inn), run: () => show('trio') };
-        return null;
+        return talkTo(villagers.near(player, true)) || null;
     };
 
     const deckAt = p => pierHeight(VILLAGE_PIER, p.x - O.x, p.z - O.z);
@@ -389,53 +349,16 @@ export function createVila(ctx) {
         player.x = Math.max(O.x - HALF, Math.min(O.x + HALF, player.x));
         player.z = Math.max(O.z - HALF, Math.min(O.z + HALF, player.z));
         colliders.forEach(c => { if (!c.lake || !deckAt(player)) pushOut(player, c, R); });
-        villagers.forEach(npc => { if (npc.character?.group.visible) pushOut(player, { type: 'circle', x: O.x + npc.x, z: O.z + npc.z, r: 0.34 }, R); });
+        villagers.circles().forEach(c => pushOut(player, c, R));
     };
 
     // ---------- Dia e noite, fogo, sino ----------
     let lastHour = -1, flick = 0;
-    const update = (dt, { night, active, hour, time }) => {
+    const update = (dt, { night, active, hour, time, player }) => {
         if (!built) return;
         if (active) { water.update(time, night); town.update(dt, time, night, ctx.clockNow()); }
-        const slot = recantoVillagerSlot(hour);
         if (active) talks.signs(dt, time);
-        villagers.forEach(npc => {
-            const character = npc.character;
-            if (!character) return;
-            character.group.visible = active;
-            if (!active) return;
-            const [tx, tz] = npc.person.spots[slot];
-            const gathered = slot === RECANTO_VILLAGER_NIGHT;
-            const faceFire = Math.atan2(FIRE.x - tx, FIRE.z - tz);
-            // Chegou na vila agora: cada um já está no lugar do horário (não vem andando de onde parou).
-            if (!npc.placed) { npc.placed = true; npc.x = tx; npc.z = tz; if (gathered) npc.yaw = faceFire; }
-            const p = npc === talks.npc && talks.player; // quem conversa para onde está e olha para você
-            const dx = tx - npc.x, dz = tz - npc.z, distance = p ? 0 : Math.hypot(dx, dz);
-            const speed = npc.person.walkSpeed || 1.05;
-            const moving = distance > 0.08;
-            if (moving) {
-                // Desacelera antes do ponto e não troca a direção do corpo num único quadro.
-                const step = Math.min(distance, speed * Math.min(1, Math.max(0.42, distance / 0.7)) * dt);
-                npc.x += dx / distance * step; npc.z += dz / distance * step;
-                const targetYaw = Math.atan2(dx, dz);
-                const yawDiff = Math.atan2(Math.sin(targetYaw - npc.yaw), Math.cos(targetYaw - npc.yaw));
-                npc.yaw += yawDiff * Math.min(1, dt * 5.5);
-                npc.idleFor = 0;
-            } else {
-                // Na fogueira, todos viram para o fogo.
-                const face = p ? Math.atan2(p.x - O.x - npc.x, p.z - O.z - npc.z) : faceFire;
-                if (p || gathered) npc.yaw += Math.atan2(Math.sin(face - npc.yaw), Math.cos(face - npc.yaw)) * Math.min(1, dt * (p ? 8 : 4));
-                if (!p) npc.idleFor += dt;
-                if (npc.idleFor >= npc.nextGesture) {
-                    character.setMood?.(Math.random() < 0.22 ? 'wave' : 'yes');
-                    npc.idleFor = 0;
-                    npc.nextGesture = 16 + Math.random() * 18;
-                }
-            }
-            character.group.rotation.y = npc.yaw;
-            character.group.position.set(npc.x, 0, npc.z);
-            character.update(dt, moving, moving ? Math.min(1, speed / 1.5) : 0, { gait: 'walk', speed: moving ? speed : 0, airborne: false });
-        });
+        villagers.update(dt, { active, time, player });
         if (fireLight) {
             flick += dt * 9;
             // No modo foto, à noite, a mesma luz vira o refletor do palco (uma luz a mais pesaria em toda a vila).
@@ -454,9 +377,9 @@ export function createVila(ctx) {
     };
 
     return {
-        group, colliders, farmColliders, farmGate, SPOTS, ensure, deckAt,
+        group, colliders, farmColliders, farmGate, SPOTS, ensure, deckAt, villagers,
         get built() { return built; },
-        setActive(on) { group.visible = on; if (on) villagers.forEach(npc => { npc.placed = false; }); (group.userData.trees || []).forEach(t => { t.visible = on; }); if (!on) close(); },
+        setActive(on) { group.visible = on; if (on) villagers.replace(); (group.userData.trees || []).forEach(t => { t.visible = on; }); if (!on) close(); },
         action, collide, update, render, close, feiraSell, muralGive, muralClaim,
         talk: talks.box, track: talks.track, missions: talks.active, missionOf: talks.missionOf, talkTo: talks.start,
         get stage() { return talks.stage; },
@@ -477,16 +400,7 @@ export function createVila(ctx) {
             water?.dispose();
             town?.dispose();
             games.dispose();
-            villagers.forEach(npc => {
-                if (!npc.character) return;
-                npc.character.group.traverse(object => {
-                    if (!object.isSprite) return;
-                    object.material?.map?.dispose();
-                    object.material?.dispose();
-                });
-                npc.character.dispose();
-                group.remove(npc.character.group);
-            });
+            villagers.dispose();
             scene.remove(group, farmGate, ...(group.userData.trees || []));
         }
     };

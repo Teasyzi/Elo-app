@@ -40,7 +40,7 @@ const OBRAS = { galinheiro: 'ChickenCoop', celeiro: 'Barn', silo: 'Silo', moinho
 export const IDS = { morador: RECANTO_VILLAGERS.map(p => p.id), bicho: ['chicken', 'cow', 'alpaca'], maquina: ['batedeira', 'queijeira', 'tear'], ferramenta: ['hoe', 'can', 'sickle', 'seeder'], obra: Object.keys(OBRAS), quintal: Object.keys(RECANTO_GARDEN_DECOR), movel: Object.keys(RECANTO_FURNITURE) };
 export async function itemPhoto(kind, id, clip = 'Talk', time = .5) {
     if (kind === 'morador') {
-        const p = RECANTO_VILLAGERS.find(v => v.id === id), c = await loadCharacter({ ...defaultRecantoLook(), ...p });
+        const p = RECANTO_VILLAGERS.find(v => v.id === id), c = await loadCharacter({ ...defaultRecantoLook(), ...p.look });
         c.group.rotation.y = .42; for (let i = 0; i < 8; i++) c.update(1 / 30, false);
         const d = c.debug; d.mixer.stopAllAction(); d.mixer.clipAction(d.clips.get(clip)).reset().play(); d.mixer.setTime(time);
         const blob = await shoot(c.group, 420, 640, { yaw: 0, up: .06, margin: 1, view: new THREE.Box3(new THREE.Vector3(-.52, .34, -.1), new THREE.Vector3(.52, 1.86, .1)) }); c.dispose(); return blob;

@@ -25,4 +25,7 @@ for (const { file, theme } of Object.values(RECANTO_SKINS)) {
         COLLECTION[file] = { base: hats.has(theme) ? 'hat' : '', hides: [] };
     }
 }
-export const PAINTED = { ...INDIVIDUAL, ...COLLECTION };
+// Moradores da Akai Ville (scripts/blender/villagers/<id>.py): vestem sempre a mesma roupa, que não vai para a loja.
+export const VILLAGERS = { 'npc-lina': {}, 'npc-teo': { base: 'hat' }, 'npc-nami': { base: 'hat' }, 'npc-ivo': {}, 'npc-cora': {} };
+export const PAINTED = { ...INDIVIDUAL, ...VILLAGERS, ...COLLECTION };
+export const paintedFile = name => (name.startsWith('npc-') ? name : `skin-${name}`);

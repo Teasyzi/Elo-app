@@ -4,10 +4,11 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { BONES } from '../scripts/characters/rig.mjs';
-import { PAINTED } from '../scripts/characters/painted.mjs';
+import { PAINTED, paintedFile } from '../scripts/characters/painted.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { RECANTO_SKINS, RECANTO_SKIN_GROUPS, RECANTO_SKIN_IDS, RECANTO_SKIN_OFFERS, RECANTO_SKIN_RARITIES, recantoShopDaysLeft, recantoSkinBackInDays, recantoSkinOffers, recantoSkinRarity, recantoSkinsFor } from '../shared/recanto-skins.js';
+import { RECANTO_VILLAGER_IDS } from '../shared/recanto-vila.js';
 import { cleanWear } from '../src/recanto/farm-model.js';
 import { choosePieces } from '../src/recanto/character-elo.js';
 
@@ -96,11 +97,12 @@ const GLASS = ['spacesuit', 'racer', 'diver', 'cyber', 'robot']; // capacete ou 
 test('modelos do Blender têm quatro peças, textura, tons e pesos utilizáveis pelo avatar', async () => {
     await MeshoptDecoder.ready;
     const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-    const files = new Set(Object.values(RECANTO_SKINS).map(skin => skin.file));
+    // As skins da loja e a roupa dos moradores da vila.
+    const files = new Set([...Object.values(RECANTO_SKINS).map(skin => skin.file), ...RECANTO_VILLAGER_IDS.map(id => `npc-${id}`)]);
     assert.deepEqual(new Set(Object.keys(PAINTED)), files);
     const legs = { L: BONES.map(b => /(Leg|Foot)L$/.test(b)), R: BONES.map(b => /(Leg|Foot)R$/.test(b)) };
     for (const name of files) {
-        const root = (await io.read(`public/recanto/models/elo/skin-${name}.glb`)).getRoot();
+        const root = (await io.read(`public/recanto/models/elo/${paintedFile(name)}.glb`)).getRoot();
         const scene = root.listScenes()[0], { painted, tones, base = '', hides = [] } = scene.getExtras();
         assert.equal(painted, true, name);
         assert.equal(base, PAINTED[name].base || '', name);

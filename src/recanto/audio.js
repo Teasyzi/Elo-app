@@ -193,6 +193,13 @@ export function createRecantoAudio() {
             arp([79, 84, 88, 91, 96], { step: 0.05, gain: 0.13, type: 'sine' });
             for (let i = 0; i < 5; i++) tone(hz(88 + (i % 2) * 5), { type: 'square', at: 0.28 + i * 0.07, dur: 0.07, gain: 0.035 });
         },
+        // Martelo na bigorna e vassoura, mais baixos de longe (vila-moradores.js).
+        clang: ({ volume = 1 } = {}) => {
+            if (volume < 0.03) return;
+            [[1480, 0.05, 0.5], [2310, 0.035, 0.36], [3720, 0.022, 0.22]].forEach(([f, gain, dur]) => tone(f * vary(0.012), { type: 'triangle', dur, gain: gain * volume, attack: 0.002 }));
+            noise({ dur: 0.04, filter: 'highpass', freq: 2600, gain: 0.09 * volume, attack: 0.001 });
+        },
+        sweep: ({ volume = 1 } = {}) => { if (volume > 0.03) noise({ dur: 0.3, filter: 'bandpass', freq: 2400, to: 1200, q: 0.8, gain: 0.05 * volume, attack: 0.08 }); },
         // Sino da torre de Akai Ville (bloco E3): duas batidas graves com harmônicos.
         bell: () => {
             [0, 1.1].forEach(at => {

@@ -5,7 +5,8 @@ import { ellipsoid, mirror, mix, ringY, smax, smin, smoothstep, strand, union } 
 
 export const C = [0, 1.145, 0.005], R = [0.262, 0.25, 0.245]; // centro e raios da cabeça
 export const skull = union(0.06, ellipsoid(C, R), ellipsoid([0, 1.075, 0.02], [0.222, 0.185, 0.212]), mirror(ellipsoid([0.135, 1.045, 0.085], [0.1, 0.085, 0.11])));
-const headShape = union(0.018, skull, ellipsoid([0, 1.056, 0.247], [0.014, 0.011, 0.016]), mirror(ellipsoid([0.262, 1.105, -0.005], [0.026, 0.044, 0.03])));
+const nosed = union(0.018, skull, ellipsoid([0, 1.056, 0.247], [0.014, 0.011, 0.016]));
+const headShape = union(0.018, nosed, mirror(ellipsoid([0.262, 1.105, -0.005], [0.026, 0.044, 0.03])));
 
 // Ponto sobre a cabeça: az em graus (0 = frente, + = esquerda dele), el = altura em graus, k = quanto afasta.
 export const on = (az, el, k = 1.08) => {
@@ -17,7 +18,8 @@ export const frontAt = (x, y) => { let a = 0, b = 0.4; for (let i = 0; i < 24; i
 export const near = (c, r) => ({ min: c.map(v => v - r), max: c.map(v => v + r) });
 const FULL = { min: [-0.46, 0.5, -0.46], max: [0.46, 1.68, 0.44] };
 
-export const headPiece = () => ({ shape: headShape, min: [-0.31, 0.84, -0.27], max: [0.31, 1.42, 0.29], color: 'skin', cell: 0.0135, face: true });
+// ears: sem orelha embaixo do véu, que é justo e deixava a ponta dela passar.
+export const headPiece = (ears = true) => ({ shape: ears ? headShape : nosed, min: [-0.31, 0.84, -0.27], max: [0.31, 1.42, 0.29], color: 'skin', cell: 0.0135, face: true });
 
 // ---------- Cabelos ----------
 // Casca do cabelo: a cabeça um pouco inflada, com a abertura do rosto e o corte na nuca.
@@ -202,11 +204,15 @@ export const HEADS = {
             { shape: ellipsoid([0, 1.492, -0.02], [0.062, 0.058, 0.062]), ...near([0, 1.492, -0.02], 0.08), color: '#fff3e2', cell: 0.011 }
         ];
     },
-    // Véu: cobre cabelo, pescoço e ombros, com uma dobra embaixo do queixo.
+    // Véu: cobre cabelo, orelhas, pescoço e ombros, com a borda dobrada em volta do rosto e o pano cruzado embaixo do queixo.
     hijab: () => {
-        const outer = ellipsoid([0, 1.135, -0.02], [0.288, 0.285, 0.275]), drape = ellipsoid([0, 0.87, 0.0], [0.2, 0.13, 0.175]);
-        const opening = ellipsoid([0, 1.075, 0.25], [0.2, 0.178, 0.23]);
-        const folds = union(0.012, strand([on(-70, -20, 1.14), [-0.09, 0.9, 0.2], [0.1, 0.83, 0.17], [0.19, 0.84, 0.02]], 0.03, 0.02, 10), strand([on(70, -25, 1.14), [0.1, 0.9, 0.2], [-0.06, 0.84, 0.18], [-0.18, 0.84, 0.04]], 0.026, 0.018, 10));
+        const round = ellipsoid([0, 1.135, -0.02], [0.288, 0.285, 0.275]), drape = ellipsoid([0, 0.87, 0.0], [0.2, 0.13, 0.175]);
+        const outer = (x, y, z) => smin(round(x, y, z), skull(x, y, z) - 0.024, 0.04); // a bochecha é mais larga que a touca
+        // Abertura oval, reta para a frente: de lado, o pano passa por cima da bochecha sem deixar sobra de pele.
+        const [w, up, down, y0] = [0.196, 0.168, 0.162, 1.085];
+        const opening = (x, y, z) => smax((Math.hypot(x / w, (y - y0) / (y > y0 ? up : down)) - 1) * 0.16, 0.03 - z, 0.02);
+        const edge = Array.from({ length: 25 }, (_, i) => { const a = i / 24 * Math.PI * 2, x = Math.sin(a) * w * 1.02, c = Math.cos(a), y = y0 + c * (c > 0 ? up : down) * 1.02; return [x, y, frontAt(x, y) + 0.018 + Math.max(0, -c) ** 3 * 0.016]; });
+        const folds = union(0.014, strand(edge, 0.021, 0.021, 48), strand([on(-72, -34, 1.12), [-0.09, 0.885, 0.2], [0.1, 0.83, 0.175], [0.19, 0.84, 0.02]], 0.032, 0.022, 10), strand([on(72, -40, 1.12), [0.1, 0.875, 0.19], [-0.06, 0.835, 0.18], [-0.18, 0.84, 0.04]], 0.028, 0.02, 10));
         return [{ shape: (x, y, z) => smin(smax(smin(outer(x, y, z), drape(x, y, z), 0.07), -opening(x, y, z), 0.022), folds(x, y, z), 0.02), ...FULL, color: ['top', 0.07], cell: 0.0125, error: 0.004, weight: 'veil' }];
     },
     // Turbante: voltas de tecido que se cruzam na testa.

@@ -73,3 +73,52 @@ export function createSmoke(group, spots, puffs = 6) {
     group.add(cloud);
     return { update: (seconds, night) => { material.uniforms.uTime.value = seconds % 1000; material.uniforms.uNight.value = night ? 1 : 0; }, dispose: () => { geometry.dispose(); material.dispose(); } };
 }
+
+// Respingos pequenos do trabalho dos moradores (faísca da bigorna, água do regador, poeira da vassoura): todos num desenho só.
+// emit(tipo, x, y, z, vx, vz), em coordenadas do grupo; vx e vz dão o rumo.
+const SPRAY = {
+    spark: { colors: ['#fff3b0', '#ffc247', '#ff8a2a'], size: 0.034, life: 0.5, up: [0.5, 2.1], wide: 1.9, fall: 8 },
+    water: { colors: ['#d7f2ff', '#9bdcfa', '#6cc4f0'], size: 0.04, life: 0.4, up: [-0.1, 0.35], wide: 0.35, fall: 4.5 },
+    dust: { colors: ['#d8c6a4', '#c7b28c'], size: 0.15, life: 0.8, up: [0.25, 0.6], wide: 0.8, fall: 0.8, alpha: 0.5 }
+};
+export function createSpray(group, max = 120) {
+    const geometry = new THREE.BufferGeometry(), color = new THREE.Color(), drops = Array.from({ length: max }, () => ({ left: 0 }));
+    const at = new THREE.Float32BufferAttribute(new Float32Array(max * 3), 3), tint = new THREE.Float32BufferAttribute(new Float32Array(max * 4), 4), big = new THREE.Float32BufferAttribute(new Float32Array(max), 1);
+    geometry.setAttribute('position', at).setAttribute('tint', tint).setAttribute('big', big);
+    const material = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, uniforms: { uHeight: { value: 720 } },
+        vertexShader: `attribute vec4 tint; attribute float big; uniform float uHeight; varying vec4 vTint;
+            void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_PointSize = big * projectionMatrix[1][1] * uHeight * 0.5 / max(0.5, -p.z); vTint = tint; }`,
+        fragmentShader: `varying vec4 vTint;
+            void main() {
+                gl_FragColor = vec4(vTint.rgb, vTint.a * smoothstep(1.0, 0.55, length(gl_PointCoord - 0.5) * 2.0));
+                #include <colorspace_fragment>
+            }`
+    });
+    const points = new THREE.Points(geometry, material), size = new THREE.Vector2();
+    points.frustumCulled = false; points.renderOrder = 4; points.visible = false;
+    points.onBeforeRender = renderer => { material.uniforms.uHeight.value = renderer.getDrawingBufferSize(size).y; };
+    group.add(points);
+    let next = 0;
+    return {
+        emit(kind, x, y, z, vx = 0, vz = 0) {
+            const k = SPRAY[kind], i = next, d = drops[i], a = Math.random() * 6.28, v = Math.random() * k.wide; next = (next + 1) % max;
+            Object.assign(d, { k, life: k.life * (0.7 + Math.random() * 0.6), vx: vx + Math.sin(a) * v, vz: vz + Math.cos(a) * v, vy: k.up[0] + Math.random() * (k.up[1] - k.up[0]) }); d.left = d.life;
+            at.setXYZ(i, x, y, z); color.set(k.colors[i % k.colors.length]); tint.setXYZW(i, color.r, color.g, color.b, k.alpha || 1); big.setX(i, k.size * (0.7 + Math.random() * 0.6));
+            points.visible = true;
+        },
+        update(dt) {
+            if (!points.visible) return;
+            let alive = 0;
+            drops.forEach((d, i) => {
+                if (d.left <= 0) return;
+                d.left -= dt; d.vy -= d.k.fall * dt;
+                at.setXYZ(i, at.getX(i) + d.vx * dt, Math.max(0.02, at.getY(i) + d.vy * dt), at.getZ(i) + d.vz * dt);
+                tint.setW(i, d.left > 0 ? (d.k.alpha || 1) * Math.min(1, d.left / d.life * 1.6) : 0);
+                if (d.left > 0) alive++;
+            });
+            at.needsUpdate = tint.needsUpdate = big.needsUpdate = true; points.visible = alive > 0;
+        },
+        dispose: () => { geometry.dispose(); material.dispose(); }
+    };
+}

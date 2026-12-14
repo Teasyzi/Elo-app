@@ -1,6 +1,6 @@
 # Akai Ville viva (proposta, 13/12/2026)
 
-> **Situação (14/12/2026):** prontos a conversa com respostas, a amizade mais lenta e as cinco histórias (§28.44 de RECANTO-DO-ELO) e a pesca no mundo (§28.41). A fala ficou numa caixa embaixo da cena, como o usuário pediu, e não em balão sobre a cabeça. Faltam: rotina própria de cada morador, favores por nível de amizade, peixes e prêmios para vender na feira, obras da vila e dias especiais.
+> **Situação (14/12/2026):** prontos a conversa com respostas, a amizade mais lenta e as cinco histórias (§28.44 de RECANTO-DO-ELO), a pesca no mundo (§28.41) e a rotina de cada morador, com encontros e fogueira (§28.45). A fala ficou numa caixa embaixo da cena, como o usuário pediu, e não em balão sobre a cabeça. Faltam: favores por nível de amizade, peixes e prêmios para vender na feira, obras da vila e dias especiais.
 
 ## O pedido
 - Missões entregues em **conversa**, com a fala aparecendo em cima da cabeça do morador e respostas para escolher (aceitar, negar, sair).

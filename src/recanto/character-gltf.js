@@ -408,7 +408,7 @@ function controlCharacter(rig) {
         hoeFrom = legsName;
     };
 
-    const st = { base: null, baseName: '', shot: null, shotLeft: 0, shotKeep: false, carry: null, carryAct: null, carryName: '', rod: null, sit: false, air: false, idle: 0, prop: null };
+    const st = { base: null, baseName: '', shot: null, shotLeft: 0, shotKeep: false, carry: null, carryAct: null, carryName: '', rod: null, sit: false, air: false, idle: 0, prop: null, left: null };
     const FADE = 0.2;
     const fadeBase = (name, timeScale = 1) => {
         const next = action(name);
@@ -427,10 +427,10 @@ function controlCharacter(rig) {
     // ---------- Objetos na mão ----------
     // O objeto é montado nos eixos do mundo da pose de ligação (T-pose) e levado para o espaço do punho
     // direito. A pegada de cada objeto (PROP_GRIP) foi acertada olhando as animações da UAL.
-    const handFrame = (() => {
-        const bone = bones.get('WristR');
+    const frameOf = name => {
+        const bone = bones.get(name);
         if (!bone || !rig.skeleton) return null;
-        const i = rig.skeleton.bones.findIndex(b => b.name === 'WristR');
+        const i = rig.skeleton.bones.findIndex(b => b.name === name);
         // A matriz de ligação tem a escala da compressão (quantização) da malha: decompõe para ter só a rotação.
         const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
         rig.skeleton.boneInverses[i].clone().invert().decompose(p, q, s);
@@ -438,11 +438,14 @@ function controlCharacter(rig) {
         model.updateMatrixWorld(true);
         const boneScale = bone.getWorldScale(new THREE.Vector3()).x;
         return { bone, q, boneScale };
-    })();
-    const holdProp = id => {
-        if (st.prop?.userData.id === id) return;
-        if (st.prop) { st.prop.parent?.remove(st.prop); st.prop = null; }
-        if (!id || !handFrame) return;
+    };
+    const handFrame = frameOf('WristR'), leftFrame = frameOf('WristL');
+    // Um objeto por mão: 'prop' é a direita e 'left' a esquerda (a tenaz do ferreiro).
+    const holdIn = (hand, id) => {
+        const frame = hand === 'left' ? leftFrame : handFrame, was = st[hand];
+        if (was?.userData.id === id) return;
+        if (was) { was.parent?.remove(was); st[hand] = null; }
+        if (!id || !frame) return;
         const prop = makeProp(id);
         if (!prop) return;
         prop.userData.id = id;
@@ -453,18 +456,19 @@ function controlCharacter(rig) {
         } else {
             const grip = PROP_GRIP[id] || PROP_GRIP.default;
             const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(...grip.rot));
-            prop.quaternion.copy(handFrame.q).multiply(turn);
+            prop.quaternion.copy(frame.q).multiply(turn);
             // Posição da pegada: medida em metros nos eixos da T-pose, levada para o espaço do punho.
-            prop.position.fromArray(rig.elo ? ELO_GRIP : grip.at).applyQuaternion(handFrame.q).multiplyScalar(1 / handFrame.boneScale);
+            prop.position.fromArray(rig.elo ? ELO_GRIP : grip.at).applyQuaternion(frame.q).multiplyScalar(1 / frame.boneScale);
         }
-        prop.scale.setScalar((rig.elo ? ELO_PROP_SCALE : 1) / handFrame.boneScale); // o objeto é medido em metros
-        handFrame.bone.add(prop);
-        st.prop = prop;
+        prop.scale.setScalar((rig.elo ? ELO_PROP_SCALE : 1) / frame.boneScale); // o objeto é medido em metros
+        frame.bone.add(prop);
+        st[hand] = prop;
     };
+    const holdProp = (id, left = null) => { holdIn('prop', id); holdIn('left', left); };
     // Vara de pesca: depois da animação, levanta o braço (swing) e aponta a vara (pitch), em graus, para a frente da pessoa.
     const side = new THREE.Vector3(), turnQ = new THREE.Quaternion(), boneQ = new THREE.Quaternion(), ROD_TIP = new THREE.Vector3(0, 0, 1.19);
     const aimRod = () => {
-        if (!st.rod || !handFrame || st.sit) { if (st.prop?.userData.id === 'rod') holdProp(null); return; }
+        if (!st.rod || !handFrame || (st.sit && !st.rod.seated)) { if (st.prop?.userData.id === 'rod') holdProp(null); return; }
         if (st.prop?.userData.id !== 'rod') holdProp('rod');
         const arm = bones.get('UpperArmR');
         if (arm && st.rod.swing) {
@@ -492,7 +496,8 @@ function controlCharacter(rig) {
 
     // ---------- Ações ----------
     // act('Water', { speed, prop, from, upTo, keep }): toca uma vez por cima da base. Andar cancela, a não ser com keep.
-    const act = (name, { speed = 1, prop = null, from = 0, upTo = 0, keep = false } = {}) => {
+    // left: objeto da outra mão. loop: repete sem parar, até andar ou rest().
+    const act = (name, { speed = 1, prop = null, left = null, from = 0, upTo = 0, keep = false, loop = false } = {}) => {
         if (name === 'Hoe') ensureHoe();
         const real = has(name) ? name : 'Interact';
         const a = action(real);
@@ -500,22 +505,22 @@ function controlCharacter(rig) {
         const sp = real === name ? speed : 1.4;
         if (st.shot && st.shot !== a) st.shot.fadeOut(0.12);
         a.reset();
-        a.setLoop(THREE.LoopOnce, 1);
+        if (loop) a.setLoop(THREE.LoopRepeat, Infinity); else a.setLoop(THREE.LoopOnce, 1);
         a.clampWhenFinished = true;
         a.time = real === name ? from : 0;
         a.setEffectiveTimeScale(sp).setEffectiveWeight(1).fadeIn(0.12).play();
         if (st.base) { st.base.fadeOut(0.12); st.base = null; st.baseName = ''; }
         st.shot = a;
         st.shotKeep = keep;
-        st.shotLeft = (((real === name && upTo) || a.getClip().duration) - a.time) / sp;
-        holdProp(prop);
+        st.shotLeft = loop ? Infinity : (((real === name && upTo) || a.getClip().duration) - a.time) / sp;
+        holdProp(prop, left);
         return st.shotLeft;
     };
-    const endShot = (fade = FADE) => {
+    const endShot = (fade = FADE, hold = false) => {
         if (!st.shot) return;
         st.shot.fadeOut(fade);
         st.shot = null;
-        holdProp(null);
+        if (!hold) holdProp(null);
     };
 
     const tmpRef = { walk: LOCO.walkRef, run: LOCO.runRef };
@@ -588,11 +593,16 @@ function controlCharacter(rig) {
             else if (mood === 'no') act('No', { speed: 1.5, upTo: 1.9 });
             else if (mood === 'yes') act('Yes', { speed: 1.4, upTo: 1.8 });
         },
-        // Carregar a colheita: { emoji, color } ou null.
+        // Para a ação. hold: continua com a ferramenta na mão (o ferreiro olhando a peça).
+        rest: (hold = false) => { endShot(FADE, hold); if (!hold) holdProp(null); },
+        // Em que segundo está esta ação agora; -1 se não está tocando.
+        shotTime: name => (st.shot && st.shot === actions.get(name) ? st.shot.time : -1),
+        // Carregar a colheita: { emoji, color } ou null. prop: outra coisa no lugar do caixote (a bandeja da estalagem).
         carry: item => {
             if (!item) { st.carry = null; return; }
-            if (!crate) { crate = makeProp('crate'); crate.visible = false; group.add(crate); }
-            if (st.carry?.emoji !== item.emoji) fillCrate(crate, item);
+            const id = item.prop || 'crate';
+            if (crate?.userData.id !== id) { if (crate) group.remove(crate); crate = makeProp(id); crate.userData.id = id; crate.visible = false; if (rig.elo && item.prop) crate.scale.setScalar(ELO_PROP_SCALE); group.add(crate); }
+            if (st.carry?.emoji !== item.emoji || st.carry?.prop !== item.prop) fillCrate(crate, item);
             st.carry = item;
         },
         // Pescar: rod({ swing, pitch }) segura a vara (os ângulos podem mudar a cada quadro); null guarda. rodTip: a ponta, no mundo.

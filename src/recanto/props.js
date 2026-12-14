@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { thing } from './things.js';
 
-const MODELS = { can: 'HandCan', hoe: 'HandHoe', sickle: 'HandSickle', seeds: 'HandSeeds', crate: 'HandCrate', rod: 'HandRod' };
+const MODELS = { can: 'HandCan', hoe: 'HandHoe', sickle: 'HandSickle', seeds: 'HandSeeds', crate: 'HandCrate', rod: 'HandRod', hammer: 'HandHammer', tongs: 'HandTongs', broom: 'HandBroom', tray: 'HandTray' };
 // Colheita empilhada no caixote: a cor e o emoji vêm do item.
 let heapShape = null;
 const heapGeometry = () => (heapShape ||= mergeGeometries([[-0.11, 0.05, 0.055], [0, 0.06, 0.06], [0.11, 0.05, 0.055], [-0.1, 0.05, -0.055], [0.01, 0.055, -0.06], [0.115, 0.05, -0.05], [-0.05, 0.11, 0], [0.06, 0.11, 0.005]].map(([x, y, z]) => new THREE.SphereGeometry(0.062, 10, 8).translate(x, y, z))));

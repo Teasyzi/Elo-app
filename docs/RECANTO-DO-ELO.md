@@ -882,7 +882,7 @@ Pedido do usuário: 1 h para a primeira colheita fazia a pessoa desistir, e come
 - **Estado local:** ainda falta conferir visualmente no Sandbox e em aparelho. Nenhum teste nem build foi executado nesta etapa.
 
 ### 28.11 E4: moradores e pedidos pessoais (10/12/2026)
-- Cinco moradores aparecem na Akai Ville entre 6h e 22h, circulam entre seus pontos de trabalho e a praça, e descansam à noite. Usam os modelos, animações e materiais já incluídos no app, com nome visível acima do personagem.
+- **Substituído pela rotina da §28.45.** Cinco moradores aparecem na Akai Ville entre 6h e 22h, circulam entre seus pontos de trabalho e a praça, e descansam à noite. Usam os modelos, animações e materiais já incluídos no app, com nome visível acima do personagem.
 - Ao conversar, a amizade sobe uma vez por dia até cinco corações. Cada pessoa recebe um presente por dia, com bônus para os itens de que gosta; pedidos pessoais trocam toda semana e pagam moedas e amizade.
 - A feira, o mural e o modo de fotos continuam disponíveis; as casas e o interior da estalagem seguem fechados para uma etapa própria.
 - `vila.f/t/g/r` guarda amizade, última conversa, último presente e pedido semanal. A migração mantém o progresso do mural e preenche os mapas dos moradores. `database/firestore.rules` foi atualizado para limitar esses mapas aos cinco IDs conhecidos.
@@ -1237,3 +1237,26 @@ Pedido do usuário: conversa de verdade na Akai Ville, com missões "como em jog
 - **Arquivos:** `conversa.js` (caixa de diálogo, serve para outros lugares), `vila-conversas.js` (o que acontece na conversa), `styles/conversa.css`.
 
 Conferido com cliques e teclado em 1280×720, 844×390 e 390×844: apresentação, pedido aceito, entregue e pago, presente, encomenda da Lina para o Ivo e pedido de regar. Testes em `tests/recanto-vila-missoes.test.mjs` e `tests/recanto-house-dyes.test.mjs`. Não testado em celular de verdade.
+
+### 28.45 · Moradores refeitos no Blender e a rotina de cada um (14/12/2026)
+
+Pedido do usuário: "Rotina dos moradores, inclusive podemos refazer eles no blender e corrigir o defeito q vc viu sobre a orelha".
+
+- **Visual:** Lina, Téo, Nami, Ivo e Cora têm roupa, cabelo e acessórios próprios, desenhados em `scripts/blender/villagers/<id>.py` com peças comuns em `folk_kit.py`. Saem em `npc-<id>.glb` (256 a 419 KB cada, baixados junto com a vila) e usam o mesmo esqueleto e as mesmas animações das skins. Refazer: gerar no Blender com `scripts/blender/make.py` e montar com `scripts/recanto-painted.mjs`. As fotos das janelas (`fotos/morador-*.webp`) foram refeitas.
+- **Rotina** (`shared/recanto-vila-rotina.js`): de 6 a 10 etapas por dia para cada um, com hora, lugar, tarefa e o que leva no caminho. Depende só do relógio do jogo: quem entra agora e quem já estava veem a mesma cena, em qualquer aparelho. Nada vai para o save.
+  - Lina rega os canteiros, vende na feira, colhe flores, toma chá com a Cora e leva flores ao Ivo.
+  - Téo assa, leva pão à estalagem e à feira, e corre de volta ao forno ao meio-dia e às 18h.
+  - Nami pesca sentada na beira do lago, com vara, linha e boia, e leva peixe ao Téo no fim da tarde.
+  - Ivo martela na bigorna com faísca e som, cuida da fogueira, e de madrugada rega escondido as flores da Lina.
+  - Cora varre a varanda, serve chá na ferraria e na feira, e recebe a Lina na mesa de chá.
+  - À noite os cinco se sentam na fogueira.
+- **Entre eles** (`shared/recanto-vila-papos.js`): seis encontros com hora marcada (pão, chá, banca, mesa, peixe, flor), com três conversas cada um, uma por dia do jogo; 12 conversas na fogueira; e pensamentos soltos conforme a tarefa. Tudo em balão sobre a cabeça, com até 46 letras.
+- **Caminhos** (`src/recanto/vila-caminhos.js`): a vila vira uma grade de 0,25 m e a busca (A*) contorna paredes, árvores e bancas, preferindo as estradas. Se alguém estiver na frente, o morador espera.
+- **Em cena** (`src/recanto/vila-moradores.js`): carrega, anda, senta, trabalha, fala e para quando você conversa. `vila.js` só pergunta quem está perto.
+- **Conversa:** a câmera escolhe o lado livre, para não ficar atrás de poste, parede ou caixote, e mostra o rosto de quem está sentado. O pedido e o quadro de pedidos dizem onde a pessoa está agora ("O Ivo agora está na ferraria").
+- **Mudar a rotina:** editar `VILLAGER_ROUTINE` e `VILA_PLACES`. `tests/recanto-vila.test.mjs` confere se as 24 horas estão cobertas, se ninguém divide o mesmo lugar, se os encontros acontecem e se as falas cabem no balão.
+- **Orelha no véu:** a orelha furava o tecido do hijab. O corte do véu em `scripts/characters/head.mjs` foi refeito, e o `head-hijab.glb` também.
+
+Conferido no navegador: um dia inteiro do jogo acelerado, sem salto, sem atravessar parede e com a mesma cena ao entrar no meio; conversas, presente, pedido e encomenda com cliques em 1280×720 e 844×390, e a câmera da conversa também em 390×844; feira, mural, Trio, Memória e pesca continuam funcionando. Cerca de 60 quadros por segundo no Alto, no computador. Não testado em celular de verdade.
+
+**Achado, não corrigido:** a fumaça das chaminés da vila (`src/recanto/fire.js`) nunca aparece, porque o desenho dela não compila (`#include` no meio da linha). Aguarda o ok do usuário.

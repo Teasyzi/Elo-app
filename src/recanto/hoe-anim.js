@@ -28,15 +28,15 @@ const CURL = [0, 0.95, 1.2, 0.8]; // dobra por falange (1 = metacarpo, sem dobra
 const AT = 0.075, PALM = 0.02; // ponto da pegada a partir do punho: ao longo da mão e para a palma
 
 const smooth = k => k * k * (3 - 2 * k);
-const sample = t => {
+const sample = (KEYS, t) => {
     let i = 0;
     while (i < KEYS.length - 2 && KEYS[i + 1].t <= t) i++;
     const a = KEYS[i], b = KEYS[i + 1];
     const k = smooth(Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))));
     const lerp = (x, y) => x + (y - x) * k;
+    const at = k => a[k] && new THREE.Vector3(...a[k].map((v, j) => lerp(v, b[k][j])));
     return {
-        R: new THREE.Vector3(...a.R.map((v, j) => lerp(v, b.R[j]))),
-        h: new THREE.Vector3(...a.h.map((v, j) => lerp(v, b.h[j]))).normalize(),
+        R: at('R'), h: at('h').normalize(), L: at('L'), l: at('l')?.normalize(),
         pitch: THREE.MathUtils.degToRad(lerp(a.pitch, b.pitch)),
         head: THREE.MathUtils.degToRad(lerp(a.head, b.head))
     };
@@ -59,7 +59,8 @@ const hoeQ = h => {
 // bones: Map nome → osso; model: o personagem (sem pai durante o cálculo); legs: clip de onde vêm as pernas.
 // fit: medidas de outro corpo (o boneco do Elo é mais baixo e tem braços mais curtos): `scale` multiplica as
 // posições das mãos, `spread` é a distância entre elas e `at`/`palm` o ponto da pegada a partir do punho.
-export function bakeHoe(model, bones, legs, legsAt = 0, { scale: size = 1, spread = SPREAD, at = AT, palm = PALM } = {}) {
+// keys e name: outro trabalho feito com as mãos num cabo. Se os momentos tiverem L e l, a mão esquerda segura a própria ferramenta.
+export function bakeHoe(model, bones, legs, legsAt = 0, { scale: size = 1, spread = SPREAD, at = AT, palm = PALM, keys = KEYS, name: title = 'Hoe' } = {}) {
     const need = ['Hips', 'Chest', 'Neck', 'Head', 'UpperArmR', 'LowerArmR', 'WristR', 'UpperArmL', 'LowerArmL', 'WristL'];
     if (need.some(n => !bones.has(n))) return null;
     const parent = model.parent;
@@ -113,7 +114,7 @@ export function bakeHoe(model, bones, legs, legsAt = 0, { scale: size = 1, sprea
         setWorld(a.low, qLow);
     };
 
-    const frames = Math.round(KEYS[KEYS.length - 1].t * FPS) + 1;
+    const frames = Math.round(keys[keys.length - 1].t * FPS) + 1;
     const times = new Float32Array(frames);
     const upperNames = ['Abdomen', 'Torso', 'Chest', 'Neck', 'Head', 'UpperArmR', 'LowerArmR', 'WristR', 'UpperArmL', 'LowerArmL', 'WristL'].filter(n => bones.has(n));
     const pose = (t, rolls) => {
@@ -127,18 +128,18 @@ export function bakeHoe(model, bones, legs, legsAt = 0, { scale: size = 1, sprea
             else if (track.name.endsWith('.position')) bone.position.fromArray(v);
         });
         model.updateMatrixWorld(true);
-        const s = sample(t);
+        const s = sample(keys, t);
         SPINE.forEach(([n, part]) => { const b = bones.get(n); if (b) setWorld(b, new THREE.Quaternion().setFromAxisAngle(X, s.pitch * part).multiply(restQ.get(n))); });
         setWorld(bones.get('Neck'), new THREE.Quaternion().setFromAxisAngle(X, s.pitch + s.head * 0.4).multiply(restQ.get('Neck')));
         setWorld(bones.get('Head'), new THREE.Quaternion().setFromAxisAngle(X, s.pitch + s.head).multiply(restQ.get('Head')));
         s.R.multiplyScalar(size);
         const P = hoeQ(s.h);
-        const L = s.R.clone().addScaledVector(s.h, spread);
+        const L = s.L?.multiplyScalar(size) || s.R.clone().addScaledVector(s.h, spread), PL = s.l ? hoeQ(s.l) : P;
         const bend = { R: 0, L: 0 };
         for (const [side, target, pole] of [['R', s.R, new THREE.Vector3(-0.8, -1, -0.5)], ['L', L, new THREE.Vector3(0.9, -1, -0.3)]]) {
             const a = arms[side];
             const turn = turnFor(side, rolls[side]);
-            const wristQ = P.clone().multiply(turn.clone().invert()).multiply(restQ.get(a.wr.name));
+            const wristQ = (side === 'L' ? PL : P).clone().multiply(turn.clone().invert()).multiply(restQ.get(a.wr.name));
             const offset = atOf(side).applyQuaternion(wristQ.clone().multiply(restQ.get(a.wr.name).clone().invert()));
             solveArm(a, target.clone().sub(offset), pole);
             setWorld(a.wr, wristQ);
@@ -155,7 +156,7 @@ export function bakeHoe(model, bones, legs, legsAt = 0, { scale: size = 1, sprea
             const r = (i / 24) * Math.PI * 2;
             const trial = { ...rolls, [side]: r };
             let sum = 0;
-            for (const k of KEYS) sum += pose(k.t, trial)[side] ** 2;
+            for (const k of keys) sum += pose(k.t, trial)[side] ** 2;
             if (sum < best) { best = sum; rolls[side] = r; }
         }
     }
@@ -200,18 +201,18 @@ export function bakeHoe(model, bones, legs, legsAt = 0, { scale: size = 1, sprea
             }
         }
     }
-    const clip = new THREE.AnimationClip('Hoe', duration, tracks);
+    const clip = new THREE.AnimationClip(title, duration, tracks);
 
-    // Pegada da enxada na mão direita (espaço do punho).
-    const turn = turnFor('R', rolls.R);
-    const wristRest = restQ.get('WristR');
-    const gripQ = wristRest.clone().invert().multiply(turn);
-    const scale = bones.get('WristR').getWorldScale(new THREE.Vector3()).x;
-    const gripP = atOf('R').applyQuaternion(wristRest.clone().invert()).multiplyScalar(1 / scale);
+    // Pegada da ferramenta na mão direita e, se houver outra, na esquerda (espaço do punho).
+    const gripOf = side => {
+        const back = restQ.get(`Wrist${side}`).clone().invert(), scale = bones.get(`Wrist${side}`).getWorldScale(new THREE.Vector3()).x;
+        return { q: back.clone().multiply(turnFor(side, rolls[side])), p: atOf(side).applyQuaternion(back).multiplyScalar(1 / scale) };
+    };
+    const grip = gripOf('R'), left = gripOf('L');
 
     // Volta tudo como estava.
     saved.forEach((v, n) => { const b = bones.get(n); b.position.copy(v.p); b.quaternion.copy(v.q); });
     parent?.add(model);
     model.updateMatrixWorld(true);
-    return { clip, grip: { q: gripQ, p: gripP } };
+    return { clip, grip, left };
 }

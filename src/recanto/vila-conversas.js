@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { RECANTO_CROPS } from '../../shared/recanto.js';
 import { productInfo } from '../../shared/recanto-animals.js';
 import { RECANTO_VILLAGERS } from '../../shared/recanto-vila.js';
+import { villagerPlace } from '../../shared/recanto-vila-rotina.js';
 import { VILLAGER_LINES } from '../../shared/recanto-vila-falas.js';
 import { VILA_HEARTS, acceptMission, addHearts, deliverParcel, finishMission, parcelsFor, trackMissions, villagerMission } from '../../shared/recanto-vila-missoes.js';
 import { createTalkBox } from './conversa.js';
@@ -30,6 +31,7 @@ const signMap = kind => {
 };
 
 // ctx: o da vila · state(): campo vila limpo · today(): dia de Brasília · season(), hour() · origin: centro da vila no mapa
+// villagers: os moradores em cena (vila-moradores.js)
 export function createVillagerTalks({ ctx, villagers, state, today, season, hour, origin, onOpen, onClose }) {
     const box = createTalkBox(ctx.root, { sfx: ctx.sfx });
     const turn = {}; // assunto da vez de cada morador, enquanto a página está aberta
@@ -39,10 +41,12 @@ export function createVillagerTalks({ ctx, villagers, state, today, season, hour
     const missionOf = id => villagerMission(id, state().r[id], { season: season(), day: today(), animals: (ctx.save.animals || []).some(a => a.s === 'chicken'), have });
     const labelOf = m => m.label || `${m.thing[0].toUpperCase()}${m.thing.slice(1)} para ${named(m.to, 'o', 'a')}`;
     const prize = r => `<b>🪙 ${r.coins.toLocaleString('pt-BR')}</b><b class="is-amor"><i class="ph-fill ph-heart"></i> ${r.hearts === 1 ? '1 coração' : 'meio coração'}</b>${r.seeds ? `<b>${RECANTO_CROPS[r.seed].emoji} ${r.seeds} sementes de ${RECANTO_CROPS[r.seed].name.toLowerCase()}</b>` : ''}`;
-    const card = m => `<div><small>${m.chapter ? `Pedido ${m.chapter} de ${VILLAGER_LINES[m.id].missions.length}` : 'Pedido'}: ${m.title}</small><b><span class="e">${m.icon}</span> ${labelOf(m)}</b>${m.type === 'bring' ? `<small>Você tem ${have(m.key)}</small>` : m.type === 'do' && state().r[m.id].s ? `<small>${m.done} de ${m.goal}</small>` : ''}</div><div><small>Recompensa</small>${prize(m.reward)}</div>`;
+    // Cada um tem a sua rotina: o pedido diz onde a pessoa está agora.
+    const whereIs = id => `${named(id, 'O', 'A')} agora está ${villagerPlace(id, ctx.clockNow())}`;
+    const card = m => `<div><small>${m.chapter ? `Pedido ${m.chapter} de ${VILLAGER_LINES[m.id].missions.length}` : 'Pedido'}: ${m.title}</small><b><span class="e">${m.icon}</span> ${labelOf(m)}</b>${m.type === 'bring' ? `<small>Você tem ${have(m.key)}</small>` : m.type === 'do' && state().r[m.id].s ? `<small>${m.done} de ${m.goal}</small>` : m.type === 'carry' && m.state === 'active' ? `<small>${whereIs(m.to)}</small>` : ''}</div><div><small>Recompensa</small>${prize(m.reward)}</div>`;
 
     // ---------- Falar ----------
-    const mood = kind => { const c = npc?.character; if (!c) return; if (kind) c.setMood?.(kind); else if (c.has?.('Talk')) c.act('Talk', { upTo: 1.6 + Math.random() }); };
+    const mood = kind => { if (npc) villagers.gesture(npc, kind); };
     // Só continua enquanto esta conversa for a que está aberta.
     const alive = async (id, promise) => { const out = await promise; return id === run ? out : new Promise(() => {}); };
     const say = async (id, lines, m) => { for (const line of lines) { const [kind, text] = part(line); mood(kind); await alive(id, box.say(m ? m.fill(text) : text)); } };
@@ -93,7 +97,7 @@ export function createVillagerTalks({ ctx, villagers, state, today, season, hour
             if (i) { player?.char?.setMood?.('no'); await say(id, m.lines.no, m); return; }
             acceptMission(state(), m); ctx.persist(); ctx.sfx('orderDone'); player?.char?.setMood?.('yes');
             await say(id, m.lines.yes, m);
-            if (m.type === 'carry') await tell(id, `Você recebeu ${m.thing}. Entregue ${named(m.to, 'ao', 'à')}.`);
+            if (m.type === 'carry') await tell(id, `Você recebeu ${m.thing}. Entregue ${named(m.to, 'ao', 'à')}, que agora está ${villagerPlace(m.to, ctx.clockNow())}.`);
             return;
         }
     };
@@ -117,7 +121,7 @@ export function createVillagerTalks({ ctx, villagers, state, today, season, hour
         player?.char?.act?.('Interact', { speed: 1.2 });
         await say(id, m.lines.there, m);
         deliverParcel(state(), from); ctx.persist(); ctx.sfx('orderDone');
-        await tell(id, `Você entregou ${m.thing}. Volte e conte ${named(from, 'ao', 'à')}.`);
+        await tell(id, `Você entregou ${m.thing}. Volte e conte ${named(from, 'ao', 'à')}, que agora está ${villagerPlace(from, ctx.clockNow())}.`);
     };
 
     const converse = async (id, who) => {
@@ -153,16 +157,24 @@ export function createVillagerTalks({ ctx, villagers, state, today, season, hour
     };
 
     const start = (who, p) => {
-        npc = villagers.find(v => v.person.id === who); player = p;
+        npc = villagers.list.find(v => v.person.id === who); player = p;
         if (!npc) return;
         const { person } = npc, id = ++run, dx = p.x - origin.x - npc.x, dz = p.z - origin.z - npc.z, a = Math.atan2(dx, dz), now = ctx.camYaw?.() ?? 0;
         onOpen(who);
         p.dir.set(-dx, 0, -dz).normalize();
-        // A câmera fica de lado, do lado mais perto de onde já estava, vendo os dois e o rosto de quem fala.
-        const turnTo = t => Math.abs(Math.atan2(Math.sin(t - now), Math.cos(t - now))), yaw = [a + 1.2, a - 1.2].sort((x, y) => turnTo(x) - turnTo(y))[0];
-        const mid = ctx.root.clientHeight > ctx.root.clientWidth ? 0.1 : 0.5; // com a tela em pé só cabe quem fala
-        view = { x: origin.x + npc.x + Math.sin(a) * mid, z: origin.z + npc.z + Math.cos(a) * mid, yaw, pitch: 0.17, dist: 4.3, look: 1.15, el: '.conversa-caixa', clear: true };
-        box.open({ name: person.name, sub: person.role, color: person.topColor, pitch: VILLAGER_LINES[who].pitch });
+        // A câmera fica de lado, vendo os dois e o rosto de quem fala: onde a vista está livre e, empatando, do lado mais perto
+        // de onde já estava. Com um balcão no meio, olha por cima do ombro de quem compra.
+        const counter = npc.phase !== 'walk' && !!npc.place.reach, upright = ctx.root.clientHeight > ctx.root.clientWidth, dist = counter ? 3.6 : 4.3;
+        const mid = counter ? 1.1 : upright ? 0.1 : 0.5; // com a tela em pé só cabe quem fala
+        const at = { x: npc.x + Math.sin(a) * mid, z: npc.z + Math.cos(a) * mid }, face = npc.sit || npc.task === 'fish' ? npc.yaw : a; // quem está sentado não vira
+        const turnTo = t => Math.abs(Math.atan2(Math.sin(t - now), Math.cos(t - now)));
+        const score = side => {
+            const t = a + side, eye = { x: at.x + Math.sin(t) * dist, z: at.z + Math.cos(t) * dist };
+            return Math.min(villagers.sight(at, eye, npc), villagers.sight(npc, eye, npc)) - 0.2 * turnTo(t) + 1.1 * Math.cos(t - face) - (Math.abs(side) < 1 ? 0.5 : 0);
+        };
+        const yaw = a + (counter ? [0.55, -0.55, 0.35, -0.35] : [1.2, -1.2, 0.7, -0.7, 1.7, -1.7]).sort((x, y) => score(y) - score(x))[0];
+        view = { x: origin.x + at.x, z: origin.z + at.z, yaw, pitch: 0.17, dist, look: 1.15 - 0.3 * npc.sit, el: '.conversa-caixa', clear: true };
+        box.open({ name: person.name, sub: person.role, color: person.color, pitch: VILLAGER_LINES[who].pitch });
         hearts(who); mood('wave');
         converse(id, who);
     };
@@ -174,16 +186,16 @@ export function createVillagerTalks({ ctx, villagers, state, today, season, hour
         if ((signAge += dt) > 0.7) {
             signAge = 0;
             const v = state();
-            villagers.forEach(n => {
+            villagers.list.forEach(n => {
                 if (!n.character) return;
                 const m = missionOf(n.person.id), kind = parcelsFor(v, n.person.id).length || m.state === 'ready' ? 'ready' : m.state === 'new' ? 'new' : '';
-                if (!n.sign) { n.sign = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })); n.sign.scale.set(0.34, 0.425, 1); n.sign.renderOrder = 6; n.character.group.add(n.sign); }
+                if (!n.sign) { n.sign = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })); n.sign.scale.set(0.34, 0.425, 1); n.sign.renderOrder = 6; n.tag.add(n.sign); }
                 if (n.signKind !== kind) { n.signKind = kind; if (kind) { n.sign.material.map = signMap(kind); n.sign.material.needsUpdate = true; } }
             });
         }
-        villagers.forEach((n, i) => {
-            if (n.plate) n.plate.visible = n !== npc; // na conversa, o nome já está na caixa
-            if (n.sign) { n.sign.position.y = 2.46 + Math.sin(time * 2.6 + i) * 0.045; n.sign.visible = !!n.signKind && n !== npc; }
+        villagers.list.forEach((n, i) => {
+            if (n.plate) n.plate.visible = !npc; // na conversa, o nome já está na caixa
+            if (n.sign) { n.sign.position.y = 0.43 + Math.sin(time * 2.6 + i) * 0.045; n.sign.visible = !!n.signKind && !npc && !(n.talk > 0); } // o balão de fala fica no lugar do sinal
         });
     };
 
@@ -195,7 +207,7 @@ export function createVillagerTalks({ ctx, villagers, state, today, season, hour
     };
     // Pedidos aceitos, para a lista de pedidos da fazenda.
     const active = () => RECANTO_VILLAGERS.map(p => [p, missionOf(p.id)]).filter(([, m]) => m.state === 'active' || m.state === 'ready')
-        .map(([p, m]) => ({ name: p.name, icon: m.icon, label: labelOf(m), done: m.done, goal: m.goal, ready: m.state === 'ready', type: m.type, coins: m.reward.coins }));
+        .map(([p, m]) => ({ name: p.name, icon: m.icon, label: labelOf(m), done: m.done, goal: m.goal, ready: m.state === 'ready', type: m.type, where: whereIs(m.type === 'carry' && m.state === 'active' ? m.to : p.id), coins: m.reward.coins }));
 
     return { box, start, stop, signs, track, active, missionOf, get npc() { return npc; }, get player() { return player; }, get stage() { return view; } };
 }

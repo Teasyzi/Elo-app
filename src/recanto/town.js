@@ -75,10 +75,11 @@ export function buildTown({ group, assets, colliders, origin, photo, half, keep 
         prop.position.y = y;
         prop.traverse(o => { if (o.isMesh) { o.userData.thing = o.userData.seeThrough = true; if (o.material.name === 'glass') o.userData.glass = true; } });
         parent.add(prop);
-        if (typeof shapes === 'number') { colliders.push({ type: 'circle', x: origin.x + x, z: origin.z + z, r: shapes }); blocks.push([x, z, shapes + 0.5]); return prop; }
+        // tall: tapa a vista da câmera nas conversas (vila-moradores.js).
+        if (typeof shapes === 'number') { colliders.push({ type: 'circle', x: origin.x + x, z: origin.z + z, r: shapes, tall: true }); blocks.push([x, z, shapes + 0.5]); return prop; }
         shapes.forEach(([x0, x1, z0, z1, high]) => {
             const [cx, cz] = local(x, z, rotY, (x0 + x1) / 2, (z0 + z1) / 2), hx = (x1 - x0) / 2, hz = (z1 - z0) / 2;
-            colliders.push({ type: 'turned', x: origin.x + cx, z: origin.z + cz, hx, hz, rot: rotY });
+            colliders.push({ type: 'turned', x: origin.x + cx, z: origin.z + cz, hx, hz, rot: rotY, tall: !!high || shapes === STALL });
             blocks.push([cx, cz, Math.hypot(hx, hz) + 0.35]);
             if (!high) return;
             const wall = new THREE.Mesh(new THREE.BoxGeometry(hx * 2, high, hz * 2), solid); // não aparece: só a câmera para nela
@@ -90,7 +91,7 @@ export function buildTown({ group, assets, colliders, origin, photo, half, keep 
     const props = PLACES.map(place => [place, put(...place)]);
     const of = name => props.find(([[id]]) => id === name)?.[1];
     thing('Well', { x: 4.6, z: -4, rotY: -0.5, group });
-    colliders.push({ type: 'circle', x: origin.x + 4.6, z: origin.z - 4, r: 0.82 }); blocks.push([4.6, -4, 1.4]);
+    colliders.push({ type: 'circle', x: origin.x + 4.6, z: origin.z - 4, r: 0.82, tall: true }); blocks.push([4.6, -4, 1.4]);
 
     // Mural: o título na cortiça, em cima dos papéis.
     const title = paintedText(1.1, 0.24, 260, (g, w, h) => { fitLine(g, 'Mural da vila', 46, w * 0.96, 800, "Georgia, 'Times New Roman', serif"); g.fillStyle = '#5a2c1c'; g.fillText('Mural da vila', w / 2, h * 0.54); });
@@ -122,7 +123,7 @@ export function buildTown({ group, assets, colliders, origin, photo, half, keep 
         const model = assets.town(id);
         if (model) things(model, items, group);
     };
-    POSTS.forEach(([x, z]) => { colliders.push({ type: 'circle', x: origin.x + x, z: origin.z + z, r: 0.24 }); blocks.push([x, z, 0.6]); });
+    POSTS.forEach(([x, z]) => { colliders.push({ type: 'circle', x: origin.x + x, z: origin.z + z, r: 0.24, tall: true }); blocks.push([x, z, 0.6]); });
     many('FestoonPost', POSTS.map(([x, z], i) => ({ x, z, rotY: i * 0.8 })));
     const cords = [], bulbs = [];
     CORDS.forEach(([a, b]) => {
@@ -137,7 +138,7 @@ export function buildTown({ group, assets, colliders, origin, photo, half, keep 
         g.position.set(x, 0, z); g.rotation.y = rot; g.scale.setScalar(0.92);
         addSign(g, 0, 0, lines, color);
         group.add(g);
-        colliders.push({ type: 'turned', x: origin.x + x, z: origin.z + z, hx: 0.56, hz: 0.1, rot }); blocks.push([x, z, 0.9]);
+        colliders.push({ type: 'turned', x: origin.x + x, z: origin.z + z, hx: 0.56, hz: 0.1, rot, tall: true }); blocks.push([x, z, 0.9]);
     });
 
     // Mato, flores e árvores no que sobrou de gramado.
@@ -155,7 +156,7 @@ export function buildTown({ group, assets, colliders, origin, photo, half, keep 
             const x = (rand() - 0.5) * 2 * (half - 5.4), z = (rand() - 0.5) * 2 * (half - 5.4);
             if (z > 17.4 - room || !free(x, z, room)) continue;
             lots.get(names[Math.floor(rand() * names.length)]).push({ x, z, rotY: rand() * 6, scale: scale * (0.85 + rand() * 0.35) });
-            if (collide) { colliders.push({ type: 'circle', x: origin.x + x, z: origin.z + z, r: collide }); blocks.push([x, z, collide * 3]); }
+            if (collide) { colliders.push({ type: 'circle', x: origin.x + x, z: origin.z + z, r: collide, tall: room > 1 }); blocks.push([x, z, collide * 3]); }
             i++;
         }
         lots.forEach((items, id) => things(id, items, group));

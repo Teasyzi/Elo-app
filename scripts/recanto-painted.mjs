@@ -4,7 +4,8 @@
 // prova rápida, com a luz mais granulada; ELO_OUT=<pasta> grava fora de public/.
 //
 // O Blender modela em metros, na proporção do jogo, calcula luz de contato e quinas e pinta a textura. Aqui entram os
-// ossos e pesos (os mesmos de rig.mjs), a redução das malhas e a gravação em public/recanto/models/elo/skin-*.glb.
+// ossos e pesos (os mesmos de rig.mjs), a redução das malhas e a gravação em public/recanto/models/elo/skin-*.glb (os
+// moradores da vila, em npc-*.glb).
 // extras.painted avisa o jogo (src/recanto/character-elo.js) que a cor vem da textura: no alfa, 1 é fosco, 0,5 é metal e
 // daí para baixo, aceso. Peças de kind 'cosmos' viram céu estrelado em movimento; as da parte 'visor' são de vidro
 // (kind 'visor:<quanto cobre>:<quanto espelha>').
@@ -19,7 +20,7 @@ import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { BONES, JOINTS, WEIGHTS, bodyFromWorld } from './characters/rig.mjs';
 import { blender, draft } from './blender/run.mjs';
-import { COLLECTION, PAINTED } from './characters/painted.mjs';
+import { COLLECTION, PAINTED, paintedFile } from './characters/painted.mjs';
 
 const OUT = resolve(process.env.ELO_OUT || 'public/recanto/models/elo'), wanted = (process.argv[2] || '').split(',').filter(Boolean);
 const ERROR = 0.0012, HEAD_ERROR = 0.0007; // desvio máximo ao reduzir os triângulos (m); a cabeça é o que a loja mostra de perto
@@ -57,7 +58,7 @@ for (const [name, extras] of Object.entries(PAINTED)) {
         const texture = await image.clone().webp({ quality: 88, alphaQuality: 100, smartSubsample: true, effort: 6 }).toBuffer();
         const colorAt = (u, v) => { const x = Math.min(info.width - 1, Math.max(0, Math.round(u * info.width))), y = Math.min(info.height - 1, Math.max(0, Math.round(v * info.height))); return pixels.subarray((y * info.width + x) * info.channels, (y * info.width + x) * info.channels + 3); };
 
-        const doc = new Document().setLogger(new Logger(Logger.Verbosity.WARN)), buffer = doc.createBuffer(), scene = doc.createScene(`skin-${name}`), nodes = new Map();
+        const doc = new Document().setLogger(new Logger(Logger.Verbosity.WARN)), buffer = doc.createBuffer(), scene = doc.createScene(paintedFile(name)), nodes = new Map();
         const tones = [{ hex: '#ffffff' }, { hex: '#ffffff', sway: 1 }, { slot: 'skin' }, { hex: '#ffffff', fx: 'cosmos' }, { hex: '#ffffff', fx: 'cosmos', sway: 1 }]; // o segundo balança com o movimento (capa e saia); o terceiro recebe a cor de pele do avatar
         const toneOf = piece => {
             if (piece.tint === 'skin') return 2;
@@ -102,8 +103,8 @@ for (const [name, extras] of Object.entries(PAINTED)) {
         await doc.transform(reorder({ encoder: MeshoptEncoder }), quantize({ pattern: /^(POSITION|NORMAL|WEIGHTS_0|TEXCOORD_0)$/, quantizePosition: 13, quantizeNormal: 9, quantizeTexcoord: 13, quantizeWeight: 8 }));
         doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
         const bytes = await io.writeBinary(doc);
-        await writeFile(join(OUT, `skin-${name}.glb`), bytes);
-        console.log(`skin-${name}.glb`.padEnd(26), `${Math.round(bytes.byteLength / 1024)} KB`.padStart(7), `${triangles} triângulos, textura ${Math.round(texture.byteLength / 1024)} KB`);
+        await writeFile(join(OUT, `${paintedFile(name)}.glb`), bytes);
+        console.log(`${paintedFile(name)}.glb`.padEnd(26), `${Math.round(bytes.byteLength / 1024)} KB`.padStart(7), `${triangles} triângulos, textura ${Math.round(texture.byteLength / 1024)} KB`);
         if (draft) console.log(Object.entries(tally).sort((a, b) => b[1][0] - a[1][0]).slice(0, 40).map(([n, [a, b]]) => `${n} ${a}/${b}`).join(', '));
     });
 }

@@ -5,7 +5,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [HERE, os.path.join(HERE, 'skins')]
+sys.path[:0] = [HERE, os.path.join(HERE, 'skins'), os.path.join(HERE, 'villagers')]
 sys.dont_write_bytecode = True
 
 import elo_kit
@@ -13,8 +13,8 @@ import elo_kit
 name, out, *rest = sys.argv[sys.argv.index('--') + 1:]
 elo_kit.reset()
 who = [name[-1]] if name[-2:] in ('-m', '-f') else []
-theme = name[:-2] if who else name
-individual = os.path.isfile(os.path.join(HERE, 'skins', theme + '.py'))
+theme = name[:-2] if who else name.removeprefix('npc-')  # npc-<id>: morador da vila, em villagers/
+individual = any(os.path.isfile(os.path.join(HERE, folder, theme + '.py')) for folder in ('skins', 'villagers'))
 if individual:
     importlib.import_module(theme).build(*who)
 else:

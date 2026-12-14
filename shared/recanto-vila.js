@@ -8,21 +8,20 @@ import { cleanMission } from './recanto-vila-missoes.js';
 
 export const VILA_NAME = 'Akai Ville';
 
-// Moradores da Vila (E4). Aparências usam as mesmas cabeças, roupas e paleta do personagem 3D.
-// spots: onde cada um fica de manhã, à tarde, no começo da noite e de madrugada (fogueira da praça). Eles andam em
-// linha reta de um para o outro, então o caminho não pode cruzar prédio; e longe (1,9 m) da feira, do mural, do píer
-// e dos outros pontos de ação, senão "Falar com…" toma o lugar da ação de lá.
+// Moradores da Vila (E4). look: o rosto, o cabelo e as cores; a roupa de cada um vem do Blender (npc → models/elo/npc-<id>.glb).
+// size: porte. tall: quanto o chapéu ou o coque passa da cabeça (o nome sobe junto). O dia deles está em recanto-vila-rotina.js.
 export const RECANTO_VILLAGERS = [
-    { id: 'lina', name: 'Lina', role: 'florista', emoji: '🌼', body: 'f', skin: '#c9875b', hair: 'long', hairColor: '#38221d', top: 'dress', topColor: '#a855f7', walkSpeed: 1.12, likes: ['crop:berries', 'crop:carrot'], spots: [[5.6, 7.2], [6.4, 4.4], [4.4, 4.6], [1.5, 3.7]] },
-    { id: 'teo', name: 'Téo', role: 'padeiro', emoji: '🥖', body: 'm', skin: '#edb98a', hair: 'short', hairColor: '#5b372a', top: 'tshirt', topColor: '#eab308', walkSpeed: 1.18, likes: ['crop:wheat', 'crop:rice'], spots: [[5.2, -1.6], [2.6, -2.4], [3.9, -0.6], [1.75, 0.5]] },
-    { id: 'nami', name: 'Nami', role: 'pescadora', emoji: '🐟', body: 'f', skin: '#edb98a', hair: 'bun', hairColor: '#26344a', top: 'tshirt', topColor: '#0ea5e9', walkSpeed: 1.02, likes: ['crop:rice', 'crop:berries'], spots: [[-5, 12.4], [-5.6, 10], [-3.6, 7.6], [0, 4.3]] },
-    { id: 'ivo', name: 'Ivo', role: 'ferreiro', emoji: '🔨', body: 'm', skin: '#9b5e3c', hair: 'short', hairColor: '#211a18', facialHair: 'beard', facialHairColor: '#211a18', top: 'hoodie', topColor: '#64748b', walkSpeed: 0.98, likes: ['crop:corn', 'crop:beet'], spots: [[-8.6, 6.6], [-9, 3.4], [-5.6, 4], [-1.5, 3.7]] },
-    { id: 'cora', name: 'Cora', role: 'estalajadeira', emoji: '🫖', body: 'f', skin: '#f7d8c0', hair: 'bob', hairColor: '#a0523c', top: 'blazer', topColor: '#c2416c', glasses: 'glasses', glassesColor: '#713f2a', walkSpeed: 1.08, likes: ['crop:lettuce', 'crop:mushroom'], spots: [[-2.6, -5], [-3, -2.6], [-3.6, -0.6], [-1.75, 0.5]] }
+    { id: 'lina', name: 'Lina', role: 'florista', emoji: '🌼', color: '#a855f7', size: 0.97, tall: 0.05, walkSpeed: 1.12, likes: ['crop:berries', 'crop:carrot'],
+        look: { npc: 'lina', body: 'f', skin: '#c9875b', hair: 'braids', hairColor: '#38221d', topColor: '#a855f7', eyeColor: '#5b7a2e', lashes: 'on', freckles: 'many', blush: 'strong', mouth: 'open' } },
+    { id: 'teo', name: 'Téo', role: 'padeiro', emoji: '🥖', color: '#eab308', size: 0.95, tall: 0.2, walkSpeed: 1.18, likes: ['crop:wheat', 'crop:rice'],
+        look: { npc: 'teo', body: 'm', skin: '#edb98a', hair: 'short', hairColor: '#5b372a', topColor: '#eab308', facialHair: 'handlebar', facialHairColor: '#5b372a', eyeColor: '#98733c', blush: 'strong' } },
+    { id: 'nami', name: 'Nami', role: 'pescadora', emoji: '🐟', color: '#0ea5e9', size: 0.95, tall: 0.1, walkSpeed: 1.02, likes: ['crop:rice', 'crop:berries'],
+        look: { npc: 'nami', body: 'f', skin: '#edb98a', hair: 'bob', hairColor: '#26344a', topColor: '#0ea5e9', eyeColor: '#3979ad', mouth: 'serious', lashes: 'off' } },
+    { id: 'ivo', name: 'Ivo', role: 'ferreiro', emoji: '🔨', color: '#64748b', size: 1.08, tall: 0, walkSpeed: 0.98, likes: ['crop:corn', 'crop:beet'],
+        look: { npc: 'ivo', body: 'm', skin: '#9b5e3c', hair: 'mullet', hairColor: '#2e221d', topColor: '#64748b', facialHair: 'beardLong', facialHairColor: '#2e221d', browStyle: 'defined', eyeColor: '#2c1f1a', mouth: 'serious' } },
+    { id: 'cora', name: 'Cora', role: 'estalajadeira', emoji: '🫖', color: '#c2416c', size: 1, tall: 0.1, walkSpeed: 1.08, likes: ['crop:lettuce', 'crop:mushroom'],
+        look: { npc: 'cora', body: 'f', skin: '#f7d8c0', hair: 'bun', hairColor: '#a0523c', topColor: '#c2416c', glasses: 'glasses', glassesColor: '#b8863b', eyeColor: '#27715d', lips: '#b5485f', blush: 'soft' } }
 ];
-// Parte do dia dos moradores (índice em "spots"): manhã 6–12h, tarde 12–18h, começo da noite 18–22h e
-// noite 22–6h, quando todos ficam em volta da fogueira da praça. Ninguém some: dá para falar a qualquer hora.
-export const RECANTO_VILLAGER_NIGHT = 3;
-export const recantoVillagerSlot = hour => (hour >= 22 || hour < 6 ? RECANTO_VILLAGER_NIGHT : hour < 12 ? 0 : hour < 18 ? 1 : 2);
 export const RECANTO_VILLAGER_IDS = RECANTO_VILLAGERS.map(person => person.id);
 
 const seeded = seed => () => {

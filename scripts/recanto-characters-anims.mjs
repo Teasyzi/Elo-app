@@ -10,7 +10,8 @@
 //   - o giro entre o quadril e o peito é repartido pela coluna (no original ele fica todo numa junta só e
 //     repuxa botões, gravatas e estampas);
 //   - os braços abrem um pouco, porque o tronco é mais largo em relação a eles (ARMS);
-//   - a enxada é calculada de novo com as medidas deste corpo (src/recanto/hoe-anim.js).
+//   - a enxada é calculada de novo com as medidas deste corpo (src/recanto/hoe-anim.js), e com a mesma conta saem o
+//     martelo e a vassoura dos moradores da vila (scripts/characters/work-moves.mjs).
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -22,8 +23,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { BONES, JOINTS, PARENT } from './characters/rig.mjs';
 import { bakeHoe } from '../src/recanto/hoe-anim.js';
+import { HAMMER, SWEEP } from './characters/work-moves.mjs';
 
-const MODELS = resolve('public/recanto/models');
+const MODELS = resolve('public/recanto/models'), OUT = process.env.ELO_OUT ? resolve(process.env.ELO_OUT) : join(MODELS, 'elo');
 const FPS = 30;
 const BASE = { m: 'm-casual-2', f: 'f-casual' };
 // Abertura dos braços (radianos) por animação; as que juntam as mãos na frente abrem menos.
@@ -139,9 +141,13 @@ for (const body of ['m', 'f']) {
     }
 
     // Enxada: pernas da "Chop", mãos na altura deste corpo.
-    to.forEach((b, n) => { const r = model.userData.restPose.get(n); b.position.copy(r.p); b.quaternion.copy(r.q); });
-    const hoe = bakeHoe(model, to, clips.find(c => c.name === 'Chop'), 0, { scale: 0.76, spread: 0.2, at: 0.065, palm: 0.004 });
-    clips.push(hoe.clip);
+    const bake = ({ legs, ...how }) => {
+        to.forEach((b, n) => { const r = model.userData.restPose.get(n); b.position.copy(r.p); b.quaternion.copy(r.q); });
+        const made = bakeHoe(model, to, clips.find(c => c.name === legs), 0, { at: 0.065, palm: 0.004, ...how });
+        clips.push(made.clip);
+        return made;
+    };
+    const hoe = bake({ legs: 'Chop', scale: 0.76, spread: 0.2 }), hammer = bake(HAMMER), sweep = bake(SWEEP);
 
     // Pose sentada: onde fica a coxa, para o jogo encaixar o quadril no assento.
     for (const t of clips.find(c => c.name === 'Sit').tracks) {
@@ -158,7 +164,7 @@ for (const body of ['m', 'f']) {
         const r = model.userData.restPose.get(n), node = doc.createNode(n).setTranslation(r.p.toArray()).setRotation(r.q.toArray());
         nodes.set(n, node); if (PARENT[n]) nodes.get(PARENT[n]).addChild(node); else scene.addChild(node);
     }
-    scene.setExtras({ bones: BONES, sit: { y: thigh.y, z: to.get('UpperLegL').getWorldPosition(new V()).z }, grips: { hoe: { q: hoe.grip.q.toArray(), p: hoe.grip.p.toArray() } } });
+    scene.setExtras({ bones: BONES, sit: { y: thigh.y, z: to.get('UpperLegL').getWorldPosition(new V()).z }, grips: Object.fromEntries(Object.entries({ hoe: hoe.grip, hammer: hammer.grip, tongs: hammer.left, broom: sweep.grip }).map(([id, g]) => [id, { q: g.q.toArray(), p: g.p.toArray() }])) });
     for (const clip of clips) {
         const anim = doc.createAnimation(clip.name);
         for (const t of clip.tracks) {
@@ -176,8 +182,8 @@ for (const body of ['m', 'f']) {
         out.setArray(Int16Array.from(out.getArray(), v => Math.round(THREE.MathUtils.clamp(v, -1, 1) * 32767))).setNormalized(true);
     }));
     doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
-    await mkdir(join(MODELS, 'elo'), { recursive: true });
+    await mkdir(OUT, { recursive: true });
     const bytes = await io.writeBinary(doc);
-    await writeFile(join(MODELS, 'elo', `${body}-anims.glb`), bytes);
+    await writeFile(join(OUT, `${body}-anims.glb`), bytes);
     console.log(`${body}-anims.glb ${Math.round(bytes.byteLength / 1024)} KB · ${clips.length} animações`);
 }

@@ -54,8 +54,8 @@ const readPiece = (file, loadGltf) => {
     return pieces.get(file);
 };
 
-// Skin vestida numa parte do corpo ('' = a roupa do avatar).
-const skinOf = (look, part) => { const skin = RECANTO_SKINS[look.wear?.[part]]; return skin?.body === (look.body === 'f' ? 'f' : 'm') ? `skin-${skin.file}` : ''; };
+// Skin vestida numa parte do corpo ('' = a roupa do avatar). Morador da vila (npc) veste sempre a roupa dele.
+const skinOf = (look, part) => { if (look.npc) return `npc-${look.npc}`; const skin = RECANTO_SKINS[look.wear?.[part]]; return skin?.body === (look.body === 'f' ? 'f' : 'm') ? `skin-${skin.file}` : ''; };
 
 // Enfeites de cabeça por cima de cabelos mais altos: quanto a peça cresce para não afundar neles.
 const HAIR_FIT = { spiky: 1.2, quiff: 1.22, side: 1.17, wavy: 1.16, ponytail: 1.08, pigtails: 1.08, braids: 1.08, short: 1.14, bob: 1.15, long: 1.16, bun: 1.08, curly: 1.2, afro: 1.38, dreads: 1.05, hijab: 1.04, turban: 1.22,

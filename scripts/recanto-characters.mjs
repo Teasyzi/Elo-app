@@ -172,7 +172,7 @@ if (!filter && !shard) {
     process.exit(codes.some(Boolean) ? 1 : 0);
 }
 for (const [name, make] of Object.entries({ ...HEADS, ...MORE })) {
-    for (const body of ELO_HEADS_BY_BODY.has(name) ? ['m', 'f'] : ['']) await write(`head-${name}${body && `-${body}`}`, () => [headPiece(), ...make(body)]);
+    for (const body of ELO_HEADS_BY_BODY.has(name) ? ['m', 'f'] : ['']) await write(`head-${name}${body && `-${body}`}`, () => [headPiece(name !== 'hijab'), ...make(body)]);
 }
 for (const [name, make] of Object.entries(BEARDS)) await write(`beard-${name}`, make);
 for (const [name, make] of Object.entries(GLASSES)) await write(`glasses-${name}`, make);

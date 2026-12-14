@@ -811,6 +811,15 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - Validado o download no navegador com save local de teste. A falha de rede não consumiu moedas. A compra do Pirata funcionou ao reconectar e nove arquivos voltaram pelo cache sem rede.
 - Build e 139 testes passaram (68 unitários, 41 do Worker e 30 das Rules). Pendente validação em aparelho físico. Sem publicação. Ver §28.37 de RECANTO-DO-ELO.
 
+### Recanto · Moradores da vila refeitos e com rotina (14/12/2026, `feat/etapa5`, não publicado)
+
+- **Moradores refeitos no Blender:** Lina, Téo, Nami, Ivo e Cora com roupa, cabelo e acessórios próprios, no estilo das skins. As fotos deles nas janelas também mudaram.
+- **Rotina de cada um:** regar, vender, assar, pescar sentada, martelar com faísca, varrer, servir chá e sentar na fogueira, por hora do jogo e igual em todo aparelho. Andam pelas estradas e contornam o que estiver no caminho.
+- **Entre eles:** seis encontros com hora marcada, conversas na fogueira e pensamentos soltos, em balões.
+- **Pedidos:** a conversa e o quadro dizem onde a pessoa está agora. A câmera da conversa escolhe o lado livre.
+- **Corrigido:** a orelha furava o véu do hijab.
+- Ver §28.45 de RECANTO-DO-ELO.
+
 ### Recanto · Conversas na vila, cor nos móveis e onze skins novas (14/12/2026, `feat/etapa5`, não publicado)
 
 - **Akai Ville:** conversar com um morador agora é conversar mesmo, com fala letra por letra, respostas para escolher e pedidos com a recompensa embaixo. Cinco histórias de cinco capítulos, e depois pedidos que se repetem. ❗ e ✓ em cima da cabeça mostram quem procurar. A amizade sobe aos quartos de coração; os corações que você já tinha ficam. Ver §28.44 de RECANTO-DO-ELO.

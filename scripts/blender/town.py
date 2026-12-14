@@ -317,8 +317,6 @@ def forge():
     block('bigorna-pe', (ax, .52, az), (.34, .1, .24), p, IRON)
     block('bigorna-meio', (ax, .62, az), (.2, .14, .14), p, IRON)
     sweep('bigorna', [(ax - .42, .78, az), (ax - .18, .76, az), (ax + .12, .76, az), (ax + .3, .76, az)], (0, 1, 0), np.array([.03, .17, .2, .2]), np.array([.03, .13, .16, .16]), p, STEEL, ch=.004)
-    tube('bigorna-martelo', [(ax + .02, .87, az + .02), (ax + .3, .88, az + .16)], .018, p, wood('#c79a63', 0), sides=6, up=(0, 1, 0))
-    with turned(-28, ax, .88, az + .01): block('bigorna-marreta', (0, 0, 0), (.09, .09, .2), p, STEEL, axis=2)
     barrel(p, (-2.95, 0, .55), .28, .56, '#8a5f41', top=False)
     grid('agua', lambda u, v: (-2.95 + .22 * (1 - v) * np.sin(u * TAU), np.full_like(u, .47), .55 + .22 * (1 - v) * np.cos(u * TAU)), 12, 1, p, plain('#5aa6c8', light=.3))
     # Ferraduras, tenazes e espetos na parede do telheiro.
