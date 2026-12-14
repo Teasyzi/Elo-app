@@ -559,7 +559,7 @@ Decisões do usuário: a casa é para **entrar**; vista **de cima, sem teto** (c
   | 🏰 Casarão | sala grande, cozinha, 2 quartos, banheiro | 15×11 m | 🪙 40.000 |
 
   Cada uma tem cômodos com piso próprio (madeira, rosa, lilás, cerâmica, azulejo), janelas nas paredes de fora e uma **fachada** diferente na fazenda (tamanho, cores, chaminé, 2º andar no Casarão). Ao trocar, os móveis que não cabem vão para **Guardados**.
-- **Móveis** (`RECANTO_FURNITURE`): 44 em 6 categorias (Quarto, Sala, Cozinha, Banheiro, Decoração, Luz), de 🪙 80 a 🪙 2.500, dos pacotes Ultimate House Interior e Furniture Pack (Quaternius, CC0) → `public/recanto/models/interior.glb` (482 KB, carregado em segundo plano depois da fazenda). Gerar de novo: extrair as pastas OBJ dos dois zips em `../assets-work/interior` e rodar `node scripts/recanto-world-assets.mjs ../assets-work interior`.
+- **Móveis** (`RECANTO_FURNITURE`; desde a §28.39, feitos no Blender): 44 em 6 categorias (Quarto, Sala, Cozinha, Banheiro, Decoração, Luz), de 🪙 80 a 🪙 2.500, dos pacotes Ultimate House Interior e Furniture Pack (Quaternius, CC0) → `public/recanto/models/interior.glb` (482 KB, carregado em segundo plano depois da fazenda). Gerar de novo: extrair as pastas OBJ dos dois zips em `../assets-work/interior` e rodar `node scripts/recanto-world-assets.mjs ../assets-work interior`.
 - **Decorar** (botão rosa dentro de casa): piso quadriculado de 0,5 m; cada móvel ocupa um retângulo (medido do modelo) e gira de 90 em 90°.
   - **Móveis**: comprar já entra no modo colocar; **toque no piso** para escolher o lugar (verde cabe, vermelho não), **Girar**, **Colocar**;
   - toque num móvel colocado: **Mover**, **Girar**, **Guardar**; **Guardados** lista o que está guardado para colocar de novo;
@@ -1136,3 +1136,16 @@ O bloco "História e lendas" (§28.36) foi revisto parado, sentando, correndo, d
 - **Vestidos longos da coleção** (mago, bruxa, galáxia, gala, vampira, prenda e noiva): abriam um buraco na frente ao sentar e ao correr, porque o forro ficava perto demais do pano no joelho. `atelier.py` agora usa forro a 2 cm (`solid=.020`) e mais divisões nas saias longas. As saias curtas da coleção não foram geradas de novo.
 
 Conferido em foto parado, sentando, correndo, dançando e acenando, com outros cabelos, óculos, barba e véu, na loja e no jogo (1280×720 e 844×390). Não testado em celular de verdade. Visto no caminho e **não mexido**: a orelha fura o véu de leve, com ou sem skin.
+
+### 28.39 · Móveis e ferramentas no Blender (13/12/2026)
+
+Os 44 móveis da casa foram refeitos no estilo do resto do mapa: madeira mel, tecidos estampados e objetos em cima (chá na mesinha, livros e globo na estante, desenho na televisão, pão na bancada, pato na banheira). Com isso, nada do que aparece no Recanto vem mais do pacote antigo de móveis.
+
+- **Arquivos:** `scripts/blender/furniture.py` (os móveis) e `home_kit.py` (almofadas, panos que caem na beirada, estampas, flores e objetos pequenos). `npm run recanto:furniture` grava `public/recanto/models/furniture.glb` (1,8 MB, 90 mil triângulos nos 45 modelos, de 44 a 6,2 mil cada; a estante é a maior). Uma textura de 2048 serve para todos. Continua carregando em segundo plano, depois da fazenda.
+- **Tamanho:** os modelos já vêm em metros; `HOUSE_MODEL_SCALE` e a opção `scale` do catálogo saíram. Cada móvel ocupa os **mesmos quadradinhos** de antes, então as casas decoradas não mudam. `tests/recanto-furniture.test.mjs` mede os 44 e recusa qualquer um que mude de quadradinhos, falte no arquivo ou saia do chão. Ids, nomes, preços e saves não mudaram.
+- **Cozinha:** pia, fogão, balcão e armário têm a mesma altura (0,70 m) e largura (0,498 m). Encostados, viram uma bancada só.
+- **Luz:** abajures, cogumelo, lanterna, fogo da lareira, forno e televisão são `glass` e acendem à noite. `setWorldLights` guarda o último estado, porque os móveis chegam depois de a noite já ter começado.
+- **Material `indoor`** (`painted.js`): pintura pronta, sem neve.
+- **Ferramentas da mão:** regador, enxada, foice, saquinho de sementes e caixote da colheita também saíram do código e vieram do Blender (`tools.py`, `npm run recanto:tools`, `tools.glb` de 62 KB, carregado com a fazenda). A pegada (`PROP_GRIP`) é a mesma.
+
+Conferido no Casarão com os móveis todos, de dia, à noite, no modo decorar e em 1280×720 e 844×390; e as cinco ferramentas na mão, nas animações de usar. Não testado em celular de verdade. `interior.glb` e `scripts/recanto-world-assets.mjs` ficaram sem uso e podem sair com o ok do usuário.

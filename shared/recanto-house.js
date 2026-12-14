@@ -6,7 +6,6 @@
 import { packPlan, readPlan } from './recanto-house-plan.js';
 
 export const HOUSE_CELL = 0.5;           // lado de um quadradinho do piso
-export const HOUSE_MODEL_SCALE = 0.45;   // escala padrão dos modelos do pacote (porta 4,2 → 1,9)
 export const HOUSE_WALL_HEIGHT = 2.4;
 export const HOUSE_MAX_ITEMS = 80;
 export const HOUSE_DOOR_WIDTH = 1.3;
@@ -76,9 +75,9 @@ export const HOUSE_FURNITURE_CATEGORIES = [
 ];
 
 // [id, modelo, nome, emoji, categoria, preço, opções]
-// opções: scale (troca a escala padrão), floor (tapete: não bloqueia e pode ficar por baixo), wardrobe.
+// Os modelos (scripts/blender/furniture.py) já vêm em metros. opções: floor (tapete: não bloqueia e pode ficar por baixo), wardrobe.
 const FURNITURE = [
-    ['wardrobe', 'Closet', 'Guarda-roupa', '👕', 'quarto', 1500, { scale: 0.62, wardrobe: true }],
+    ['wardrobe', 'Closet', 'Guarda-roupa', '👕', 'quarto', 1500, { wardrobe: true }],
     ['bed_single', 'Bed_Single', 'Cama de solteiro', '🛏️', 'quarto', 400],
     ['bed_double', 'BedDouble', 'Cama de casal', '🛏️', 'quarto', 900],
     ['bed_king', 'Bed_King', 'Cama king', '👑', 'quarto', 1500],
@@ -87,7 +86,7 @@ const FURNITURE = [
     ['nightstand2', 'NightStand_3', 'Criado-mudo com gaveta', '🗄️', 'quarto', 220],
     ['drawer', 'Drawer_1', 'Cômoda', '🧺', 'quarto', 450],
     ['drawer_tall', 'Drawer_4', 'Cômoda alta', '🧺', 'quarto', 600],
-    ['desk', 'Desk', 'Escrivaninha', '✏️', 'quarto', 500, { scale: 0.8 }],
+    ['desk', 'Desk', 'Escrivaninha', '✏️', 'quarto', 500],
     ['couch_small', 'Couch_Small2', 'Poltrona', '💺', 'sala', 500],
     ['couch_medium', 'Couch_Medium1', 'Sofá', '🛋️', 'sala', 900],
     ['couch_large', 'Couch_Large1', 'Sofá grande', '🛋️', 'sala', 1400],
@@ -126,7 +125,6 @@ const FURNITURE = [
 
 export const RECANTO_FURNITURE = Object.fromEntries(FURNITURE.map(([id, model, name, emoji, cat, price, opts = {}]) => [id, {
     id, model, name, emoji, cat, price,
-    scale: opts.scale || HOUSE_MODEL_SCALE,
     floor: !!opts.floor,
     wardrobe: !!opts.wardrobe
 }]));

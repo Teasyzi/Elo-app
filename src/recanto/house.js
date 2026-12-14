@@ -57,7 +57,7 @@ export function createHouses(ctx) {
     const houses = new Map(); // plotId → casa
     let cur = null;           // casa em que o personagem está dentro
 
-    const placeModel = (name, scale, x, z, rotY, y = 0) => {
+    const placeModel = (name, x, z, rotY, y = 0) => {
         const parts = assets?.get(name);
         if (!parts) return null;
         const g = new THREE.Group();
@@ -70,8 +70,7 @@ export function createHouses(ctx) {
             mesh.matrix.copy(p.matrix);
             inner.add(mesh);
         });
-        inner.scale.setScalar(scale);
-        inner.position.set(-(box.min.x + box.max.x) / 2 * scale, -box.min.y * scale + y, -(box.min.z + box.max.z) / 2 * scale);
+        inner.position.set(-(box.min.x + box.max.x) / 2, y, -(box.min.z + box.max.z) / 2);
         g.add(inner);
         g.position.set(x, 0, z);
         g.rotation.y = rotY;
@@ -86,7 +85,7 @@ export function createHouses(ctx) {
         const parts = assets?.get(def?.model);
         if (!parts) return { w: 1, d: 1 };
         const b = parts.box;
-        const cells = v => Math.max(1, Math.ceil(v * def.scale / HOUSE_CELL - 0.2));
+        const cells = v => Math.max(1, Math.ceil(v / HOUSE_CELL - 0.2));
         return { w: cells(b.max.x - b.min.x), d: cells(b.max.z - b.min.z) };
     };
     const footprint = (id, r) => { const s = sizeOf(id); return r % 2 ? { w: s.d, d: s.w } : s; };
@@ -197,7 +196,7 @@ export function createHouses(ctx) {
                         const nx = seg.side === 'left' ? off : seg.side === 'right' ? -off : 0;
                         const nz = seg.side === 'back' ? off : seg.side === 'front' ? -off : 0;
                         const x = seg.axis === 'x' ? pos : seg.at + nx, z = seg.axis === 'x' ? seg.at + nz : pos;
-                        const win = placeModel('Window_Large1', 0.45, x, z, inward + (face < 0 ? Math.PI : 0), 0.85);
+                        const win = placeModel('Window_Large1', x, z, inward + (face < 0 ? Math.PI : 0), 0.85);
                         if (win) { wg.add(win); wins.push(win); }
                     });
                 });
@@ -256,7 +255,7 @@ export function createHouses(ctx) {
                 const def = RECANTO_FURNITURE[it.i];
                 const fp = footprint(it.i, it.r);
                 const at = H.cellToLocal(it.x, it.z, fp);
-                const g = placeModel(def.model, def.scale, at.x, at.z, -it.r * Math.PI / 2, def.floor ? 0.035 : 0.025);
+                const g = placeModel(def.model, at.x, at.z, -it.r * Math.PI / 2, def.floor ? 0.035 : 0.025);
                 if (!g) return;
                 furniture.add(g);
                 if (!def.floor) {
@@ -438,7 +437,7 @@ export function createHouses(ctx) {
             showFoot(gh.x, gh.z, fp, cur.canPlace(gh.id, gh.x, gh.z, gh.r, decor.from) ? '#22c55e' : '#ef4444');
             const def = RECANTO_FURNITURE[gh.id];
             const at = cur.cellToLocal(gh.x, gh.z, fp);
-            if (!ghost) { ghost = placeModel(def.model, def.scale, at.x, at.z, -gh.r * Math.PI / 2, def.floor ? 0.04 : 0.06); ghostKey = `${gh.id}|${gh.r}`; }
+            if (!ghost) { ghost = placeModel(def.model, at.x, at.z, -gh.r * Math.PI / 2, def.floor ? 0.04 : 0.06); ghostKey = `${gh.id}|${gh.r}`; }
             if (ghost) { ghost.position.set(at.x, ghost.position.y, at.z); cur.marks.add(ghost); }
         } else if (decor.sel >= 0 && cur.data().it[decor.sel]) {
             const it = cur.data().it[decor.sel];

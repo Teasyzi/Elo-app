@@ -811,6 +811,12 @@ Só a correção da `feat/etapa5` (`7f8b14d` e `19aa02b`), sem as novidades de l
 - Validado o download no navegador com save local de teste. A falha de rede não consumiu moedas. A compra do Pirata funcionou ao reconectar e nove arquivos voltaram pelo cache sem rede.
 - Build e 139 testes passaram (68 unitários, 41 do Worker e 30 das Rules). Pendente validação em aparelho físico. Sem publicação. Ver §28.37 de RECANTO-DO-ELO.
 
+### Recanto · Móveis e ferramentas no Blender (13/12/2026, `feat/etapa5`, não publicado)
+
+- Os 44 móveis da casa foram refeitos no estilo do mapa, com tecido estampado e objetos em cima. Ocupam os mesmos quadradinhos: casas já decoradas continuam iguais.
+- Abajures, lareira, forno e televisão acendem à noite.
+- Regador, enxada, foice, sementes e caixote da colheita também são do Blender agora. Ver §28.39 de RECANTO-DO-ELO.
+
 ### Recanto · Revisão das skins em movimento (13/12/2026, `feat/etapa5`, não publicado)
 
 - **Corrigido** no bloco "História e lendas": estampa deformada na lateral dos quimonos, dentes do tamanco, touca do faraó, tira que ligava as botas do viking e dos piratas, rasgos escuros nas saias ao sentar e correr. O Akai voltou a ser vermelho (estava lendo como laranja).

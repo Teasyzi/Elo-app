@@ -108,10 +108,11 @@ export const leafMaterial = map => {
 // Material de um pacote do Blender pelo nome, ou null se o modelo é de um pacote antigo.
 export const blenderMaterial = (name, map, { _light: light, _sky: sky }) => {
     if (name === 'detail') return paintedMaterial(map, { sky: !!sky });
+    if (name === 'indoor') return paintedMaterial(map, { name, snow: 0 }); // móveis e ferramentas: não pegam neve
     if (name === 'leaf') return leafMaterial(map);
     if (name === 'glass') {
         const m = paintedMaterial(map, { name, snow: 0 });
-        m.emissiveMap = map; m.emissive = new THREE.Color('#ffb454'); m.emissiveIntensity = 0;
+        m.emissiveMap = map; m.emissive = new THREE.Color('#ffb454'); m.emissiveIntensity = glow;
         glasses.add(m);
         return m;
     }
@@ -120,4 +121,5 @@ export const blenderMaterial = (name, map, { _light: light, _sky: sky }) => {
     return paintedMaterial(map, { name, light: true, sky: !!sky });
 };
 const glasses = new Set();
-export const setWorldLights = night => glasses.forEach(m => { m.emissiveIntensity = night ? 1.5 : 0; });
+let glow = 0; // quem chega depois (os móveis, ao entrar em casa) já acende
+export const setWorldLights = night => { glow = night ? 1.5 : 0; glasses.forEach(m => { m.emissiveIntensity = glow; }); };

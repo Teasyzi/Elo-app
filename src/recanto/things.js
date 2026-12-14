@@ -1,4 +1,4 @@
-// Recanto do Elo · objetos do mapa pelo nome, no tamanho de verdade (farm.glb e nature.glb, feitos no Blender).
+// Recanto do Elo · objetos do mapa pelo nome, no tamanho de verdade (farm.glb, nature.glb e tools.glb, feitos no Blender).
 // thing() e things() devolvem o grupo na hora e põem o modelo quando o pacote chega: quem monta o cenário não espera nada.
 // Geometria e material são divididos por todas as cópias (userData.shared): use clearGroup() para desmontar um grupo.
 
@@ -9,7 +9,7 @@ let world = null;
 const waiting = [];
 const flags = { cast: false, receive: false };
 const whenReady = fill => { if (world) fill(); else waiting.push(fill); };
-const find = name => world.get('farm', name) || world.get('nature', name);
+const find = name => world.get('farm', name) || world.get('nature', name) || world.get('tools', name);
 const mark = mesh => { mesh.userData.shared = mesh.userData.thing = true; mesh.castShadow = flags.cast; mesh.receiveShadow = flags.receive; };
 
 // O jogo entrega os pacotes aqui: o que estava esperando aparece.
