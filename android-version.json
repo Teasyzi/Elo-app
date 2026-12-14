@@ -2,17 +2,16 @@
   "available": true,
   "channel": "rc",
   "packageName": "br.com.eloapp",
-  "versionName": "0.9.2-rc9",
-  "versionCode": 49,
+  "versionName": "0.9.2-rc10",
+  "versionCode": 50,
   "minimumVersionCode": 46,
-  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc9/app-android-release-0.9.2-rc9.apk",
-  "sha256": "5315BF0E3F951241489B79DB8A3EE028822A9D3BC02A3C8429A14F6BED441F64",
-  "sizeBytes": 26866197,
+  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc10/app-android-release-0.9.2-rc10.apk",
+  "sha256": "42C31824D74A4DBBB3994E1A8D2F380A7CE6D90BED699F83EC875305B9875897",
+  "sizeBytes": 26866181,
   "signingCertificateSha256": "13D2FB5E37FCE7D69604771E97281ED5A92B7C33E51012152E9D3BCC6ED06FC2",
   "changes": [
-    "Atualização opcional para 0.9.2-rc9 (49); a versão mínima continua 46.",
-    "A checagem do manifesto agora termina em até 3,5 segundos mesmo se a conexão não responder; requisitos obrigatórios já conhecidos são preservados.",
-    "Recanto: Ultra adaptativo e recuperação do WebGL.",
-    "Recanto ao vivo preparado para seu Elo; ainda desligado no servidor."
+    "Corrige a abertura: o app não fica mais parado em \"Preparando seu Elo\".",
+    "Se a instalação não abrir sozinha, toque na notificação do download.",
+    "Recanto: qualidade Ultra mais leve."
   ]
 }
