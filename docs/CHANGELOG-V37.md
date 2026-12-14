@@ -910,3 +910,8 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - APK 0.9.2-rc8 (48) publicado como pré-lançamento opcional: https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc8. SHA-256 3FB0732B1F76AE593400A071E4C784EF5237B10AEECFB36848C22BA247479836, 26.866.157 bytes, certificado igual ao das versões anteriores.
 - O manifesto oferece a rc8 com mínima 46. O Worker continua com MIN_ANDROID_VERSION=0 e RECANTO_LIVE=off.
 - Build Android e npm run check passaram. A correção ainda precisa ser confirmada no aparelho que ficou preso na tela Preparando seu Elo; instalar rc8 por cima da rc7. Após ambos os aparelhos estarem na rc8, subir a mínima a 48 e habilitar o piloto por ID de casal para a sessão real de 15 minutos.
+
+### Android · limite real para a consulta do manifesto (14/12/2026)
+
+- A busca do manifesto agora corre com um prazo independente de 3,5 s; o aborto da rede é complementar. Uma resposta que nunca termina deixa de prender a entrada do app. Exigências mínimas já armazenadas continuam sendo avaliadas.
+- rc9 (versionCode 49) compilada e assinada com o mesmo certificado. Build Android e npm run check passaram; falta confirmação física. A rc8 ainda deixou o LG K41s preso em “Preparando seu Elo”.

@@ -29,12 +29,18 @@ export const isAndroidUpdateBlocking = () => mode === 'required';
 async function fetchManifest() {
     let timeout;
     try {
-        const abort = new AbortController();
-        timeout = setTimeout(() => abort.abort(), 3500);
+        const abort = typeof AbortController === 'function' ? new AbortController() : null;
         const url = new URL(REMOTE);
         url.searchParams.set('t', Date.now());
-        const response = await fetch(url, { cache: 'no-store', signal: abort.signal });
-        return response.ok ? await response.json() : null;
+        const request = fetch(url, { cache: 'no-store', ...(abort ? { signal: abort.signal } : {}) })
+            .then(response => response.ok ? response.json() : null);
+        const deadline = new Promise(resolve => {
+            timeout = setTimeout(() => {
+                try { abort?.abort(); } catch (_) {}
+                resolve(null);
+            }, 3500);
+        });
+        return await Promise.race([request, deadline]);
     } catch (_) {
         return null;
     } finally {
