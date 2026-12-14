@@ -2,16 +2,16 @@
   "available": true,
   "channel": "rc",
   "packageName": "br.com.eloapp",
-  "versionName": "0.9.2-rc10",
-  "versionCode": 50,
+  "versionName": "0.9.2-rc15",
+  "versionCode": 55,
   "minimumVersionCode": 46,
-  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc10/app-android-release-0.9.2-rc10.apk",
-  "sha256": "42C31824D74A4DBBB3994E1A8D2F380A7CE6D90BED699F83EC875305B9875897",
-  "sizeBytes": 26866181,
+  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc15/app-android-release-0.9.2-rc15.apk",
+  "sha256": "722A648719A2B2D93407FF74E923DB7C665B173D35E8FD98497D5881B4D0C342",
+  "sizeBytes": 26868329,
   "signingCertificateSha256": "13D2FB5E37FCE7D69604771E97281ED5A92B7C33E51012152E9D3BCC6ED06FC2",
   "changes": [
-    "Corrige a abertura: o app não fica mais parado em \"Preparando seu Elo\".",
-    "Se a instalação não abrir sozinha, toque na notificação do download.",
-    "Recanto: qualidade Ultra mais leve."
+    "Recanto: veja seu par e joguem juntos na mesma fazenda.",
+    "Arraste a bolha do par e toque para convidar ou entrar.",
+    "O portal acompanha quando a fazenda do par fica disponível."
   ]
 }
