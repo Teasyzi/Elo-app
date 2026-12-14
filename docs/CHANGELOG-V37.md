@@ -895,3 +895,8 @@ Sintaxe, build web e 116 testes unitários passaram. A experiência completa ain
 ### Recanto ao vivo · compras, construções e decoração da visita (14/12/2026)
 
 A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, construir e decorar o quintal e os interiores. O aparelho do dono aplica os preços, o estoque, as regras de posição e as colisões, e sincroniza o resultado com a visita. A alteração do modelo da casa exige guardar os móveis primeiro. O ciclo de descarte da vila foi corrigido após o teste em dois perfis do Edge identificar uma falha na travessia do portal.
+### Publicação faseada 0.9.2-rc7 (14/12/2026)
+
+- APK 47 publicado como pré-lançamento opcional em https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc7, SHA-256 2EDF280BB176115548CA6ADBA725675F474574F5191AE898E8A93B50A17DC684, 26.866.401 bytes. android-version.json aponta para ele com mínima 46.
+- Worker publicado como 84be18de-f6fc-4f32-b9aa-609f1a2db8cc, com MIN_ANDROID_VERSION=0 e RECANTO_LIVE=off. A web foi publicada a partir de db31980 pelo workflow 49305755085.
+- O teste externo confirmou colheita sincronizada e seis pulos vistos no celular, usando uma fazenda e perfis de teste no Miniflare. Ainda falta instalar o APK 47 sobre o rc6 e validar a partida de 15 minutos em dois aparelhos antes de subir a mínima e habilitar o ao vivo.
