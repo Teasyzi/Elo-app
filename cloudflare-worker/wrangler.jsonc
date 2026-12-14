@@ -7,7 +7,7 @@
     "FIREBASE_PROJECT_ID": "elo-app-82e6e",
     "ALLOWED_ORIGIN": "*",
     "MIN_ANDROID_VERSION": 0,
-    "RECANTO_LIVE": "7501"
+    "RECANTO_LIVE": "on"
   },
   "durable_objects": {
     "bindings": [{ "name": "RECANTO_ROOM", "class_name": "RecantoRoom" }]
