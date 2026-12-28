@@ -1080,3 +1080,9 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - As Rules e o `android-version.json` não mudaram. **O APK no ar (RC17) não tem estas correções:** se a mesma conta jogar nele e na web, o APK ainda pode gravar por cima da fazenda mais nova.
 - Falta conferir com uma conta de verdade.
 - Para voltar: `git push --force origin 18e7519:main` e, em `cloudflare-worker`, `npx wrangler rollback 6aa12804-1746-4028-b156-078661fa9320`.
+
+### RC18 local · correções do Recanto no APK (28/12/2026, não publicado)
+
+- Primeiro APK com a auditoria do Recanto: dois aparelhos sem perder progresso, cenário fora da tela sem desenhar e a visita com sementes, energia e moedas. O código do app é o mesmo da web no ar (`bed5b50`).
+- APK `0.9.2-rc18` (58) passou nas quatro verificações de abertura e usa o certificado do manifesto. SHA-256 `233C62AA0EDD3B84202CD790371CA3682FA10E2E0D27D88C715E3675598B3A2C`, 26.766.148 bytes, em `android/app/build/outputs/apk/release/app-android-release-0.9.2-rc18.apk` (notebook).
+- **Falta abrir num celular.** Só depois criar a Release e mudar o `android-version.json`, que segue oferecendo a RC17.

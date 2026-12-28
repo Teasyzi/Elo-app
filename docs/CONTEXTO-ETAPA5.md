@@ -267,7 +267,7 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 
 ## 9. Versões
 - `ELO_WEB_VERSION = '37.0-rc1'`; `ELO_WHATSNEW_VERSION = '37.0'`.
-- APK `versionCode 57`, `versionName 0.9.2-rc17` (chave `elo-release.jks`); mínimo obrigatório 46. O 56 foi só uma compilação local.
+- APK no código: `versionCode 58`, `versionName 0.9.2-rc18` (chave `elo-release.jks`), **gerado e ainda não publicado**. No ar: `0.9.2-rc17` (57), mínimo obrigatório 46. O 56 foi só uma compilação local.
 
 ## 10. Preferências do usuário
 - Conversa em português (Brasil).
@@ -314,7 +314,7 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 - As mudanças locais de 11/12 no salvamento da fazenda, feitas no notebook antes de juntar a `main`, estão num `git stash` local. A versão publicada na rc6 já resolve o mesmo problema de outra forma.
 
 ## 13. Auditoria do Recanto (28/12/2026)
-- ✅ **Correções publicadas na web (`bed5b50`) e no Worker (`e9822196`) em 28/12/2026** (fim do `docs/CHANGELOG-V37.md`, com o caminho para voltar, e `docs/RECANTO-DO-ELO.md` §28.52). Rules não mudaram. **Falta gerar um APK novo:** a RC17 não tem estas correções e ainda pode gravar por cima da fazenda mais nova.
+- ✅ **Correções publicadas na web (`bed5b50`) e no Worker (`e9822196`) em 28/12/2026** (fim do `docs/CHANGELOG-V37.md`, com o caminho para voltar, e `docs/RECANTO-DO-ELO.md` §28.52). Rules não mudaram. **A RC18 já foi gerada e falta abrir num celular:** a RC17, que está no ar, não tem estas correções e ainda pode gravar por cima da fazenda mais nova.
 - **Medido no notebook** (Intel Iris Xe, 900×500, fazenda desenvolvida; mil triângulos por quadro e tempo mediano):
 
 | Lugar | Baixo | Médio | Alto |
