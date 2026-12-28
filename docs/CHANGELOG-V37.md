@@ -986,7 +986,7 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - O usuário confirmou que instalou a RC15 final num celular, abriu o Recanto e viu a bolha sem emotes solo ou em conjunto. Autorizou a distribuição pública e a liberação do Recanto ao vivo. O manifesto passa a oferecer a RC15 opcionalmente, com versão mínima 46.
 - Publicação concluída em 14/12/2026. Web no GitHub Pages pelo [deploy da RC15](https://github.com/Teasyzi/Elo-app/actions/runs/49379885660), a partir de `a760e29`. Worker `63d2aba6-7fcf-425f-b585-f00e512be437` com `RECANTO_LIVE="on"` e `MIN_ANDROID_VERSION=0`. Para restringir o ao vivo novamente ao piloto, republicar o Worker com `RECANTO_LIVE="7501"`.
 
-### Auditoria do app · avatar, piscadas, cache e Chama (28/12/2026, na web; falta o APK)
+### Auditoria do app · avatar, piscadas, cache e Chama (28/12/2026, na web e na RC17)
 
 - **O criador de avatar quebrava sempre** desde `cbd2780` (10/12), com "Não foi possível carregar o criador". A API da DiceBear não tinha problema: as 100 opções do criador respondem. O erro era no app, que passava cada campo sem o nome. As opções, abas e cores agora ficam em `src/profile/avatar-options.js`, com teste.
 - **Salvar só o nome ou a foto apagava o personagem.** Com o criador quebrado, o perfil gravava as opções vazias por cima de cabelo, roupa e cores. O personagem só vai para a conta quando a pessoa mexe nele. Quem salvou o perfil nesse período precisa refazer o avatar: as opções antigas não ficaram guardadas.
@@ -997,7 +997,7 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - **Servidor de desenvolvimento:** `scripts/skin-assets.mjs` acha as skins a partir da pasta do projeto, e não da pasta de onde o Vite foi chamado.
 - Conferido: unitários 133/133, Worker 45/45, Rules 30/30, `npm run check` e `npm run build`. No navegador, com perfil fictício e sem login, abriram as seis abas e 23 janelas do app. Falta conferir com uma conta de verdade e no APK.
 
-### Novo criador de personagem (28/12/2026, na web; falta o APK)
+### Novo criador de personagem (28/12/2026, na web e na RC17)
 
 - **Tela cheia, no desenho aprovado pelo usuário.** O avatar fica num palco com a cor da roupa, e cada opção aparece no próprio personagem. Tem cores à mostra, cor livre, desfazer, sortear, "Ver com seu par" e a pergunta antes de sair sem salvar. O botão voltar do Android e do navegador fecha o criador, não o app. Arquivos: `src/profile/avatar-creator.js` e `src/styles/criador.css`. Saiu o editor de listas, com o CSS dele.
 - **O avatar é desenhado no app** (`src/profile/avatar-draw.js`), com `@dicebear/core` 10.7.2 e `@dicebear/styles` 10.6.0, 69 KB compactados num arquivo próprio. Funciona sem internet e não manda mais o ID da conta à DiceBear. Em 15 casos comparados com a API o desenho saiu igual. A versão 11 muda o desenho: não atualizar sem conferir.
@@ -1008,7 +1008,7 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - Careca no app começa careca no Recanto.
 - Conferido: unitários 138/138, Worker 45/45, Rules 30/30, `npm run check` e `npm run build`. No navegador, com perfil fictício e o banco local de testes (com as Rules do projeto): salvar, sair sem salvar, sem internet, voltar, sortear, celular pequeno, deitado, computador e tema claro. Falta conferir com uma conta de verdade e no APK.
 
-### Criador: 38 peças novas e cabelo de duas cores (28/12/2026, na web; falta o APK)
+### Criador: 38 peças novas e cabelo de duas cores (28/12/2026, na web e na RC17)
 
 - **Peças desenhadas para o Elo, aprovadas pelo usuário** (`src/profile/avatar-pieces.js`): 8 cabelos, 5 barbas, 4 óculos, 6 estampas (com meio coração para cada um do casal) e três partes novas, Brincos (4), Detalhes (6) e Enfeites (5). O cabelo ganhou seis combinações de duas cores. O sorteio também usa tudo isso, com moderação.
 - **Nenhum avatar salvo muda.** Quem não usa peça nova é desenhado pelo estilo original, porque peças a mais mudariam o sorteio de quem salvou poucas opções. O estilo completo só é montado quando alguém usa uma peça do Elo.
@@ -1026,7 +1026,7 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - Antes: unitários 145/145, Worker 45/45, Rules 30/30, `npm run check` e `npm run build`. Depois, no site no ar: num Edge com perfil novo, o Service Worker instalou e a tela de login abriu também sem internet; o criador abriu com um perfil fictício, com as 11 partes e os 43 cabelos (contando Careca). Falta conferir com uma conta de verdade.
 - Para voltar: `git push --force origin a760e29:main` e, em `cloudflare-worker`, `npx wrangler rollback 63d2aba6-7fcf-425f-b585-f00e512be437`.
 
-### Auditoria do app · segurança, dados e peso (28/12/2026, na web e no Worker; falta o APK)
+### Auditoria do app · segurança, dados e peso (28/12/2026, na web, no Worker e na RC17)
 
 - **Uma conta podia rodar código no app do par.** Reações, fotos do perfil e o campo `id` de mensagens, momentos e cápsulas iam para a tela sem limpeza. No banco local, uma cápsula preparada rodava só de abrir a Início. Agora:
   - o id é sempre o do documento, nunca um campo que outra pessoa escreveu, e reação só vale se for um emoji (`src/core/live-list.js`). **Lista nova do Firestore usa `docsWithId`**, não `{ id: d.id, ...d.data() }`;
@@ -1048,8 +1048,10 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - Visto na conferência, e já existia: na primeira visita, uns 3 s depois de o login aparecer, a página recarrega sozinha, porque o Service Worker assume o controle (`controllerchange`, em `index.html`).
 - Para voltar: `git push --force origin 4310e56:main` e, em `cloudflare-worker`, `npx wrangler rollback 35734560-4ae1-4aa3-9c44-cfd36e04b7e9`.
 
-### RC17 local · criador de avatar e auditoria no APK (28/12/2026, não publicado)
+### RC17 · criador de avatar e auditoria no APK (28/12/2026)
 
 - Primeiro APK com o criador novo, o personagem que não se apaga ao salvar o nome e as correções da auditoria. O número 56 (RC16) já foi usado numa compilação local de 14/12.
 - APK `0.9.2-rc17` (57) passou nas quatro verificações de abertura e usa o certificado do manifesto. SHA-256 `5ECAD4CFB85E96E23988F5387032C7E1305057589363B953A2D8E84EEDBCA770`, 26.764.768 bytes, em `android/app/build/outputs/apk/release/app-android-release-0.9.2-rc17.apk` (notebook).
-- **Falta abrir num celular.** Só depois criar a Release e mudar o `android-version.json`, que segue oferecendo a RC15.
+- O usuário abriu a RC17 no celular e autorizou a publicação. O arquivo da [Release RC17](https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc17) foi baixado e o SHA-256 conferiu.
+- **Publicada em 28/12/2026.** A `main` foi de `dcbbbfd` para `18e7519`, e o `android-version.json` oferece a RC17 (57) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52346792322). A atualização é opcional, com versão mínima 46: **quem não atualizar continua com o criador antigo e as falhas da auditoria.**
+- Para voltar: restaurar o `android-version.json` de `dcbbbfd` (RC15) na `main`. Quem já instalou a RC17 fica nela, porque o Android não instala uma versão menor por cima.

@@ -218,7 +218,7 @@ Na pasta que você abrir no Claude Code, crie `.claude/launch.json` ajustando os
 
 - **Emulador:** `firebase emulators:start --only firestore --project demo-elo`, de dentro do repositório, com JDK 21 no PATH. Ao terminar, libere as portas 8080, 4000, 4400, 4500 e 9150.
 - Neste PC, o Firebase CLI fica em `Elo-NEW/.tools/node_modules/.bin/firebase.cmd` e, desde 10/12, também global no Node da Área de Trabalho (`firebase`, 15.39). Não use `npx firebase`.
-- Sem GitHub CLI no notebook: a Release do APK foi criada pela API do GitHub com o login do `git` (`git credential fill`), enviando o JSON por arquivo (acentos na linha de comando quebram o JSON).
+- O notebook tem o GitHub CLI (`gh`), já conectado (visto em 28/12/2026): `gh release create`. Antes, a Release do APK era criada pela API do GitHub com o login do `git` (`git credential fill`), enviando o JSON por arquivo (acentos na linha de comando quebram o JSON).
 
 ## 6. Testar o Recanto no celular (sem publicar)
 1. `npm run build`, depois suba o `elo-preview` (porta 4173, com `--host 127.0.0.1`).
@@ -267,7 +267,7 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 
 ## 9. Versões
 - `ELO_WEB_VERSION = '37.0-rc1'`; `ELO_WHATSNEW_VERSION = '37.0'`.
-- APK `versionCode 45`, `versionName 0.9.2-rc5` (chave nova `elo-release.jks`); mínimo obrigatório 43.
+- APK `versionCode 57`, `versionName 0.9.2-rc17` (chave `elo-release.jks`); mínimo obrigatório 46. O 56 foi só uma compilação local.
 
 ## 10. Preferências do usuário
 - Conversa em português (Brasil).
@@ -298,14 +298,14 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 **Recanto ao vivo geral e RC15 (14/12/2026).** Web e manifesto no `main` em `a760e29`, com GitHub Pages run `49379885660`. Release `v0.9.2-rc15` (55), atualização opcional, mínima 46. Worker `63d2aba6-7fcf-425f-b585-f00e512be437`, `RECANTO_LIVE="on"` e `MIN_ANDROID_VERSION=0`. Emotes solo e em conjunto desativados no cliente e no Worker. Para limitar o ao vivo ao piloto novamente, republique com `RECANTO_LIVE="7501"`.
 
 ## 12. Auditoria do app (28/12/2026)
-- ✅ **Web e Worker publicados em 28/12/2026** a partir de `dcbbbfd` (fim do `docs/CHANGELOG-V37.md`, com o caminho para voltar): criador de avatar, personagem apagado ao salvar o nome, piscadas, cache da web, Chama e a auditoria de segurança, dados e peso. **Falta publicar o APK:** a RC17 (57) está gerada e conferida no notebook, esperando o teste num celular. A RC15 no ar ainda tem o criador quebrado e apaga o personagem ao salvar o nome.
+- ✅ **Web e Worker publicados em 28/12/2026** a partir de `dcbbbfd` (fim do `docs/CHANGELOG-V37.md`, com o caminho para voltar): criador de avatar, personagem apagado ao salvar o nome, piscadas, cache da web, Chama e a auditoria de segurança, dados e peso. **APK 0.9.2-rc17 (57) publicado no mesmo dia**, opcional, com versão mínima 46. Quem ainda usa a RC15 tem o criador quebrado e apaga o personagem ao salvar o nome.
 - **Novo criador de personagem na web.** O avatar é desenhado no app, sem a API da DiceBear. A correção do Worker (`elo.switch` perdia o avatar) também está no ar.
 - **38 peças nossas e o cabelo de duas cores já estão no criador.** As formas ficam em `src/profile/avatar-pieces.js`; nomes, substitutas e formato salvo, em `src/profile/avatar-options.js`. Para criar outra peça:
   - Desenhar em `avatar-pieces.js` e dar nome e substituta em `avatar-options.js`. Os testes de `tests/perfil-avatar.test.mjs` cobram as duas coisas.
   - Nunca somar peças ao estilo original: elas mudam o avatar de quem salvou poucas opções (177 de 200 no teste).
   - Nenhuma chave salva pode terminar em `Color` sem ser uma cor simples: as versões antigas mandam tudo para a API, que recusaria o desenho.
   - O Worker aceita até 30 opções por personagem; o mais completo usa 25.
-- **Auditoria de segurança, dados e peso publicada na web e no Worker** (detalhes no fim do changelog); falta o APK. Listas do Firestore usam `docsWithId` (`src/core/live-list.js`), e `data-click` só chama função do app.
+- **Auditoria de segurança, dados e peso publicada na web, no Worker e no APK rc17** (detalhes no fim do changelog). Listas do Firestore usam `docsWithId` (`src/core/live-list.js`), e `data-click` só chama função do app.
 - **Ficou para decidir:**
   - Na primeira visita à web, a página recarrega sozinha uns 3 s depois de o login aparecer. Basta não recarregar quando ainda não havia Service Worker (`index.html`).
   - Reduzir as duas fontes de ícones que sobram (282 KB) às letras usadas. Precisa de uma dependência de desenvolvimento nova.
