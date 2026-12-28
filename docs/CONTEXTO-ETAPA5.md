@@ -298,15 +298,16 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 **Recanto ao vivo geral e RC15 (14/12/2026).** Web e manifesto no `main` em `a760e29`, com GitHub Pages run `49379885660`. Release `v0.9.2-rc15` (55), atualização opcional, mínima 46. Worker `63d2aba6-7fcf-425f-b585-f00e512be437`, `RECANTO_LIVE="on"` e `MIN_ANDROID_VERSION=0`. Emotes solo e em conjunto desativados no cliente e no Worker. Para limitar o ao vivo ao piloto novamente, republique com `RECANTO_LIVE="7501"`.
 
 ## 12. Auditoria do app (28/12/2026)
-- ✅ **Web e Worker publicados em 28/12/2026** a partir de `4310e56` (fim do `docs/CHANGELOG-V37.md`, com o caminho para voltar): criador de avatar, personagem apagado ao salvar o nome, piscadas, cache da web e Chama. **Falta o APK:** a RC15 no ar ainda tem o criador quebrado e apaga o personagem ao salvar o nome.
+- ✅ **Web e Worker publicados em 28/12/2026** a partir de `dcbbbfd` (fim do `docs/CHANGELOG-V37.md`, com o caminho para voltar): criador de avatar, personagem apagado ao salvar o nome, piscadas, cache da web, Chama e a auditoria de segurança, dados e peso. **Falta o APK:** a RC15 no ar ainda tem o criador quebrado e apaga o personagem ao salvar o nome.
 - **Novo criador de personagem na web.** O avatar é desenhado no app, sem a API da DiceBear. A correção do Worker (`elo.switch` perdia o avatar) também está no ar.
 - **38 peças nossas e o cabelo de duas cores já estão no criador.** As formas ficam em `src/profile/avatar-pieces.js`; nomes, substitutas e formato salvo, em `src/profile/avatar-options.js`. Para criar outra peça:
   - Desenhar em `avatar-pieces.js` e dar nome e substituta em `avatar-options.js`. Os testes de `tests/perfil-avatar.test.mjs` cobram as duas coisas.
   - Nunca somar peças ao estilo original: elas mudam o avatar de quem salvou poucas opções (177 de 200 no teste).
   - Nenhuma chave salva pode terminar em `Color` sem ser uma cor simples: as versões antigas mandam tudo para a API, que recusaria o desenho.
   - O Worker aceita até 30 opções por personagem; o mais completo usa 25.
-- **Auditoria de segurança, dados e peso corrigida na `feat/etapa5`, ainda não publicada** (web e Worker; detalhes no fim do changelog). Listas do Firestore usam `docsWithId` (`src/core/live-list.js`), e `data-click` só chama função do app.
+- **Auditoria de segurança, dados e peso publicada na web e no Worker** (detalhes no fim do changelog); falta o APK. Listas do Firestore usam `docsWithId` (`src/core/live-list.js`), e `data-click` só chama função do app.
 - **Ficou para decidir:**
+  - Na primeira visita à web, a página recarrega sozinha uns 3 s depois de o login aparecer. Basta não recarregar quando ainda não havia Service Worker (`index.html`).
   - Reduzir as duas fontes de ícones que sobram (282 KB) às letras usadas. Precisa de uma dependência de desenvolvimento nova.
   - Reforçar as Rules: reação curta, `id` igual ao do documento e conversa entre Elos só enquanto são amigos (hoje um ex-amigo ainda consegue escrever no banco, mas o app não mostra).
   - Ao encerrar um Elo, a conversa com Elos amigos continua no banco, porque também é do outro casal.

@@ -1026,15 +1026,24 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - Antes: unitários 145/145, Worker 45/45, Rules 30/30, `npm run check` e `npm run build`. Depois, no site no ar: num Edge com perfil novo, o Service Worker instalou e a tela de login abriu também sem internet; o criador abriu com um perfil fictício, com as 11 partes e os 43 cabelos (contando Careca). Falta conferir com uma conta de verdade.
 - Para voltar: `git push --force origin a760e29:main` e, em `cloudflare-worker`, `npx wrangler rollback 63d2aba6-7fcf-425f-b585-f00e512be437`.
 
-### Auditoria do app · segurança, dados e peso (28/12/2026, `feat/etapa5`, não publicado)
+### Auditoria do app · segurança, dados e peso (28/12/2026, na web e no Worker; falta o APK)
 
 - **Uma conta podia rodar código no app do par.** Reações, fotos do perfil e o campo `id` de mensagens, momentos e cápsulas iam para a tela sem limpeza. No banco local, uma cápsula preparada rodava só de abrir a Início. Agora:
   - o id é sempre o do documento, nunca um campo que outra pessoa escreveu, e reação só vale se for um emoji (`src/core/live-list.js`). **Lista nova do Firestore usa `docsWithId`**, não `{ id: d.id, ...d.data() }`;
   - os botões (`data-click`) só chamam funções do próprio app, nunca as do navegador, como `eval`. Uma função criada com `.bind()` é recusada: usar `() => …`.
 - **Mensagem apagada some na hora para os dois**, também da busca, das mídias e do histórico já aberto. Antes ficava na tela até reabrir o app, inclusive para quem apagou várias de uma vez. Momentos também.
-- **Encerrar o Elo apaga também** o texto das cápsulas, o cartão e o mural que os amigos veem. Antes ficavam no banco, apesar do "Encerrar e apagar tudo". Vale para quem encerrar depois que o Worker for publicado.
+- **Encerrar o Elo apaga também** o texto das cápsulas, o cartão e o mural que os amigos veem. Antes ficavam no banco, apesar do "Encerrar e apagar tudo". Vale para quem encerrar a partir da versão `6aa12804` do Worker.
 - **Sair e entrar na conta sem recarregar** parava as novidades das conversas com amigos, e o mural da conta anterior continuava na memória. O mesmo ao trocar de Elo.
 - **Leituras à toa:** no Android, com o APK instalado, o app aberto pelo navegador relia os registros de notificação a cada 15 s. São duas leituras por abertura agora.
 - **Pergunta do dia com apóstrofo** não salvava a resposta.
 - **Abertura mais leve:** o CSS foi de 650 para 468 KB, e saiu um arquivo de ícones de 147 KB que nada usava. O build guarda só os ícones citados em `src/`, `shared/` e `index.html` (229 de 1.530 em cada estilo); no servidor de desenvolvimento ficam todos. O site ganhou o ícone da aba, que dava 404.
 - Conferido: unitários 154/154, Worker 45/45, Rules 30/30, `npm run check` e `npm run build`. No navegador, com casal fictício e o banco local, um roteiro abriu as abas, os botões e as janelas duas vezes (nos cartões repetidos da Loja, uma amostra): com valores maldosos, nada rodou; com dados normais, nenhum erro novo. O Recanto não entrou no roteiro. Falta conferir com uma conta de verdade e no APK.
+
+### Web e Worker publicados com a auditoria (28/12/2026)
+
+- Autorizado pelo usuário. A `main` avançou de `4310e56` para `dcbbbfd`, sem reescrever histórico, e o [deploy do GitHub Pages](https://github.com/Teasyzi/Elo-app/actions/runs/52341229882) terminou sem erros. Cache do Service Worker: `elo-v37-0-rc1-8dd2de75`.
+- Worker `6aa12804-1746-4028-b156-078661fa9320`, com `RECANTO_LIVE="on"` e `MIN_ANDROID_VERSION=0`, como antes. Sem login, as rotas recusam o acesso: 401 nas principais, 405 em `/media` por POST, 426 em `/recanto/live` e 500 "Token de ação inválido" em `/notification-action`.
+- As Rules e o `android-version.json` não mudaram. **O APK no ar (RC15) ainda tem as falhas desta auditoria e o criador antigo.**
+- Conferido no site no ar: os arquivos são iguais aos do build testado, e a tela de login abriu em três perfis novos do Edge e também sem internet, sem erros. Falta conferir com uma conta de verdade.
+- Visto na conferência, e já existia: na primeira visita, uns 3 s depois de o login aparecer, a página recarrega sozinha, porque o Service Worker assume o controle (`controllerchange`, em `index.html`).
+- Para voltar: `git push --force origin 4310e56:main` e, em `cloudflare-worker`, `npx wrangler rollback 35734560-4ae1-4aa3-9c44-cfd36e04b7e9`.
