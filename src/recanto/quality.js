@@ -31,6 +31,7 @@ export function parseQualitySetting(saved) {
         pref: saved?.pref === 'auto' || valid(saved?.pref) ? saved.pref : 'auto',
         resolved: valid(saved?.resolved) ? saved.resolved : null,
         clothingMotionHigh: saved?.clothingMotionHigh !== false,
+        showFps: saved?.showFps === true,
         trying: saved?.trying === 'ultra' ? 'ultra' : null,
         ultraOk: saved?.ultraOk !== false
     };

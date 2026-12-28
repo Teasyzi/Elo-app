@@ -598,6 +598,9 @@ function controlCharacter(rig) {
             else if (mood === 'no') act('No', { speed: 1.5, upTo: 1.9 });
             else if (mood === 'yes') act('Yes', { speed: 1.4, upTo: 1.8 });
         },
+        // Versão leve para quem está longe (só o boneco do Elo tem).
+        lighten: async () => rig.lighten?.(),
+        setFar: far => rig.setFar?.(far),
         // Para a ação. hold: continua com a ferramenta na mão (o ferreiro olhando a peça).
         rest: (hold = false) => { endShot(FADE, hold); if (!hold) holdProp(null); },
         // Em que segundo está esta ação agora; -1 se não está tocando.

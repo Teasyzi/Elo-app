@@ -1089,3 +1089,14 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - **Publicada em 28/12/2026.** A `main` foi de `bed5b50` para `2309c61`, e o `android-version.json` oferece a RC18 (58) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52355143903). A atualização é opcional, com versão mínima 46: **quem continuar na RC17 ainda pode gravar por cima da fazenda mais nova.**
 - Falta saber do celular: fluidez na fazenda e na vila, e a troca entre dois aparelhos com uma conta de verdade.
 - Para voltar: restaurar o `android-version.json` de `bed5b50` (RC17) na `main`. Quem já instalou a RC18 fica nela, porque o Android não instala uma versão menor por cima.
+
+### Recanto mais leve na vila e na abertura (28/12/2026, não publicado)
+
+Melhorias 2, 3 e 4 da lista aprovada pelo usuário, na `feat/etapa5`. Não mexem no Worker nem nas Rules.
+
+- **Moradores mais leves de longe:** a mais de 10 m da câmera, cada morador usa menos da metade dos triângulos (Lina, de 23 mil para 10 mil). De perto e na conversa volta o modelo inteiro. Comparados lado a lado na distância da troca, não dá para ver diferença. Triângulos por quadro na vila, antes e depois: Baixo de 123–230 mil para 97–146 mil; Médio de 139–333 mil para 112–179 mil; Alto de 240–525 mil para 203–324 mil. Os números mudam um pouco com a hora, porque os moradores andam.
+- **Móveis só ao entrar em casa:** a primeira abertura baixa 4,4 MB em vez de 6,2 MB. Na primeira entrada, o botão mostra "Abrindo a casa…" e a pessoa entra quando os móveis chegam, ou depois de 6 s. Sem internet, ela entra, vê o aviso e o jogo tenta de novo na próxima vez. Sem os móveis carregados não dá para decorar, porque o jogo não saberia o tamanho deles.
+- **Jogando com o par,** os móveis carregam assim que ele chega, porque é o aparelho do dono que confere a decoração. Testado com dois navegadores: o par decorou a casa sem o dono entrar nela.
+- **Chegada na vila:** a pessoa aparece mais à frente, e o portão não a esconde. Na volta, "Voltar para a fazenda" já aparece antes do portão.
+- **Contador de quadros** escondido por padrão. Liga em Configurações, "Mostrar os quadros por segundo".
+- Conferido no navegador, sem erros no console. **Não conferido:** celular de verdade.

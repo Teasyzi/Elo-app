@@ -44,9 +44,15 @@ test('tempo com o jogo pausado não entra na amostra anterior', () => {
 
 test('uma tentativa pendente fica no Alto no próximo início', () => {
     const setting = parseQualitySetting({ pref: 'ultra', resolved: 'ultra', trying: 'ultra', clothingMotionHigh: false });
-    assert.deepEqual(recoverQualitySetting(setting), { pref: 'high', resolved: 'high', trying: null, ultraOk: false, clothingMotionHigh: false });
+    assert.deepEqual(recoverQualitySetting(setting), { pref: 'high', resolved: 'high', trying: null, ultraOk: false, clothingMotionHigh: false, showFps: false });
     assert.equal(recoverQualitySetting(parseQualitySetting({ pref: 'ultra', resolved: 'ultra' })).pref, 'ultra');
     assert.equal(recoverQualitySetting(parseQualitySetting({ pref: 'auto', resolved: 'high' })).pref, 'auto');
+});
+
+test('o contador de quadros só aparece para quem ligou', () => {
+    assert.equal(parseQualitySetting(null).showFps, false);
+    assert.equal(parseQualitySetting({ pref: 'high' }).showFps, false);
+    assert.equal(parseQualitySetting({ pref: 'high', showFps: true }).showFps, true);
 });
 
 test('aviso usa o nome da GPU integrada quando o WebGL o entrega', () => {

@@ -18,6 +18,7 @@ import { createPaths, gapTo } from './vila-caminhos.js';
 const RUN = 2.7, SIT_TIME = 1.2, STAND_TIME = 0.8;  // m/s e segundos
 const LINE_TIME = 3.5, FIRE_TURN = 25;              // segundos de cada fala; de quanto em quanto tempo começa um papo na fogueira
 const THOUGHT_TURN = 14, HEAR = 7.5, READ = 13;     // pensamentos; até que distância aparecem; até onde os balões são lidos
+const NEAR = 9.5, FAR = 10.5;                       // distância da câmera (m) em que troca entre o modelo inteiro e o leve
 const { sin, cos, min, max, hypot, atan2, floor } = Math;
 const smooth = k => { const x = min(1, max(0, k)); return x * x * (3 - 2 * x); };
 const turnTo = (from, to, k) => from + atan2(sin(to - from), cos(to - from)) * min(1, k);
@@ -227,7 +228,9 @@ export function createVillagers({ ctx, group, origin, talks }) {
 
     // ---------- Um quadro de cada morador ----------
     const step = (n, dt, now, player, far) => {
-        const c = n.character, p = n === talks()?.npc ? talks().player : null, seat = c.sit && n.place.seat, inScene = scene?.pair.includes(n);
+        const c = n.character, eye = ctx.eye(), away = hypot(eye.x - origin.x - n.x, eye.y, eye.z - origin.z - n.z);
+        if (n.far ? away < NEAR : away > FAR) c.setFar?.(n.far = !n.far);
+        const p = n === talks()?.npc ? talks().player : null, seat = c.sit && n.place.seat, inScene = scene?.pair.includes(n);
         let moving = false, speed = 0, want = null;
         if (p) {
             // Na conversa com quem joga: para, larga a ferramenta e vira. Sentada ou pescando, fica como está.
@@ -313,6 +316,7 @@ export function createVillagers({ ctx, group, origin, talks }) {
             character.group.scale.setScalar(n.person.size); character.group.visible = false;
             n.tag = new THREE.Group(); n.tag.add(n.plate = makePlate(n.person)); character.group.add(n.tag); group.add(character.group);
             n.character = character;
+            character.lighten?.().then(() => { n.far = false; }).catch(error => console.warn('Recanto: morador sem versão leve', error));
         };
         const worker = async () => { while (queue.length && !disposed) await one(queue.shift()); };
         // Dois por vez: cinco pessoas chegando juntas causavam um engasgo no notebook.

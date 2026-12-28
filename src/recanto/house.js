@@ -322,6 +322,8 @@ export function createHouses(ctx) {
         if (!assetsPromise) assetsPromise = loadInteriorAssets().then(a => { assets = a; houses.forEach(H => H.rebuild()); relayoutAll(); return a; }).catch(e => { assetsPromise = null; throw e; });
         return assetsPromise;
     };
+    // Espera os móveis para entrar: true (chegaram), 'slow' (vão aparecer depois) ou false (não deu).
+    const furnished = () => Promise.race([preload().then(() => true), new Promise(r => setTimeout(r, 6000, 'slow'))]).catch(() => false);
 
     // Móveis que não cabem mais (casa trocada, save antigo) vão para Guardados.
     const relayout = H => {
@@ -538,6 +540,8 @@ export function createHouses(ctx) {
     // ---------- Decorar ----------
     const setDecor = on => {
         if (on && ctx.canEdit?.() === false) return;
+        // Sem os modelos não dá para saber o tamanho de cada móvel.
+        if (on && !assets) { toast('Os móveis ainda estão chegando.'); preload().catch(() => toast('Os móveis não carregaram. Confira a internet.')); return; }
         decor.on = on && !!cur; decor.wall = null; decor.mode = 'idle'; decor.sel = -1; decor.ghost = null; decor.from = -1;
         if (!decor.on) panel.open = false;
         cur?.buildFurniture(); refreshMarks(); renderHud(); renderPanel();
@@ -836,7 +840,7 @@ export function createHouses(ctx) {
         get decorating() { return !!cur && decor.on; },
         get panelOpen() { return panel.open; },
         get stage() { return stage(); },
-        preload, sync, collide, update, floorPoint, tap, nearWardrobe, nearDoorOutside, nearDoorInside, walkIn, walkOut, hasWardrobe,
+        preload, furnished, get ready() { return !!assets; }, sync, collide, update, floorPoint, tap, nearWardrobe, nearDoorOutside, nearDoorInside, walkIn, walkOut, hasWardrobe,
         enterPlot: (pid, player) => { const H = houses.get(pid); if (H) walkIn(H, player); },
         // Ponto em frente à porta (lado de fora) e para onde a porta olha: o dono fica ali na visita (bloco D1).
         doorOf: pid => { const H = houses.get(pid); return H ? { ...doorSpot(H, false), front: H.plot.front, x0: H.cx - H.model().w / 2, x1: H.cx + H.model().w / 2 } : null; },

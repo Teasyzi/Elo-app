@@ -34,7 +34,7 @@ export const VILA_ORIGIN = { x: 0, z: 170 };
 
 // Pontos (coordenadas da vila; somadas a VILA_ORIGIN).
 const SPOTS = {
-    gate: { x: 0, z: 17.6, r: 1.9 },
+    gate: { x: 0, z: 16.2, r: 2.6 }, // a volta já aparece antes do portão, que esconde quem está embaixo dele
     feira: { x: 6.1, z: 1, r: 2.5 },
     mural: { x: 2.4, z: 10.6, r: 1.8 },
     inn: { x: 0, z: -5, r: 1.8 },
@@ -44,7 +44,7 @@ const SPOTS = {
 };
 // Palco das fotos: onde a pessoa fica (à frente do centro) e a altura do piso.
 export const PHOTO_STAGE = { z: 0.95, y: 0.168 };
-export const VILA_SPAWN = { x: VILA_ORIGIN.x, z: VILA_ORIGIN.z + 15.6 };
+export const VILA_SPAWN = { x: VILA_ORIGIN.x, z: VILA_ORIGIN.z + 12.4 }; // longe do portão, que fica entre a câmera e quem chega
 
 // Portão da fazenda: no fim da estrada principal (lado leste).
 export const FARM_GATE = { x: 21.6, z: -1.6, r: 1.9 };

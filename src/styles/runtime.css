@@ -287,6 +287,7 @@ body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(button,
 .recanto-btn.is-small{width:2rem;height:2rem;font-size:.9rem;box-shadow:none;background:rgba(15,23,42,.06)}
 .recanto-chip{padding:.45rem .75rem;border-radius:999px;background:rgba(255,255,255,.88);font-size:.72rem;font-weight:800;box-shadow:0 4px 14px rgba(15,23,42,.15);white-space:nowrap}
 .recanto-fps{position:absolute;top:calc(env(safe-area-inset-top,0px) + 4.3rem);right:.7rem;font-size:.6rem;padding:.3rem .55rem;opacity:.85}
+.recanto-fps.is-hidden{display:none}
 .recanto-joystick{position:absolute;left:1.1rem;bottom:calc(env(safe-area-inset-bottom,0px) + 1.4rem);width:8.5rem;height:8.5rem;border-radius:999px;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.6);touch-action:none}
 .recanto-joystick-knob{position:absolute;left:50%;top:50%;width:3.4rem;height:3.4rem;margin:-1.7rem 0 0 -1.7rem;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 4px 14px rgba(15,23,42,.25);pointer-events:none}
 .recanto-action-wrap{position:absolute;right:1.3rem;bottom:calc(env(safe-area-inset-bottom,0px) + 1.6rem);display:flex;flex-direction:column;align-items:center;gap:.35rem}

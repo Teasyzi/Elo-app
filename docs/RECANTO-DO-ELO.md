@@ -1293,3 +1293,9 @@ A visita pode usar a loja, as placas de obra, o quintal e o editor de interiores
 **Cenário repetido (`src/recanto/instance-cull.js`).** Tudo o que passa por `makeInstanced` entra sozinho no corte: antes de cada desenho, só as cópias que aparecem, ou que fazem sombra no que aparece, vão para a placa de vídeo. A conferência roda quando a câmera anda meio metro ou gira 1,5 grau, com folga de 1,5 m. Quem mudar as matrizes ou a quantidade de um lote por fora de `setItems` precisa chamar `trackInstances` de novo. Para mostrar menos cópias, como o capim, use `limitInstances`, e não `mesh.count`. Um lote que se mova sozinho não é acompanhado (hoje nenhum se move).
 
 **Visita.** `is-joined` no `.recanto-root` marca que os dois estão na mesma fazenda ao vivo. Só nesse caso a visita vê moedas, energia, barra de itens e decoração.
+
+### 28.53 · Moradores leves, móveis sob demanda e chegada na vila (28/12/2026)
+
+**Modelo leve (`src/recanto/character-light.js`).** Usa os mesmos pontos do boneco e só troca a lista de triângulos, então pele, roupa e animação continuam iguais. É feito no aparelho com o simplificador que vem no three (43 KB, baixado só na vila). `character.lighten()` prepara e `character.setFar(true)` liga. A troca fica em `vila-moradores.js`: além de 10,5 m da câmera usa o leve, e abaixo de 9,5 m volta o inteiro. Para outro personagem usar, basta chamar as duas funções.
+
+**Móveis (`house.js`).** `house.ready` diz se chegaram, `house.furnished()` espera por eles e `house.preload()` só começa a baixar. Quem precisar do tamanho de um móvel tem de conferir `house.ready` antes: sem o modelo, todo móvel parece ocupar um quadrado.

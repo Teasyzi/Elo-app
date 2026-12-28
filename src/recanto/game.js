@@ -175,7 +175,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             <button class="recanto-btn" data-click="recantoToggleFullscreen()" data-recanto="fullscreen" aria-label="Tela cheia (F11)" title="Tela cheia (F11)"><i class="ph-bold ph-corners-out"></i></button>
             <button class="recanto-btn" data-click="recantoToggleSettings()" aria-label="Configurações"><i class="ph-bold ph-gear-six"></i></button>
         </div>
-        <div class="recanto-chip recanto-fps" data-recanto="fps">-- fps</div>
+        <div class="recanto-chip recanto-fps is-hidden" data-recanto="fps">-- fps</div>
         ${visiting ? `<div class="recanto-visit-banner"><b>Visitando a fazenda de ${escapeText(visit.ownerName || 'seu amor')} 💗</b><small>${VISIT_ALONE}</small></div>` : ''}
         <div class="recanto-live-top" data-live="hud" hidden>
             <button type="button" data-live="toggle" aria-expanded="false" aria-controls="recanto-live-controls"><span class="live-face" data-live="face" aria-hidden="true"></span></button>
@@ -847,6 +847,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         own.energy = energyNow(own);
         own.energyAt = Date.now();
         pairEnergy = next;
+        if (next) house.preload().catch(() => {}); // o aparelho do dono confere os móveis que o par muda
         root.classList.toggle('is-joined', next); // na mesma fazenda, a visita vê energia, moedas, itens e decoração
         if (visiting) mySaver?.touch();
         else saver.touch();
@@ -902,7 +903,19 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         onCoins: () => { coinHold = 0; },
         onBuilt: () => { if (renderer) applyShadowFlags(); if (mailbox) { mailbox.place(); clearFront(); occludersAge = Infinity; } } // paredes novas: sombra, correio e câmera
     });
-    house.preload().catch(e => console.warn('Recanto: móveis indisponíveis', e));
+    // Os móveis (1,9 MB) só vêm na primeira vez que alguém entra. Espera um pouco por eles; sem internet, entra assim mesmo.
+    let entering = false;
+    const enterHouse = door => {
+        if (house.ready) { house.walkIn(door, player); return; }
+        if (entering) return;
+        entering = true;
+        house.furnished().then(got => {
+            entering = false;
+            if (!root.isConnected || house.inside || inVila || house.nearDoorOutside(player) !== door) return; // saiu da porta
+            house.walkIn(door, player);
+            if (!got) toast('Os móveis não carregaram. Confira a internet e entre de novo.');
+        });
+    };
     let fieldRects = unlockedFieldRects(save);
     const estate = createEstate({
         scene, lambert, ground, root, toast, sfx, persist, sharedEdit,
@@ -978,6 +991,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         updateCoins: () => updateCoins(),
         progressOrder: (type, cropId, n) => progressOrder(type, cropId, n),
         camYaw: () => cam.yaw,
+        eye: () => camera.position,
         startPhoto: player => startPhotoMode(player)
     });
     const guestFishing = base => {
@@ -1070,6 +1084,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const menuOpen = () => settingsOpen || !!shop?.isOpen || ordersOpen || exchangeOpen || wardrobe.isOpen || !!house?.panelOpen || !!farmDecor?.active || !!photoMode || !!estate?.open || !!animals?.open || !!toolBench?.open || !!workshop?.open || !!mailbox?.open || !!vila?.open;
     let fps = 0;
     const cloudLabel = () => (cloudStatus === 'on' ? '☁️ Salvo na sua conta' : cloudStatus === 'denied' ? '📱 Salvo só neste aparelho (sua conta recusou a gravação)' : cloudStatus === 'conflict' ? '📱 Salvo só neste aparelho (sua conta tem outra fazenda)' : '📱 Salvo neste aparelho (sem conexão com a nuvem)');
+    const syncFpsChip = () => $('fps').classList.toggle('is-hidden', !quality.showFps);
+    syncFpsChip();
     const renderSettings = () => {
         const el = $('settings');
         if (!settingsOpen) { el.classList.add('is-hidden'); return; }
@@ -1083,6 +1099,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             ${confirmUltra ? '<p class="recanto-settings-note">Este aparelho usa vídeo integrado. O Ultra pode ficar lento.</p><div class="recanto-pills"><button class="recanto-pill" data-click="recantoConfirmUltra(true)">Usar Ultra</button><button class="recanto-pill" data-click="recantoConfirmUltra(false)">Ficar no Alto</button></div>' : ''}
             ${!quality.ultraOk ? '<button class="recanto-pill" data-click="recantoSetQuality(\'ultra\')">Tentar o Ultra de novo</button>' : ''}
             ${preset.id === 'high' ? `<p class="recanto-settings-label">Movimento secundário das roupas</p><div class="recanto-pills"><button class="recanto-pill ${quality.clothingMotionHigh === false ? 'is-active' : ''}" data-click="recantoToggleClothMotion()">${quality.clothingMotionHigh === false ? 'Ativar movimento das roupas' : 'Desativar movimento das roupas'}</button></div><p class="recanto-settings-note">Se o personagem pesar no Alto, desligue só este efeito. No Ultra ele fica ligado.</p>` : preset.id === 'ultra' ? '<p class="recanto-settings-note">Movimento das roupas ligado no Ultra.</p>' : ''}
+            <div class="recanto-pills"><button class="recanto-pill ${quality.showFps ? 'is-active' : ''}" data-click="recantoToggleFps()">${quality.showFps ? 'Esconder os quadros por segundo' : 'Mostrar os quadros por segundo'}</button></div>
             <p class="recanto-settings-label">Som (salvo neste aparelho)</p>
             <label class="recanto-volume"><span>🎵 Música</span><input type="range" min="0" max="100" step="5" value="${Math.round(audio.settings.music * 100)}" data-input="recantoSetVolume('music', this.value)"></label>
             <label class="recanto-volume"><span>🔔 Efeitos</span><input type="range" min="0" max="100" step="5" value="${Math.round(audio.settings.sfx * 100)}" data-input="recantoSetVolume('sfx', this.value)"></label>
@@ -1692,7 +1709,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             if (house.nearDoorInside(player)) return { kind: 'house', label: 'Sair de casa', icon: 'ph-door-open', visitOk: true, run: () => house.walkOut(player) };
         } else {
             const door = house.nearDoorOutside(player);
-            if (door) return { kind: 'house', label: visiting ? 'Entrar na casa' : 'Entrar em casa', icon: 'ph-door-open', visitOk: true, run: () => house.walkIn(door, player) };
+            if (door && entering) return { kind: 'house', label: 'Abrindo a casa…', icon: 'ph-hourglass-medium', disabled: true, visitOk: true };
+            if (door) return { kind: 'house', label: visiting ? 'Entrar na casa' : 'Entrar em casa', icon: 'ph-door-open', visitOk: true, run: () => enterHouse(door) };
             const mb = mailbox.actionAt(player);
             if (mb) return mb;
             const animal = animals.actionAt(player);
@@ -3164,6 +3182,11 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             renderSettings();
             toast(quality.clothingMotionHigh ? 'Movimento das roupas ligado' : 'Movimento das roupas desligado');
         },
+        toggleFps() {
+            quality.showFps = !quality.showFps;
+            saveQualitySetting(quality);
+            syncFpsChip(); renderSettings();
+        },
         toggleFast() { save.energy = energyNow(); save.energyAt = Date.now(); save.fast = !save.fast; persist(); renderSettings(); },
         shiftClock() {
             save.shift = ((save.shift || 0) + 5 * 60 * 1000) % (20 * 60 * 1000);
@@ -3385,6 +3408,7 @@ window.recantoCloseShop = () => G?.shop.close();
 window.recantoToggleSettings = () => G?.toggleSettings();
 window.recantoSetQuality = id => G?.setQuality(id);
 window.recantoConfirmUltra = allow => G?.confirmUltra(allow);
+window.recantoToggleFps = () => G?.toggleFps();
 window.recantoToggleClothMotion = () => G?.toggleClothMotion();
 window.recantoToggleFast = () => recantoTestTools() && G?.toggleFast();
 window.recantoShiftClock = () => recantoTestTools() && G?.shiftClock();

@@ -428,7 +428,8 @@ export async function buildEloCharacter(look, loadGltf, strict = false) {
     shell.setDrawRange(0, geometry.userData.outlined);
     const outline = outlineMaterial(motion), lod = new THREE.LOD();
     lod.name = 'EloOutline';
-    lod.addLevel(skin(shell, outline), 0); lod.addLevel(new THREE.Object3D(), OUTLINE_UNTIL);
+    const line = skin(shell, outline);
+    lod.addLevel(line, 0); lod.addLevel(new THREE.Object3D(), OUTLINE_UNTIL);
     model.add(lod);
 
     const clips = new Map(anims.animations.map(c => [c.name, c]));
@@ -436,11 +437,20 @@ export async function buildEloCharacter(look, loadGltf, strict = false) {
     const skirt = list.some(({ piece, only }) => piece.painted && (!only || only('legs')) &&
         piece.parts.some(p => p.name === 'legs' && p.tone.some(i => piece.tones[i]?.sway)));
     if (skirt && clips.has('SitSkirt')) clips.set('Sit', clips.get('SitSkirt'));
+    // De longe, a mesma pessoa com menos triângulos (character-light.js). lighten() prepara; setFar() escolhe.
+    let light = null, gone = false;
     return {
+        lighten: async () => {
+            const { lightGeometry } = await import('./character-light.js');
+            if (gone || light) return;
+            light = await lightGeometry(geometry, geometry.userData.outlined);
+            if (gone) { light.body.dispose(); light.shell.dispose(); }
+        },
+        setFar: far => { mesh.geometry = far && light ? light.body : geometry; line.geometry = far && light ? light.shell : shell; },
         elo: true, body, model, bones, skeleton, face, clips,
         grips: new Map(Object.entries(grips).map(([id, g]) => [id, { q: new THREE.Quaternion(...g.q), p: new THREE.Vector3(...g.p) }])),
         sitPose: { height: sit.y - THIGH, back: -sit.z },
         setMotion: (time, amount) => { motion.eloTime.value = time; motion.eloMotion.value = amount; },
-        dispose: () => { face.dispose(); geometry.dispose(); shell.dispose(); skeleton.dispose(); [bodyMaterial, faceMaterial, outline, ...worn].forEach(m => m.dispose()); }
+        dispose: () => { gone = true; light?.body.dispose(); light?.shell.dispose(); face.dispose(); geometry.dispose(); shell.dispose(); skeleton.dispose(); [bodyMaterial, faceMaterial, outline, ...worn].forEach(m => m.dispose()); }
     };
 }
