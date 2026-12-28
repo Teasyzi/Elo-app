@@ -1109,12 +1109,15 @@ Melhoria 1 da lista, com o desenho aprovado pelo usuário (`../desenhos/caixa-de
 - Um botão vende só o escolhido e mostra o total. "Vender tudo" continua lá e não mexe em sementes nem em ração.
 - A janela avisa quando vale guardar: o que falta entregar no mural da vila e o que a feira paga melhor no dia.
 - Na fazenda do par é a mesma janela, e as moedas ficam na fazenda dele. Quem confere e vende é o aparelho do dono. Se ele sair, a janela fecha.
-- **Publicado em 28/12/2026 com o ok do usuário,** nesta ordem: Worker `1c57fad0-7b19-4b46-bc99-378654c7bb58` e depois a web (`main` = `547c0b3`). O Worker anterior descarta a venda escolhida, e a visita ficaria em "Esperando a fazenda…". Para voltar atrás, a web volta antes (`git push --force origin 2309c61:main`) e depois o Worker (`npx wrangler rollback e9822196-d20e-4cad-967e-65b0936c8b5f`). O APK rc18 não tem estas melhorias.
+- **Publicado em 28/12/2026 com o ok do usuário,** nesta ordem: Worker `1c57fad0-7b19-4b46-bc99-378654c7bb58` e depois a web (`main` = `547c0b3`). O Worker anterior descarta a venda escolhida, e a visita ficaria em "Esperando a fazenda…". Para voltar atrás, a web volta antes (`git push --force origin 2309c61:main`) e depois o Worker (`npx wrangler rollback e9822196-d20e-4cad-967e-65b0936c8b5f`). O APK RC18 não tem estas melhorias; a RC19 tem.
 - Se o dono ainda usa uma versão antiga, a venda escolhida é recusada e o estoque dele não muda (conferido com o código do `main`). "Vender tudo" funciona entre versões.
 - Testes: 8 novos em `tests/recanto-caixa.test.mjs`. Unitários 181, Worker 45 e Rules 30, todos passando. No navegador, com dois aparelhos: venda própria, venda na fazenda do par e os dois com a janela aberta. **Não conferido:** celular de verdade.
 
-### RC19 · melhorias do Recanto no APK (28/12/2026, esperando o teste no celular)
+### RC19 · melhorias do Recanto no APK (28/12/2026)
 
 - Primeiro APK com a caixa de venda, a vila mais leve, os móveis só ao entrar em casa e a chegada na vila. O código do app é o mesmo da web no ar (`547c0b3`).
 - APK `0.9.2-rc19` (59) passou nas quatro verificações de abertura e usa o certificado do manifesto. SHA-256 `802983A15A1094E1BDE155C2C9CF5CE3DAF34FA5B3D9D7A032726F7C6E44DAFC`, 26.784.646 bytes, em `android/app/build/outputs/apk/release/app-android-release-0.9.2-rc19.apk` (notebook).
-- **Não publicado:** falta abrir num celular. O `android-version.json` continua oferecendo a RC18.
+- O usuário abriu a RC19 no celular e autorizou a publicação. O arquivo da [Release RC19](https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc19) foi baixado e o SHA-256 conferiu.
+- **Publicada em 28/12/2026.** A `main` foi de `547c0b3` para `2280893`, e o `android-version.json` oferece a RC19 (59) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52374432246). A atualização é opcional, com versão mínima 46. Para voltar, restaure o `android-version.json` de `2309c61` (RC18).
+- Vender itens escolhidos na fazenda do par só funciona se os dois estiverem na RC19 ou na web. Com a RC18 de um dos lados, use "Vender tudo".
+- Falta saber do celular: fluidez na vila, e o toque nos botões − e + da caixa.
