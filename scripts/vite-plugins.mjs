@@ -1,8 +1,9 @@
 // Plugins do build do Elo (Vite).
 // - eloServiceWorker: gera sw.js a partir de src/sw.js com a lista real de arquivos (com hash).
 // - eloAndroidBuild: injeta a versão do APK (lida do Gradle) no index.html e na distribuição Android.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { join } from 'node:path';
 
 const SW_TEMPLATE = new URL('../src/sw.js', import.meta.url);
 const WEB_VERSION_PATTERN = /const ELO_WEB_VERSION\s*=\s*['"]([^'"]+)['"]/;
@@ -80,17 +81,37 @@ export function eloRootFiles() {
   };
 }
 
+// Nomes que podem ser ícones: `ph-nome` ou qualquer texto entre aspas (há `ph-${item.icon}`, com o
+// nome guardado num catálogo). Um nome a mais só custa uma linha de CSS; um a menos some da tela.
+export function phosphorIconNames(root = new URL('../', import.meta.url)) {
+  const files = ['src', 'shared'].flatMap(dir => readdirSync(new URL(`${dir}/`, root), { recursive: true, withFileTypes: true })
+    .filter(f => f.isFile() && /\.(?:m?js|css|html)$/.test(f.name)).map(f => join(f.parentPath, f.name)));
+  const names = new Set();
+  for (const file of [...files, new URL('index.html', root)]) {
+    for (const [, prefixed, quoted] of readFileSync(file, 'utf8').matchAll(/\bph-([a-z][a-z0-9-]*)|(?<=['"`])([a-z][a-z0-9-]*)(?=['"`])/g)) names.add(prefixed || quoted);
+  }
+  return names;
+}
+
 // O CSS do Phosphor declara woff2, woff, ttf e svg (~9 MB no total). Todo navegador/WebView
-// suportado usa woff2, então só ele entra no bundle (e no APK).
+// suportado usa woff2, então só ele entra no bundle (e no APK). Das 1.530 regras de ícone de cada
+// peso ficam só as que o app cita.
 export function eloPhosphorWoff2() {
+  let used = null;
   return {
     name: 'elo-phosphor-woff2',
     enforce: 'pre',
+    buildStart() { used = phosphorIconNames(); },
     transform(code, id) {
       if (!/@phosphor-icons[\\/]web[\\/]src[\\/][a-z]+[\\/]style\.css$/.test(id)) return null;
       const next = code.replace(/src:\s*url\("(\.\/[^"]+\.woff2)"\) format\("woff2"\),[^;]*;/g, 'src: url("$1") format("woff2");');
       if (next === code) throw new Error(`@font-face do Phosphor mudou de formato: ${id}`);
-      return next;
+      // No servidor de desenvolvimento ficam todos: um ícone novo aparece sem reiniciar.
+      if (this.environment?.mode === 'dev') return next;
+      let rules = 0, kept = 0;
+      const slim = next.replace(/\.ph(?:-[a-z]+)?\.ph-([a-z0-9-]+):before\s*\{[^}]*\}\s*/g, (rule, name) => { rules++; if (!used.has(name)) return ''; kept++; return rule; });
+      if (rules < 1000 || !kept) throw new Error(`As regras de ícone do Phosphor mudaram de formato: ${id}`);
+      return slim;
     }
   };
 }
