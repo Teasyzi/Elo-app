@@ -21,10 +21,9 @@ const randomFrom = (alphabet, size) => Array.from(crypto.getRandomValues(new Uin
 const newRelationshipId = () => randomFrom('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', 20);
 const cleanName = (value, fallback) => String(value ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40) || fallback;
 
-// Personagem DiceBear: só strings/números curtos, no máximo 30 chaves.
-function cleanCharacter(value) {
-  const fallback = { skin: 'fcd34d', face: 'round', eyes: 'normal', mouth: 'smile', hair: 'spiky', hairColor: '0f172a', shirt: 'tshirt', shirtColor: '3b82f6', facialHairVariant: 'none', facialHairProbability: '0', pants: 'jeans', pantsColor: '1e293b', accessory: 'none' };
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return fallback;
+// Personagem DiceBear: só strings/números curtos, no máximo 30 chaves. As escolhas da pessoa
+// ficam em `options`: sem elas, entrar em outro Elo trocava o personagem por um sorteado.
+function cleanFields(value) {
   const out = {};
   for (const [k, v] of Object.entries(value).slice(0, 30)) {
     if (!/^[A-Za-z0-9_]{1,40}$/.test(k)) continue;
@@ -32,6 +31,14 @@ function cleanCharacter(value) {
     else if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
     else if (typeof v === 'boolean') out[k] = v;
   }
+  return out;
+}
+const isPlainObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
+function cleanCharacter(value) {
+  const fallback = { skin: 'fcd34d', face: 'round', eyes: 'normal', mouth: 'smile', hair: 'spiky', hairColor: '0f172a', shirt: 'tshirt', shirtColor: '3b82f6', facialHairVariant: 'none', facialHairProbability: '0', pants: 'jeans', pantsColor: '1e293b', accessory: 'none' };
+  if (!isPlainObject(value)) return fallback;
+  const out = cleanFields(value);
+  if (isPlainObject(value.options)) out.options = cleanFields(value.options);
   return Object.keys(out).length ? out : fallback;
 }
 

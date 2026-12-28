@@ -72,19 +72,18 @@ export function ensureProfileLayout() {
         stack.appendChild(photo);
         stack.appendChild(googleBtn);
     }
-    const avatar = modal.querySelector('.character-glow');
-    if (avatar) avatar.dataset.eloProfileSection = 'avatar';
     const themeBtn = document.getElementById('profile-theme-button');
     if (themeBtn) { themeBtn.style.display = ''; themeBtn.dataset.eloProfileSection = 'themes'; }
     tuneImages(modal);
 }
 
-// "Temas" abre o Studio por cima do perfil; os outros atalhos rolam até a seção.
+// "Avatar" e "Temas" abrem por cima do perfil; "Perfil" volta ao topo.
 window.eloProfileGo = target => {
     if (target === 'themes') { window.openThemeStudioV2?.(); return; }
+    if (target === 'avatar') { window.openAvatarCreator?.(); return; }
     const modal = document.getElementById('profile-modal');
     const scroll = modal?.querySelector('.overflow-y-auto');
-    const el = target === 'avatar' ? modal?.querySelector('.character-glow') : scroll?.querySelector('.elo-profile-quickbar')?.nextElementSibling;
+    const el = scroll?.querySelector('.elo-profile-quickbar')?.nextElementSibling;
     if (!scroll || !el) return;
     // Posição dentro da área que rola (offsetTop mede a partir do overlay e passava ~110px do ponto).
     const top = el.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop;

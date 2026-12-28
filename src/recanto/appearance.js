@@ -70,7 +70,7 @@ export const lookFromAvatar = (character, body = 'm') => {
         look.facialHairColor = hex(o.facialHairColor, look.hairColor);
         look.topColor = hex(o.clothesColor, look.topColor);
         look.glassesColor = hex(o.accessoriesColor, look.glassesColor);
-        look.hair = HAIR_BY_TOP[first(o.topVariant)] || look.hair;
+        look.hair = String(o.topProbability) === '0' ? 'bald' : HAIR_BY_TOP[first(o.topVariant)] || look.hair;
         look.top = TOP_BY_CLOTHES[first(o.clothesVariant)] || look.top;
         look.eyes = eyesFrom(o.eyesVariant);
         look.browStyle = browStyleFrom(o.eyebrowsVariant);

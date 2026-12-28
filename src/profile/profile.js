@@ -7,7 +7,7 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { getUserLevelInfo } from '../core/progress.js';
 import { openThemeStudioV2 } from '../themes/themes.js';
 import { escapeHTML } from '../ui/html.js';
-import { characterToSave } from './avatar-options.js';
+import './avatar-creator.js';
 
 window.useGoogleProfilePhoto = () => {
     const photoUrl = currentUser?.photoURL || '';
@@ -40,7 +40,7 @@ window.openProfileModal = () => {
         // V37 · Etapa 5 (design): cartão com o personagem, o nome e o nível no topo do perfil.
         levelCard.className = 'elo-profile-hero';
         levelCard.innerHTML = `
-            <div class="elo-profile-hero-avatar" id="profile-hero-avatar">${window.renderAvatar?.(myData.character, currentUser.uid) || ''}</div>
+            <button type="button" class="elo-profile-hero-avatar" id="profile-hero-avatar" data-click="openAvatarCreator()" aria-label="Editar personagem">${window.renderAvatar?.(myData.character, currentUser.uid) || ''}</button>
             <div class="elo-profile-hero-info">
                 <p class="elo-profile-hero-kicker">Seu perfil</p>
                 <h4 id="profile-hero-name">${escapeHTML(myData.name || 'Você')}</h4>
@@ -74,22 +74,8 @@ window.openProfileModal = () => {
     imgEl.onerror = () => { imgEl.classList.add('hidden'); placeholder.classList.remove('hidden'); };
     placeholder.innerHTML = window.renderAvatar?.(myData.character, currentUser.uid) || escapeHTML((myData.name || 'E').charAt(0).toUpperCase());
     placeholder.classList.add('elo-profile-photo-avatar');
-    characterChanged = false;
     setProfileDirty(false);
     watchProfileChanges();
-
-    const char = myData.character;
-    if (char && char.provider === 'dicebear') {
-        const styleEl = document.getElementById('db-style');
-        if(styleEl) styleEl.value = char.style || 'avataaars';
-        
-        window.currentAvatarSeed = char.seed || currentUser?.uid || 'elo-seed';
-        
-        updateAvatarFields(char.options); 
-    } else {
-        window.currentAvatarSeed = currentUser?.uid || 'elo-seed';
-        updateAvatarFields();
-    }
 
     const profileModal=document.getElementById('profile-modal');
     profileModal.classList.add('elo-profile-opening');
@@ -98,7 +84,16 @@ window.openProfileModal = () => {
 };
 
 window.closeProfileModal = () => { markInteractionBusy(120); document.getElementById('profile-modal').classList.add('hidden'); };
-// "Salvar" só acende quando algo mudou (nome, foto ou personagem).
+// O personagem é salvo no criador; aqui só entra o desenho novo, sem fechar o Perfil.
+window.refreshProfileAvatar = character => {
+    const html = window.renderAvatar(character, currentUser?.uid);
+    for (const id of ['profile-hero-avatar', 'profile-photo-placeholder']) {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = html;
+    }
+};
+
+// "Salvar" só acende quando o nome ou a foto mudou.
 const profileSaveButton = () => document.querySelector('#profile-modal [data-click="saveProfile()"]');
 const setProfileDirty = dirty => {
     const btn = profileSaveButton();
@@ -108,26 +103,21 @@ const setProfileDirty = dirty => {
     btn.textContent = dirty ? 'Salvar alterações' : 'Nada para salvar';
 };
 let profileWatching = false;
-let characterChanged = false;
 const watchProfileChanges = () => {
     if (profileWatching) return;
     const modal = document.getElementById('profile-modal');
     if (!modal) return;
     profileWatching = true;
     const refreshHero = () => setTimeout(() => {
-        const hero = document.getElementById('profile-hero-avatar');
-        const preview = document.getElementById('character-preview');
-        if (hero && preview?.innerHTML) hero.innerHTML = preview.innerHTML;
         const name = document.getElementById('edit-name')?.value.trim();
         const heroName = document.getElementById('profile-hero-name');
         if (heroName && name) heroName.textContent = name;
     }, 60);
     const mark = e => {
         const target = e.target;
-        const action = target.closest?.('[data-click="randomizeCharacter()"], [data-click="resetCharacter()"], [data-click="useGoogleProfilePhoto()"], .elo-profile-photo-stack button');
-        const field = target.closest?.('#dynamic-avatar-fields [data-avatar-option], #edit-name, #photo-upload');
+        const action = target.closest?.('[data-click="useGoogleProfilePhoto()"], .elo-profile-photo-stack button');
+        const field = target.closest?.('#edit-name, #photo-upload');
         if (e.type === 'click' ? !action : !field) return;
-        if (field ? field.matches('[data-avatar-option]') : action.matches('[data-click="randomizeCharacter()"], [data-click="resetCharacter()"]')) characterChanged = true;
         setProfileDirty(true);
         refreshHero();
     };
@@ -139,20 +129,14 @@ const watchProfileChanges = () => {
 window.saveProfile = async () => {
     if (!profileSaveButton()?.classList.contains('is-dirty')) return closeProfileModal();
     const name = document.getElementById('edit-name').value.trim() || 'Eu';
-    const character = characterToSave({
-        changed: characterChanged,
-        ready: !!document.querySelector('#dynamic-avatar-fields [data-avatar-option]'),
-        config: getCharacterConfigFromUI()
-    });
 
     try {
         await updateDoc(doc(db, 'relationships', coupleId), {
             [`users.${currentUser.uid}.name`]: name,
-            ...(character && { [`users.${currentUser.uid}.character`]: character }),
             [`users.${currentUser.uid}.photoUrl`]: document.getElementById('profile-photo-img').dataset.base64 || currentUser?.photoURL || ''
         });
         closeProfileModal();
-        showToast(character ? "Seu personagem foi atualizado! ✨" : "Perfil atualizado! ✨", "success");
+        showToast("Perfil atualizado! ✨", "success");
     } catch (err) {
         console.error(err);
         showToast("Não foi possível salvar o perfil.", "error");

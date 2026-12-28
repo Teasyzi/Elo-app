@@ -10,6 +10,7 @@ import './styles/styles.css';
 import './styles/runtime.css';
 import './styles/balcoes.css';
 import './styles/conversa.css';
+import './styles/criador.css';
 import '@phosphor-icons/web/regular';
 import '@phosphor-icons/web/bold';
 import '@phosphor-icons/web/fill';

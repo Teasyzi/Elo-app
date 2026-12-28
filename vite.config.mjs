@@ -24,6 +24,8 @@ export default defineConfig(({ mode }) => {
           // Firebase SDK num chunk próprio: muda raramente e fica em cache entre deploys.
           manualChunks(id) {
             if (/node_modules[\\/](?:firebase|@firebase|idb|tslib)[\\/]/.test(id)) return 'firebase';
+            // Desenho do avatar: também muda raramente.
+            if (/node_modules[\\/]@dicebear[\\/]/.test(id)) return 'avatar';
           }
         }
       }

@@ -262,27 +262,6 @@ button { min-height: 44px; }
   #main-content .rounded-3xl, #main-content .rounded-2xl { max-width: 100%; }
   #main-content .grid { min-width: 0; }
 
-  /* Character creator: preview on top, controls below. No nested scroll area. */
-  .character-glow { padding: .75rem !important; }
-  .character-editor-layout { display: flex !important; flex-direction: column !important; gap: .75rem !important; }
-  .character-editor-layout > .sticky { position: relative !important; top: auto !important; width: 100%; }
-  .character-editor-layout > .sticky > div:first-child {
-    width: 100% !important; height: 190px !important;
-    display: flex; align-items: flex-end; justify-content: center;
-  }
-  .character-editor-layout > .sticky > div:first-child > #character-preview {
-    width: 132px !important; height: 180px !important;
-  }
-  .character-editor-layout > .sticky > p { margin-top: .35rem; }
-  .character-options-list {
-    max-height: none !important; overflow: visible !important;
-    padding-right: 0 !important;
-  }
-  .character-options-list > div { padding: .75rem !important; }
-  .character-options-list select { min-height: 46px; font-size: 12px !important; }
-  .character-options-list input[type="color"] { width: 46px !important; height: 46px !important; }
-  .character-glow > .grid.grid-cols-2 { grid-template-columns: 1fr !important; }
-  .character-glow > .grid.grid-cols-2 button { min-height: 48px; font-size: 11px !important; }
 
   /* Generic modals become full-height sheets, much easier to use on iPhone. */
   #generic-modal { padding: .55rem !important; align-items: flex-end !important; }
@@ -302,14 +281,8 @@ button { min-height: 44px; }
 
 @media (max-width: 380px) {
   #main-content { padding-left: .55rem; padding-right: .55rem; }
-  .character-editor-layout > .sticky > div:first-child { height: 170px !important; }
-  .character-editor-layout > .sticky > div:first-child > #character-preview { width: 118px !important; height: 160px !important; }
 }
 
-/* Tablet portrait: keep character controls readable without the desktop density. */
-@media (min-width: 640px) and (max-width: 767px) {
-  .character-options-list { max-height: 380px !important; }
-}
 
 /* iOS safe-area and standalone mode. */
 @supports (-webkit-touch-callout: none) {
@@ -1073,9 +1046,7 @@ body.elo-theme-cozy{--elo-primary:#c47d58;--elo-bg:#19120f;--elo-surface:#2a201a
 .elo-theme-preview{min-height:6rem;border-radius:1.2rem;background:linear-gradient(135deg,var(--elo-surface),color-mix(in srgb,var(--elo-primary) 12%,var(--elo-surface)));border:1px solid color-mix(in srgb,var(--elo-primary) 24%,transparent);display:grid;place-items:center;text-align:center;padding:1rem}.elo-theme-preview i{font-size:1.4rem;color:var(--elo-primary)}.elo-theme-preview b{font-size:.8rem}.elo-theme-preview span{font-size:.6rem;color:var(--elo-muted)}
 .elo-profile-theme-button{width:calc(100% - 2.5rem);margin:.55rem 1.25rem 0;display:grid;grid-template-columns:2.5rem 1fr auto;align-items:center;gap:.65rem;padding:.7rem .85rem;text-align:left;border-radius:1rem;background:color-mix(in srgb,var(--elo-primary) 8%,var(--elo-surface));border:1px solid color-mix(in srgb,var(--elo-primary) 25%,transparent);color:var(--elo-text)}.elo-profile-theme-button>span:first-child{font-size:1.3rem}.elo-profile-theme-button b,.elo-profile-theme-button small{display:block}.elo-profile-theme-button b{font-size:.72rem}.elo-profile-theme-button small{font-size:.55rem;color:var(--elo-muted);margin-top:.12rem}.elo-profile-theme-button i{color:var(--elo-primary)}
 .elo-whatsnew-theme-hero{text-align:center;padding:.35rem .25rem .75rem}.elo-whatsnew-theme-hero .elo-thread-mark{margin:0 auto .7rem}.elo-whatsnew-theme-hero h3{font-size:1.9rem;margin:.15rem 0}.elo-theme-orbs{display:flex;justify-content:center;gap:.45rem;margin-top:.85rem}.elo-theme-orbs span{width:2.45rem;height:2.45rem;border-radius:50%;display:grid;place-items:center;background:var(--elo-surface);border:1px solid color-mix(in srgb,var(--elo-primary) 18%,transparent);box-shadow:0 7px 18px rgba(0,0,0,.18)}
-/* avatar preview stays visible inside the profile scroller */
-.character-editor-layout>div:first-child{position:sticky!important;top:.25rem!important;z-index:8;align-self:start}.character-editor-layout>div:first-child>div{box-shadow:0 12px 28px rgba(0,0,0,.3)}
-@media(max-width:430px){.character-editor-layout{grid-template-columns:92px minmax(0,1fr)!important}.character-editor-layout>div:first-child>div{width:92px!important;height:136px!important}.character-editor-layout #character-preview{width:88px!important;height:128px!important}.elo-theme-choice{grid-template-columns:2.55rem 1fr auto;padding:.65rem}.elo-theme-choice small{max-width:12rem}}
+@media(max-width:430px){.elo-theme-choice{grid-template-columns:2.55rem 1fr auto;padding:.65rem}.elo-theme-choice small{max-width:12rem}}
 @media(min-width:1024px){#main-content{padding-bottom:1rem}.elo-theme-studio{max-width:34rem;margin:auto}}
 \n\n/* ===== ELO V36.9.1 · THEME TRY-BEFORE-BUY ===== */
 .elo-theme-test-note{display:flex;align-items:center;gap:.7rem;padding:.72rem .8rem;border-radius:1rem;background:color-mix(in srgb,var(--elo-primary) 10%,var(--elo-surface));border:1px solid color-mix(in srgb,var(--elo-primary) 30%,transparent)}

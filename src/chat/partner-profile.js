@@ -73,6 +73,7 @@ window.closePartnerChatProfile = () => {
 // Chamado pelo MainActivity antes de o Android encerrar a Activity.
 // Retorna true quando existe uma camada interna para fechar.
 window.eloHandleAndroidBack = () => {
+    if(window.avatarCreatorBack?.()) return true;
     const profileModal=document.getElementById('generic-modal');
     if(profileModal?.dataset?.eloModal==='chat-profile'){
         if(chatProfileHistoryArmed && history.state?.eloOverlay==='chat-profile') history.back();

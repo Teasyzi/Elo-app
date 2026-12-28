@@ -111,4 +111,3 @@ export const SOCIAL_CHAT_INITIAL_LIMIT = 40;
 export const SOCIAL_CHAT_HISTORY_PAGE = 30;
 
 export const chatReadWritePending = new Set();
-window.currentAvatarSeed = '';

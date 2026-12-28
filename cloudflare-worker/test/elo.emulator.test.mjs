@@ -64,7 +64,8 @@ test('join recusa quem já tem outro Elo; switch leva o saldo e apaga o Elo vazi
   await put(`relationships/${eliElo}/messages/m1`, { senderId: eli.uid, text: 'oi', timestamp: 1 });
   // Simula saldo acumulado no Elo antigo.
   const eliRel = await get(`relationships/${eliElo}`);
-  await put(`relationships/${eliElo}`, { ...eliRel, users: { [eli.uid]: { ...eliRel.users[eli.uid], coins: 777, xp: 12 } } });
+  const character = { provider: 'dicebear', style: 'avataaars', seed: 'elo', options: { topVariant: 'bob', hairColor: '724133', facialHairProbability: '0' } };
+  await put(`relationships/${eliElo}`, { ...eliRel, users: { [eli.uid]: { ...eliRel.users[eli.uid], coins: 777, xp: 12, character } } });
 
   await rejects(elo(eli, { action: 'elo.join', code: daniCode }), 'already_linked');
   const r = await elo(eli, { action: 'elo.switch', code: daniCode });
@@ -72,6 +73,7 @@ test('join recusa quem já tem outro Elo; switch leva o saldo e apaga o Elo vazi
   assert.equal(r.previousCoupleId, eliElo);
   const rel = await get(`relationships/${daniElo}`);
   assert.deepEqual([rel.users[eli.uid].coins, rel.users[eli.uid].xp], [777, 12]);
+  assert.deepEqual(rel.users[eli.uid].character, character, 'o personagem montado vai junto');
   assert.equal(await get(`relationships/${eliElo}`), null, 'Elo antigo apagado');
   assert.equal(await get(`eloInvites/${eliCode}`), null, 'convite do Elo antigo apagado');
   assert.equal((await list(`relationships/${eliElo}/messages`)).length, 0, 'subcoleções limpas');
