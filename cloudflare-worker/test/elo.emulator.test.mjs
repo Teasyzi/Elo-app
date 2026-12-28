@@ -94,6 +94,9 @@ test('switch não rouba Elo com parceiro; leave apaga tudo dos dois lados', asyn
   await put(`relationships/${coupleId}`, { ...rel, social: { code: 'FEGUI2', friends: { [hugoElo]: { displayName: 'Hugo' } } } });
   await put(`socialProfiles/FEGUI2`, { relationshipId: coupleId, code: 'FEGUI2', displayName: 'Fe & Gui' });
   for (const sub of ['messages', 'notifications', 'moments', 'capsules', 'presence']) await put(`relationships/${coupleId}/${sub}/x1`, { a: 1 });
+  // O que fica dentro da cápsula e no cartão que os amigos veem também é do casal.
+  await put(`relationships/${coupleId}/capsules/x1/sealed/content`, { text: 'segredo' });
+  for (const id of [coupleId, hugoElo]) { await put(`socialCards/${id}`, { name: 'x' }); await put(`socialCards/${id}/posts/p1`, { text: 'x' }); }
   const bucket = fakeBucket();
   bucket.keys.add(`relationships/${coupleId}/media/image/${fe.uid}/1.jpg`);
   bucket.keys.add(`relationships/${hugoElo}/media/image/${hugo.uid}/2.jpg`);
@@ -104,6 +107,11 @@ test('switch não rouba Elo com parceiro; leave apaga tudo dos dois lados', asyn
   assert.equal(await get(`eloInvites/${feCode}`), null);
   assert.equal(await get('socialProfiles/FEGUI2'), null);
   for (const sub of ['messages', 'notifications', 'moments', 'capsules', 'presence', 'inventory']) assert.equal((await list(`relationships/${coupleId}/${sub}`)).length, 0, sub);
+  assert.equal(await get(`relationships/${coupleId}/capsules/x1/sealed/content`), null, 'texto da cápsula apagado');
+  assert.equal(await get(`socialCards/${coupleId}`), null, 'cartão apagado');
+  assert.equal((await list(`socialCards/${coupleId}/posts`)).length, 0, 'mural apagado');
+  assert.ok(await get(`socialCards/${hugoElo}`), 'o cartão do outro Elo fica');
+  assert.equal((await list(`socialCards/${hugoElo}/posts`)).length, 1, 'o mural do outro Elo fica');
   assert.equal((await get(`relationships/${hugoElo}`)).social.friends[coupleId], undefined, 'amizade removida do outro Elo');
   assert.equal((await get(`userProfiles/${fe.uid}`)).coupleId, null);
   assert.equal((await get(`userProfiles/${gui.uid}`)).coupleId, null);
