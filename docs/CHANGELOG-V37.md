@@ -1047,3 +1047,9 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - Conferido no site no ar: os arquivos são iguais aos do build testado, e a tela de login abriu em três perfis novos do Edge e também sem internet, sem erros. Falta conferir com uma conta de verdade.
 - Visto na conferência, e já existia: na primeira visita, uns 3 s depois de o login aparecer, a página recarrega sozinha, porque o Service Worker assume o controle (`controllerchange`, em `index.html`).
 - Para voltar: `git push --force origin 4310e56:main` e, em `cloudflare-worker`, `npx wrangler rollback 35734560-4ae1-4aa3-9c44-cfd36e04b7e9`.
+
+### RC17 local · criador de avatar e auditoria no APK (28/12/2026, não publicado)
+
+- Primeiro APK com o criador novo, o personagem que não se apaga ao salvar o nome e as correções da auditoria. O número 56 (RC16) já foi usado numa compilação local de 14/12.
+- APK `0.9.2-rc17` (57) passou nas quatro verificações de abertura e usa o certificado do manifesto. SHA-256 `5ECAD4CFB85E96E23988F5387032C7E1305057589363B953A2D8E84EEDBCA770`, 26.764.768 bytes, em `android/app/build/outputs/apk/release/app-android-release-0.9.2-rc17.apk` (notebook).
+- **Falta abrir num celular.** Só depois criar a Release e mudar o `android-version.json`, que segue oferecendo a RC15.
