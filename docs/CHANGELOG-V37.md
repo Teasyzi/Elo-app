@@ -986,7 +986,7 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - O usuário confirmou que instalou a RC15 final num celular, abriu o Recanto e viu a bolha sem emotes solo ou em conjunto. Autorizou a distribuição pública e a liberação do Recanto ao vivo. O manifesto passa a oferecer a RC15 opcionalmente, com versão mínima 46.
 - Publicação concluída em 14/12/2026. Web no GitHub Pages pelo [deploy da RC15](https://github.com/Teasyzi/Elo-app/actions/runs/49379885660), a partir de `a760e29`. Worker `63d2aba6-7fcf-425f-b585-f00e512be437` com `RECANTO_LIVE="on"` e `MIN_ANDROID_VERSION=0`. Para restringir o ao vivo novamente ao piloto, republicar o Worker com `RECANTO_LIVE="7501"`.
 
-### Auditoria do app · avatar, piscadas, cache e Chama (28/12/2026, não publicado)
+### Auditoria do app · avatar, piscadas, cache e Chama (28/12/2026, na web; falta o APK)
 
 - **O criador de avatar quebrava sempre** desde `cbd2780` (10/12), com "Não foi possível carregar o criador". A API da DiceBear não tinha problema: as 100 opções do criador respondem. O erro era no app, que passava cada campo sem o nome. As opções, abas e cores agora ficam em `src/profile/avatar-options.js`, com teste.
 - **Salvar só o nome ou a foto apagava o personagem.** Com o criador quebrado, o perfil gravava as opções vazias por cima de cabelo, roupa e cores. O personagem só vai para a conta quando a pessoa mexe nele. Quem salvou o perfil nesse período precisa refazer o avatar: as opções antigas não ficaram guardadas.
@@ -997,18 +997,18 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - **Servidor de desenvolvimento:** `scripts/skin-assets.mjs` acha as skins a partir da pasta do projeto, e não da pasta de onde o Vite foi chamado.
 - Conferido: unitários 133/133, Worker 45/45, Rules 30/30, `npm run check` e `npm run build`. No navegador, com perfil fictício e sem login, abriram as seis abas e 23 janelas do app. Falta conferir com uma conta de verdade e no APK.
 
-### Novo criador de personagem (28/12/2026, não publicado)
+### Novo criador de personagem (28/12/2026, na web; falta o APK)
 
 - **Tela cheia, no desenho aprovado pelo usuário.** O avatar fica num palco com a cor da roupa, e cada opção aparece no próprio personagem. Tem cores à mostra, cor livre, desfazer, sortear, "Ver com seu par" e a pergunta antes de sair sem salvar. O botão voltar do Android e do navegador fecha o criador, não o app. Arquivos: `src/profile/avatar-creator.js` e `src/styles/criador.css`. Saiu o editor de listas, com o CSS dele.
 - **O avatar é desenhado no app** (`src/profile/avatar-draw.js`), com `@dicebear/core` 10.7.2 e `@dicebear/styles` 10.6.0, 69 KB compactados num arquivo próprio. Funciona sem internet e não manda mais o ID da conta à DiceBear. Em 15 casos comparados com a API o desenho saiu igual. A versão 11 muda o desenho: não atualizar sem conferir.
 - **Opções que faltavam:** cabelo volumoso, careca, sorriso leve e a cor de chapéus, gorros, hijab e turbante. Com isso o criador usa todas as peças do Avataaars; um teste compara as duas listas.
 - O personagem é salvo só pelo criador, no mesmo formato de antes: quem não atualizou o app vê o avatar igual. O Perfil salva só nome e foto.
-- **Trocar de Elo perdia o avatar.** O Worker descartava as escolhas do personagem em `elo.switch`, e a pessoa entrava no Elo novo com um sorteado. Corrigido em `cloudflare-worker/src/elo.js`, com teste. **Precisa publicar o Worker.**
+- **Trocar de Elo perdia o avatar.** O Worker descartava as escolhas do personagem em `elo.switch`, e a pessoa entrava no Elo novo com um sorteado. Corrigido em `cloudflare-worker/src/elo.js`, com teste. Publicado no Worker em 28/12.
 - **Segurança:** o avatar antigo colocava a cor salva direto no SVG, sem conferir. Como o personagem de um Elo amigo vem de outra conta, dava para enviar código no lugar da cor. Agora só passa cor de verdade.
 - Careca no app começa careca no Recanto.
 - Conferido: unitários 138/138, Worker 45/45, Rules 30/30, `npm run check` e `npm run build`. No navegador, com perfil fictício e o banco local de testes (com as Rules do projeto): salvar, sair sem salvar, sem internet, voltar, sortear, celular pequeno, deitado, computador e tema claro. Falta conferir com uma conta de verdade e no APK.
 
-### Criador: 38 peças novas e cabelo de duas cores (28/12/2026, não publicado)
+### Criador: 38 peças novas e cabelo de duas cores (28/12/2026, na web; falta o APK)
 
 - **Peças desenhadas para o Elo, aprovadas pelo usuário** (`src/profile/avatar-pieces.js`): 8 cabelos, 5 barbas, 4 óculos, 6 estampas (com meio coração para cada um do casal) e três partes novas, Brincos (4), Detalhes (6) e Enfeites (5). O cabelo ganhou seis combinações de duas cores. O sorteio também usa tudo isso, com moderação.
 - **Nenhum avatar salvo muda.** Quem não usa peça nova é desenhado pelo estilo original, porque peças a mais mudariam o sorteio de quem salvou poucas opções. O estilo completo só é montado quando alguém usa uma peça do Elo.
@@ -1017,3 +1017,11 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - Diferente do desenho aprovado: o brinco fica na frente do cabelo (atrás, sumia em 18 dos 42 cabelos) e o elástico do rabo de cavalo e da maria-chiquinha ganhou um brilho.
 - No Recanto, as peças viram as mais parecidas do jogo (`src/recanto/appearance.js`). O jogo ainda não tem boné, brinco nem enfeite de cabeça do avatar.
 - Conferido: unitários 145/145, Worker 45/45, Rules 30/30, `npm run check` e `npm run build`. No navegador, com perfil fictício e o banco local: escolher, salvar, reabrir, ver com o par, 60 sorteios e celular pequeno. Falta conferir com uma conta de verdade, no APK e com o boneco 3D montado a partir das peças novas.
+
+### Web e Worker publicados (28/12/2026)
+
+- Autorizado pelo usuário. A `main` avançou de `a760e29` para `4310e56`, sem reescrever histórico, e o [deploy do GitHub Pages](https://github.com/Teasyzi/Elo-app/actions/runs/52334181962) terminou sem erros. Cache do Service Worker: `elo-v37-0-rc1-fcde1813`.
+- Worker `35734560-4ae1-4aa3-9c44-cfd36e04b7e9`, com `RECANTO_LIVE="on"` e `MIN_ANDROID_VERSION=0`, como antes. As rotas respondem 401 sem login (`/media` 405 no POST).
+- As Rules não mudaram. O `android-version.json` continua na RC15 (55), mínimo 46: **o APK no ar ainda tem o criador antigo, e salvar só o nome por ele apaga o personagem.**
+- Antes: unitários 145/145, Worker 45/45, Rules 30/30, `npm run check` e `npm run build`. Depois, no site no ar: num Edge com perfil novo, o Service Worker instalou e a tela de login abriu também sem internet; o criador abriu com um perfil fictício, com as 11 partes e os 43 cabelos (contando Careca). Falta conferir com uma conta de verdade.
+- Para voltar: `git push --force origin a760e29:main` e, em `cloudflare-worker`, `npx wrangler rollback 63d2aba6-7fcf-425f-b585-f00e512be437`.
