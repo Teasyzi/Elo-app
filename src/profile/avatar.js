@@ -2,6 +2,7 @@
 // Extraído de src/app.js na Etapa 4 (divisão por domínio). Funções chamadas pelo HTML ficam em window.*.
 
 import { defaultCharacter } from '../elo/membership.js';
+import { AVATAR_DEFAULT_COLORS, AVATAR_SCHEMA, AVATAR_SECTIONS, randomAvatarColor, sectionFields } from './avatar-options.js';
 
 // --- SISTEMA LEGADO (SVG MANUAL) MANTIDO PARA RETROCOMPATIBILIDADE ---
 const renderCharacterSVG = (config) => {
@@ -171,30 +172,6 @@ const avatarOptionLabel = key => avatarLabelMap[key] || key;
 const avatarValueLabel = value => avatarValueMap[value] || String(value).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[-_]/g,' ');
 const avatarOptionId = key => `db-${key.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
 
-const avatarColorPresets = [
-    '#111827','#374151','#6b7280','#f8fafc','#ef4444','#f97316','#f59e0b','#eab308',
-    '#22c55e','#14b8a6','#06b6d4','#3b82f6','#6366f1','#8b5cf6','#a855f7','#ec4899',
-    '#be123c','#7c2d12','#78350f','#92400e','#d08b5b','#edb98a','#ffdbb4','#f8cfae'
-];
-const AVATAR_DEFAULT_COLORS = {
-    skinColor: '#edb98a', hairColor: '#38221d', facialHairColor: '#38221d',
-    clothesColor: '#6366f1', accessoriesColor: '#1f2937'
-};
-
-// Apenas estes controles aparecem no criador.
-const AVATAARS_SIMPLE_OPTIONS = new Set([
-    // Componentes visuais
-    'topVariant','eyesVariant','eyebrowsVariant','mouthVariant','facialHairVariant',
-    'clothesVariant','clothesGraphicVariant','accessoriesVariant',
-
-    // Cores
-    'skinColor','hairColor','facialHairColor','clothesColor','accessoriesColor',
-
-    // Probabilidades internas usadas para garantir que uma escolha
-    // manual de barba/acessório/estampa realmente apareça.
-    'facialHairProbability','accessoriesProbability','clothesGraphicProbability'
-]);
-
 window.avatarEditorTab = 'appearance';
 window.setAvatarEditorTab = tab => {
     const availableTabs = new Set(['appearance', 'face', 'clothes']);
@@ -216,24 +193,6 @@ const avatarColorMap = {
     'accessoriesVariant': 'accessoriesColor'
 };
 
-// O editor só usa este subconjunto fixo do Avataaars. Mantemos as opções no app para o
-// perfil abrir sem depender da API da DiceBear, que às vezes não responde no celular.
-const enumField = values => ({ type: 'enum', values });
-const AVATAARS_LOCAL_SCHEMA = {
-    topVariant: enumField(['shortRound','shortWaved','shortFlat','shortCurly','bob','bun','curly','bigHair','longButNotTooLong','straight01','straight02','straightAndStrand','shaggy','shaggyMullet','sides','shavedSides','theCaesar','theCaesarAndSidePart','dreads','dreads01','dreads02','frida','frizzle','fro','froBand','hat','hijab','miaWallace','turban','winterHat1','winterHat02','winterHat03','winterHat04']),
-    eyesVariant: enumField(['default','happy','closed','hearts','wink','winkWacky','surprised','squint','cry','eyeRoll','side','xDizzy']),
-    eyebrowsVariant: enumField(['defaultNatural','default','raisedExcited','raisedExcitedNatural','sadConcerned','sadConcernedNatural','angry','angryNatural','flatNatural','frownNatural','unibrowNatural','upDown','upDownNatural']),
-    mouthVariant: enumField(['smile','serious','concerned','sad','disbelief','eating','grimace','screamOpen','tongue','twinkle','vomit']),
-    facialHairVariant: enumField(['beardLight','beardMedium','beardMajestic','moustacheFancy','moustacheMagnum']),
-    clothesVariant: enumField(['shirtCrewNeck','shirtScoopNeck','shirtVNeck','hoodie','blazerAndShirt','blazerAndSweater','collarAndSweater','overall','graphicShirt']),
-    clothesGraphicVariant: enumField(['bat','bear','cumbia','deer','diamond','hola','pizza','resist','skull','skullOutline']),
-    accessoriesVariant: enumField(['prescription01','prescription02','round','wayfarers','sunglasses','eyepatch','kurt']),
-    skinColor: { type: 'color' }, hairColor: { type: 'color' }, facialHairColor: { type: 'color' },
-    clothesColor: { type: 'color' }, accessoriesColor: { type: 'color' }
-};
-let avataaarsSchemaMemory = null;
-const getAvataaarsSchema = async () => (avataaarsSchemaMemory ||= AVATAARS_LOCAL_SCHEMA);
-
 let avatarFieldsRequest = 0;
 window.updateAvatarFields = async (savedOptions = null) => {
     const styleEl = document.getElementById('db-style');
@@ -251,14 +210,6 @@ window.updateAvatarFields = async (savedOptions = null) => {
                 </div>`;
 
     try {
-        const schema = await getAvataaarsSchema();
-        if (request !== avatarFieldsRequest || !container.isConnected) return;
-
-        // As probabilidades são usadas internamente e não precisam
-        // aparecer como controles para o usuário.
-        const entries = Object.entries(schema || {})
-            .filter(([key]) => AVATAARS_SIMPLE_OPTIONS.has(key));
-
         const colorKeys = new Set([
             'skinColor',
             'hairColor',
@@ -266,8 +217,6 @@ window.updateAvatarFields = async (savedOptions = null) => {
             'clothesColor',
             'accessoriesColor'
         ]);
-
-        const entryByKey = new Map(entries);
 
         const normalizeColor = (value, fallback) => {
             if (typeof value !== 'string' || !value) {
@@ -285,7 +234,7 @@ window.updateAvatarFields = async (savedOptions = null) => {
         };
 
         const renderColorPicker = colorKey => {
-            const meta = schema[colorKey];
+            const meta = AVATAR_SCHEMA[colorKey];
             if (!meta) return '';
 
             const id = avatarOptionId(colorKey);
@@ -361,20 +310,16 @@ window.updateAvatarFields = async (savedOptions = null) => {
         // então ele recebe seu próprio controle de cor.
         const skinColorHTML = renderColorPicker('skinColor');
 
-        const sections = [
-            { id: 'face', title: 'Rosto', icon: 'ph-smiley', note: 'Escolha olhos, sobrancelhas, boca e tom de pele.', keys: ['eyesVariant', 'eyebrowsVariant', 'mouthVariant'], extra: `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-3"><span class="text-[9px] uppercase tracking-widest font-black text-slate-400 block mb-1.5">Tom de pele</span><div class="flex items-center gap-2">${skinColorHTML}</div></div>` },
-            { id: 'appearance', title: 'Aparência', icon: 'ph-user', note: 'Mude o cabelo, a barba e os acessórios.', keys: ['topVariant', 'facialHairVariant', 'accessoriesVariant'] },
-            { id: 'clothes', title: 'Roupas', icon: 'ph-t-shirt', note: 'Escolha a roupa, a estampa e as cores.', keys: ['clothesVariant', 'clothesGraphicVariant'] }
-        ];
-        container.innerHTML = sections.map(section => `
+        const extras = { face: `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-3"><span class="text-[9px] uppercase tracking-widest font-black text-slate-400 block mb-1.5">Tom de pele</span><div class="flex items-center gap-2">${skinColorHTML}</div></div>` };
+        container.innerHTML = AVATAR_SECTIONS.map(section => `
                     <section data-avatar-section="${section.id}" class="${window.avatarEditorTab === section.id ? '' : 'hidden'} space-y-3">
                         <div class="flex items-center gap-2 mb-1">
                             <div class="w-7 h-7 rounded-lg bg-pink-500/10 text-pink-400 flex items-center justify-center"><i class="ph-fill ${section.icon}"></i></div>
                             <div><h5 class="text-xs font-black text-white">${section.title}</h5><p class="text-[9px] text-slate-500">${section.note}</p></div>
                         </div>
                         <div class="avatar-option-list character-options-list space-y-2.5 overflow-y-auto pr-1 custom-scrollbar">
-                            ${section.keys.map(key => entryByKey.get(key)).filter(Boolean).map(renderField).join('')}
-                            ${section.extra || ''}
+                            ${sectionFields(section).map(renderField).join('')}
+                            ${extras[section.id] || ''}
                         </div>
                     </section>`).join('');
         window.setAvatarEditorTab(window.avatarEditorTab);
@@ -698,13 +643,7 @@ window.randomizeCharacter = () => {
             }
 
             if (field.type === 'color') {
-                field.value =
-                    avatarColorPresets[
-                        Math.floor(
-                            Math.random() *
-                            avatarColorPresets.length
-                        )
-                    ];
+                field.value = randomAvatarColor(field.dataset.avatarOption);
                 return;
             }
 

@@ -7,6 +7,7 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { getUserLevelInfo } from '../core/progress.js';
 import { openThemeStudioV2 } from '../themes/themes.js';
 import { escapeHTML } from '../ui/html.js';
+import { characterToSave } from './avatar-options.js';
 
 window.useGoogleProfilePhoto = () => {
     const photoUrl = currentUser?.photoURL || '';
@@ -73,6 +74,7 @@ window.openProfileModal = () => {
     imgEl.onerror = () => { imgEl.classList.add('hidden'); placeholder.classList.remove('hidden'); };
     placeholder.innerHTML = window.renderAvatar?.(myData.character, currentUser.uid) || escapeHTML((myData.name || 'E').charAt(0).toUpperCase());
     placeholder.classList.add('elo-profile-photo-avatar');
+    characterChanged = false;
     setProfileDirty(false);
     watchProfileChanges();
 
@@ -106,6 +108,7 @@ const setProfileDirty = dirty => {
     btn.textContent = dirty ? 'Salvar alterações' : 'Nada para salvar';
 };
 let profileWatching = false;
+let characterChanged = false;
 const watchProfileChanges = () => {
     if (profileWatching) return;
     const modal = document.getElementById('profile-modal');
@@ -124,6 +127,7 @@ const watchProfileChanges = () => {
         const action = target.closest?.('[data-click="randomizeCharacter()"], [data-click="resetCharacter()"], [data-click="useGoogleProfilePhoto()"], .elo-profile-photo-stack button');
         const field = target.closest?.('#dynamic-avatar-fields [data-avatar-option], #edit-name, #photo-upload');
         if (e.type === 'click' ? !action : !field) return;
+        if (field ? field.matches('[data-avatar-option]') : action.matches('[data-click="randomizeCharacter()"], [data-click="resetCharacter()"]')) characterChanged = true;
         setProfileDirty(true);
         refreshHero();
     };
@@ -135,18 +139,22 @@ const watchProfileChanges = () => {
 window.saveProfile = async () => {
     if (!profileSaveButton()?.classList.contains('is-dirty')) return closeProfileModal();
     const name = document.getElementById('edit-name').value.trim() || 'Eu';
-    const config = getCharacterConfigFromUI();
+    const character = characterToSave({
+        changed: characterChanged,
+        ready: !!document.querySelector('#dynamic-avatar-fields [data-avatar-option]'),
+        config: getCharacterConfigFromUI()
+    });
 
     try {
         await updateDoc(doc(db, 'relationships', coupleId), {
             [`users.${currentUser.uid}.name`]: name,
-            [`users.${currentUser.uid}.character`]: config,
+            ...(character && { [`users.${currentUser.uid}.character`]: character }),
             [`users.${currentUser.uid}.photoUrl`]: document.getElementById('profile-photo-img').dataset.base64 || currentUser?.photoURL || ''
         });
         closeProfileModal();
-        showToast("Seu personagem foi atualizado! ✨", "success");
+        showToast(character ? "Seu personagem foi atualizado! ✨" : "Perfil atualizado! ✨", "success");
     } catch (err) {
         console.error(err);
-        showToast("Não foi possível salvar o personagem.", "error");
+        showToast("Não foi possível salvar o perfil.", "error");
     }
 };

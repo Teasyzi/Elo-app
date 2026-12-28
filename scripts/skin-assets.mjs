@@ -4,13 +4,16 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { cpSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+// Pela pasta do projeto, e não pela pasta de onde o comando foi chamado.
+const project = fileURLToPath(new URL('..', import.meta.url));
 const directory = 'recanto/models/elo';
 const skin = /^skin-[a-z0-9-]+\.glb$/;
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8', cwd: project }).trim();
 
 export function skinManifest(android) {
-    const folder = resolve('public', directory);
+    const folder = resolve(project, 'public', directory);
     const names = readdirSync(folder).filter(file => skin.test(file)).sort();
     if (!names.length) throw new Error('Faltam os modelos das skins.');
     const hashes = Object.fromEntries(names.map(name => [
@@ -32,7 +35,7 @@ export function androidPublic() {
         name: 'elo-android-public',
         apply: 'build',
         writeBundle({ dir }) {
-            const root = resolve('public');
+            const root = resolve(project, 'public');
             cpSync(root, dir, {
                 recursive: true,
                 filter(file) {
