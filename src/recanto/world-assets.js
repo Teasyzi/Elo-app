@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { blenderMaterial } from './painted.js';
+import { trackInstances } from './instance-cull.js';
 
 const MODELS_URL = `${import.meta.env.BASE_URL || '/'}recanto/models/`;
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -149,11 +150,12 @@ export const makeInstanced = (model, capacity) => {
             model.parts.forEach((p, k) => meshes[k].setMatrixAt(i, part.multiplyMatrices(base, p.matrix)));
         });
         // O Three usa a esfera do lote para descartar a fazenda quando a câmera está na vila.
-        // Recalcula com todas as instâncias antes de a qualidade reduzir o capim visível.
+        // Recalcula com todas as instâncias, antes de sobrarem só as que aparecem.
         meshes.forEach(m => {
             m.count = n;
             m.instanceMatrix.needsUpdate = true;
             m.computeBoundingSphere();
+            trackInstances(m); // daqui em diante, instance-cull.js escolhe quais cópias desenhar
         });
     };
     return { group, meshes, setItems };

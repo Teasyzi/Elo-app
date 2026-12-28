@@ -4,11 +4,11 @@
 // O formato da fazenda fica em farm-model.js; as novas tentativas de gravação, em cloud-save.js;
 // qual fazenda vale (conta ou aparelho), em farm-sync.js; as telas de espera e de escolha, em farm-gate.js.
 
-import { doc, getDoc, getDocFromServer, setDoc } from 'firebase/firestore';
+import { doc, getDoc, getDocFromServer, runTransaction, setDoc } from 'firebase/firestore';
 import { db } from '../core/firebase.js';
 import { createCloudSaver } from './cloud-save.js';
 import { migrateFarmState } from './farm-model.js';
-import { chooseFarm, cleanSync, knowsFarm, markSaved, markSent, newSync } from './farm-sync.js';
+import { chooseFarm, cleanSync, createFarmWriter, markSaved, newSync, nextVersion } from './farm-sync.js';
 
 export * from './farm-model.js';
 
@@ -49,7 +49,7 @@ const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, reje
 const READ_WAIT = { withLocal: 5000, withoutLocal: 12000 };
 
 // Lê a conta e o aparelho e diz qual fazenda vale (`pick`, ver farm-sync.js).
-// `read`: a conta foi lida. Sem isso, createFarmSaver confere a conta antes da primeira gravação.
+// `read`: a conta foi lida. Sem isso, a primeira gravação confere a conta antes.
 export async function loadFarm(uid) {
     const local = readLocal(uid);
     let remote = null, read = !uid, cloud = 'off';
@@ -83,25 +83,27 @@ export function settleFarm(uid, loaded, pick) {
 }
 
 // Salva no aparelho logo depois de cada mudança e na nuvem a cada poucos segundos.
-// `read`: a conta foi lida ao abrir o jogo (loadFarm). Se não foi, lê antes de gravar pela primeira vez,
-// para não passar por cima da fazenda que está lá.
-export function createFarmSaver(uid, getState, onCloudStatus = () => {}, { read = false } = {}) {
-    let localTimer = 0, lastStatus = '', closed = false;
+// `opened`: o que loadFarm devolveu. Quando relê a conta para não passar por cima de outro aparelho: farm-sync.js.
+export function createFarmSaver(uid, getState, onCloudStatus = () => {}, opened = {}) {
+    let localTimer = 0, lastStatus = '';
     const keepLocal = () => writeLocal(uid, getState());
-    const write = async () => {
-        if (!read) {
-            const snap = await getDocFromServer(remoteRef(uid));
-            if (snap.exists() && !knowsFarm(readSync(uid), snap.data())) throw Object.assign(new Error('A conta tem uma fazenda que este aparelho não conhece.'), { code: 'conflict' });
-            if (closed) throw new Error('O jogo fechou antes de conferir a conta.'); // fica no aparelho; a próxima abertura resolve
-            read = true;
-        }
-        const farm = JSON.parse(JSON.stringify(getState()));
-        writeSync(uid, markSent(readSync(uid), farm));
-        await setDoc(remoteRef(uid), farm);
-        writeSync(uid, markSaved(readSync(uid), farm));
-    };
+    const farmOf = snap => (snap.exists() ? snap.data() : null);
+    const writer = createFarmWriter({
+        farm: getState,
+        loadSync: () => readSync(uid),
+        storeSync: sync => writeSync(uid, sync),
+        send: farm => setDoc(remoteRef(uid), farm),
+        sendChecked: (farm, check) => runTransaction(db, async tx => { check(farmOf(await tx.get(remoteRef(uid)))); tx.set(remoteRef(uid), farm); }),
+        readAccount: async () => farmOf(await getDocFromServer(remoteRef(uid))),
+        read: !!opened.read && opened.pick !== 'ask',
+        saved: opened.pick === 'remote'
+    });
     const cloud = createCloudSaver({
-        write,
+        write: async () => {
+            // Sem internet o Firestore guardaria a gravação e a enviaria horas depois, por cima do que mudou nesse meio-tempo.
+            if (navigator.onLine === false) throw new Error('sem internet');
+            await writer.write();
+        },
         onStatus(status, error) {
             if (status !== 'on' && status !== lastStatus) console.warn('[Recanto] A fazenda não salvou na conta:', error?.code || 'sem resposta do servidor', error?.message || '');
             lastStatus = status;
@@ -112,7 +114,8 @@ export function createFarmSaver(uid, getState, onCloudStatus = () => {}, { read 
     window.addEventListener('online', onOnline);
     return {
         touch() {
-            getState().updatedAt = Date.now();
+            const farm = getState();
+            farm.updatedAt = nextVersion(farm);
             clearTimeout(localTimer);
             localTimer = setTimeout(keepLocal, 300);
             if (uid) cloud.touch();
@@ -123,8 +126,11 @@ export function createFarmSaver(uid, getState, onCloudStatus = () => {}, { read 
             keepLocal();
             return uid ? cloud.save() : Promise.resolve('local');
         },
+        // De volta ao jogo: a conta mudou em outro aparelho? ('same', 'newer' ou 'conflict', ver farm-sync.js)
+        look: () => (uid && navigator.onLine !== false ? withTimeout(writer.look(), READ_WAIT.withLocal).catch(() => 'same') : Promise.resolve('same')),
+        know: writer.know,
         // Fim do jogo: não avisa nem tenta mais (a gravação que já saiu continua).
-        stop() { closed = true; cloud.stop(); window.removeEventListener('online', onOnline); },
+        stop() { cloud.stop(); window.removeEventListener('online', onOnline); },
         clearLocal() { try { localStorage.removeItem(localKey(uid)); } catch (_) {} }
     };
 }

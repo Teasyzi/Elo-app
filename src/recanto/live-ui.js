@@ -2,6 +2,8 @@ import { createLivePlayer } from './live-player.js';
 import { attachLiveBubble } from './live-bubble.js';
 import './live.css';
 
+// Visita sem o par no Recanto (ou sem o ao vivo): o que dá para fazer.
+export const VISIT_ALONE = 'Regue, faça carinho ou deixe um presente';
 const GESTURE_TEXT = { hands: 'andar de mãos dadas', dance: 'dançar', hug: 'abraçar' };
 
 export function attachRecantoLive({ live, scene, host, camera, shadows, root, partner, getPlace, getArea, getLocal, go, toast, notify, gestures }) {
@@ -75,7 +77,7 @@ export function attachRecantoLive({ live, scene, host, camera, shadows, root, pa
         if (note.textContent !== hint) note.textContent = hint;
         const banner = root.querySelector('.recanto-visit-banner small');
         if (banner) banner.textContent = connected && active && profile?.place === getPlace()
-            ? 'Jogando com ' + profileName() : 'Só para olhar · volte pelo portal';
+            ? 'Jogando com ' + profileName() : VISIT_ALONE;
         bubble.layout();
     };
     const seen = (state, message) => {

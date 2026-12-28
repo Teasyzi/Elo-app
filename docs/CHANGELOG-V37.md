@@ -1055,3 +1055,18 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - O usuário abriu a RC17 no celular e autorizou a publicação. O arquivo da [Release RC17](https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc17) foi baixado e o SHA-256 conferiu.
 - **Publicada em 28/12/2026.** A `main` foi de `dcbbbfd` para `18e7519`, e o `android-version.json` oferece a RC17 (57) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52346792322). A atualização é opcional, com versão mínima 46: **quem não atualizar continua com o criador antigo e as falhas da auditoria.**
 - Para voltar: restaurar o `android-version.json` de `dcbbbfd` (RC15) na `main`. Quem já instalou a RC17 fica nela, porque o Android não instala uma versão menor por cima.
+
+### Auditoria do Recanto (28/12/2026)
+
+Feita na `feat/etapa5` e **ainda não publicada**. A web e o Worker precisam ir juntos: a resposta do câmbio passou a trazer `updatedAt`.
+
+- **Dois aparelhos com a mesma conta não apagam mais o progresso um do outro.** Antes valia a última gravação. Agora o aparelho confere se a conta tem uma versão que ele não conhece: se tiver, não grava por cima e abre a tela "Duas fazendas" para a pessoa escolher. Quem volta ao jogo depois de um tempo parado recebe a fazenda mais nova. Vale também para duas abas e para celular com o relógio atrasado (`src/recanto/farm-sync.js`).
+- **Menos gravações:** sem mudança na fazenda, nada é enviado à conta.
+- **Cenário repetido fora da tela não é mais desenhado** (árvores, flores, cercas, plantações; `src/recanto/instance-cull.js`). Triângulos por quadro numa fazenda desenvolvida: Baixo de 274–321 mil para 105–128 mil; Médio de 292–343 mil para 121–174 mil; Alto de 548–628 mil para 240–274 mil. A imagem foi comparada ponto a ponto com e sem o corte, parada, andando e girando a câmera, no Baixo e no Alto (parada, também no Médio): igual, com no máximo 1 ponto de diferença por quadro em 195 quadros em movimento. No notebook o tempo por quadro quase não mudou. O ganho esperado é no celular e **não foi medido**.
+- **Jogando na fazenda do par, a visita agora vê** energia, moedas, sementes e o botão de decorar. Ela já podia plantar, comprar e decorar, mas não tinha por onde escolher a semente.
+- **Bolinha do par** não cobre mais o "Meu quintal", o "Decorar" nem o contador de quadros.
+- **Faixa da visita** dizia "Só para olhar", mas a visita pode regar, fazer carinho e deixar presente. O texto mudou; em tela estreita, com o par na fazenda, fica só "Jogando com…".
+- **Tempo que falta para colher** não mostra mais "0 min", e as horas saem como "2 h 30" no lugar de "2.5 h".
+- Conferido com dois navegadores, duas contas fictícias, o código de verdade do servidor e o banco local: campo, bichos, máquinas, pesca, venda, loja, pedidos, casa, guarda-roupa, quintal, vila (moradores, feira, mural, Trio, Memória, fotos), portal e visita com e sem o dono presente. Nenhum erro no console. Unitários 169/169, Worker 45/45, Rules 30/30, `npm run check` e `npm run build`.
+- Abrir e fechar o jogo quatro vezes não deixa nada na placa de vídeo, e a memória do navegador não cresce.
+- **Não conferido:** celular de verdade, contas reais e a qualidade Ultra.

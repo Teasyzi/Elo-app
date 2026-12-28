@@ -140,13 +140,13 @@ Testes no emulador (14/12/2026): **Worker 41/41, Rules 30/30**; sem emulador: **
 
 **Quebrado:**
 - **Atualização obrigatória do APK** não obriga: `minimumVersionCode` não é lido por `src/android/android-distribution-v36-12.js`.
-- **Dois aparelhos abertos ao mesmo tempo:** vale a última gravação.
+- ✅ **Dois aparelhos abertos ao mesmo tempo:** corrigido na branch em 28/12/2026 (§13). No ar ainda vale a última gravação.
 - ✅ **Presentes e bilhetes da visita:** corrigidos na branch em 13/12/2026. Falta conferir com duas contas de verdade. As frutas como presente esperam a publicação do Worker.
 - ✅ **Esc** nos painéis: corrigido em 13/12/2026 (`docs/RECANTO-DO-ELO.md` §28.23).
 
-**Ainda sem conferir na tela:** conversa, presente e pedido dos moradores; visita real entre duas contas; câmera livre ao atravessar o portal.
+**Conferido na tela em 28/12/2026, com contas fictícias:** conversa e pedido dos moradores e visita entre duas contas. **Falta:** câmera livre ao atravessar o portal.
 
-**Desempenho (issues #4 e #13):** triângulos por quadro com os personagens novos: fazenda 558 mil no Médio e 1,1 milhão no Alto; vila 1,24 milhão no Médio e 1,78 milhão no Alto. **Atualização de 13/12/2026, com o mapa do Blender:** fazenda de 229 a 310 mil e vila de 260 a 421 mil no Médio. Com as plantações e os animais novos, o campo cheio chega a 373 mil no Baixo e a 671 mil no Alto. Falta medir em celular de verdade.
+**Desempenho (issues #4 e #13):** números atuais no §13; os daqui são de antes do corte do cenário fora da tela. triângulos por quadro com os personagens novos: fazenda 558 mil no Médio e 1,1 milhão no Alto; vila 1,24 milhão no Médio e 1,78 milhão no Alto. **Atualização de 13/12/2026, com o mapa do Blender:** fazenda de 229 a 310 mil e vila de 260 a 421 mil no Médio. Com as plantações e os animais novos, o campo cheio chega a 373 mil no Baixo e a 671 mil no Alto. Falta medir em celular de verdade.
 
 **Tamanho:** os modelos antigos de personagem (5,6 MB) só servem de reserva e de fonte das animações; dá para tirá-los do app se o usuário aprovar.
 
@@ -312,3 +312,18 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
   - Reforçar as Rules: reação curta, `id` igual ao do documento e conversa entre Elos só enquanto são amigos (hoje um ex-amigo ainda consegue escrever no banco, mas o app não mostra).
   - Ao encerrar um Elo, a conversa com Elos amigos continua no banco, porque também é do outro casal.
 - As mudanças locais de 11/12 no salvamento da fazenda, feitas no notebook antes de juntar a `main`, estão num `git stash` local. A versão publicada na rc6 já resolve o mesmo problema de outra forma.
+
+## 13. Auditoria do Recanto (28/12/2026)
+- **Correções prontas na `feat/etapa5`, sem publicar** (fim do `docs/CHANGELOG-V37.md` e `docs/RECANTO-DO-ELO.md` §28.52). Web e Worker vão juntos, por causa do `updatedAt` do câmbio. Rules não mudaram.
+- **Medido no notebook** (Intel Iris Xe, 900×500, fazenda desenvolvida; mil triângulos por quadro e tempo mediano):
+
+| Lugar | Baixo | Médio | Alto |
+|---|---|---|---|
+| Fazenda | 105–128 · 5 ms | 121–174 · 8–11 ms | 240–274 · 11–13 ms |
+| Vila | 123–230 · 6–7 ms | 139–333 · 7–10 ms | 240–525 · 11–17 ms |
+| Dentro de casa | 68 · 6 ms | 79 · 7 ms | 293 · 15 ms |
+
+- **O que mais pesa agora:** os moradores da vila, com 17 mil triângulos cada, mesmo longe (102 mil dos seis na praça); os bichos (39 mil no celeiro). Dentro de casa, no Alto, provavelmente a sombra.
+- **Primeira abertura:** 6,2 MB de modelos, sendo 1,9 MB de móveis, baixados mesmo por quem não entra em casa.
+- **Falta medir:** celular de verdade e Ultra.
+- **Melhorias:** a lista foi levada ao usuário e nada dela foi programado. Só começar depois do ok.

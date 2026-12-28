@@ -694,7 +694,7 @@ Pedido do usuário junto com o D1: o portal estava feio; queria uma animação b
 - **Visita** (`src/recanto/visit.js` + modo `visit` no `game.js`): lê `userProfiles/{parceiro}/recanto/state` na hora (até 4 s; se falhar, volta para casa com aviso) e abre a fazenda como ela está: plantação, casas e móveis, animais, construções e máquinas. Você chega na frente do portal com o seu personagem.
   - **Nada é gravado:** o save da visita é uma cópia e o salvamento é desligado.
   - **Dono na porta:** o personagem do dono fica ao lado da porta da casa, vira para você quando chega perto e **acena** ("Fulano 👋").
-  - **Faixa no topo:** "Visitando a fazenda de Fulano 💗 · Só para olhar · volte pelo portal". Moedas, energia, pedidos, barra de itens e o botão de decorar somem.
+  - **Faixa no topo:** "Visitando a fazenda de Fulano 💗 · Regue, faça carinho ou deixe um presente". Moedas, energia, barra de itens e o botão de decorar somem, e voltam quando o par está na mesma fazenda (§28.52). Os pedidos ficam sempre escondidos.
   - **Pode:** andar, pular, entrar e sair das casas, voltar pelo portal. **Não pode** (botão mostra "Só o dono pode 💗"): arar, plantar, regar, colher, vender, comprar, máquinas, animais, guarda-roupa. Os botões de teste que mexem no save ficam desligados.
 - **Voltar:** pelo portal, com a mesma transição; você chega na frente do portal da sua fazenda. O modo tela cheia não sai na troca.
 - **Teste sem parceiro (ADM):** Configurações → Testes → **"Visitar fazenda de teste"** abre a fazenda da "Lia (teste)" (plantação cheia, chalé, galinheiro, celeiro, moinho, 4 animais, máquinas), que não existe em lugar nenhum.
@@ -1285,3 +1285,11 @@ Os gestos exigem os dois personagens no mesmo lugar e próximos. A pessoa convid
 ### 28.51 · Recanto ao vivo: compras e edição da fazenda (14/12/2026)
 
 A visita pode usar a loja, as placas de obra, o quintal e o editor de interiores enquanto compartilha a fazenda. O aparelho do dono confere a posição, os preços e o estado anterior antes de aplicar o comando. Móveis e acabamentos passam pelas mesmas regras de colisão e de acesso dos cômodos. A troca de modelo pede a casa vazia. Escolhas pessoais, como o guarda-roupa do personagem, ficam em cada conta.
+
+### 28.52 · Auditoria: dois aparelhos, cenário fora da tela e visita (28/12/2026)
+
+**Gravação (`src/recanto/farm-sync.js`, `createFarmWriter`).** Cada aparelho sabe qual versão da fazenda (`updatedAt`) viu por último na conta. Depois de 20 s sem uma gravação confirmada, a seguinte relê a conta na mesma transação: versão desconhecida quer dizer que outro aparelho gravou, então ele não grava e o jogo reabre com a escolha "Duas fazendas". Ao voltar para o jogo, `look()` faz a mesma conferência: sem nada pendente, abre direto a fazenda mais nova. `nextVersion` nunca repete nem volta um número, mesmo com o relógio atrasado. O que grava a fazenda por fora (o câmbio, no Worker) precisa devolver `updatedAt` e avisar com `saver.know(updatedAt)`; sem isso, a própria gravação parece ser de outro aparelho.
+
+**Cenário repetido (`src/recanto/instance-cull.js`).** Tudo o que passa por `makeInstanced` entra sozinho no corte: antes de cada desenho, só as cópias que aparecem, ou que fazem sombra no que aparece, vão para a placa de vídeo. A conferência roda quando a câmera anda meio metro ou gira 1,5 grau, com folga de 1,5 m. Quem mudar as matrizes ou a quantidade de um lote por fora de `setItems` precisa chamar `trackInstances` de novo. Para mostrar menos cópias, como o capim, use `limitInstances`, e não `mesh.count`. Um lote que se mova sozinho não é acompanhado (hoje nenhum se move).
+
+**Visita.** `is-joined` no `.recanto-root` marca que os dois estão na mesma fazenda ao vivo. Só nesse caso a visita vê moedas, energia, barra de itens e decoração.

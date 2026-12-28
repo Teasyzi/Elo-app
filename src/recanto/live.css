@@ -1,7 +1,7 @@
 /* Bolha arrastável e ações do par. */
 .recanto-live-top {
     position: absolute;
-    top: max(5rem, calc(env(safe-area-inset-top) + 4rem));
+    top: calc(env(safe-area-inset-top, 0px) + 9.6rem); /* embaixo do Meu quintal e do Decorar */
     right: max(.75rem, env(safe-area-inset-right));
     z-index: 8;
 }

@@ -26,6 +26,7 @@ import { createFarmSaver, emptyDaily, invAdd, invCount, loadExchangeLedger, load
 import { callRecanto } from '../core/worker-client.js';
 import { RECANTO_WORKSHOP } from '../../shared/recanto-machines.js';
 import { isAdminSandboxActive } from '../admin/admin.js';
+import { createInstanceCuller, limitInstances } from './instance-cull.js';
 import { bakeGeometry, loadWorldAssets, makeInstanced, makeProp } from './world-assets.js';
 import { setThingShadows, setThings, thing } from './things.js';
 import { HOUSE_CAMERA, createHouses } from './house.js';
@@ -62,7 +63,7 @@ import {
 } from './quality.js';
 import { createUltraTuner, integratedGraphics, ULTRA_STEPS } from './ultra-tuner.js';
 import { createRecantoLive, simulatedRecantoLive } from './live.js';
-import { attachRecantoLive } from './live-ui.js';
+import { VISIT_ALONE, attachRecantoLive } from './live-ui.js';
 import { attachLiveFarm } from './live-farm.js';
 import { createPairGestures } from './live-gestures.js';
 import { posePairCharacter } from './partner-pose.js';
@@ -126,7 +127,7 @@ let carryFreeLook = false; // a câmera livre estava ligada ao atravessar o port
 
 const smooth = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 const escapeText = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const hours = ms => { const h = ms / 3600000; return h < 1 ? `${Math.round(h * 60)} min` : `${h % 1 ? h.toFixed(1) : h} h`; };
+const hours = ms => { const m = Math.max(1, Math.ceil(ms / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ''}`; };
 
 // visit (bloco D1): { ownerName, state, visitorLook, test } → abre a fazenda de outra pessoa só para olhar, sem salvar nada.
 async function createGame({ uid, avatarCharacter, onClose, partner = null, visit = null, viaPortal = false }) {
@@ -137,7 +138,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     let cloudStatus = opened.cloud;
     let saveFailing = false; // a última gravação na conta falhou: aviso no HUD até voltar
     const saver = visiting
-        ? { touch() {}, flush: async () => 'visit', stop() {} }
+        ? { touch() {}, flush: async () => 'visit', look: async () => 'same', know() {}, stop() {} }
         : createFarmSaver(uid, () => save, status => {
             const failing = status !== 'on';
             const changed = failing !== saveFailing;
@@ -147,12 +148,13 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             if (changed) toast(failing ? '📱 Salvando só neste aparelho por enquanto' : '☁️ Voltou a salvar na sua conta');
             if (settingsOpen) renderSettings();
             if (!failing && exchangeOpen && !ex.saved && !ex.loading && !ex.busy) openExchange(); // o câmbio estava esperando o save
-        }, { read: opened.read });
+            if (status === 'conflict') reopenFarm(); // jogou em outro aparelho: escolher agora, antes de jogar mais nesta
+        }, opened);
     // Na visita, o inventário de quem visita (para dar presentes, bloco D3). Na fazenda de teste nada é salvo.
     const myFarm = visiting ? await loadFarm(uid) : opened;
     const mine = myFarm.state;
     // pick = 'ask': a escolha fica para quando voltar para casa; até lá, nada vai para a conta.
-    const mySaver = visiting && !visit.test && myFarm.pick !== 'unread' ? createFarmSaver(uid, () => mine, undefined, { read: myFarm.read && myFarm.pick !== 'ask' }) : null;
+    const mySaver = visiting && !visit.test && myFarm.pick !== 'unread' ? createFarmSaver(uid, () => mine, undefined, myFarm) : null;
 
     const root = document.createElement('div');
     root.className = `recanto-root${visiting ? ' is-visiting' : ''}`;
@@ -174,7 +176,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             <button class="recanto-btn" data-click="recantoToggleSettings()" aria-label="Configurações"><i class="ph-bold ph-gear-six"></i></button>
         </div>
         <div class="recanto-chip recanto-fps" data-recanto="fps">-- fps</div>
-        ${visiting ? `<div class="recanto-visit-banner"><b>Visitando a fazenda de ${escapeText(visit.ownerName || 'seu amor')} 💗</b><small>Só para olhar · volte pelo portal</small></div>` : ''}
+        ${visiting ? `<div class="recanto-visit-banner"><b>Visitando a fazenda de ${escapeText(visit.ownerName || 'seu amor')} 💗</b><small>${VISIT_ALONE}</small></div>` : ''}
         <div class="recanto-live-top" data-live="hud" hidden>
             <button type="button" data-live="toggle" aria-expanded="false" aria-controls="recanto-live-controls"><span class="live-face" data-live="face" aria-hidden="true"></span></button>
             <div id="recanto-live-controls" class="live-card" data-live="card" role="group" aria-label="Ações com o par" hidden>
@@ -328,7 +330,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         grassSpots.push({ x, z, rotY: rand() * 3, height: 0.2 + rand() * 0.2 });
         i++;
     }
-    const syncGrass = () => grass?.forEach(inst => inst.meshes.forEach(m => { m.count = Math.min(inst.total, Math.round(preset.grass * 0.65)); }));
+    const culler = createInstanceCuller(scene);
+    const syncGrass = () => { grass?.forEach(inst => inst.meshes.forEach(m => limitInstances(m, Math.round(preset.grass * 0.65)))); culler.changed(); };
 
     // Terra arada: um InstancedMesh com cor por quadrado (seca/molhada).
     const soilMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.94, 0.08, 0.94).translate(0, 0.04, 0), new THREE.MeshLambertMaterial({ color: '#ffffff' }), MAX_TILES);
@@ -490,7 +493,6 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         grass = ['Grass_1', 'Grass_2'].map((name, k) => {
             const items = grassSpots.filter((_, i) => i % 2 === k), inst = makeInstanced(world.get('nature', name), items.length);
             inst.setItems(items);
-            inst.total = items.length;
             inst.meshes.forEach(m => { m.receiveShadow = true; });
             scene.add(inst.group);
             return inst;
@@ -576,6 +578,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     let renderer = null;
 
     const applyShadowFlags = () => {
+        culler.changed();
         const mode = preset.shadows;
         setThingShadows(mode === 'all', mode !== 'blob');
         scene.traverse(o => {
@@ -591,7 +594,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
 
     // Pós-processamento (só Ultra): módulo carregado sob demanda; até chegar, desenha direto.
     let post = null, charEnv = null;
-    const draw = () => { if (post) post.render(); else renderer.render(scene, camera); };
+    const draw = () => { culler.update(camera, sun); if (post) post.render(); else renderer.render(scene, camera); };
     let closeUp = false; // guarda-roupa aberto: só um boneco na tela, então ele é desenhado maior em qualquer nível
     const viewportPixelRatio = (w, h, targetRenderer = renderer) => {
         const gl = targetRenderer?.getContext?.();
@@ -709,7 +712,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         renderer.setPixelRatio(viewportPixelRatio(width, height, renderer));
         renderer.setSize(width, height, false);
         renderer.shadowMap.enabled = preset.shadows !== 'blob';
-        renderer.shadowMap.type = preset.shadows === 'all' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+        renderer.shadowMap.type = THREE.PCFShadowMap;
         host.appendChild(renderer.domElement);
         renderer.domElement.addEventListener('webglcontextlost', onContextLost);
         renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
@@ -844,6 +847,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         own.energy = energyNow(own);
         own.energyAt = Date.now();
         pairEnergy = next;
+        root.classList.toggle('is-joined', next); // na mesma fazenda, a visita vê energia, moedas, itens e decoração
         if (visiting) mySaver?.touch();
         else saver.touch();
         lastEnergyPct = -1;
@@ -1492,7 +1496,11 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     document.addEventListener('fullscreenchange', onFullscreenChange);
     document.addEventListener('webkitfullscreenchange', onFullscreenChange);
     onFullscreenChange();
-    const onVisibility = () => { if (document.hidden) saver.flush(); };
+    const onVisibility = async () => {
+        if (document.hidden) { saver.flush(); return; }
+        const seen = await saver.look();
+        if (seen !== 'same' && root.isConnected) reopenFarm(seen === 'newer' ? 'Sua fazenda chegou do outro aparelho.' : '');
+    };
     document.addEventListener('visibilitychange', onVisibility);
     const saveBeforeUpdate = () => { saver.flush(); mySaver?.flush(); };
     window.addEventListener('elo:android-update-required', saveBeforeUpdate);
@@ -3053,6 +3061,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 ex.saved = (await saver.flush()) === 'on';
                 if (!ex.saved) { sfx('error'); return; }
                 const res = await callRecanto('recanto.exchange', { eloCoins });
+                saver.know(res.updatedAt);
                 save.coins = Math.max(0, Number(res.farmCoins));
                 const prev = ex.ledger || {};
                 ex.ledger = { ...prev, day: recantoExchangeDay(Date.now()), today: res.today, totalFarmCoins: Number(prev.totalFarmCoins || 0) + res.farmCost };
@@ -3528,11 +3537,12 @@ async function switchWorld(target, overlay) {
 }
 
 // Fecha e abre a própria fazenda de novo: a tela de abertura (farm-gate.js) resolve qual vale.
-async function reopenFarm() {
+async function reopenFarm(message = '') {
     const base = baseOptions;
     if (!G || !base) return;
     G.close({ travel: true });
     await startRecanto(base).catch(error => { console.error('Recanto: não deu para reabrir', error); base.onClose?.(); });
+    if (message) G?.toast(message);
 }
 
 let starting = null;

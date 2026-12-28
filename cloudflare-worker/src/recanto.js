@@ -60,7 +60,7 @@ export async function handleRecantoAction(env, accessToken, uid, body) {
         const balance = Number(relationship.users[uid].coins || 0) + eloCoins;
         const farmCoins = Number(state.coins) - farmCost;
         const today = usedToday + eloCoins;
-        Object.assign(result, { eloCoins, farmCost, balance, farmCoins, today, left: RECANTO_DAILY_ELO_COIN_CAP - today, cap: RECANTO_DAILY_ELO_COIN_CAP });
+        Object.assign(result, { eloCoins, farmCost, balance, farmCoins, today, left: RECANTO_DAILY_ELO_COIN_CAP - today, cap: RECANTO_DAILY_ELO_COIN_CAP, updatedAt: now });
         return [
           patchWrite(tx.name(relPath), [[['users', uid, 'coins'], balance]], { exists: true }),
           patchWrite(tx.name(statePath), [[['coins'], farmCoins], [['updatedAt'], now]], { exists: true }),

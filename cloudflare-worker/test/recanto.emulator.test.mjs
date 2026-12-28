@@ -43,6 +43,7 @@ test('recanto.exchange troca 10 moedas da fazenda por 1 Elo Coin, na mesma trans
   const { A, id } = await setup();
   const r = await act(A, { action: 'recanto.exchange', coupleId: id, eloCoins: 12 });
   assert.deepEqual([r.eloCoins, r.farmCost, r.balance, r.farmCoins, r.today, r.left], [12, 120, 112, 1880, 12, 38]);
+  assert.equal((await get(`userProfiles/${A}/recanto/state`)).updatedAt, r.updatedAt, 'o jogo precisa saber a versão que ficou na conta');
   const rel = await get(`relationships/${id}`);
   assert.equal(rel.users[A].coins, 112);
   assert.equal(rel.users[B].coins, 7, 'parceiro intacto');
