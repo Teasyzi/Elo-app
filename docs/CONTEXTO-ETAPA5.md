@@ -296,3 +296,12 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 **Piloto do ao vivo ligado (14/12/2026).** Worker `fb8feaa7-97dd-40ab-999c-d84083fc671a` com `RECANTO_LIVE="7501"`: só o Elo do casal entra na sala; os outros continuam com a visita antiga. O `7501` é dado de produção e segue a mesma regra do `8862`: agentes não gravam, compram nem enviam nada nele. Para desligar, volte a variável para `off` e publique o Worker. Não use `wrangler rollback`, que pode ser recusado por causa da sala criada.
 
 **Recanto ao vivo geral e RC15 (14/12/2026).** Web e manifesto no `main` em `a760e29`, com GitHub Pages run `49379885660`. Release `v0.9.2-rc15` (55), atualização opcional, mínima 46. Worker `63d2aba6-7fcf-425f-b585-f00e512be437`, `RECANTO_LIVE="on"` e `MIN_ANDROID_VERSION=0`. Emotes solo e em conjunto desativados no cliente e no Worker. Para limitar o ao vivo ao piloto novamente, republique com `RECANTO_LIVE="7501"`.
+
+## 12. Auditoria do app (28/12/2026)
+- Correções na `feat/etapa5`, **ainda não publicadas** (fim do `docs/CHANGELOG-V37.md`): criador de avatar, personagem apagado ao salvar o nome, piscadas, cache da web e Chama. A web e a RC15 no ar ainda têm o criador quebrado.
+- **Novo criador de avatar desenhado, aguardando o ok do usuário:** tela cheia, miniaturas do próprio personagem em cada opção, cores à mostra, desfazer, sortear e "Ver com seu par". O desenho fica fora do repositório, em `Elo-NEW/desenhos/criador-avatar.html` no notebook.
+  - Ele gera o avatar dentro do app com `@dicebear/core` e `@dicebear/styles` **10.7.2** (cerca de 69 KB compactados). Essa versão desenha igual à API usada hoje; a 11 muda o desenho.
+  - Sem a API, o avatar funciona sem internet e o app deixa de mandar o ID da conta à DiceBear (ele vai como `seed`).
+  - Também resolve: cor de chapéu, que hoje sai sorteada, e estampa, que hoje só aparece na camiseta estampada.
+- **Peso que sobra na abertura da web:** os três arquivos de ícones somam 429 KB e o CSS tem 648 KB, com os 1.530 ícones em três estilos; o app usa cerca de 150. Reduzir exige cuidado com ícones cujo nome é montado no código ou vem do banco.
+- As mudanças locais de 11/12 no salvamento da fazenda, feitas no notebook antes de juntar a `main`, estão num `git stash` local. A versão publicada na rc6 já resolve o mesmo problema de outra forma.
