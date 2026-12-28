@@ -4,6 +4,8 @@ const CACHE = __ELO_SW_CACHE__;
 const CORE = __ELO_SW_CORE__;
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));});
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE&&key!=='elo-skins-v1').map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
+// Resposta de erro (404, 500) nunca vai para o cache.
+const keep=(key,response)=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(key,copy));}return response;};
 self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET')return;
   const url=new URL(event.request.url);
@@ -12,12 +14,13 @@ self.addEventListener('fetch',event=>{
   if(url.pathname.includes('/recanto/models/elo/skin-')&&url.pathname.endsWith('.glb'))return;
   if(url.pathname.endsWith('/android-version.json')){event.respondWith(fetch(event.request,{cache:'no-store'}));return;}
   if(event.request.mode==='navigate'){
-    event.respondWith(fetch(event.request,{cache:'no-store'}).then(response=>{const copy=response.clone();caches.open(CACHE).then(cache=>cache.put('./index.html',copy));return response;}).catch(()=>caches.match('./index.html')));return;
+    event.respondWith(fetch(event.request,{cache:'no-store'}).then(response=>keep('./index.html',response)).catch(()=>caches.match('./index.html')));return;
   }
-  if(/\.(?:js|css)$/.test(url.pathname)){
-    event.respondWith(fetch(event.request,{cache:'no-store'}).then(response=>{const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));return response;}).catch(()=>caches.match(event.request)));return;
+  // Os arquivos de assets/ mudam de nome a cada versão: o que está no cache nunca fica velho.
+  if(/\.(?:js|css)$/.test(url.pathname)&&!/\/assets\/[^/]+-[\w-]{8}\.(?:js|css)$/.test(url.pathname)){
+    event.respondWith(fetch(event.request,{cache:'no-store'}).then(response=>keep(event.request,response)).catch(()=>caches.match(event.request)));return;
   }
-  event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request).then(response=>{const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));return response;})));
+  event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request).then(response=>keep(event.request,response))));
 });
 
 importScripts('https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js');

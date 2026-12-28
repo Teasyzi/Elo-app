@@ -18,9 +18,14 @@ import { renderQuestsTab } from './tabs/quests.js';
 import { renderFriendsTab } from './tabs/friends.js';
 import { renderInventoryTab } from './tabs/inventory.js';
 import { flameTier, maybeCelebrateFlame } from '../streak/flame.js';
+import { queueDomTune } from './fluidity.js';
+import { patchHTML } from './patch-dom.js';
 
 // O HTML de cada aba vem de src/ui/tabs/<aba>.js (Etapa 5). O chat tem render próprio.
 const TAB_RENDERERS = { home: renderHomeTab, store: renderStoreTab, quests: renderQuestsTab, friends: renderFriendsTab, inventory: renderInventoryTab };
+
+// Aba que está desenhada em #main-content. O chat desenha a própria tela e zera isto.
+let drawnTab = '';
 
 export const updateUI = () => {
     document.body.dataset.eloTab = S.activeTab;
@@ -88,6 +93,7 @@ export const updateUI = () => {
     if (S.activeTab === 'chat') {
         // O chat tem renderização própria e persistente. Não montamos uma tela temporária
         // antes dele, evitando flicker, salto de scroll e trabalho duplicado no iPhone.
+        drawnTab = '';
         renderChatOnly();
         updateChatBadge();
         updateNotificationDot();
@@ -109,7 +115,9 @@ export const updateUI = () => {
         setTimeout(renderChatOnly, 0);
         return;
     }
-    main.innerHTML = html;
+    if (drawnTab === S.activeTab && main.firstElementChild) { patchHTML(main, html); queueDomTune(); }
+    else main.innerHTML = html;
+    drawnTab = S.activeTab;
     if (window.activeTab === 'quests') startDailyQuestTimer(); else stopDailyQuestTimer();
     if (window.activeTab === 'home') startHomeStreakCountdown(); else stopHomeStreakCountdown();
     if (window.activeTab === 'store') centerActiveStoreCategory(false);

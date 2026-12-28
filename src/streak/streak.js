@@ -7,35 +7,9 @@ import { callEconomy } from '../core/worker-client.js';
 import { createPartnerNotification } from '../notifications/center.js';
 import { getGameDateKey } from '../quests/daily-quests.js';
 import { updateUI } from '../ui/render.js';
+import { streakStateFor } from './streak-state.js';
 
-const getYesterdayDateKey = () => {
-    const d = new Date();
-    d.setDate(d.getDate() - 1);
-    return getGameDateKey(d);
-};
-
-const createEmptyStreak = () => ({
-    current: 0, longest: 0, lastCompletedDate: '', status: 'waiting', today: {}
-});
-
-export const getStreakData = (data) => {
-    const users = data?.users || {};
-    const streak = { ...createEmptyStreak(), ...(data?.streak || {}) };
-    const today = getGameDateKey();
-    const todayChecks = { ...(streak.today || {}) };
-    Object.keys(todayChecks).forEach(uid => {
-        if (todayChecks[uid] !== today) delete todayChecks[uid];
-    });
-    const ids = Object.keys(users);
-    const checkedUsers = ids.filter(uid => todayChecks[uid] === today);
-    const hasPartner = ids.length >= 2;
-    const bothChecked = hasPartner && ids.every(uid => todayChecks[uid] === today);
-    let status = 'waiting';
-    if (!hasPartner) status = 'waiting_partner';
-    else if (bothChecked) status = 'completed';
-    else if (checkedUsers.length) status = 'at_risk';
-    return { ...streak, today: todayChecks, status, checkedUsers, bothChecked, hasPartner, today };
-};
+export const getStreakData = data => streakStateFor(data, getGameDateKey());
 export const getNextStreakReward = current => {
     const next = Object.keys(STREAK_REWARDS).map(Number).sort((a,b)=>a-b).find(v=>v>Number(current||0));
     return next ? {days:next,reward:STREAK_REWARDS[next]} : null;
