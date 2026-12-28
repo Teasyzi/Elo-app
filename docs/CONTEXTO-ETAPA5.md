@@ -140,7 +140,7 @@ Testes no emulador (14/12/2026): **Worker 41/41, Rules 30/30**; sem emulador: **
 
 **Quebrado:**
 - **Atualização obrigatória do APK** não obriga: `minimumVersionCode` não é lido por `src/android/android-distribution-v36-12.js`.
-- ✅ **Dois aparelhos abertos ao mesmo tempo:** corrigido na branch em 28/12/2026 (§13). No ar ainda vale a última gravação.
+- ✅ **Dois aparelhos abertos ao mesmo tempo:** corrigido na web em 28/12/2026 (§13). O APK RC17 ainda grava por cima.
 - ✅ **Presentes e bilhetes da visita:** corrigidos na branch em 13/12/2026. Falta conferir com duas contas de verdade. As frutas como presente esperam a publicação do Worker.
 - ✅ **Esc** nos painéis: corrigido em 13/12/2026 (`docs/RECANTO-DO-ELO.md` §28.23).
 
@@ -314,7 +314,7 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 - As mudanças locais de 11/12 no salvamento da fazenda, feitas no notebook antes de juntar a `main`, estão num `git stash` local. A versão publicada na rc6 já resolve o mesmo problema de outra forma.
 
 ## 13. Auditoria do Recanto (28/12/2026)
-- **Correções prontas na `feat/etapa5`, sem publicar** (fim do `docs/CHANGELOG-V37.md` e `docs/RECANTO-DO-ELO.md` §28.52). Web e Worker vão juntos, por causa do `updatedAt` do câmbio. Rules não mudaram.
+- ✅ **Correções publicadas na web (`bed5b50`) e no Worker (`e9822196`) em 28/12/2026** (fim do `docs/CHANGELOG-V37.md`, com o caminho para voltar, e `docs/RECANTO-DO-ELO.md` §28.52). Rules não mudaram. **Falta gerar um APK novo:** a RC17 não tem estas correções e ainda pode gravar por cima da fazenda mais nova.
 - **Medido no notebook** (Intel Iris Xe, 900×500, fazenda desenvolvida; mil triângulos por quadro e tempo mediano):
 
 | Lugar | Baixo | Médio | Alto |

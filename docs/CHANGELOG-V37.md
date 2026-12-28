@@ -1058,7 +1058,7 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 
 ### Auditoria do Recanto (28/12/2026)
 
-Feita na `feat/etapa5` e **ainda não publicada**. A web e o Worker precisam ir juntos: a resposta do câmbio passou a trazer `updatedAt`.
+**Publicada na web e no Worker em 28/12/2026** (ver abaixo); falta no APK. A resposta do câmbio passou a trazer `updatedAt`.
 
 - **Dois aparelhos com a mesma conta não apagam mais o progresso um do outro.** Antes valia a última gravação. Agora o aparelho confere se a conta tem uma versão que ele não conhece: se tiver, não grava por cima e abre a tela "Duas fazendas" para a pessoa escolher. Quem volta ao jogo depois de um tempo parado recebe a fazenda mais nova. Vale também para duas abas e para celular com o relógio atrasado (`src/recanto/farm-sync.js`).
 - **Menos gravações:** sem mudança na fazenda, nada é enviado à conta.
@@ -1070,3 +1070,13 @@ Feita na `feat/etapa5` e **ainda não publicada**. A web e o Worker precisam ir 
 - Conferido com dois navegadores, duas contas fictícias, o código de verdade do servidor e o banco local: campo, bichos, máquinas, pesca, venda, loja, pedidos, casa, guarda-roupa, quintal, vila (moradores, feira, mural, Trio, Memória, fotos), portal e visita com e sem o dono presente. Nenhum erro no console. Unitários 169/169, Worker 45/45, Rules 30/30, `npm run check` e `npm run build`.
 - Abrir e fechar o jogo quatro vezes não deixa nada na placa de vídeo, e a memória do navegador não cresce.
 - **Não conferido:** celular de verdade, contas reais e a qualidade Ultra.
+
+### Web e Worker publicados com a auditoria do Recanto (28/12/2026)
+
+- Autorizado pelo usuário. Primeiro o Worker, depois a web: a versão antiga do app ignora o `updatedAt` do câmbio.
+- Worker `e9822196-d20e-4cad-967e-65b0936c8b5f`, com `RECANTO_LIVE="on"` e `MIN_ANDROID_VERSION=0`, como antes. Sem login: 401 em `/push`, `/economy`, `/social`, `/elo` e `/recanto`, 405 em `/media` por POST e 426 em `/recanto/live`.
+- A `main` avançou de `18e7519` para `bed5b50`, sem reescrever histórico, e o [deploy do GitHub Pages](https://github.com/Teasyzi/Elo-app/actions/runs/52353701626) terminou sem erros. Cache do Service Worker: `elo-v37-0-rc1-d118ef60`.
+- Testes no commit publicado: unitários 169/169, Worker 45/45, Rules 30/30, `npm run check` e `npm run build`. No ar, `index.html` e os 10 arquivos de código e estilo são iguais aos do build testado, e a tela de login abriu num perfil novo do Edge sem erros.
+- As Rules e o `android-version.json` não mudaram. **O APK no ar (RC17) não tem estas correções:** se a mesma conta jogar nele e na web, o APK ainda pode gravar por cima da fazenda mais nova.
+- Falta conferir com uma conta de verdade.
+- Para voltar: `git push --force origin 18e7519:main` e, em `cloudflare-worker`, `npx wrangler rollback 6aa12804-1746-4028-b156-078661fa9320`.
