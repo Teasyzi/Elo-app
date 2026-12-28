@@ -1058,7 +1058,7 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 
 ### Auditoria do Recanto (28/12/2026)
 
-**Publicada na web e no Worker em 28/12/2026** (ver abaixo); falta no APK. A resposta do câmbio passou a trazer `updatedAt`.
+**Publicada na web, no Worker e no APK (RC18) em 28/12/2026** (ver abaixo). A resposta do câmbio passou a trazer `updatedAt`.
 
 - **Dois aparelhos com a mesma conta não apagam mais o progresso um do outro.** Antes valia a última gravação. Agora o aparelho confere se a conta tem uma versão que ele não conhece: se tiver, não grava por cima e abre a tela "Duas fazendas" para a pessoa escolher. Quem volta ao jogo depois de um tempo parado recebe a fazenda mais nova. Vale também para duas abas e para celular com o relógio atrasado (`src/recanto/farm-sync.js`).
 - **Menos gravações:** sem mudança na fazenda, nada é enviado à conta.
@@ -1081,8 +1081,11 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - Falta conferir com uma conta de verdade.
 - Para voltar: `git push --force origin 18e7519:main` e, em `cloudflare-worker`, `npx wrangler rollback 6aa12804-1746-4028-b156-078661fa9320`.
 
-### RC18 local · correções do Recanto no APK (28/12/2026, não publicado)
+### RC18 · correções do Recanto no APK (28/12/2026)
 
 - Primeiro APK com a auditoria do Recanto: dois aparelhos sem perder progresso, cenário fora da tela sem desenhar e a visita com sementes, energia e moedas. O código do app é o mesmo da web no ar (`bed5b50`).
 - APK `0.9.2-rc18` (58) passou nas quatro verificações de abertura e usa o certificado do manifesto. SHA-256 `233C62AA0EDD3B84202CD790371CA3682FA10E2E0D27D88C715E3675598B3A2C`, 26.766.148 bytes, em `android/app/build/outputs/apk/release/app-android-release-0.9.2-rc18.apk` (notebook).
-- **Falta abrir num celular.** Só depois criar a Release e mudar o `android-version.json`, que segue oferecendo a RC17.
+- O usuário abriu a RC18 no celular e autorizou a publicação. O arquivo da [Release RC18](https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc18) foi baixado e o SHA-256 conferiu.
+- **Publicada em 28/12/2026.** A `main` foi de `bed5b50` para `2309c61`, e o `android-version.json` oferece a RC18 (58) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52355143903). A atualização é opcional, com versão mínima 46: **quem continuar na RC17 ainda pode gravar por cima da fazenda mais nova.**
+- Falta saber do celular: fluidez na fazenda e na vila, e a troca entre dois aparelhos com uma conta de verdade.
+- Para voltar: restaurar o `android-version.json` de `bed5b50` (RC17) na `main`. Quem já instalou a RC18 fica nela, porque o Android não instala uma versão menor por cima.
