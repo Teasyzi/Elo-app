@@ -9,6 +9,7 @@ import {
 } from './recanto-animals.js';
 import { applyLiveEdit, cleanLiveEdit } from './recanto-live-edit.js';
 import { RECANTO_MACHINES, RECANTO_WORKSHOP, machinePlan, machineProgress } from './recanto-machines.js';
+import { cleanSalePicks, sellItems } from './recanto-sale.js';
 
 export const LIVE_FARM_FIELDS = ['coins', 'inv', 'tiles', 'stats', 'field', 'plots', 'furn', 'builds',
     'animals', 'tools', 'machines', 'garden', 'gear', 'perks', 'mail', 'notes'];
@@ -87,6 +88,11 @@ export function cleanFarmCommand(cmd) {
     if (ANIMAL_TYPES.has(kind) || MACHINE_TYPES.has(kind)) {
         if (typeof target !== 'string' || target.length < 1 || target.length > 20 || !Number.isSafeInteger(before) || before < 0) return null;
         return { ...next, target, before };
+    }
+    // Nome novo de propósito: quem ainda tem a versão antiga recusa, em vez de ignorar a lista e vender tudo.
+    if (kind === 'sell-some') {
+        const items = cleanSalePicks(cmd.items);
+        return items ? { kind, items } : null;
     }
     return kind === 'eat' || kind === 'sell' ? next : null;
 }
@@ -217,18 +223,9 @@ export function resolveLiveFarmCommand(farm, command, position, { now = Date.now
         if (item.startsWith('crop:')) result.progress.push(['eat', '', 1]);
     } else {
         if (!atMost(position, 10.8, 2, 2.1)) return null;
-        let proceeds = 0, quantity = 0;
-        for (const [item, amount] of Object.entries(next.inv)) {
-            const unitPrice = cropOf(item)?.sellPrice ?? (item.startsWith('prod:') ? productInfo(item)?.sellPrice : 0);
-            if (!unitPrice || !amount) continue;
-            proceeds += unitPrice * amount;
-            quantity += amount;
-            delete next.inv[item];
-        }
-        if (!quantity) return null;
-        next.coins += proceeds;
-        next.stats.earned += proceeds;
-        result.progress.push(['sell', '', quantity]);
+        const sold = sellItems(next, command.items);
+        if (!sold) return null;
+        result.progress.push(['sell', '', sold.n]);
     }
     return { ...result, patch: diffLiveFarm(farm, next) };
 }

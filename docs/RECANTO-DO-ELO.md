@@ -1299,3 +1299,9 @@ A visita pode usar a loja, as placas de obra, o quintal e o editor de interiores
 **Modelo leve (`src/recanto/character-light.js`).** Usa os mesmos pontos do boneco e só troca a lista de triângulos, então pele, roupa e animação continuam iguais. É feito no aparelho com o simplificador que vem no three (43 KB, baixado só na vila). `character.lighten()` prepara e `character.setFar(true)` liga. A troca fica em `vila-moradores.js`: além de 10,5 m da câmera usa o leve, e abaixo de 9,5 m volta o inteiro. Para outro personagem usar, basta chamar as duas funções.
 
 **Móveis (`house.js`).** `house.ready` diz se chegaram, `house.furnished()` espera por eles e `house.preload()` só começa a baixar. Quem precisar do tamanho de um móvel tem de conferir `house.ready` antes: sem o modelo, todo móvel parece ocupar um quadrado.
+
+### 28.54 · Caixa de venda com escolha (28/12/2026)
+
+- **Regras:** `shared/recanto-sale.js`. `saleList(inv)` diz o que tem preço, e `sellItems(farm, picks)` vende. Sem `picks`, vende tudo. Se um item da lista não existe mais naquela quantidade, não vende nada.
+- **Janela:** `src/recanto/sale-box.js`, estilo `.is-venda` em `balcoes.css`. Mudar a quantidade atualiza só o item e o rodapé. A janela inteira só é redesenhada quando o estoque ou as moedas mudam.
+- **Fazenda do par:** o comando é `{ kind: 'sell-some', items: [[chave, quantidade]] }`. O nome é novo de propósito: a versão antiga ignoraria uma lista dentro de `sell` e venderia tudo. "Vender tudo" continua usando `sell`.

@@ -34,6 +34,7 @@ import { createWardrobe } from './wardrobe.js';
 import { cleanLook } from './look.js';
 import { createFarmDecor } from './farm-decor.js';
 import { ESTATE_RESERVED, createEstate, inAnyPlot } from './estate.js';
+import { createSaleBox } from './sale-box.js';
 import { createAnimals } from './animals.js';
 import { createShop } from './shop.js';
 import { GREENHOUSE_BOX, createEquipment, inEquipmentArea, treeBox } from './equipment.js';
@@ -49,6 +50,7 @@ import { VILA_NAME } from '../../shared/recanto-vila.js';
 import { createPartnerNotification } from '../notifications/center.js';
 import { toolCells, toolNow, waterMax } from '../../shared/recanto-tools.js';
 import { productInfo } from '../../shared/recanto-animals.js';
+import { saleList } from '../../shared/recanto-sale.js';
 import {
     COMPANY_RANGE, RECANTO_LUCKY, RECANTO_SPRINKLER, companyShift, companyStep, doubleChance, energyMax, perkValue, soilBoost, sprinklerLeft, walkBoost
 } from '../../shared/recanto-perks.js';
@@ -917,6 +919,26 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         });
     };
     let fieldRects = unlockedFieldRects(save);
+    // Caixa de venda: a pessoa escolhe o que vender (sale-box.js).
+    const saleBox = createSaleBox({
+        root, escapeText, sfx, clockNow: () => clockNow(), getSave: () => save,
+        owner: visiting ? visit.ownerName || 'seu amor' : '', submit: sharedEdit, waiting: () => !!liveFarm?.waiting, joined: () => !visiting || !!liveFarm?.joined,
+        onSold(sold) {
+            playAction(ACTION_ANIM.sell);
+            if (!sold) return; // na fazenda do par, quem vende é o aparelho do dono
+            coinHold = 0.55;
+            toast(`+${sold.coins.toLocaleString('pt-BR')} 🪙`);
+            progressOrder('sell', '', sold.n); stepMark('sell');
+            burst(SPOTS.crate, 'sell'); sfx('sell');
+            fx.float(SPOTS.crate, `+${sold.coins} 🪙`, 'coin', { y: 1.3 });
+            for (let c = 0; c < Math.min(6, 2 + Math.floor(sold.n / 3)); c++) {
+                fx.fly(SPOTS.crate, '🪙', () => $('coins'), { y: 0.9, delay: c * 0.09, onArrive: () => sfx('coin') });
+            }
+            persist();
+            lastHotbar = ''; lastActionKey = '';
+            renderHotbar();
+        }
+    });
     const estate = createEstate({
         scene, lambert, ground, root, toast, sfx, persist, sharedEdit,
         getSave: () => save,
@@ -1081,7 +1103,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     let settingsOpen = false;
     let ordersOpen = false;
     let exchangeOpen = false;
-    const menuOpen = () => settingsOpen || !!shop?.isOpen || ordersOpen || exchangeOpen || wardrobe.isOpen || !!house?.panelOpen || !!farmDecor?.active || !!photoMode || !!estate?.open || !!animals?.open || !!toolBench?.open || !!workshop?.open || !!mailbox?.open || !!vila?.open;
+    const menuOpen = () => settingsOpen || !!shop?.isOpen || ordersOpen || exchangeOpen || wardrobe.isOpen || !!house?.panelOpen || !!farmDecor?.active || !!photoMode || !!estate?.open || !!animals?.open || !!toolBench?.open || !!workshop?.open || !!saleBox?.open || !!mailbox?.open || !!vila?.open;
     let fps = 0;
     const cloudLabel = () => (cloudStatus === 'on' ? '☁️ Salvo na sua conta' : cloudStatus === 'denied' ? '📱 Salvo só neste aparelho (sua conta recusou a gravação)' : cloudStatus === 'conflict' ? '📱 Salvo só neste aparelho (sua conta tem outra fazenda)' : '📱 Salvo neste aparelho (sem conexão com a nuvem)');
     const syncFpsChip = () => $('fps').classList.toggle('is-hidden', !quality.showFps);
@@ -1318,6 +1340,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             [estate.open, () => estate.close()],
             [toolBench.open, () => toolBench.close()],
             [workshop.open, () => workshop.close()],
+            [saleBox.open, () => saleBox.close()],
             [mailbox.open, () => mailbox.close()],
             [vila.open, () => vila.close()],
             [shop.isOpen, () => shop.close()],
@@ -1543,7 +1566,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             { title: 'Plantação', at: FIELD_START, text: 'O ciclo é: arar a terra, plantar, regar e colher quando estiver pronto. A sua primeira plantação já está pronta para colher! Cada ação gasta energia ⚡ (a barra lá em cima), que volta com o tempo ou comendo o que você colheu.' },
             { title: 'Loja de sementes', at: SPOTS.shop, text: 'Compre sementes com moedas 🪙. Trigo, amora e arroz crescem em minutos e servem para começar; as outras levam horas e rendem mais. Cada estação tem as suas.' },
             { title: 'Poço', at: SPOTS.well, text: 'Encha o regador 💧 aqui. Planta regada cresce.' },
-            { title: 'Caixa de venda e pedidos', at: SPOTS.crate, text: 'Venda colheitas e produtos aqui para ganhar moedas 🪙. O quadro 📋 lá em cima tem os pedidos do dia: entregá-los dá moedas extras.' },
+            { title: 'Caixa de venda e pedidos', at: SPOTS.crate, text: 'Escolha aqui quais colheitas e produtos vender para ganhar moedas 🪙. O quadro 📋 lá em cima tem os pedidos do dia: entregá-los dá moedas extras.' },
             { title: 'Moedas e câmbio', at: SPOTS.bank, text: '🪙 são as moedas da fazenda. No câmbio, moedas ganhas jogando viram Elo Coins 💗, que valem no app (com limite por dia). Durante a BETA o câmbio fica fechado.' },
             mail && { title: 'Casa, correio e recados', at: mail, text: 'Entre em casa para decorar e trocar de roupa no guarda-roupa. Na caixa de correio 📬 chegam presentes, e na placa 📌 ficam os bilhetes que o seu amor deixa quando visita.' },
             { title: 'Portal do coração', at: SPOTS.portal, text: 'Pelo portal 💗 você visita a fazenda do seu amor: dá para regar, fazer carinho nos animais e deixar presentes e bilhetes.' },
@@ -1738,21 +1761,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 : { kind: 'idle', label: 'Regador cheio', icon: 'ph-drop', disabled: true };
         }
         if (near(SPOTS.crate)) {
-            const unitPrice = k => (k.startsWith('prod:') ? productInfo(k)?.sellPrice : RECANTO_CROPS[k.slice(5)]?.sellPrice) || 0;
-            const crops = Object.keys(save.inv).filter(k => (k.startsWith('crop:') || k.startsWith('prod:')) && unitPrice(k) > 0);
-            const total = crops.reduce((s, k) => s + invCount(save, k) * unitPrice(k), 0);
-            const n = crops.reduce((s, k) => s + invCount(save, k), 0);
-            return n > 0
-                ? { kind: 'sell', farmOp: { kind: 'sell' }, label: `Vender ${n} (🪙 ${total})`, icon: 'ph-coins', run: () => {
-                    crops.forEach(k => { delete save.inv[k]; });
-                    save.coins += total; save.stats.earned += total; coinHold = 0.55;
-                    progressOrder('sell', '', n); stepMark('sell');
-                    burst(SPOTS.crate, 'sell'); sfx('sell');
-                    fx.float(SPOTS.crate, `+${total} 🪙`, 'coin', { y: 1.3 });
-                    for (let c = 0; c < Math.min(6, 2 + Math.floor(n / 3)); c++) {
-                        fx.fly(SPOTS.crate, '🪙', () => $('coins'), { y: 0.9, delay: c * 0.09, onArrive: () => sfx('coin') });
-                    }
-                } }
+            return saleList(save.inv).length
+                ? shareMenu({ kind: 'shop', label: 'Caixa de venda', icon: 'ph-package', run: () => saleBox.show() })
                 : { kind: 'idle', label: 'Caixa de venda', icon: 'ph-package', disabled: true };
         }
         if (fish) return fish;
@@ -2839,6 +2849,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                     if (fields.includes('animals')) { animals.sync(); animals.render(); }
                     if (fields.includes('machines')) workshop.sync();
                     if (fields.includes('coins') || fields.includes('gear') || fields.includes('perks') || fields.includes('inv')) shop.render();
+                    if (!fields.length || fields.includes('coins') || fields.includes('inv')) saleBox.sync();
                     if (fields.includes('coins')) updateCoins();
                     lastHotbar = '';
                     lastActionKey = '';
@@ -2973,8 +2984,15 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         }
     };
 
+    const playAction = anim => {
+        if (player.char?.act) player.char.act(anim.name, anim);
+        else player.char?.swing();
+        getLive()?.action({ ...anim, place: getLivePlace(), area: getLiveArea() });
+    };
+
     // ---------- Início ----------
     G = {
+        saleBox,
         action: null,
         toast,
         doAction() {
@@ -2994,11 +3012,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             } else a.run();
             syncFreeLook(); // janela aberta: o mouse volta para clicar nela
             const anim = a.anim === undefined ? ACTION_ANIM[a.kind] : a.anim;
-            if (anim) {
-                if (player.char?.act) player.char.act(anim.name, anim);
-                else player.char?.swing();
-                getLive()?.action({ ...anim, place: getLivePlace(), area: getLiveArea() });
-            }
+            if (anim) playAction(anim);
             if (!shared) persist();
             lastActionKey = '';
             lastHotbar = '';
@@ -3418,6 +3432,10 @@ window.recantoOpenShowcase = () => { if (!G) return; G.toggleSettings(); openRec
 window.recantoToggleFullscreen = () => toggleRecantoFullscreen();
 window.recantoToggleMute = () => G?.toggleMute();
 window.recantoToggleOrders = () => G?.toggleOrders();
+window.recantoSaleClose = () => G?.saleBox.close();
+window.recantoSaleToggle = key => G?.saleBox.toggle(key);
+window.recantoSaleStep = (key, by) => G?.saleBox.step(key, by);
+window.recantoSaleSell = all => G?.saleBox.sell(all);
 window.recantoCloseExchange = () => G?.closeExchange();
 window.recantoExchangeStep = d => G?.exchangeStep(d);
 window.recantoExchangeSet = n => G?.exchangeSet(n);

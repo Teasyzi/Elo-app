@@ -42,6 +42,28 @@
 .is-caixa .balcao-top b:nth-child(1){left:0;width:49.4%;transform:rotate(-.5deg)}
 .is-caixa .balcao-top b:nth-child(2){right:0;width:49.4%;transform:rotate(.6deg)}
 .is-caixa>footer{--foot-ink:#43230d}
+/* Vender: em cima, o que a pessoa tem; embaixo, a frente da caixa com o que já entrou nela. */
+.balcao .vendas{display:grid;grid-template-columns:repeat(auto-fill,minmax(18rem,1fr));gap:.6rem;padding:.2rem .1rem .3rem}
+.balcao .venda{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-radius:.7rem;background:#f5e1b8;box-shadow:0 .18rem 0 #a06a33}
+.balcao .venda.is-on{background:#fffaf0;box-shadow:0 0 0 .18rem #2f8f46,0 .32rem 0 #1d6331}
+.balcao .venda .item{display:grid;grid-template-columns:2.4rem minmax(0,1fr);align-items:center;gap:.55rem;min-height:4rem;padding:.4rem .3rem .4rem .6rem;border-radius:.7rem;background:none;text-align:left}
+.balcao .venda .e{font-size:1.95rem;line-height:1;text-align:center}
+.balcao .venda b{display:block;overflow:hidden;font-size:.95rem;font-weight:900;line-height:1.15;text-overflow:ellipsis;white-space:nowrap}
+.balcao .venda small{display:block;font-size:.76rem;font-weight:700;line-height:1.25;color:var(--soft);font-variant-numeric:tabular-nums}
+.balcao .venda small.is-mural{color:#a3123f}.balcao .venda small.is-feira{color:#14602c}
+.balcao .passo{display:flex;align-items:center;padding-right:.45rem}
+.balcao .passo button{display:grid;place-items:center;width:2.4rem;height:2.4rem;border-radius:.65rem;background:#fff;color:#43230d;font-size:1.3rem;font-weight:900;line-height:1;box-shadow:0 .15rem 0 #c79a5c}
+.balcao .passo button:active{transform:translateY(.12rem);box-shadow:none}
+.balcao .passo button:disabled{background:#0000;box-shadow:inset 0 0 0 1.5px rgba(67,35,13,.22);color:rgba(67,35,13,.45);transform:none}
+.balcao .passo output{min-width:2.1rem;font-size:1.05rem;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+.balcao.is-venda>footer{display:flex;align-items:center;gap:.7rem;padding:.75rem 1.1rem .85rem;background:repeating-linear-gradient(0deg,#95592a 0 1.9rem,#774018 1.9rem 2.05rem);color:#fff;box-shadow:inset 0 .3rem 0 #5f3110}
+.balcao.is-venda>footer button{flex:none}
+.balcao .dentro{flex:1;display:flex;align-items:center;gap:.6rem;min-width:0;min-height:2.5rem;overflow:hidden;font-size:.86rem;font-weight:800;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 1.2rem),#0000);mask-image:linear-gradient(90deg,#000 calc(100% - 1.2rem),#0000)}
+.balcao .dentro span{position:relative;flex:none;padding:.1rem 0 .2rem;font-size:1.7rem;line-height:1.3}
+.balcao .dentro sub{position:absolute;right:-.35rem;bottom:.05rem;padding:0 .3rem;border-radius:999px;background:#fff1cf;color:#43230d;font-size:.68rem;font-weight:900;line-height:1.4;font-variant-numeric:tabular-nums}
+.balcao .dentro .is-new{animation:venda-entra .28s ease-out}
+@keyframes venda-entra{from{transform:translateY(-1.4rem) scale(1.25)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.balcao .dentro .is-new{animation:none}}
 .balcao .etiquetas{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;padding:1.4rem .2rem .5rem}
 .balcao .etiquetas::before{content:"";position:absolute;left:-1.3rem;right:-1.3rem;top:.2rem;height:1.9rem;border-bottom:.2rem solid #fff1cf;border-radius:0 0 50% 50%/0 0 100% 100%}
 .balcao .etiqueta{position:relative;display:flex;flex-direction:column;align-items:center;gap:.45rem;padding:2rem .9rem .9rem;background:radial-gradient(circle at 50% .95rem,#0000 .34rem,#f5e1b8 .38rem);clip-path:polygon(1.3rem 0,calc(100% - 1.3rem) 0,100% 1.5rem,100% 100%,0 100%,0 1.5rem);text-align:center}
@@ -383,6 +405,10 @@
     .balcao-pagar,.balcao-receber,.balcao-botao,.balcao-pronto{min-height:2.2rem;padding:.25rem .5rem;font-size:.8rem}
     .balcao h3{margin:.1rem 0 .3rem}.balcao-barra{height:.5rem}
     .balcao.is-caixa{--top:.9rem}.is-caixa .balcao-top b{height:1rem}
+    .balcao .vendas{grid-template-columns:repeat(auto-fill,minmax(13.6rem,1fr));gap:.5rem}.balcao .venda .item{grid-template-columns:1.9rem minmax(0,1fr);gap:.4rem;min-height:3.35rem;padding:.25rem .2rem .25rem .45rem}
+    .balcao .venda .e{font-size:1.55rem}.balcao .venda b{font-size:.86rem}.balcao .venda small{font-size:.7rem}
+    .balcao .passo{padding-right:.35rem}.balcao .passo button{width:2.25rem;height:2.25rem}.balcao .passo output{min-width:1.75rem;font-size:.95rem}
+    .balcao.is-venda>footer{gap:.6rem;padding:.5rem .8rem .6rem 1rem}.balcao .dentro{min-height:2.2rem;font-size:.8rem}.balcao .dentro span{font-size:1.4rem}
     .balcao .etiquetas{gap:.7rem;padding:.8rem .3rem .4rem;overflow:hidden}.balcao .etiquetas::before{height:1.1rem;top:0}
     .balcao .etiqueta{gap:.25rem;padding:1.5rem .8rem .7rem}.balcao .etiqueta .e{font-size:2rem}.balcao .etiqueta b{min-height:0;font-size:.92rem}.balcao .etiqueta small{font-size:.74rem}
     .balcao .etiqueta .carimbo{padding:.15rem .6rem;font-size:.86rem}
@@ -427,6 +453,7 @@
     .balcao>header{padding-left:1rem;padding-right:.8rem}.balcao-page{padding-left:.9rem;padding-right:.9rem}.balcao>footer{padding-left:1rem;padding-right:1rem}
     .balcao-nav{overflow-x:auto;scrollbar-width:none;padding-left:.9rem}.balcao-nav button{flex:none}
     .balcao :is(.etiquetas,.papeis,.guiche,.projeto-unico,.mesa){grid-template-columns:minmax(0,1fr)}
+    .balcao .vendas{grid-template-columns:minmax(0,1fr)}.balcao.is-venda>footer{flex-wrap:wrap}.balcao .dentro{flex:1 1 100%}.balcao.is-venda>footer button{flex:1 1 auto}
     .balcao .etiquetas{gap:.6rem}.balcao .etiqueta{padding-top:1.6rem;transform:none!important}.balcao .etiqueta .e,.balcao .papel .e{font-size:2.1rem}.balcao .etiqueta b{min-height:0}
     .balcao .ferramentas{grid-template-columns:repeat(2,minmax(0,1fr))}.balcao .projetos{grid-template-columns:repeat(2,minmax(0,1fr))}
     :is(.is-celeiro,.is-galinheiro) .balcao-page{grid-template-columns:minmax(0,1fr);margin:0 .6rem}

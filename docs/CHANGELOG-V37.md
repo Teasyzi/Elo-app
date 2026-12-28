@@ -1100,3 +1100,15 @@ Melhorias 2, 3 e 4 da lista aprovada pelo usuário, na `feat/etapa5`. Não mexem
 - **Chegada na vila:** a pessoa aparece mais à frente, e o portão não a esconde. Na volta, "Voltar para a fazenda" já aparece antes do portão.
 - **Contador de quadros** escondido por padrão. Liga em Configurações, "Mostrar os quadros por segundo".
 - Conferido no navegador, sem erros no console. **Não conferido:** celular de verdade.
+
+### Caixa de venda: escolher o que vender (28/12/2026, não publicado)
+
+Melhoria 1 da lista, com o desenho aprovado pelo usuário (`../desenhos/caixa-de-venda.html`). Na `feat/etapa5`.
+
+- Perto da caixa, o botão agora abre uma janela com as colheitas e os produtos. Tocar no item põe tudo na caixa ou tira. O − e o + acertam a quantidade, e segurar vai mais rápido.
+- Um botão vende só o escolhido e mostra o total. "Vender tudo" continua lá e não mexe em sementes nem em ração.
+- A janela avisa quando vale guardar: o que falta entregar no mural da vila e o que a feira paga melhor no dia.
+- Na fazenda do par é a mesma janela, e as moedas ficam na fazenda dele. Quem confere e vende é o aparelho do dono. Se ele sair, a janela fecha.
+- **Ordem para publicar: o Worker antes do site.** O Worker publicado hoje descarta a venda escolhida, e a visita ficaria em "Esperando a fazenda…".
+- Se o dono ainda usa uma versão antiga, a venda escolhida é recusada e o estoque dele não muda (conferido com o código do `main`). "Vender tudo" funciona entre versões.
+- Testes: 8 novos em `tests/recanto-caixa.test.mjs`. Unitários 181, Worker 45 e Rules 30, todos passando. No navegador, com dois aparelhos: venda própria, venda na fazenda do par e os dois com a janela aberta. **Não conferido:** celular de verdade.

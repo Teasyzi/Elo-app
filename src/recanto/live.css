@@ -99,5 +99,7 @@
 .recanto-live-top [data-live="join"][hidden] + [data-live="invite"] { grid-column: 1 / -1; }
 .recanto-live-top button:disabled { opacity: .55; }
 .recanto-live-top [hidden], .recanto-live-top[hidden], .recanto-root.is-photo-mode .recanto-live-top { display: none; }
+/* Na caixa de venda, a bolinha do par ficava em cima do + de um item. */
+.recanto-root:has(.balcao.is-venda) .recanto-live-top { z-index: 2; }
 .recanto-live-name { position: absolute; z-index: 1; transform: translate(-50%, -100%); pointer-events: none; border-radius: .5rem; padding: .15rem .5rem; background: #171225d9; color: #fff; font: 700 .75rem system-ui, sans-serif; white-space: nowrap; }
 .recanto-live-name[hidden] { display: none; }
