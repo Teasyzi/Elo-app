@@ -2,17 +2,16 @@
   "available": true,
   "channel": "rc",
   "packageName": "br.com.eloapp",
-  "versionName": "0.9.2-rc17",
-  "versionCode": 57,
+  "versionName": "0.9.2-rc18",
+  "versionCode": 58,
   "minimumVersionCode": 46,
-  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc17/app-android-release-0.9.2-rc17.apk",
-  "sha256": "5ECAD4CFB85E96E23988F5387032C7E1305057589363B953A2D8E84EEDBCA770",
-  "sizeBytes": 26764768,
+  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc18/app-android-release-0.9.2-rc18.apk",
+  "sha256": "233C62AA0EDD3B84202CD790371CA3682FA10E2E0D27D88C715E3675598B3A2C",
+  "sizeBytes": 26766148,
   "signingCertificateSha256": "13D2FB5E37FCE7D69604771E97281ED5A92B7C33E51012152E9D3BCC6ED06FC2",
   "changes": [
-    "Novo criador de personagem, com 38 peças novas e cabelo de duas cores.",
-    "Salvar só o nome no Perfil não apaga mais o personagem.",
-    "Mensagens apagadas somem na hora para os dois.",
-    "Correções de segurança e abertura mais leve."
+    "Recanto: jogar em dois aparelhos não apaga mais o progresso.",
+    "Recanto mais leve: o que está fora da tela não é desenhado.",
+    "Na fazenda do seu par, aparecem sementes, energia e moedas."
   ]
 }
