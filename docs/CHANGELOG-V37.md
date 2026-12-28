@@ -1090,7 +1090,7 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - Falta saber do celular: fluidez na fazenda e na vila, e a troca entre dois aparelhos com uma conta de verdade.
 - Para voltar: restaurar o `android-version.json` de `bed5b50` (RC17) na `main`. Quem já instalou a RC18 fica nela, porque o Android não instala uma versão menor por cima.
 
-### Recanto mais leve na vila e na abertura (28/12/2026, não publicado)
+### Recanto mais leve na vila e na abertura (28/12/2026, publicado na web)
 
 Melhorias 2, 3 e 4 da lista aprovada pelo usuário, na `feat/etapa5`. Não mexem no Worker nem nas Rules.
 
@@ -1101,7 +1101,7 @@ Melhorias 2, 3 e 4 da lista aprovada pelo usuário, na `feat/etapa5`. Não mexem
 - **Contador de quadros** escondido por padrão. Liga em Configurações, "Mostrar os quadros por segundo".
 - Conferido no navegador, sem erros no console. **Não conferido:** celular de verdade.
 
-### Caixa de venda: escolher o que vender (28/12/2026, não publicado)
+### Caixa de venda: escolher o que vender (28/12/2026, publicado na web)
 
 Melhoria 1 da lista, com o desenho aprovado pelo usuário (`../desenhos/caixa-de-venda.html`). Na `feat/etapa5`.
 
@@ -1109,6 +1109,6 @@ Melhoria 1 da lista, com o desenho aprovado pelo usuário (`../desenhos/caixa-de
 - Um botão vende só o escolhido e mostra o total. "Vender tudo" continua lá e não mexe em sementes nem em ração.
 - A janela avisa quando vale guardar: o que falta entregar no mural da vila e o que a feira paga melhor no dia.
 - Na fazenda do par é a mesma janela, e as moedas ficam na fazenda dele. Quem confere e vende é o aparelho do dono. Se ele sair, a janela fecha.
-- **Ordem para publicar: o Worker antes do site.** O Worker publicado hoje descarta a venda escolhida, e a visita ficaria em "Esperando a fazenda…".
+- **Publicado em 28/12/2026 com o ok do usuário,** nesta ordem: Worker `1c57fad0-7b19-4b46-bc99-378654c7bb58` e depois a web (`main` = `547c0b3`). O Worker anterior descarta a venda escolhida, e a visita ficaria em "Esperando a fazenda…". Para voltar atrás, a web volta antes (`git push --force origin 2309c61:main`) e depois o Worker (`npx wrangler rollback e9822196-d20e-4cad-967e-65b0936c8b5f`). O APK rc18 não tem estas melhorias.
 - Se o dono ainda usa uma versão antiga, a venda escolhida é recusada e o estoque dele não muda (conferido com o código do `main`). "Vender tudo" funciona entre versões.
 - Testes: 8 novos em `tests/recanto-caixa.test.mjs`. Unitários 181, Worker 45 e Rules 30, todos passando. No navegador, com dois aparelhos: venda própria, venda na fazenda do par e os dois com a janela aberta. **Não conferido:** celular de verdade.
