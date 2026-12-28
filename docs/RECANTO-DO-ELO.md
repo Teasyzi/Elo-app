@@ -50,6 +50,7 @@ Base: avatar **DiceBear avataaars** (opções em `src/profile/avatar-options.js`
 | Óculos e tapa-olho | 7 | Modelos |
 | Roupas | 9 | Modelos, 1 versão por corpo (18) |
 | Estampas | 10 | Textura aplicada na roupa |
+| Peças do Elo (`src/profile/avatar-pieces.js`) | 38 | A mais parecida do jogo (`appearance.js`). Boné vira chapéu; brinco, enfeite e estampa ainda não têm par |
 
 - Quem usa o **avatar antigo** (SVG manual) é convertido para o item mais parecido.
 - O catálogo é entregue **em ondas**; enquanto uma peça não existe, o jogo usa a mais parecida.

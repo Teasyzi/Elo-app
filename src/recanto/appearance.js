@@ -1,6 +1,8 @@
 // Recanto do Elo: converte o avatar do app (DiceBear avataaars ou o SVG antigo) na aparência
 // do personagem 3D. Só é usado na primeira entrada; depois o personagem é independente.
 
+import { eloPieces } from '../profile/avatar-options.js';
+
 const hex = (value, fallback) => {
     const raw = Array.isArray(value) ? value[0] : value;
     if (typeof raw !== 'string' || !/^#?[0-9a-f]{6}$/i.test(raw.trim())) return fallback;
@@ -17,7 +19,15 @@ const HAIR_BY_TOP = {
     bun: 'bun', curly: 'curly', fro: 'afro', froBand: 'afro',
     dreads: 'dreads', dreads01: 'dreads', dreads02: 'dreads', frida: 'dreads',
     hat: 'hat', winterHat1: 'beanie', winterHat01: 'beanie', winterHat02: 'beanie', winterHat03: 'beanie', winterHat04: 'beanie',
-    hijab: 'hijab', turban: 'turban'
+    hijab: 'hijab', turban: 'turban',
+    ponytail: 'ponytail', pigtails: 'pigtails', spaceBuns: 'bun', braids: 'braids', mohawk: 'mohawk', fade: 'quiff', cap: 'hat', capBack: 'hat'
+};
+// Peças desenhadas para o Elo → a mais parecida do jogo, que não tem brinco nem enfeite de cabeça.
+const BEARD_BY_PIECE = { stubble: 'beardLight', goatee: 'goatee', chin: 'goatee', pencil: 'moustache', sideburns: 'none' };
+const GLASSES_BY_PIECE = { hearts: 'heart', catEye: 'cat', aviator: 'aviator', square: 'square' };
+const FACE_BY_DETAIL = {
+    freckles: { freckles: 'many' }, blush: { blush: 'strong' }, frecklesBlush: { freckles: 'many', blush: 'strong' },
+    mole: { mark: 'mole' }, cheekHeart: { mark: 'hearts' }, bandage: { mark: 'bandage' }
 };
 // Cabelos do avatar antigo (SVG manual).
 const HAIR_BY_LEGACY = {
@@ -64,22 +74,24 @@ export const lookFromAvatar = (character, body = 'm') => {
     if (!character || typeof character !== 'object') return look;
 
     if (character.provider === 'dicebear') {
-        const o = character.options || {};
+        const o = character.options || {}, elo = eloPieces(o);
         look.skin = hex(o.skinColor, look.skin);
         look.hairColor = hex(o.hairColor, look.hairColor);
         look.facialHairColor = hex(o.facialHairColor, look.hairColor);
         look.topColor = hex(o.clothesColor, look.topColor);
         look.glassesColor = hex(o.accessoriesColor, look.glassesColor);
-        look.hair = String(o.topProbability) === '0' ? 'bald' : HAIR_BY_TOP[first(o.topVariant)] || look.hair;
+        look.hair = String(o.topProbability) === '0' ? 'bald' : HAIR_BY_TOP[elo.topVariant || first(o.topVariant)] || look.hair;
         look.top = TOP_BY_CLOTHES[first(o.clothesVariant)] || look.top;
         look.eyes = eyesFrom(o.eyesVariant);
         look.browStyle = browStyleFrom(o.eyebrowsVariant);
         look.mouth = mouthFrom(o.mouthVariant);
         const beard = String(o.facialHairProbability) === '0' ? '' : first(o.facialHairVariant);
         look.facialHair = beard.startsWith('beard') ? (beard === 'beardLight' ? 'beardLight' : 'beard') : beard.startsWith('moustache') ? 'moustache' : 'none';
+        look.facialHair = BEARD_BY_PIECE[elo.facialHairVariant] || look.facialHair;
         const acc = String(o.accessoriesProbability) === '0' ? '' : first(o.accessoriesVariant);
         look.glasses = acc === 'sunglasses' ? 'sunglasses' : acc === 'eyepatch' ? 'eyepatch' : acc && acc !== 'none' ? 'glasses' : 'none';
-        return look;
+        look.glasses = GLASSES_BY_PIECE[elo.accessoriesVariant] || look.glasses;
+        return Object.assign(look, FACE_BY_DETAIL[elo.detailVariant]);
     }
 
     // Avatar antigo (SVG manual).

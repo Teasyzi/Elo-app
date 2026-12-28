@@ -1007,3 +1007,13 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - **Segurança:** o avatar antigo colocava a cor salva direto no SVG, sem conferir. Como o personagem de um Elo amigo vem de outra conta, dava para enviar código no lugar da cor. Agora só passa cor de verdade.
 - Careca no app começa careca no Recanto.
 - Conferido: unitários 138/138, Worker 45/45, Rules 30/30, `npm run check` e `npm run build`. No navegador, com perfil fictício e o banco local de testes (com as Rules do projeto): salvar, sair sem salvar, sem internet, voltar, sortear, celular pequeno, deitado, computador e tema claro. Falta conferir com uma conta de verdade e no APK.
+
+### Criador: 38 peças novas e cabelo de duas cores (28/12/2026, não publicado)
+
+- **Peças desenhadas para o Elo, aprovadas pelo usuário** (`src/profile/avatar-pieces.js`): 8 cabelos, 5 barbas, 4 óculos, 6 estampas (com meio coração para cada um do casal) e três partes novas, Brincos (4), Detalhes (6) e Enfeites (5). O cabelo ganhou seis combinações de duas cores. O sorteio também usa tudo isso, com moderação.
+- **Nenhum avatar salvo muda.** Quem não usa peça nova é desenhado pelo estilo original, porque peças a mais mudariam o sorteio de quem salvou poucas opções. O estilo completo só é montado quando alguém usa uma peça do Elo.
+- **Quem não atualizou vê a peça mais parecida.** No campo de sempre vai a substituta do Avataaars (`ELO_PIECES`, em `avatar-options.js`), e a peça nova vai ao lado, em `eloTop`, `eloFacialHair`, `eloAccessories`, `eloGraphic`, `eloEarring`, `eloDetail`, `eloExtra`, `eloExtraColor` e `eloHair` (duas cores). Se a versão antiga trocar a peça, vale a troca.
+- **A API recusa o desenho inteiro se uma chave terminada em `Color` não tiver uma cor simples**, mesmo numa chave que ela não conhece. As versões antigas ficariam com o avatar quebrado. Por isso as duas cores vão em `eloHair`, e `hairColor` guarda só a da raiz. Testado na API com as 38 peças, as duas cores e 10 sorteios: 60 de 60 saíram como o esperado.
+- Diferente do desenho aprovado: o brinco fica na frente do cabelo (atrás, sumia em 18 dos 42 cabelos) e o elástico do rabo de cavalo e da maria-chiquinha ganhou um brilho.
+- No Recanto, as peças viram as mais parecidas do jogo (`src/recanto/appearance.js`). O jogo ainda não tem boné, brinco nem enfeite de cabeça do avatar.
+- Conferido: unitários 145/145, Worker 45/45, Rules 30/30, `npm run check` e `npm run build`. No navegador, com perfil fictício e o banco local: escolher, salvar, reabrir, ver com o par, 60 sorteios e celular pequeno. Falta conferir com uma conta de verdade, no APK e com o boneco 3D montado a partir das peças novas.

@@ -95,20 +95,22 @@ const buildPart = () => {
     for (const button of $.parts.children) button.setAttribute('aria-pressed', button.dataset.id === part.id);
 };
 
+const swatch = color => (color.includes(',') ? `linear-gradient(${color}) border-box` : color);
+
 const paintColors = () => {
     const key = part.color?.(look) || '';
     $.colors.hidden = !key;
     if (!key) return;
     if ($.colors.dataset.key !== key) {
         $.colors.dataset.key = key;
-        $.colors.innerHTML = AVATAR_COLORS[key].map((color, i) => `<button type="button" class="elo-creator-color" data-creator="color" data-value="${color}" style="background:${color}" aria-label="Cor ${i + 1}"></button>`).join('')
+        $.colors.innerHTML = AVATAR_COLORS[key].map((color, i) => `<button type="button" class="elo-creator-color" data-creator="color" data-value="${color}" style="background:${swatch(color)}" aria-label="${color.includes(',') ? 'Duas cores' : 'Cor'} ${i + 1}"></button>`).join('')
             + `<label class="elo-creator-color is-free" title="Outra cor"><input type="color" data-key="${key}" aria-label="Outra cor"></label>`;
         $.colors.scrollLeft = 0;
     }
     const free = $.colors.lastElementChild;
     for (const button of $.colors.children) if (button !== free) button.setAttribute('aria-pressed', button.dataset.value === look[key]);
     free.classList.toggle('is-chosen', !AVATAR_COLORS[key].includes(look[key]));
-    free.firstElementChild.value = look[key];
+    free.firstElementChild.value = look[key].split(',')[0];
 };
 
 const paintButtons = () => {

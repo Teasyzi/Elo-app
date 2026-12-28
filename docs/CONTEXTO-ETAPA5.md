@@ -300,8 +300,10 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 ## 12. Auditoria do app (28/12/2026)
 - Correções na `feat/etapa5`, **ainda não publicadas** (fim do `docs/CHANGELOG-V37.md`): criador de avatar, personagem apagado ao salvar o nome, piscadas, cache da web e Chama. A web e a RC15 no ar ainda têm o criador quebrado.
 - **Novo criador de personagem pronto na `feat/etapa5`, não publicado** (fim do changelog). O avatar é desenhado no app, sem a API da DiceBear. A correção do Worker (`elo.switch` perdia o avatar) precisa de publicação própria.
-- **Peças novas desenhadas, aguardando o ok do usuário.** O Avataaars não tem mais peças que o criador não use; estas são nossas, no mesmo traço: 8 cabelos, 5 barbas, 4 óculos, 6 estampas (com meio coração para cada um do casal), 6 cabelos de duas cores e três partes novas: Brincos (4), Detalhes (6) e Enfeites (5). Desenho interativo em `Elo-NEW/desenhos/criador-pecas-novas.html` e as formas em `Elo-NEW/desenhos/fontes/pecas-novas-avatar.mjs` (fora do repositório, no notebook). Ao programar:
-  - Quem salvou poucas opções tem o resto sorteado pela `seed`, e peças novas na lista mudam esse sorteio (177 de 200 avatares mudaram no teste). Resolver primeiro com o estilo original e só depois desenhar com o ampliado.
-  - As versões antigas do app pedem o avatar à API, que não conhece as peças novas. Gravar a peça mais parecida no campo de sempre e a nova num campo à parte: a API ignora campos que não conhece. As duas cores no cabelo a API já aceita.
+- **38 peças nossas e o cabelo de duas cores já estão no criador** (não publicado). As formas ficam em `src/profile/avatar-pieces.js`; nomes, substitutas e formato salvo, em `src/profile/avatar-options.js`. Para criar outra peça:
+  - Desenhar em `avatar-pieces.js` e dar nome e substituta em `avatar-options.js`. Os testes de `tests/perfil-avatar.test.mjs` cobram as duas coisas.
+  - Nunca somar peças ao estilo original: elas mudam o avatar de quem salvou poucas opções (177 de 200 no teste).
+  - Nenhuma chave salva pode terminar em `Color` sem ser uma cor simples: as versões antigas mandam tudo para a API, que recusaria o desenho.
+  - O Worker aceita até 30 opções por personagem; o mais completo usa 25.
 - **Peso que sobra na abertura da web:** os três arquivos de ícones somam 429 KB e o CSS tem 648 KB, com os 1.530 ícones em três estilos; o app usa cerca de 150. Reduzir exige cuidado com ícones cujo nome é montado no código ou vem do banco.
 - As mudanças locais de 11/12 no salvamento da fazenda, feitas no notebook antes de juntar a `main`, estão num `git stash` local. A versão publicada na rc6 já resolve o mesmo problema de outra forma.
