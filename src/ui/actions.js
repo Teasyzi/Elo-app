@@ -10,8 +10,8 @@
 // chamadas a funções globais (window.*) com argumentos literais ('texto', números, true,
 // false, null), referências a funções (setTimeout(openX, 80)), `this`, `this.value`,
 // `this.checked` e `event`; além de event.stopPropagation()/preventDefault().
-// Se um texto vindo do usuário quebrar as aspas, a ação é recusada em vez de virar código —
-// com onclick inline, ele seria executado.
+// Só funções do próprio app: as do navegador (eval, open, fetch…) são recusadas, para que um texto
+// de outra pessoa que escape das aspas não vire código.
 
 const IDENT = /[A-Za-z_$][\w$]*/y;
 const NUMBER = /-?\d+(?:\.\d+)?/y;
@@ -82,22 +82,29 @@ export function compileAction(src) {
 
 const EVENT_METHODS = new Set(['stopPropagation', 'preventDefault', 'stopImmediatePropagation']);
 
+const appFunction = name => {
+    const fn = Object.prototype.hasOwnProperty.call(window, name) ? window[name] : undefined;
+    return typeof fn === 'function' && !/\{\s*\[native code\]\s*\}\s*$/.test(Function.prototype.toString.call(fn)) ? fn : null;
+};
+
 function runAction(src, el, event) {
     let calls;
     try { calls = compileAction(src); }
     catch (e) { console.warn('[Elo] Ação recusada:', e.message); return; }
     for (const { callee, args } of calls) {
         const values = args.map(a => a.kind === 'lit' ? a.value : a.kind === 'event' ? event : a.kind === 'this' ? el
-            : a.kind === 'thisProp' ? el?.[a.prop] : (typeof window[a.name] === 'function' ? window[a.name] : undefined));
+            : a.kind === 'thisProp' ? el?.[a.prop] : appFunction(a.name) || undefined);
         if (callee[0] === 'event') {
             if (callee.length === 2 && EVENT_METHODS.has(callee[1])) event?.[callee[1]]?.();
             continue;
         }
-        let owner = window, fn = window;
-        for (const part of callee[0] === 'window' ? callee.slice(1) : callee) { owner = fn; fn = fn?.[part]; }
-        if (typeof fn !== 'function') { console.warn(`[Elo] Ação sem função: ${callee.join('.')}`); continue; }
+        const name = callee[0] === 'window' ? callee[1] : callee[0];
+        const alone = callee.length === (callee[0] === 'window' ? 2 : 1);
+        // setTimeout(openX, 80): a única do navegador, e só com uma função do app.
+        const fn = !alone ? null : name === 'setTimeout' ? (typeof values[0] === 'function' ? setTimeout : null) : appFunction(name);
+        if (!fn) { console.warn(`[Elo] Ação sem função do app: ${callee.join('.')}`); continue; }
         try {
-            const out = fn.apply(owner === window ? undefined : owner, values);
+            const out = fn.apply(undefined, values);
             if (out && typeof out.catch === 'function') out.catch(err => console.error(`[Elo] ${callee.join('.')}:`, err));
         } catch (err) { console.error(`[Elo] ${callee.join('.')}:`, err); }
     }
@@ -138,7 +145,7 @@ window.eloRemoveById = id => document.getElementById(id)?.remove();
 // Fecha o modal e, depois da animação, abre outra tela (ex.: o visualizador de fotos).
 window.eloAfterModal = (fnName, delay = 80, ...args) => {
     window.closeGenericModal?.();
-    setTimeout(() => window[fnName]?.(...args), Number(delay) || 0);
+    setTimeout(() => appFunction(fnName)?.(...args), Number(delay) || 0);
 };
 // Textarea que cresce com o texto, até um limite.
 window.eloAutoGrow = (el, max = 100) => { if (!el) return; el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, Number(max) || 100)}px`; };

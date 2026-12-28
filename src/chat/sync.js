@@ -5,7 +5,7 @@ import { db } from '../core/firebase.js';
 import { getDocs, limit, onSnapshot, orderBy, query, startAfter, writeBatch } from 'firebase/firestore';
 import { S } from '../core/state.js';
 import { forceChatToLatestOnEntry } from './interactions.js';
-import { chatCollection, mergeChatMessages, messageDoc, normalizeMessage } from './messages.js';
+import { chatCollection, mergeChatMessages, messageDoc, messagesFromDocs } from './messages.js';
 import { writeMyPresence } from './presence.js';
 import { renderChatOnly } from './render.js';
 import { isNativeApp } from '../core/platform.js';
@@ -13,7 +13,8 @@ import { CHAT_HISTORY_PAGE, CHAT_INITIAL_LIMIT, chatReadWritePending } from '../
 import { callEloLifecycle } from '../core/worker-client.js';
 import { partnerUidOf } from '../notifications/center.js';
 import { nativeNotificationActions } from '../notifications/config.js';
-import { mergeIntoHistoryCache, resetHistoryCache } from './history.js';
+import { forgetChatMessages, mergeIntoHistoryCache, resetHistoryCache } from './history.js';
+import { deletedFrom } from '../core/live-list.js';
 
 // Runtime migration gate: relacionamentos atuais não devem sofrer escritas
 // automáticas só por abrir o aplicativo. Migrações antigas só executam quando
@@ -82,7 +83,7 @@ export const startChatSync = async () => {
     try {
         const q = query(chatCollection(), orderBy('timestamp', 'desc'), limit(CHAT_INITIAL_LIMIT));
         S.unsubscribeMessages = onSnapshot(q, snap => {
-            const recent = snap.docs.map(d => normalizeMessage(d.data(), d.id)).reverse();
+            const recent = messagesFromDocs(snap.docs).reverse();
             if (!S.chatRecentInitialized) {
                 S.chatMessages = recent;
                 S.chatHistoryCursor = snap.docs.length ? snap.docs[snap.docs.length - 1] : null;
@@ -91,6 +92,7 @@ export const startChatSync = async () => {
             } else {
                 // Mantém páginas antigas já abertas e aplica em tempo real somente à janela recente.
                 S.chatMessages = mergeChatMessages(S.chatMessages, recent);
+                forgetChatMessages(deletedFrom(snap, CHAT_INITIAL_LIMIT));
             }
             if (S.chatArchiveComplete) S.chatArchiveMessages = mergeChatMessages(S.chatArchiveMessages, recent);
             mergeIntoHistoryCache(recent);
@@ -114,7 +116,7 @@ window.loadOlderChatMessages = async () => {
     try {
         const q = query(chatCollection(), orderBy('timestamp', 'desc'), startAfter(S.chatHistoryCursor), limit(CHAT_HISTORY_PAGE));
         const snap = await getDocs(q);
-        const older = snap.docs.map(d => normalizeMessage(d.data(), d.id)).reverse();
+        const older = messagesFromDocs(snap.docs).reverse();
         if (snap.docs.length) S.chatHistoryCursor = snap.docs[snap.docs.length - 1];
         if (snap.docs.length < CHAT_HISTORY_PAGE) S.chatHasMoreHistory = false;
         // Esta atualização veio da paginação do histórico, não do listener em tempo real.

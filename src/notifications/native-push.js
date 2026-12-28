@@ -23,6 +23,8 @@ const nativeChannelForType = type => {
 
 export const saveFcmToken = async (token, platform='web') => {
     if (!token || !currentUser) return false;
+    // O APK desta conta já recebe as notificações: o app do navegador não registra outra vez.
+    if (platform === 'web' && window.eloPwaPushOffFor === currentUser.uid) return false;
     await setDoc(doc(db, 'userProfiles', currentUser.uid, 'fcmTokens', encodeURIComponent(token)), {
         token,
         platform,

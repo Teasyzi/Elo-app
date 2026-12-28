@@ -4,6 +4,7 @@
 import { db } from '../core/firebase.js';
 import { addDoc, collection, doc, getDocs, limit, onSnapshot, orderBy, query, startAfter, updateDoc } from 'firebase/firestore';
 import { S } from '../core/state.js';
+import { cleanReactions, deletedFrom, docsWithId } from '../core/live-list.js';
 import { compressChatImage, dataUrlBytes, dataUrlToBlob, fetchPrivateChatMedia, uploadChatMedia } from '../chat/media.js';
 import { callEloLifecycle } from '../core/worker-client.js';
 import { MOMENTS_PAGE_SIZE } from '../core/state.js';
@@ -11,6 +12,7 @@ import { runEloIdle } from '../home/extras.js';
 import { escapeHTML } from '../ui/html.js';
 import { getProfileName } from '../core/people.js';
 
+const momentsFromDocs = docs => docsWithId(docs).map(m => ({ ...m, reactions: cleanReactions(m.reactions) }));
 const mergeMoments = (...groups) => {
     const byId = new Map();
     groups.flat().filter(Boolean).forEach(moment => byId.set(moment.id,{...byId.get(moment.id),...moment}));
@@ -121,10 +123,11 @@ export const startMomentsSync = () => {
         snap => {
             if (listenerCoupleId !== coupleId) return;
 
-            const recent = snap.docs.map(d=>({id:d.id,...d.data()}));
+            const recent = momentsFromDocs(snap.docs);
+            const deleted = deletedFrom(snap, MOMENTS_PAGE_SIZE);
             S.momentsLoadedCoupleId = listenerCoupleId;
             S.momentsCache = S.momentsHistoryLoaded
-                ? mergeMoments(S.momentsCache,recent)
+                ? mergeMoments(S.momentsCache,recent).filter(m => !deleted.has(m.id))
                 : recent;
 
             if (!S.momentsHistoryLoaded) {
@@ -157,7 +160,7 @@ window.loadOlderMoments = async () => {
             )
         );
 
-        const older = snap.docs.map(d=>({id:d.id,...d.data()}));
+        const older = momentsFromDocs(snap.docs);
         S.momentsCache = mergeMoments(S.momentsCache,older);
         S.momentsHistoryLoaded = true;
 

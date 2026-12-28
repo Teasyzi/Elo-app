@@ -6,6 +6,7 @@ import { deleteDoc, doc, increment, setDoc, updateDoc } from 'firebase/firestore
 import { S } from '../core/state.js';
 import { scrollChatToBottom, updateChatNewMessagesButton } from './interactions.js';
 import { deletePrivateChatMedia } from './media.js';
+import { forgetChatMessages } from './history.js';
 import { messageDoc } from './messages.js';
 import { setTyping } from './presence.js';
 import { renderChatOnly } from './render.js';
@@ -47,7 +48,7 @@ window.deleteChatMessage = async id => {
     openEloConfirm({title:'Excluir mensagem?',message:'Ela será removida do Chat para vocês dois. Essa ação não pode ser desfeita.',confirmLabel:'Excluir',danger:true,onConfirm:async()=>{
         try {
             await deleteDoc(messageDoc(id));
-            S.chatMessages = S.chatMessages.filter(x => x.id !== id);
+            forgetChatMessages([id]);
             renderChatOnly();
             if (m.mediaKey) backgroundChatTask(deletePrivateChatMedia(m.mediaKey), 'Exclusão de mídia R2');
             showToast('Mensagem excluída.', 'info');

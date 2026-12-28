@@ -7,9 +7,11 @@ import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { deleteDoc, doc } from 'firebase/firestore';
 import { getToken } from 'firebase/messaging';
 import { S } from './state.js';
+import { stopSocialSummaries } from '../chat/chat-list.js';
 import { stopPresenceSync } from '../chat/presence.js';
 import { isNativeApp } from './platform.js';
 import { resetMomentsPagination } from '../moments/moments.js';
+import { resetSocialCards } from '../social/social-cards.js';
 import { stopInventorySync } from '../store/inventory.js';
 import { FCM_VAPID_KEY, messaging, messagingSupported } from '../notifications/config.js';
 
@@ -81,6 +83,10 @@ export const stopSessionListeners = () => {
     if (S.unsubscribeSocialChat) { S.unsubscribeSocialChat(); S.unsubscribeSocialChat = null; }
     if (S.unsubscribeSnapshot) { S.unsubscribeSnapshot(); S.unsubscribeSnapshot = null; }
     stopPresenceSync();
+    stopSocialSummaries();
+    resetSocialCards();
+    // O próximo setupSync liga o chat de novo (no Elo em que a pessoa estiver).
+    S.chatInitialized = false;
 };
 
 const removeCurrentDevicePushToken = async () => {
@@ -118,7 +124,8 @@ const performAccountLogout = async () => {
         coupleId = null;
         coupleData = null;
         S.chatMessages = [];
-        S.chatInitialized = false;
+        S.chatDraft = '';
+        S.chatReplyTo = S.chatEditingId = null;
         S.chatRecentInitialized = false;
         S.chatRenderedMessageIds = new Set();
         S.chatUnreadCount = 0;

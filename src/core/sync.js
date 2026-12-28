@@ -7,6 +7,7 @@ import { S } from './state.js';
 import { updateChatPresenceOnly } from '../chat/interactions.js';
 import { ensurePresenceSync } from '../chat/presence.js';
 import { getLegacyMigrationState, runServerLegacyMigration, startChatSync } from '../chat/sync.js';
+import { stopSessionListeners } from './auth.js';
 import { isNativeApp } from './platform.js';
 import { stableSerialize } from './utils.js';
 import { renderCoupleGameModal } from '../games/quick-game.js';
@@ -24,7 +25,11 @@ import { inventoryForSnapshot, startInventorySync } from '../store/inventory.js'
 import { noticePartnerThinking } from '../home/thinking.js';
 import { updateUI } from '../ui/render.js';
 
+let syncedCoupleId = '';
 export const setupSync = () => {
+    // Outro Elo: o chat, os momentos e a presença do anterior não podem continuar ligados.
+    if (syncedCoupleId && syncedCoupleId !== coupleId) stopSessionListeners();
+    syncedCoupleId = coupleId;
     if (S.unsubscribeSnapshot) S.unsubscribeSnapshot();
     document.getElementById('auth-screen').classList.add('hidden');
     document.getElementById('main-header').classList.remove('hidden');
@@ -158,10 +163,7 @@ export const setupSync = () => {
                             })
                             .catch(()=>{});
                     }
-                    if (S.unsubscribeSnapshot) {
-                        S.unsubscribeSnapshot();
-                        S.unsubscribeSnapshot = null;
-                    }
+                    stopSessionListeners();
                     document.getElementById('main-header').classList.add('hidden');
                     document.getElementById('main-content').classList.add('hidden');
                     document.getElementById('main-nav').classList.add('hidden');

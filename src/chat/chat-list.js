@@ -59,7 +59,7 @@ export const syncSocialSummaries = () => {
     const sig = `${window.coupleId}|${myUid()}|${ids.sort().join(',')}`;
     if (sig === listenSig) return;
     listenSig = sig;
-    for (const [id, off] of listeners) if (!ids.includes(id) || !sig.startsWith(`${window.coupleId}|`)) { off(); listeners.delete(id); delete summaries[id]; delete unreadCounts[id]; }
+    for (const [id, off] of listeners) if (!ids.includes(id)) { off(); listeners.delete(id); delete summaries[id]; delete unreadCounts[id]; }
     if (!window.coupleId || !myUid()) return;
     ids.forEach(id => {
         if (listeners.has(id)) return;
@@ -72,6 +72,14 @@ export const syncSocialSummaries = () => {
         }, () => { summaries[id] = null; });
         listeners.set(id, off);
     });
+};
+
+// Fim da sessão. Sem isto, quem saía e entrava de novo ficava sem as novidades das conversas com amigos.
+export const stopSocialSummaries = () => {
+    for (const off of listeners.values()) off();
+    listeners.clear();
+    listenSig = '';
+    for (const known of [summaries, unreadCounts]) for (const id of Object.keys(known)) delete known[id];
 };
 
 // Marca a conversa com o amigo como lida por esta pessoa (no máximo a cada 10 s).

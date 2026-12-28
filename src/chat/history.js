@@ -8,7 +8,8 @@
 // Se a consulta falhar (ex.: índice ainda não publicado), cai no arquivo completo, como antes.
 
 import { getCountFromServer, getDocs, limit, orderBy, query, startAfter, where } from 'firebase/firestore';
-import { chatCollection, mergeChatMessages, normalizeMessage } from './messages.js';
+import { S } from '../core/state.js';
+import { chatCollection, mergeChatMessages, messagesFromDocs } from './messages.js';
 
 const PAGE = 200;
 const cache = new Map(); // chave → { coupleId, list }
@@ -27,6 +28,15 @@ export const mergeIntoHistoryCache = recent => {
         if (extra.length) hit.list = mergeChatMessages(hit.list, extra);
     }
 };
+// Mensagem apagada, por qualquer um dos dois: some da conversa, da busca e das listas de mídia.
+export const forgetChatMessages = ids => {
+    const gone = new Set(ids);
+    if (!gone.size) return;
+    const left = list => list.filter(m => !gone.has(m.id));
+    S.chatMessages = left(S.chatMessages);
+    S.chatArchiveMessages = left(S.chatArchiveMessages);
+    for (const hit of cache.values()) hit.list = left(hit.list);
+};
 const keyMatches = (key, m) => {
     if (key.startsWith('type:')) return key.slice(5).split(',').includes(m.type);
     if (key.startsWith('batch:')) return m.mediaBatchId === key.slice(6);
@@ -40,7 +50,7 @@ const pagedFetch = async (constraints, { max }) => {
         if (cursor) parts.push(startAfter(cursor));
         parts.push(limit(Math.min(PAGE, max - all.length)));
         const snap = await getDocs(query(chatCollection(), ...parts));
-        all = all.concat(snap.docs.map(d => normalizeMessage(d.data(), d.id)));
+        all = all.concat(messagesFromDocs(snap.docs));
         if (snap.docs.length < PAGE) break;
         cursor = snap.docs[snap.docs.length - 1];
     }
@@ -72,7 +82,7 @@ export const fetchMediaBatch = async (batchId, { fallback } = {}) => {
     try {
         // Igualdade simples: usa o índice automático; a ordem é feita aqui.
         const snap = await getDocs(query(chatCollection(), where('mediaBatchId', '==', batchId), limit(60)));
-        return remember(key, mergeChatMessages(snap.docs.map(d => normalizeMessage(d.data(), d.id))));
+        return remember(key, mergeChatMessages(messagesFromDocs(snap.docs)));
     } catch (e) {
         if (!fallback) throw e;
         return remember(key, await fromArchive(m => m.mediaBatchId === batchId, fallback));
@@ -83,7 +93,7 @@ export const fetchMediaBatch = async (batchId, { fallback } = {}) => {
 export const fetchFavoriteMessages = async (uid, { fallback } = {}) => {
     try {
         const snap = await getDocs(query(chatCollection(), where(`favorites.${uid}`, '==', true), limit(500)));
-        return mergeChatMessages(snap.docs.map(d => normalizeMessage(d.data(), d.id)));
+        return mergeChatMessages(messagesFromDocs(snap.docs));
     } catch (e) {
         if (!fallback) throw e;
         return fromArchive(m => !!m.favorites?.[uid], fallback);

@@ -7,6 +7,7 @@
 import { db } from '../core/firebase.js';
 import { collection, doc, getDoc, getDocs, limit, orderBy, query } from 'firebase/firestore';
 import { S } from '../core/state.js';
+import { docsWithId } from '../core/live-list.js';
 import { callSocial } from '../core/worker-client.js';
 import { escapeHTML } from '../ui/html.js';
 import { updateUI } from '../ui/render.js';
@@ -139,6 +140,15 @@ export const scheduleSocialSync = () => {
     syncTimer = setTimeout(() => { refreshMyCard(); syncMyFeedEvents(); }, 1500);
 };
 
+// Fim da sessão: o mural e os cartões desta conta não aparecem para a próxima.
+export const resetSocialCards = () => {
+    clearTimeout(syncTimer);
+    cardTriedAt = feedTriedAt = S.socialCardsLoadedAt = 0;
+    S.socialCards = {};
+    S.socialFeed = [];
+    S.socialFeedState = { loadedAt: 0, loading: false, error: '' };
+};
+
 // ---------- Cartões e mural dos amigos ----------
 export const loadFriendCards = async ({ force = false } = {}) => {
     if (!hasSocial()) return;
@@ -161,7 +171,7 @@ export const loadSocialFeed = async ({ force = false } = {}) => {
     try {
         const ids = [coupleId, ...friendIds()];
         const groups = await Promise.all(ids.map(id => getDocs(query(collection(db, 'socialCards', id, 'posts'), orderBy('createdAt', 'desc'), limit(FEED_PER_ELO)))
-            .then(snap => snap.docs.map(d => ({ id: d.id, ownerId: id, ...d.data() })))
+            .then(snap => docsWithId(snap.docs).map(post => ({ ...post, ownerId: id })))
             .catch(() => [])));
         S.socialFeed = groups.flat().sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0)).slice(0, FEED_MAX);
         ok = true;

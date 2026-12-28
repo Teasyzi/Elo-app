@@ -305,5 +305,9 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
   - Nunca somar peças ao estilo original: elas mudam o avatar de quem salvou poucas opções (177 de 200 no teste).
   - Nenhuma chave salva pode terminar em `Color` sem ser uma cor simples: as versões antigas mandam tudo para a API, que recusaria o desenho.
   - O Worker aceita até 30 opções por personagem; o mais completo usa 25.
-- **Peso que sobra na abertura da web:** os três arquivos de ícones somam 429 KB e o CSS tem 648 KB, com os 1.530 ícones em três estilos; o app usa cerca de 150. Reduzir exige cuidado com ícones cujo nome é montado no código ou vem do banco.
+- **Auditoria de segurança, dados e peso corrigida na `feat/etapa5`, ainda não publicada** (web e Worker; detalhes no fim do changelog). Listas do Firestore usam `docsWithId` (`src/core/live-list.js`), e `data-click` só chama função do app.
+- **Ficou para decidir:**
+  - Reduzir as duas fontes de ícones que sobram (282 KB) às letras usadas. Precisa de uma dependência de desenvolvimento nova.
+  - Reforçar as Rules: reação curta, `id` igual ao do documento e conversa entre Elos só enquanto são amigos (hoje um ex-amigo ainda consegue escrever no banco, mas o app não mostra).
+  - Ao encerrar um Elo, a conversa com Elos amigos continua no banco, porque também é do outro casal.
 - As mudanças locais de 11/12 no salvamento da fazenda, feitas no notebook antes de juntar a `main`, estão num `git stash` local. A versão publicada na rc6 já resolve o mesmo problema de outra forma.

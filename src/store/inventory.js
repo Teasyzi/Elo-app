@@ -7,6 +7,7 @@
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../core/firebase.js';
 import { S } from '../core/state.js';
+import { docsWithId } from '../core/live-list.js';
 import { callEconomy } from '../core/worker-client.js';
 import { updateUI } from '../ui/render.js';
 
@@ -50,7 +51,7 @@ export const startInventorySync = () => {
         query(collection(db, 'relationships', listenerCoupleId, 'inventory'), where('status', 'in', ACTIVE)),
         snap => {
             if (listenerCoupleId !== coupleId) return;
-            S.inventoryItems = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            S.inventoryItems = docsWithId(snap.docs);
             if (!coupleData) return;
             coupleData = { ...coupleData, inventory: currentInventory() };
             if (['inventory', 'store'].includes(window.activeTab)) updateUI();

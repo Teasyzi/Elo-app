@@ -6,6 +6,7 @@
 import { db } from '../core/firebase.js';
 import { collection, doc, getDoc, getDocs, orderBy, query, writeBatch } from 'firebase/firestore';
 import { S } from '../core/state.js';
+import { docsWithId } from '../core/live-list.js';
 import { getProfileName } from '../core/people.js';
 import { escapeHTML } from '../ui/html.js';
 import { updateUI } from '../ui/render.js';
@@ -41,7 +42,7 @@ const loadCapsules = async (force = false) => {
     capsLoading = (async () => {
         try {
             const snap = await getDocs(query(collection(db, 'relationships', window.coupleId, 'capsules'), orderBy('openAt', 'asc')));
-            capsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            capsCache = docsWithId(snap.docs);
             capsLoadedFor = window.coupleId;
         } finally { capsLoading = null; }
         return capsCache;
@@ -184,7 +185,7 @@ window.createCapsule = async () => {
 window.openCapsule = async id => {
     let c = capsCache.find(x => x.id === id);
     try {
-        if (!c) { const snap = await getDoc(doc(db, 'relationships', window.coupleId, 'capsules', id)); if (!snap.exists()) return; c = { id, ...snap.data() }; }
+        if (!c) { const snap = await getDoc(doc(db, 'relationships', window.coupleId, 'capsules', id)); if (!snap.exists()) return; c = { ...snap.data(), id }; }
         if (Date.now() < Number(c.openAt || 0)) {
             const el = document.getElementById(`elo-env-${id}`);
             if (el) { el.classList.remove('is-shake'); void el.offsetWidth; el.classList.add('is-shake'); }

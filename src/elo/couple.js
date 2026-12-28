@@ -86,7 +86,7 @@ window.openCoupleModal = () => {
                     <div class="relative z-10 flex items-center justify-center gap-4">
                         <div class="text-center">
                             <div class="w-16 h-16 rounded-2xl bg-slate-950/30 border border-white/20 flex items-center justify-center overflow-hidden">
-                                ${myData.photoUrl ? `<img src="${myData.photoUrl}" class="w-full h-full object-cover"/>` : `<span class="text-2xl font-black text-white">${escapeHTML((myData.name || 'E').charAt(0).toUpperCase())}</span>`}
+                                ${myData.photoUrl ? `<img src="${escapeHTML(myData.photoUrl)}" class="w-full h-full object-cover"/>` : `<span class="text-2xl font-black text-white">${escapeHTML((myData.name || 'E').charAt(0).toUpperCase())}</span>`}
                             </div>
                             <p class="text-xs font-black text-white mt-2">${escapeHTML(myData.name || 'Você')}</p>
                         </div>
@@ -96,7 +96,7 @@ window.openCoupleModal = () => {
                         </div>
                         <div class="text-center">
                             <div class="w-16 h-16 rounded-2xl bg-slate-950/30 border border-white/20 flex items-center justify-center overflow-hidden">
-                                ${partner ? (partner.photoUrl ? `<img src="${partner.photoUrl}" class="w-full h-full object-cover"/>` : `<span class="text-2xl font-black text-white">${escapeHTML((partner.name || 'P').charAt(0).toUpperCase())}</span>`) : `<i class="ph-bold ph-user-plus text-2xl text-white/50"></i>`}
+                                ${partner ? (partner.photoUrl ? `<img src="${escapeHTML(partner.photoUrl)}" class="w-full h-full object-cover"/>` : `<span class="text-2xl font-black text-white">${escapeHTML((partner.name || 'P').charAt(0).toUpperCase())}</span>`) : `<i class="ph-bold ph-user-plus text-2xl text-white/50"></i>`}
                             </div>
                             <p class="text-xs font-black text-white mt-2">${partner ? escapeHTML(partner.name) : 'Aguardando...'}</p>
                         </div>

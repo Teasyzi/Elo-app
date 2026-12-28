@@ -4,6 +4,7 @@
 import { db } from '../core/firebase.js';
 import { collection, doc, getDocs, limit, onSnapshot, orderBy, query, setDoc, startAfter } from 'firebase/firestore';
 import { S } from '../core/state.js';
+import { docsWithId } from '../core/live-list.js';
 import { SOCIAL_CHAT_HISTORY_PAGE, SOCIAL_CHAT_INITIAL_LIMIT } from '../core/state.js';
 import { callSocial } from '../core/worker-client.js';
 import { escapeHTML } from '../ui/html.js';
@@ -227,8 +228,8 @@ window.openSocialChat = friendId => {
                 limit(SOCIAL_CHAT_INITIAL_LIMIT)
             ),
             snap => {
-                const recent = snap.docs
-                    .map(d=>({id:d.id,...d.data(),_optimistic:false}))
+                const recent = docsWithId(snap.docs)
+                    .map(m=>({...m,_optimistic:false}))
                     .reverse();
 
                 if (!S.socialChatReady) {
@@ -288,8 +289,8 @@ window.loadOlderSocialMessages = async () => {
             )
         );
 
-        const older = snap.docs
-            .map(d=>({id:d.id,...d.data(),_optimistic:false}))
+        const older = docsWithId(snap.docs)
+            .map(m=>({...m,_optimistic:false}))
             .reverse();
 
         if (snap.docs.length) {

@@ -9,12 +9,15 @@ import { deletePrivateChatMedia } from './media.js';
 import { renderChatOnly } from './render.js';
 import { getProfileName } from '../core/people.js';
 import { escapeHTML } from '../ui/html.js';
+import { cleanReactions, isPlainToken } from '../core/live-list.js';
+import { forgetChatMessages } from './history.js';
 
 export const chatCollection = () => collection(db, 'relationships', coupleId, 'messages');
 export const messageDoc = id => doc(db, 'relationships', coupleId, 'messages', id);
 
-export const normalizeMessage = (m, idFallback = null) => ({
-    id: m.id || idFallback || String(Date.now()),
+// `docId` é o id do documento e vale mais que o campo `id`, que é escrito por quem mandou.
+export const normalizeMessage = (m, docId = null) => ({
+    id: docId || m.id || String(Date.now()),
     senderId: m.senderId || '',
     type: m.type || 'text',
     text: m.text || '',
@@ -26,7 +29,7 @@ export const normalizeMessage = (m, idFallback = null) => ({
     timestamp: Number(m.timestamp || Date.now()),
     edited: !!m.edited,
     replyTo: m.replyTo || null,
-    reactions: m.reactions || {},
+    reactions: cleanReactions(m.reactions),
     favorites: m.favorites || {},
     pinned: !!m.pinned,
     gift: m.gift || null,
@@ -98,6 +101,9 @@ export const renderChatText = text => {
     return out.replace(/\n/g,'<br>');
 };
 
+// Documentos do Firestore → mensagens. Um id que quebraria o HTML não entra na conversa.
+export const messagesFromDocs = docs => docs.filter(d => isPlainToken(d.id)).map(d => normalizeMessage(d.data(), d.id));
+
 const chatSelectedMessages = () => S.chatMessages.filter(m=>S.chatSelectedMessageIds.has(m.id));
 const exitChatSelection = () => { S.chatSelectionMode=false; S.chatSelectedMessageIds.clear(); renderChatOnly(); };
 window.exitChatSelection = exitChatSelection;
@@ -122,7 +128,7 @@ window.deleteSelectedChatMessages = () => {
     const own=chatSelectedMessages().filter(m=>m.senderId===currentUser.uid);
     if(!own.length)return showToast('Selecione ao menos uma mensagem enviada por você.','info');
     openEloConfirm({title:`Excluir ${own.length} mensagem${own.length>1?'s':''}?`,message:'Elas serão removidas para vocês dois.',confirmLabel:'Excluir',danger:true,onConfirm:async()=>{
-        try{for(const m of own){await deleteDoc(messageDoc(m.id));if(m.mediaKey)backgroundChatTask(deletePrivateChatMedia(m.mediaKey),'Exclusão de mídia R2');}showToast('Mensagens excluídas.','info');exitChatSelection()}catch(_){showToast('Não foi possível excluir todas.','error')}
+        try{for(const m of own){await deleteDoc(messageDoc(m.id));forgetChatMessages([m.id]);if(m.mediaKey)backgroundChatTask(deletePrivateChatMedia(m.mediaKey),'Exclusão de mídia R2');}showToast('Mensagens excluídas.','info');exitChatSelection()}catch(_){showToast('Não foi possível excluir todas.','error')}
     }});
 };
 

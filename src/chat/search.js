@@ -3,7 +3,7 @@
 
 import { endBefore, getDoc, getDocs, limit, limitToLast, orderBy, query, startAfter, startAt } from 'firebase/firestore';
 import { S } from '../core/state.js';
-import { chatCollection, mergeChatMessages, messageDoc, normalizeMessage } from './messages.js';
+import { chatCollection, mergeChatMessages, messageDoc, messagesFromDocs } from './messages.js';
 import { renderChatOnly } from './render.js';
 import { getProfileName } from '../core/people.js';
 import { escapeHTML } from '../ui/html.js';
@@ -27,7 +27,7 @@ export const ensureCompleteChatArchive = async ({force=false,onProgress=null,sho
             if(archiveCursor) parts.push(startAfter(archiveCursor));
             parts.push(limit(150));
             const snap=await getDocs(query(chatCollection(),...parts));
-            const batch=snap.docs.map(d=>normalizeMessage(d.data(),d.id));
+            const batch=messagesFromDocs(snap.docs);
             all=mergeChatMessages(all,batch);
             S.chatArchiveMessages=all;
             pages++; if(onProgress)onProgress(all.length, all);
@@ -71,7 +71,7 @@ const fetchMessageContext = async id => {
         getDocs(query(chatCollection(),orderBy('timestamp'),endBefore(ts),limitToLast(18))),
         getDocs(query(chatCollection(),orderBy('timestamp'),startAt(ts),limit(19)))
     ]);
-    return mergeChatMessages([...older.docs,...newer.docs].map(d=>normalizeMessage(d.data(),d.id)));
+    return mergeChatMessages(messagesFromDocs([...older.docs,...newer.docs]));
 };
 window.jumpToChatMessage = async id => {
     const source=mergeChatMessages(S.chatArchiveMessages,S.chatMessages);
