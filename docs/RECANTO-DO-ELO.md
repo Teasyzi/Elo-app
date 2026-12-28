@@ -39,7 +39,7 @@ Estado (09/12/2026): **liberado para todos como BETA** na V37 (cartão na Home; 
 
 ## 3. Personagem e itens do avatar
 
-Base: avatar **DiceBear avataaars** (`src/profile/avatar.js`). Conversão para 3D:
+Base: avatar **DiceBear avataaars** (opções em `src/profile/avatar-options.js`). Conversão para 3D:
 
 | No avatar | Quantidade | No jogo |
 |---|---|---|

@@ -996,3 +996,14 @@ A visita pode comprar insumos, animais, máquinas, ferramentas e melhorias, cons
 - **Chama:** `getStreakData` devolvia a data no lugar do mapa de quem já fez check-in. O aviso "Você já fez seu check-in de hoje" nunca aparecia, e o check-in do par sumia da tela até o servidor responder.
 - **Servidor de desenvolvimento:** `scripts/skin-assets.mjs` acha as skins a partir da pasta do projeto, e não da pasta de onde o Vite foi chamado.
 - Conferido: unitários 133/133, Worker 45/45, Rules 30/30, `npm run check` e `npm run build`. No navegador, com perfil fictício e sem login, abriram as seis abas e 23 janelas do app. Falta conferir com uma conta de verdade e no APK.
+
+### Novo criador de personagem (28/12/2026, não publicado)
+
+- **Tela cheia, no desenho aprovado pelo usuário.** O avatar fica num palco com a cor da roupa, e cada opção aparece no próprio personagem. Tem cores à mostra, cor livre, desfazer, sortear, "Ver com seu par" e a pergunta antes de sair sem salvar. O botão voltar do Android e do navegador fecha o criador, não o app. Arquivos: `src/profile/avatar-creator.js` e `src/styles/criador.css`. Saiu o editor de listas, com o CSS dele.
+- **O avatar é desenhado no app** (`src/profile/avatar-draw.js`), com `@dicebear/core` 10.7.2 e `@dicebear/styles` 10.6.0, 69 KB compactados num arquivo próprio. Funciona sem internet e não manda mais o ID da conta à DiceBear. Em 15 casos comparados com a API o desenho saiu igual. A versão 11 muda o desenho: não atualizar sem conferir.
+- **Opções que faltavam:** cabelo volumoso, careca, sorriso leve e a cor de chapéus, gorros, hijab e turbante. Com isso o criador usa todas as peças do Avataaars; um teste compara as duas listas.
+- O personagem é salvo só pelo criador, no mesmo formato de antes: quem não atualizou o app vê o avatar igual. O Perfil salva só nome e foto.
+- **Trocar de Elo perdia o avatar.** O Worker descartava as escolhas do personagem em `elo.switch`, e a pessoa entrava no Elo novo com um sorteado. Corrigido em `cloudflare-worker/src/elo.js`, com teste. **Precisa publicar o Worker.**
+- **Segurança:** o avatar antigo colocava a cor salva direto no SVG, sem conferir. Como o personagem de um Elo amigo vem de outra conta, dava para enviar código no lugar da cor. Agora só passa cor de verdade.
+- Careca no app começa careca no Recanto.
+- Conferido: unitários 138/138, Worker 45/45, Rules 30/30, `npm run check` e `npm run build`. No navegador, com perfil fictício e o banco local de testes (com as Rules do projeto): salvar, sair sem salvar, sem internet, voltar, sortear, celular pequeno, deitado, computador e tema claro. Falta conferir com uma conta de verdade e no APK.

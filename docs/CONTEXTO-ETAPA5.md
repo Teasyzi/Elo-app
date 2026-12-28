@@ -299,9 +299,9 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 
 ## 12. Auditoria do app (28/12/2026)
 - Correções na `feat/etapa5`, **ainda não publicadas** (fim do `docs/CHANGELOG-V37.md`): criador de avatar, personagem apagado ao salvar o nome, piscadas, cache da web e Chama. A web e a RC15 no ar ainda têm o criador quebrado.
-- **Novo criador de avatar desenhado, aguardando o ok do usuário:** tela cheia, miniaturas do próprio personagem em cada opção, cores à mostra, desfazer, sortear e "Ver com seu par". O desenho fica fora do repositório, em `Elo-NEW/desenhos/criador-avatar.html` no notebook.
-  - Ele gera o avatar dentro do app com `@dicebear/core` e `@dicebear/styles` **10.7.2** (cerca de 69 KB compactados). Essa versão desenha igual à API usada hoje; a 11 muda o desenho.
-  - Sem a API, o avatar funciona sem internet e o app deixa de mandar o ID da conta à DiceBear (ele vai como `seed`).
-  - Também resolve: cor de chapéu, que hoje sai sorteada, e estampa, que hoje só aparece na camiseta estampada.
+- **Novo criador de personagem pronto na `feat/etapa5`, não publicado** (fim do changelog). O avatar é desenhado no app, sem a API da DiceBear. A correção do Worker (`elo.switch` perdia o avatar) precisa de publicação própria.
+- **Peças novas desenhadas, aguardando o ok do usuário.** O Avataaars não tem mais peças que o criador não use; estas são nossas, no mesmo traço: 8 cabelos, 5 barbas, 4 óculos, 6 estampas (com meio coração para cada um do casal), 6 cabelos de duas cores e três partes novas: Brincos (4), Detalhes (6) e Enfeites (5). Desenho interativo em `Elo-NEW/desenhos/criador-pecas-novas.html` e as formas em `Elo-NEW/desenhos/fontes/pecas-novas-avatar.mjs` (fora do repositório, no notebook). Ao programar:
+  - Quem salvou poucas opções tem o resto sorteado pela `seed`, e peças novas na lista mudam esse sorteio (177 de 200 avatares mudaram no teste). Resolver primeiro com o estilo original e só depois desenhar com o ampliado.
+  - As versões antigas do app pedem o avatar à API, que não conhece as peças novas. Gravar a peça mais parecida no campo de sempre e a nova num campo à parte: a API ignora campos que não conhece. As duas cores no cabelo a API já aceita.
 - **Peso que sobra na abertura da web:** os três arquivos de ícones somam 429 KB e o CSS tem 648 KB, com os 1.530 ícones em três estilos; o app usa cerca de 150. Reduzir exige cuidado com ícones cujo nome é montado no código ou vem do banco.
 - As mudanças locais de 11/12 no salvamento da fazenda, feitas no notebook antes de juntar a `main`, estão num `git stash` local. A versão publicada na rc6 já resolve o mesmo problema de outra forma.
