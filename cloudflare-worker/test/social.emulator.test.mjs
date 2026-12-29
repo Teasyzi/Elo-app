@@ -17,9 +17,9 @@ const act = (uid, body) => handleSocialAction(env, 'owner', uid, body, root);
 const rejects = async (p, code) => { await assert.rejects(p, e => (assert.equal(e.code, code), true)); };
 
 let n = 0;
-// IDs numéricos (como os Elos de 4 dígitos reais) exercitam o escape de caminhos.
+// IDs só com números (como os Elos reais) exercitam o escape de caminhos.
 async function couple(names, extra = {}) {
-  const id = String(9000 + (Date.now() % 900) + n++);
+  const id = String(Date.now() * 10 + n++); // nunca repete, nem com o emulador guardando as rodadas anteriores
   const users = Object.fromEntries(names.map((name, i) => [`${name.toLowerCase()}Uid${id}`, { name, coins: 0 }]));
   await put(`relationships/${id}`, { users, ...extra });
   return { id, uids: Object.keys(users) };
