@@ -1379,7 +1379,7 @@ Também saem a bota velha (🪙 5) e a concha dourada (🪙 80). Um peixe vale d
 
 ### 28.58 · Vender peixes: feira, Nami, presentes, mural e o par (29/12/2026)
 
-Desenho aprovado em `../desenhos/vender-peixes.html`. Na branch, ainda não publicado.
+Desenho aprovado em `../desenhos/vender-peixes.html`. Publicado na web em 29/12/2026 (Worker `14c41d8c`, `d01d9f0`); ainda não está em nenhum APK.
 
 | O quê | Regra |
 |---|---|

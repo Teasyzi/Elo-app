@@ -1198,7 +1198,7 @@ Programada como no desenho aprovado (`../desenhos/pesca-de-verdade.html`). Regra
 - **Publicada em 29/12/2026.** A `main` foi de `e66ee39` para `b020cf6`, e o `android-version.json` oferece a RC22 (62) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52602236181). A atualização é opcional, com versão mínima 46. Para voltar, restaure o `android-version.json` de `e66ee39` (RC21).
 - Falta saber do celular: se segurar o botão é confortável numa luta longa, a venda dos peixes e os dois pescando juntos, com contas reais.
 
-### Vender peixes (29/12/2026, pronto na branch, não publicado)
+### Vender peixes (29/12/2026, publicado na web)
 
 Programado como no desenho aprovado (`../desenhos/vender-peixes.html`). Regras, valores e arquivos na §28.58 do `docs/RECANTO-DO-ELO.md`.
 
@@ -1217,6 +1217,7 @@ Programado como no desenho aprovado (`../desenhos/vender-peixes.html`). Regras, 
 
 - **Testes:** 40 novos (33 em `tests/recanto-peixaria.test.mjs` e 7 em `tests/recanto-presente.test.mjs`) e 1 a mais na pesca. Unitários 299, Worker 45 e Rules 30, todos passando.
 - **No navegador:** feira, mural, caixa de venda, Nami (pedido, peixe pequeno, peixe certo, entrega), presentes para os cinco moradores e a bota recusada. Com dois aparelhos na mesma fazenda: dar, receber, receber no meio de uma pesca, cesto cheio e par longe. Telas de 844×390, 390×844 e 1366×768.
-- **Para publicar:** o Worker vai antes da web, porque o antigo descarta a mensagem do presente. Rules não mudam.
+- **Publicado em 29/12/2026 com o ok do usuário,** nesta ordem: Worker `14c41d8c-75c9-4bf5-9e7e-0e8e99f4009d` e depois a web (`main` de `b020cf6` para `d01d9f0`, [deploy](https://github.com/Teasyzi/Elo-app/actions/runs/52614088667)). O Worker foi antes porque o antigo descarta a mensagem do presente. Rules não mudaram. Os arquivos no ar são iguais aos do build testado. Cache do Service Worker: `elo-v37-0-rc1-bb6b5d36`; abre também sem rede.
+- **Para voltar atrás,** a web volta antes (`git push --force origin b020cf6:main`) e depois o Worker (`npx wrangler rollback f2c7e069-429f-4b82-94e2-a986a041b7db`). O pedido da Nami e o papel de peixe continuam guardados na fazenda, sem aparecer.
 - **Quem estiver no APK RC22** continua jogando normalmente, mas não tem nada disto; o botão de dar o peixe não aparece para o par dele.
 - **Não conferido:** celular de verdade e contas reais.
