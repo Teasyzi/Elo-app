@@ -2,16 +2,16 @@
   "available": true,
   "channel": "rc",
   "packageName": "br.com.eloapp",
-  "versionName": "0.9.2-rc20",
-  "versionCode": 60,
+  "versionName": "0.9.2-rc21",
+  "versionCode": 61,
   "minimumVersionCode": 46,
-  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc20/app-android-release-0.9.2-rc20.apk",
-  "sha256": "A3ED06DA302DE34E6E708E206C69064D24B050939ACF6DD242A26AC511206FE9",
-  "sizeBytes": 26788430,
+  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc21/app-android-release-0.9.2-rc21.apk",
+  "sha256": "730CC24FE56B0F11BB5EC9D32830DBA63E2043A1EB63D2DF3090656A4F703BD3",
+  "sizeBytes": 26793126,
   "signingCertificateSha256": "13D2FB5E37FCE7D69604771E97281ED5A92B7C33E51012152E9D3BCC6ED06FC2",
   "changes": [
-    "Recanto: sente nos sofás, nas cadeiras e na poltrona da casa.",
-    "Dormir na cama devolve energia, uma vez a cada 4 horas.",
-    "Na mesma cama, a energia dos dois enche."
+    "Recanto: abraço, beijo, dança e mãos dadas com o seu par.",
+    "Cheguem perto, de pé, e toquem na foto do par para convidar.",
+    "O primeiro gesto do dia dá 20 de energia para cada um."
   ]
 }
