@@ -267,7 +267,7 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 
 ## 9. Versões
 - `ELO_WEB_VERSION = '37.0-rc1'`; `ELO_WHATSNEW_VERSION = '37.0'`.
-- APK `versionCode 59`, `versionName 0.9.2-rc19` (chave `elo-release.jks`), publicado em 28/12/2026; mínimo obrigatório 46. O 56 foi só uma compilação local.
+- APK `versionCode 59`, `versionName 0.9.2-rc19` (chave `elo-release.jks`), publicado em 28/12/2026; mínimo obrigatório 46. O 56 foi só uma compilação local. O `versionCode 60` (`0.9.2-rc20`) está gerado no notebook com os móveis da casa, **sem publicar: falta abrir num celular**.
 
 ## 10. Preferências do usuário
 - Conversa em português (Brasil).

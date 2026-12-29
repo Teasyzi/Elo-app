@@ -1135,3 +1135,9 @@ Melhoria 1 da lista, com o desenho aprovado pelo usuário (`../desenhos/caixa-de
 - **Versão antiga do outro lado:** conferido só na mensagem. A versão no ar aceita a posição nova e ignora o `rest`, então mostra a pessoa sentada.
 - **Publicado em 29/12/2026 com o ok do usuário,** nesta ordem: Worker `efc38417-a1cc-43c2-9c48-18aa24345f77` e depois a web (`main` = `068dc0b`, [deploy](https://github.com/Teasyzi/Elo-app/actions/runs/52509785013)). Os arquivos no ar são iguais aos do build testado. Cache do Service Worker: `elo-v37-0-rc1-51be63ce`. Para voltar atrás, a web volta antes (`git push --force origin 2280893:main`) e depois o Worker (`npx wrangler rollback 1c57fad0-7b19-4b46-bc99-378654c7bb58`). O APK RC19 não tem os móveis.
 - **Não conferido:** celular de verdade e contas reais.
+
+### RC20 · móveis da casa no APK (29/12/2026, esperando o teste no celular)
+
+- Primeiro APK em que dá para sentar e dormir nos móveis. O código do app é o mesmo da web no ar (`068dc0b`).
+- APK `0.9.2-rc20` (60) passou nas quatro verificações de abertura e usa o certificado do manifesto. SHA-256 `A3ED06DA302DE34E6E708E206C69064D24B050939ACF6DD242A26AC511206FE9`, 26.788.430 bytes, em `android/app/build/outputs/apk/release/app-android-release-0.9.2-rc20.apk` (notebook).
+- **Não publicado:** falta abrir num celular. O `android-version.json` continua oferecendo a RC19.
