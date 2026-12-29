@@ -59,7 +59,8 @@ export function liveMessage(message, members) {
         const { x, y, z, yaw, motion } = message;
         if (!livePlace(place, members) || !idShort(area) || ![x, y, z, yaw].every(validPos) || !motions.has(motion)) return null;
         const fishing = liveFishing(message.fishing);
-        return { t, place, area, x, y, z, yaw, motion, ...(motion === 'sit' && message.bench === true ? { bench: true } : {}), ...(fishing ? { fishing } : {}) };
+        return { t, place, area, x, y, z, yaw, motion, ...(motion === 'sit' && message.bench === true ? { bench: true } : {}),
+            ...(motion === 'sit' && ['lie', 'sleep'].includes(message.rest) ? { rest: message.rest } : {}), ...(fishing ? { fishing } : {}) };
     }
     if (t === 'a') {
         const { name, prop, speed, upTo } = message;

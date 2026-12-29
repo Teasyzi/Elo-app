@@ -1121,3 +1121,16 @@ Melhoria 1 da lista, com o desenho aprovado pelo usuário (`../desenhos/caixa-de
 - **Publicada em 28/12/2026.** A `main` foi de `547c0b3` para `2280893`, e o `android-version.json` oferece a RC19 (59) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52374432246). A atualização é opcional, com versão mínima 46. Para voltar, restaure o `android-version.json` de `2309c61` (RC18).
 - Vender itens escolhidos na fazenda do par só funciona se os dois estiverem na RC19 ou na web. Com a RC18 de um dos lados, use "Vender tudo".
 - Falta saber do celular: fluidez na vila, e o toque nos botões − e + da caixa.
+
+### Usar os móveis: sentar e dormir (29/12/2026, ainda não publicado)
+
+- **Sentar** em 9 móveis: poltrona, os quatro sofás, as duas cadeiras, a banqueta e o vaso. Nos sofás cabem os dois, cada um no seu lado.
+- **Dormir** nas 4 camas. Seis segundos de sono devolvem 50 de energia, uma vez a cada 4 horas. Com os dois na mesma cama, a energia dos dois enche.
+- **O sono só é gasto quando termina.** Levantar antes, ou deitar com a energia cheia, não gasta. Nesses casos o botão mostra "Deitar" ou o jogo avisa quanto falta para o próximo sono.
+- **O par vê** a pessoa sentada, deitada e dormindo. Lugar usado aparece como "Ocupado".
+- Quem está no móvel levanta se ele for mudado de lugar ou guardado, se a decoração abrir, ou ao ir para a vila.
+- Quem visita sem o dono pode sentar e deitar, mas não recupera energia.
+- **Testes:** 12 novos em `tests/recanto-moveis.test.mjs`. No navegador, com dois aparelhos: sofá, cama de casal, lugar ocupado, sair cedo, segundo sono, energia cheia, cama mudada de lugar, visita sem o dono, casa virada para o norte e telas de 667×375, 844×390 e 1180×700.
+- **Teste de amizades mais confiável:** `social.emulator.test.mjs` sorteava números de Elo que podiam repetir os de uma rodada anterior guardada no emulador, e o teste das reações falhava de vez em quando. Agora os números não se repetem. O app não tinha esse problema.
+- **Versão antiga do outro lado:** conferido só na mensagem. A versão no ar aceita a posição nova e ignora o `rest`, então mostra a pessoa sentada.
+- **Não conferido:** celular de verdade e contas reais.

@@ -30,6 +30,7 @@ import { createInstanceCuller, limitInstances } from './instance-cull.js';
 import { bakeGeometry, loadWorldAssets, makeInstanced, makeProp } from './world-assets.js';
 import { setThingShadows, setThings, thing } from './things.js';
 import { HOUSE_CAMERA, createHouses } from './house.js';
+import { createHouseRest } from './house-rest.js';
 import { createWardrobe } from './wardrobe.js';
 import { cleanLook } from './look.js';
 import { createFarmDecor } from './farm-decor.js';
@@ -162,6 +163,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     root.className = `recanto-root${visiting ? ' is-visiting' : ''}`;
     root.innerHTML = `
         <div class="recanto-canvas-host"></div>
+        <div class="recanto-sleep" aria-hidden="true"></div>
         <div class="recanto-hud-top">
             <button class="recanto-btn" data-click="recantoClose()" aria-label="Sair do Recanto"><i class="ph-bold ph-arrow-left"></i></button>
             <div class="recanto-hud-stack">
@@ -1060,7 +1062,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     let lastEnergyPct = -1;
     const updateEnergy = () => {
         const own = ownResources();
-        const pct = Math.round(energyNow(own) / energyMax(own) * 100);
+        const pct = Math.round(rest.shownEnergy(energyNow(own), energyMax(own)) / energyMax(own) * 100);
         if (pct === lastEnergyPct) return;
         lastEnergyPct = pct;
         const el = $('energy');
@@ -1715,7 +1717,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (!player.char) return { label: '', disabled: true };
         if (farmDecor.active) return { label: '', disabled: true };
         if (animals.chasing && !house.inside && !inVila) return animals.chaseAction(player);
-        if (seat) return { kind: 'house', label: 'Levantar', icon: 'ph-person-simple', visitOk: true, anim: null, at: { x: seat.x, z: seat.z }, run: () => standUp() };
+        if (seat) return { kind: 'house', label: 'Levantar', icon: 'ph-person-simple', visitOk: true, anim: null, at: seat.hint || { x: seat.x, z: seat.z }, run: () => standUp() };
         const fish = fishing.action();
         if (fish && (fishing.busy || deck())) return fish;
         if (inVila) return vila.action(player, { leave: () => goVila(false) }) || fish || { kind: 'idle', label: '', disabled: true };
@@ -1728,6 +1730,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (bench) return { kind: 'house', label: bench.label, icon: 'ph-armchair', visitOk: true, anim: null, at: { x: bench.x, z: bench.z }, run: () => sitOn(pairSeat(bench)) };
         if (house.inside) {
             if (house.decorating) return { label: '', disabled: true };
+            const furniture = !seatMove && rest.action();
+            if (furniture) return furniture;
             if (house.nearWardrobe(player)) return { kind: 'house', label: 'Guarda-roupa', icon: 'ph-t-shirt', run: () => { if (save.look) openWardrobe(); } };
             if (house.nearDoorInside(player)) return { kind: 'house', label: 'Sair de casa', icon: 'ph-door-open', visitOk: true, run: () => house.walkOut(player) };
         } else {
@@ -1905,7 +1909,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         const visible = show && performance.now() - hintSince > 140;
         el.classList.toggle('is-hidden', !visible);
         if (!visible) return;
-        hintVec.set(at.x, action.tile ? 0.9 : 1.9, at.z).project(camera);
+        hintVec.set(at.x, action.tile ? 0.9 : at.y ?? 1.9, at.z).project(camera);
         const w = host.clientWidth || 1, h = host.clientHeight || 1;
         el.style.transform = `translate(${((hintVec.x + 1) / 2 * w).toFixed(1)}px, ${((1 - hintVec.y) / 2 * h).toFixed(1)}px) translate(-50%, -100%)`;
     };
@@ -2120,19 +2124,46 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         const fx = Math.sin(b.rot), fz = Math.cos(b.rot);
         player.dir.set(fx, 0, fz);
         // O quadril fica atrás da origem do personagem (os pés): é ele que vai para o meio do assento.
-        slideTo(b.x + fx * pose.back, b.z + fz * pose.back, b.seatY - pose.height, 0.55);
+        slideTo(b.x + fx * pose.back, b.z + fz * pose.back, b.seatY - pose.height, b.seatY > 1 ? 0.8 : 0.55);
         player.char.sit(true);
+        if (b.bed) player.char.lie?.(true);
         sfx('select');
     };
     const standUp = () => {
         if (!seat) return;
         const b = seat;
         seat = null;
+        player.char?.lie?.(false);
         const t = player.char?.sit?.(false) || 0;
         moveLock = Math.min(0.9, t * 0.75);
-        // Sai pela frente, já fora do banco.
-        slideTo(b.x + Math.sin(b.rot) * b.exit, b.z + Math.cos(b.rot) * b.exit, 0, Math.max(0.3, moveLock));
+        // Sai pela frente, já fora do banco. Nos móveis da casa, volta para onde estava (na frente pode ter uma mesa).
+        const out = b.back || { x: b.x + Math.sin(b.rot) * b.exit, z: b.z + Math.cos(b.rot) * b.exit };
+        slideTo(out.x, out.z, 0, Math.max(0.3, moveLock));
     };
+    // Mudou de lugar de uma vez (foi para a vila): levanta sem animação.
+    const dropSeat = () => {
+        if (!seat) return;
+        seat = seatMove = null; seatLift = 0;
+        player.char?.lie?.(false); player.char?.sit?.(false);
+        rest.end();
+    };
+    // Móveis da casa: sentar, deitar e dormir (house-rest.js).
+    const mateAtHome = () => {
+        const state = getLive()?.state, p = state?.position, place = getLivePlace();
+        return house.inside && state?.online && state.profile?.place === place && p?.place === place && p.area === getLiveArea() ? { ...p, active: state.active } : null;
+    };
+    const rest = createHouseRest({
+        root, house, player, cam, fx, toast, sfx, speed, sitOn, standUp, mate: mateAtHome,
+        getSeat: () => seat, side: () => pairSide(), mateName: () => partner?.name || 'Seu amor',
+        energy: () => {
+            if (visiting && !liveFarm?.joined) return null;
+            const own = ownResources();
+            return {
+                now: energyNow(own), max: energyMax(own), slept: own.stats.slept, add: gainEnergy,
+                keep: () => { own.stats.slept = Date.now(); if (visiting) mySaver?.touch(); else persist(); }
+            };
+        }
+    });
     let carryKey = '';
     const updateCarry = () => {
         const sel = !visiting && save.sel && (save.sel.startsWith('crop:') || save.sel.startsWith('prod:')) && invCount(save, save.sel) > 0 ? save.sel : '';
@@ -2266,6 +2297,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         }
         if (moveLock > 0) { moveLock -= dt; mx = mz = 0; len = 0; }
         seatStep(dt);
+        rest.update(dt);
         if (traveling && !leaving && !traveling.step(dt) && !leaving) traveling = null;
         if (visiting && (helpTimer += dt) > 10) { helpTimer = 0; flushHelp(); }
         const moving = (placedByPair ? pairStep > dt * 0.12 : len > 0.15) && !!player.char && !menuOpen() && !traveling;
@@ -2336,7 +2368,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 const view = player.char.group;
                 const quantize = value => Math.round(value * 100) / 100;
                 livePosition = { place, area, motion, x: quantize(player.x), y: quantize(view.position.y), z: quantize(player.z),
-                    yaw: quantize(view.rotation.y), fishing: fishing.livePose(), bench: seat?.id === 'lake-bench' };
+                    yaw: quantize(view.rotation.y), fishing: fishing.livePose(), bench: seat?.id === 'lake-bench', rest: rest.pose };
                 live.publish(visiting ? (visit.visitorLook || fallbackLiveLook) : (save.look || fallbackLiveLook), livePosition);
                 if (!live.simulated && !visiting && !inVila && live.state.active && live.state.profile?.place === place && time - lastAnimalsAt >= 0.5) {
                     lastAnimalsAt = time;
@@ -2373,7 +2405,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         const pitch = Math.max(minPitch, Math.min(maxPitch, basePitch + cam.pitch)), dist = baseDist * mix(cam.zoom, stageCam.far, stageCam.on);
         camOffset.set(Math.sin(cam.yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, Math.cos(cam.yaw) * Math.cos(pitch) * dist);
         // De perto, a câmera olha para o peito/rosto em vez do pé.
-        let lookY = photoMode ? photoMode.look : cam.face ? 1.42 : 0.6 + 0.55 * (1 - smooth((cam.zoom - 0.25) / 0.55)) + (seat ? -0.25 : 0);
+        let lookY = photoMode ? photoMode.look : cam.face ? 1.42 : 0.6 + 0.55 * (1 - smooth((cam.zoom - 0.25) / 0.55)) + (seat ? (seat.bed ? seat.seatY - 0.7 : -0.25) : 0);
         if (stageCam.look) lookY = mix(lookY, stageCam.look, stageCam.on);
         house.update(cam.yaw, player, lastNight);
         camera.position.copy(focus).add(camOffset);
@@ -2681,6 +2713,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         Promise.all([on ? vila.ensure() : null, wait(450)]).then(() => {
             if (!root.isConnected) return;
             if (!on && photoMode) closePhotoMode();
+            dropSeat();
             inVila = on;
             liveView?.render();
             vila.setActive(on);

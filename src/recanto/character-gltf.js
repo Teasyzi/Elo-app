@@ -18,6 +18,9 @@ import { ELO_GRIP, ELO_PROP_SCALE, buildEloCharacter, setEloDaylight } from './c
 
 const MODELS_URL = `${import.meta.env.BASE_URL || '/'}recanto/models/`;
 const TARGET_HEIGHT = 1.55;
+// Deitar: espera sentar (wait), tomba para trás (time) e, no meio do caminho (flat), estica as pernas. Ao levantar, volta (up).
+// turn: quase reto, com a cabeça no travesseiro e os pés no colchão; hip: altura do quadril em pé; thigh: do assento ao quadril de quem está sentado; back: do quadril às costas (m).
+const LIE = { wait: 0.55, time: 0.75, up: 0.45, flat: 0.4, turn: 1.43, hip: 0.6, thigh: 0.072, back: 0.13 };
 
 // Ossos da parte de cima do corpo (nomes como o three.js deixa: "UpperArm.L" → "UpperArmL").
 const UPPER_BONES = /^(Torso|Chest|Neck|Head|Shoulder|UpperArm|LowerArm|Wrist|Index|Middle|Ring|Pinky|Thumb)/;
@@ -362,7 +365,9 @@ async function buildModular(look) {
 function controlCharacter(rig) {
     const { body, model, bones, clips, grips, face } = rig;
     const group = new THREE.Group();
-    group.add(model);
+    const tilt = new THREE.Group(); // deitar inclina só o corpo; quem posiciona o grupo não muda nada
+    tilt.add(model);
+    group.add(tilt);
 
     // ---------- Animações (Bloco E1) ----------
     // Camadas: base (parado, andar, correr, no ar, sentado), uma ação por vez por cima (regar, plantar…)
@@ -409,15 +414,15 @@ function controlCharacter(rig) {
         hoeFrom = legsName;
     };
 
-    const st = { base: null, baseName: '', shot: null, shotLeft: 0, shotKeep: false, carry: null, carryAct: null, carryName: '', rod: null, sit: false, air: false, idle: 0, prop: null, left: null };
+    const st = { base: null, baseName: '', shot: null, shotLeft: 0, shotKeep: false, carry: null, carryAct: null, carryName: '', rod: null, sit: false, lie: false, lieT: 0, flat: 0, asleep: false, air: false, idle: 0, prop: null, left: null };
     const FADE = 0.2;
-    const fadeBase = (name, timeScale = 1) => {
+    const fadeBase = (name, timeScale = 1, fade = FADE) => {
         const next = action(name);
         if (!next) return;
         next.setEffectiveTimeScale(timeScale);
         if (next === st.base) return;
-        next.reset().setEffectiveTimeScale(timeScale).setEffectiveWeight(1).fadeIn(FADE).play();
-        st.base?.fadeOut(FADE);
+        next.reset().setEffectiveTimeScale(timeScale).setEffectiveWeight(1).fadeIn(fade).play();
+        st.base?.fadeOut(fade);
         st.base = next;
         st.baseName = name;
     };
@@ -525,6 +530,23 @@ function controlCharacter(rig) {
         if (!hold) holdProp(null);
     };
 
+    // Deitar: senta e, em seguida, o corpo tomba para trás em volta do quadril. Levantar faz o caminho de volta.
+    const lieStep = dt => {
+        if (!st.lie && !st.lieT) return;
+        const was = st.lieT;
+        st.lieT = st.lie ? Math.min(1, was + dt / LIE.time) : Math.max(0, was - dt / LIE.up);
+        if (was <= 0 && st.lieT > 0) endShot(0.3);
+        const smooth = k => k * k * (3 - 2 * k), e = smooth(Math.max(0, st.lieT)), pose = api.sitPose;
+        const flat = st.lie && st.lieT > LIE.flat ? 1 : 0;
+        st.flat = THREE.MathUtils.clamp(st.flat + (flat ? dt / 0.3 : -dt / 0.12), 0, 1);
+        // O quadril fica parado no colchão: o corpo gira em volta dele, sentado no começo e reto no fim.
+        const f = smooth(st.flat), h = pose?.height || 0, b = pose?.back || 0;
+        const y = (h + LIE.thigh) * (1 - f) + LIE.hip * f, z = -b * (1 - f), a = -LIE.turn * e;
+        tilt.rotation.x = a;
+        tilt.position.set(0, h + LIE.thigh * (1 - e) + LIE.back * e - (y * Math.cos(a) - z * Math.sin(a)), -b - (y * Math.sin(a) + z * Math.cos(a)));
+        if (!st.lie && !st.lieT) { st.flat = 0; tilt.rotation.x = 0; tilt.position.set(0, 0, 0); }
+    };
+
     const tmpRef = { walk: LOCO.walkRef, run: LOCO.runRef };
     let clothTime = 0, clothMotion = 0, clothVelocity = 0;
     const update = (dt, moving, intensity = 1, opts = {}) => {
@@ -541,9 +563,12 @@ function controlCharacter(rig) {
         }
         st.idle = moving || st.shot || air ? 0 : st.idle + dt;
 
+        lieStep(dt);
+
         // Base desejada.
         let name, ts = 1;
-        if (st.sit) name = has('Sit') ? 'Sit' : 'Idle';
+        if (st.lie && st.lieT > LIE.flat) name = LOCO.idle; // deitado: o corpo reto, inclinado pelo tilt
+        else if (st.sit) name = has('Sit') ? 'Sit' : 'Idle';
         else if (air && has('JumpAir')) name = 'JumpAir';
         else if (moving) {
             const run = gait === 'run' && has(LOCO.run);
@@ -554,7 +579,7 @@ function controlCharacter(rig) {
         const hold = st.sit || air ? '' : st.rod && has('Lantern') ? 'Lantern' : st.carry && has('Carry') ? 'Carry' : '';
         if (hold && name === 'FoldArms') name = LOCO.idle;
         if (hold && (name === LOCO.idle || name === LOCO.walk || name === LOCO.run)) name = part(name, false);
-        if (!st.shot) fadeBase(name, ts);
+        if (!st.shot) fadeBase(name, ts, st.lie ? 0.3 : FADE);
 
         // Parte de cima do corpo, na pose de segurar.
         const showHold = !!hold && !st.shot;
@@ -583,7 +608,7 @@ function controlCharacter(rig) {
         placeCrate();
     };
 
-    return {
+    const api = {
         group,
         update,
         reachPartner: pairArms.reach,
@@ -624,6 +649,11 @@ function controlCharacter(rig) {
             return on ? act('SitDown', { keep: true, upTo: 1.2 }) : act('StandUp', { keep: true, speed: 1.3 });
         },
         get sitting() { return st.sit; },
+        // Deitar na cama (já chamando sit(true)); asleep fecha os olhos.
+        lie: (on, asleep = false) => {
+            if (on !== st.lie) { st.lie = on; if (on) st.lieT = -LIE.wait / LIE.time; else st.lieT = Math.max(0, st.lieT); }
+            if (asleep !== st.asleep) { st.asleep = asleep; face?.express(asleep ? 'blink' : '', asleep ? Infinity : 0); }
+        },
         // Pose sentada, em relação à origem do personagem (os pés): altura de baixo das coxas e quanto o
         // quadril fica para trás. null enquanto as animações de sentar não chegaram.
         get sitPose() {
@@ -639,4 +669,5 @@ function controlCharacter(rig) {
         debug: { rig, clips, actions, st, holdProp, bones, LOCO, PROP_GRIP, act, mixer, model, handFrame, face },
         dispose: () => { mixer.stopAllAction(); mixer.uncacheRoot(model); rig.dispose(); }
     };
+    return api;
 }

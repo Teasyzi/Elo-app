@@ -103,6 +103,8 @@ test('Durable Object real recebe presença, carimba o remetente e substitui a se
         for (const [device, other] of [[first, second], [second, first]]) {
             device.send({ t: 'p', place: 'f:ana', area: 'outside', x: 0, y: 0, z: 0, yaw: 0, motion: 'sit', bench: true });
             assert.equal((await next(other, 'p')).bench, undefined);
+            device.send({ t: 'p', place: 'f:ana', area: 'p1', x: 0, y: 0, z: 0, yaw: 0, motion: 'sit', rest: 'sleep' });
+            assert.equal((await next(other, 'p')).rest, 'sleep');
         }
         for (const kind of ['hands', 'hug', 'dance']) {
             const gesture = { t: 'g', id: kind + '-teste', place: 'f:ana', area: 'outside', kind };

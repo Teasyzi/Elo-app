@@ -412,6 +412,16 @@ body.recanto-open #elo-admin-fab,body.recanto-open.elo-admin-sandbox::after{disp
 .recanto-volume input{flex:1;accent-color:#db2777;height:1.4rem}
 .is-nudge{animation:recanto-nudge .32s ease}
 @keyframes recanto-nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+/* Dormir na cama: botão da noite, tela escurecendo em volta e o zZ */
+.recanto-action-wrap[data-kind="sleep"] .recanto-action{background:linear-gradient(145deg,#8b8cf6,#3b34a8);box-shadow:0 8px 22px rgba(59,52,168,.5)}
+.recanto-action-wrap[data-kind="sleep"] .recanto-action-label{background:#e4e4ff;color:#2d2787}
+.recanto-hint[data-kind="sleep"]{background:rgba(228,228,255,.94);color:#2d2787}
+.recanto-sleep{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 34% 62% at 50% 46%,transparent 45%,rgba(18,13,46,.78));transition:opacity .9s}
+.recanto-root.is-asleep .recanto-sleep{opacity:1}
+.recanto-energy{transition:box-shadow .3s}
+.recanto-root.is-asleep .recanto-energy{box-shadow:0 0 0 .18rem #facc15,0 4px 14px rgba(15,23,42,.15)}
+.recanto-float.is-snore{padding:0;font-size:1.15rem;text-shadow:0 2px 6px rgba(18,13,46,.7)}
+.recanto-float.is-snore.is-big{font-size:1.7rem}
 /* Recanto Fase 2 (A2): retorno das ações */
 .recanto-fx-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
 .recanto-modal,.recanto-settings{z-index:3}

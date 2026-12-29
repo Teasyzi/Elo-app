@@ -140,7 +140,8 @@ export const migrateFarmState = (raw, now = Date.now()) => {
         sel: typeof raw.sel === 'string' ? raw.sel : '',
         fast: raw.fast !== false,
         shift: Number(raw.shift) || 0,
-        stats: { harvested: Number(raw.stats?.harvested) || 0, earned: Number(raw.stats?.earned) || 0 },
+        // slept: hora do último sono na cama (house-seats.js); só existe em quem já dormiu.
+        stats: { harvested: Number(raw.stats?.harvested) || 0, earned: Number(raw.stats?.earned) || 0, ...(Number(raw.stats?.slept) > 0 ? { slept: Number(raw.stats.slept) } : {}) },
         daily: migrateDaily(raw.daily),
         skins,
         ...cleanEstate(raw),

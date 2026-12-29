@@ -14,8 +14,10 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
     const projected = new THREE.Vector3();
     const angler = createPartnerFishing(scene);
     let avatar, loading = 0, style = '', samples = [], alive = true, dance = false;
-    const showNameAt = (x, y, z) => {
-        projected.set(x, y + 2.05, z).project(camera);
+    const showNameAt = ({ x, y, z, yaw, motion, rest }) => {
+        // Deitado, o nome fica em cima da cabeça, no travesseiro; sentado, um pouco mais baixo.
+        const lying = motion === 'sit' && rest ? 0.8 : 0;
+        projected.set(x - Math.sin(yaw) * lying, y + (lying ? 1.05 : motion === 'sit' ? 1.75 : 2.05), z - Math.cos(yaw) * lying).project(camera);
         if (projected.z < -1 || projected.z > 1 || Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1) {
             name.hidden = true;
             return;
@@ -96,7 +98,7 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
                 // A janela do par está inativa: congela o boneco no último ponto recebido.
                 avatar.group.position.set(last.x, last.y, last.z);
                 avatar.group.rotation.y = last.yaw;
-                showNameAt(last.x, last.y, last.z);
+                showNameAt(last);
                 return;
             }
             const frame = pairedFrame || sample();
@@ -108,6 +110,7 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
             avatar.group.position.set(x, y, z);
             avatar.group.rotation.y = yaw;
             if (!!avatar.sitting !== (motion === 'sit')) avatar.sit?.(motion === 'sit');
+            avatar.lie?.(motion === 'sit' && !!frame.rest, motion === 'sit' && frame.rest === 'sleep');
             if (motion === 'jump' && !avatar.liveJump) avatar.jumped?.();
             avatar.liveJump = motion === 'jump';
             const dancing = pair?.kind === 'dance';
@@ -123,7 +126,7 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
             angler.frame(avatar, frame.fishing, time);
             const kind = pair?.kind || (LIVE_EMOTES_ENABLED && motion === 'sit' && frame.bench && local?.motion === 'sit' && local.bench ? 'hands' : null);
             if (kind === 'hands' || kind === 'hug') posePairCharacter(avatar, local, kind, pair && { ...pair, leader: !pair.leader });
-            showNameAt(x, y, z);
+            showNameAt(frame);
         },
         dispose() {
             alive = false;

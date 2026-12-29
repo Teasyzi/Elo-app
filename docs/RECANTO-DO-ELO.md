@@ -1305,3 +1305,12 @@ A visita pode usar a loja, as placas de obra, o quintal e o editor de interiores
 - **Regras:** `shared/recanto-sale.js`. `saleList(inv)` diz o que tem preço, e `sellItems(farm, picks)` vende. Sem `picks`, vende tudo. Se um item da lista não existe mais naquela quantidade, não vende nada.
 - **Janela:** `src/recanto/sale-box.js`, estilo `.is-venda` em `balcoes.css`. Mudar a quantidade atualiza só o item e o rodapé. A janela inteira só é redesenhada quando o estoque ou as moedas mudam.
 - **Fazenda do par:** o comando é `{ kind: 'sell-some', items: [[chave, quantidade]] }`. O nome é novo de propósito: a versão antiga ignoraria uma lista dentro de `sell` e venderia tudo. "Vender tudo" continua usando `sell`.
+
+### 28.55 · Usar os móveis: sentar e dormir (29/12/2026)
+
+- **Regras (`src/recanto/house-seats.js`, sem three.js):** `HOUSE_SEATS` lista os móveis, com a altura do assento (`y`), onde fica o quadril (`z`) e um lugar por pessoa (`at`). Para outro móvel dar para usar, basta uma linha ali, com a altura medida no modelo já posto na casa. `pickSeat` escolhe o móvel que está na frente da pessoa, a até 0,7 m.
+- **Sono:** `SLEEP_SECONDS` 6, `SLEEP_ENERGY` 50, `SLEEP_EVERY` 4 h. `restStep` devolve `half` (dormiu só) ou `full` (os dois na mesma cama por 6 s). Quem já dormiu sozinho e recebe o par na cama completa até encher.
+- **No jogo (`src/recanto/house-rest.js`):** botão, avisos, câmera mais perto, "zZ" e a hora de levantar.
+- **O que grava:** `stats.slept`, a hora do último sono, na fazenda **da própria pessoa**, mesmo quando ela dorme na casa do par.
+- **Ao vivo:** a posição leva `rest: 'lie'` ou `'sleep'`, aceito só junto de `motion: 'sit'`. `liveMessage` descarta campo que não conhece, então **o Worker precisa ser publicado antes da web**. Uma versão antiga mostra a pessoa sentada na cama.
+- **Pose (`character-gltf.js`):** `lie(on, asleep)` tomba o boneco em volta do quadril e estica as pernas no meio do caminho. Os tempos ficam em `LIE`.

@@ -19,6 +19,7 @@ import { GAP_TYPES, HOUSE_DOOR_COLORS, HOUSE_FLOORS, HOUSE_PAPERS, HOUSE_ROOF_CO
 import { dressHouse, loadOutside, outsideOf, setHouseLights } from './house-outside.js';
 import { FURNITURE_PARTS, HOUSE_DYES, cleanDye } from '../../shared/recanto-house-dyes.js';
 import { dyedMaterial } from './painted.js';
+import { HOUSE_SEATS, pickSeat, seatSpots } from './house-seats.js';
 import { badgeMaterial, finishSample, floorTexture, paperTexture } from './house-finishes.js';
 
 export const HOUSE_CAMERA = new THREE.Vector3(0, 10.5, 6.4);
@@ -113,7 +114,7 @@ export function createHouses(ctx) {
         group.rotation.y = rot;
         scene.add(group);
         staticMeshes.push(group);
-        const H = { plotId, plot, data, model, group, roof, marks, walls: [], shellColliders: [], itemColliders: [], cx: 0, cz: 0 };
+        const H = { plotId, plot, data, model, group, roof, marks, walls: [], shellColliders: [], itemColliders: [], seats: [], cx: 0, cz: 0 };
         H.plan = () => current().plan;
         H.base = () => current().base;
         H.toLocal = (x, z) => ({ x: (x - H.cx) * s, z: (z - H.cz) * s });
@@ -251,7 +252,7 @@ export function createHouses(ctx) {
         };
         H.buildFurniture = () => {
             disposeGroup(furniture);
-            H.itemColliders = [];
+            H.itemColliders = []; H.seats = [];
             if (!assets) return;
             data().it.forEach((it, k) => {
                 if (cur === H && decor.mode === 'place' && decor.from === k) return; // sendo movido: aparece como fantasma
@@ -263,7 +264,9 @@ export function createHouses(ctx) {
                 furniture.add(g);
                 if (!def.floor) {
                     const hw = fp.w * HOUSE_CELL / 2 - 0.06, hd = fp.d * HOUSE_CELL / 2 - 0.06;
-                    H.itemColliders.push({ minX: at.x - hw, maxX: at.x + hw, minZ: at.z - hd, maxZ: at.z + hd, wardrobe: def.wardrobe });
+                    const box = { minX: at.x - hw, maxX: at.x + hw, minZ: at.z - hd, maxZ: at.z + hd };
+                    H.itemColliders.push({ ...box, wardrobe: def.wardrobe });
+                    if (HOUSE_SEATS[it.i]) H.seats.push({ ...box, id: it.i, key: [plotId, it.i, it.x, it.z, it.r].join(), spots: seatSpots(it.i, { ...at, r: it.r }) });
                 }
             });
         };
@@ -398,6 +401,17 @@ export function createHouses(ctx) {
     const nearDoorInside = player => { if (!cur) return false; const d = doorSpot(cur, true); return Math.hypot(player.x - d.x, player.z - d.z) < 1.0; };
     const walkIn = (H, player) => { const d = doorSpot(H, true); player.x = d.x; player.z = d.z; player.dir.set(0, 0, -1 * (H.plot.front === 'north' ? -1 : 1)); };
     const walkOut = player => { if (!cur) return; const d = doorSpot(cur, false); const H = cur; player.x = d.x; player.z = d.z; player.dir.set(0, 0, H.plot.front === 'north' ? -1 : 1); };
+    // O móvel de sentar ou deitar mais perto, já no mundo (house-seats.js). spot null = ocupado pelo par.
+    const nearSeat = (player, taken, side) => {
+        if (!cur || nearDoorInside(player)) return null;
+        const H = cur, l = H.toLocal(player.x, player.z), turn = H.plot.front === 'north' ? -1 : 1;
+        const world = p => p && { ...H.toWorld(p.x, p.z), rot: p.rot + (turn < 0 ? Math.PI : 0) };
+        const found = pickSeat(H.seats, l, { x: player.dir.x * turn, z: player.dir.z * turn }, s => taken(world(s)), { rivals: H.itemColliders.filter(c => c.wardrobe), side: side * turn });
+        if (!found) return null;
+        const { item } = found, seat = HOUSE_SEATS[item.id];
+        return { key: item.key, bed: !!seat.bed, label: seat.label, y: seat.y, ...H.toWorld((item.minX + item.maxX) / 2, (item.minZ + item.maxZ) / 2), spots: item.spots.map(world), spot: world(found.spot) };
+    };
+    const hasSeat = key => !!cur?.seats.some(s => s.key === key);
     const nearWardrobe = player => {
         if (!cur) return false;
         const l = cur.toLocal(player.x, player.z);
@@ -840,7 +854,7 @@ export function createHouses(ctx) {
         get decorating() { return !!cur && decor.on; },
         get panelOpen() { return panel.open; },
         get stage() { return stage(); },
-        preload, furnished, get ready() { return !!assets; }, sync, collide, update, floorPoint, tap, nearWardrobe, nearDoorOutside, nearDoorInside, walkIn, walkOut, hasWardrobe,
+        preload, furnished, get ready() { return !!assets; }, sync, collide, update, floorPoint, tap, nearWardrobe, nearSeat, hasSeat, nearDoorOutside, nearDoorInside, walkIn, walkOut, hasWardrobe,
         enterPlot: (pid, player) => { const H = houses.get(pid); if (H) walkIn(H, player); },
         // Ponto em frente à porta (lado de fora) e para onde a porta olha: o dono fica ali na visita (bloco D1).
         doorOf: pid => { const H = houses.get(pid); return H ? { ...doorSpot(H, false), front: H.plot.front, x0: H.cx - H.model().w / 2, x1: H.cx + H.model().w / 2 } : null; },
