@@ -4,8 +4,9 @@
 #
 # A mão fica em (0, 0, 0) e o cabo segue o eixo Z, para a frente (a pegada de cada um está em PROP_GRIP, character-gltf.js).
 # O caixote é centrado entre as duas mãos; a colheita em cima dele é do jogo, que conhece a cor.
-# Pesca (src/recanto/fishing.js): HandRod (a ponta, de onde sai a linha, fica em (0, 0, 1.2)), FishFloat (a boia, com a linha
-# d'água em y = 0) e o que sai do lago. Os peixes olham para +Z, com o meio do corpo na origem.
+# Pesca (src/recanto/fishing.js): as três varas, HandRod (bambu), HandRodFibra e HandRodCarbono (a ponta, de onde sai a linha, é o
+# ponto mais longe em +Z), FishFloat (a boia, com a linha d'água em y = 0) e o que sai do lago. Os peixes olham para +Z, com o
+# meio do corpo na origem.
 import math
 import os
 import sys
@@ -154,25 +155,43 @@ def tray():
 
 
 # ---------- Pesca ----------
-def rod():
-    p = model('HandRod')
-    cork = lambda s: (shaded(s, rgb('#d9a56b') * (1 + .22 * noise(s.p, 70) + .1 * s.n[:, 1])[:, None]), np.zeros(len(s.x)))
-    path = [(-.26, .026), (-.24, .032), (-.06, .029), (.1, .027), (.13, .023)]
-    tube('cortica', [(0, 0, z) for z, _ in path], lambda t: path[round(t * 4)][1], p, cork, sides=10, up=(0, 1, 0), sharp=50)
-    for z, r in ((-.262, .03), (.135, .026)): tube('virola', [(0, 0, z - .012), (0, 0, z), (0, 0, z + .014)], lambda t, r=r: r * (.86, 1, .8)[round(t * 2)], p, BRASS, sides=10, up=(0, 1, 0), sharp=45)
+def bamboo(s):
+    k = np.abs(((s.z - .14) / .21) % 1 - .5)
+    col = mix(rgb('#b98a3e'), rgb('#e0bf6c'), smooth(.1, 1.2, s.z)[:, None]) * (1 + .16 * noise(s.p, (60, 60, 6)))[:, None]
+    return shaded(s, blend(col, rgb('#7a5422'), smooth(.46, .49, k))), np.zeros(len(k))
 
-    def bamboo(s):
-        k = np.abs(((s.z - .14) / .21) % 1 - .5)
-        col = mix(rgb('#b98a3e'), rgb('#e0bf6c'), smooth(.1, 1.2, s.z)[:, None]) * (1 + .16 * noise(s.p, (60, 60, 6)))[:, None]
-        return shaded(s, blend(col, rgb('#7a5422'), smooth(.46, .49, k))), np.zeros(len(k))
-    Z = np.linspace(.14, 1.2, 9)
-    tube('vara', [(0, 0, z) for z in Z], lambda t: mix(.021, .0075, t), p, bamboo, sides=8, up=(0, 1, 0), sharp=70)
-    for z, r in ((.42, .02), (.72, .018), (.98, .015), (1.185, .013)):
+
+def blank(base, tip, ring, every=.3):
+    """Vara de fibra ou carbono: lisa, com anéis de linha colorida onde vão os passadores."""
+    def paint(s):
+        col = mix(rgb(base), rgb(tip), smooth(.2, 1.3, s.z)[:, None]) * (1 + .1 * np.sin(s.z * 260) * (np.abs(s.n[:, 0]) > .4))[:, None]
+        return shaded(s, blend(col, rgb(ring), smooth(.045, .035, np.abs((s.z / every + .12) % 1 - .5))), .75), np.zeros(len(col))
+    return paint
+
+
+def rods():
+    cork = lambda s: (shaded(s, rgb('#d9a56b') * (1 + .22 * noise(s.p, 70) + .1 * s.n[:, 1])[:, None]), np.zeros(len(s.x)))
+    foam = lambda s: (shaded(s, rgb('#2b2f3a') * (1 + .3 * noise(s.p, 90) + .14 * s.n[:, 1])[:, None]), np.zeros(len(s.x)))
+    gold = plain('#ffc93c', light=.5)
+    rod('HandRod', 1.2, .021, cork, bamboo, STRAP, BRASS)
+    rod('HandRodFibra', 1.34, .019, cork, blank('#0f6fb8', '#6cc6f2', '#fffaf0'), plain('#e5393f', light=.35), IRON)
+    rod('HandRodCarbono', 1.48, .0175, foam, blank('#20242e', '#4a5266', '#ffc93c', .26), plain('#20242e', light=.5), gold)
+
+
+def rod(name, end, thick, handle, stick, reel, trim):
+    p = model(name)
+    path = [(-.26, .026), (-.24, .032), (-.06, .029), (.1, .027), (.13, .023)]
+    tube('cortica', [(0, 0, z) for z, _ in path], lambda t: path[round(t * 4)][1], p, handle, sides=10, up=(0, 1, 0), sharp=50)
+    for z, r in ((-.262, .03), (.135, .026)): tube('virola', [(0, 0, z - .012), (0, 0, z), (0, 0, z + .014)], lambda t, r=r: r * (.86, 1, .8)[round(t * 2)], p, trim, sides=10, up=(0, 1, 0), sharp=45)
+    Z = np.linspace(.14, end, 9)
+    tube('vara', [(0, 0, z) for z in Z], lambda t: mix(thick, .0075, t), p, stick, sides=8, up=(0, 1, 0), sharp=70)
+    for k, r in ((.265, .02), (.55, .018), (.79, .015), (.986, .013)):
+        z = .14 + (end - .14) * k
         a = np.linspace(0, TAU, 9)
         tube('passador', [(r * math.sin(q), -.012 - r + r * math.cos(q) * -1, z) for q in a], .0042, p, IRON, sides=4, up=(0, 0, 1), dup='passador')
     with turned(90):  # molinete embaixo do cabo
-        tube('molinete', [(-.06, -.065, -.022), (-.06, -.065, -.016), (-.06, -.065, .016), (-.06, -.065, .022)], lambda t: .04 if t in (0, 1) else .046, p, STRAP, sides=14, up=(0, 1, 0), sharp=40)
-        tube('molinete-aro', [(-.06, -.065, -.027), (-.06, -.065, -.02)], .03, p, BRASS, sides=12, up=(0, 1, 0), sharp=40)
+        tube('molinete', [(-.06, -.065, -.022), (-.06, -.065, -.016), (-.06, -.065, .016), (-.06, -.065, .022)], lambda t: .04 if t in (0, 1) else .046, p, reel, sides=14, up=(0, 1, 0), sharp=40)
+        tube('molinete-aro', [(-.06, -.065, -.027), (-.06, -.065, -.02)], .03, p, trim, sides=12, up=(0, 1, 0), sharp=40)
         tube('manivela', [(-.06, -.065, .02), (-.06, -.065, .04), (-.035, -.085, .045), (-.02, -.095, .045)], .005, p, IRON, sides=5, up=(0, 1, .2))
         ball('manivela-pomo', (-.018, -.097, .055), .012, p, plain('#fff0da', light=.3))
     block('molinete-pe', (0, -.03, .06), (.014, .03, .05), p, IRON, axis=2)
@@ -190,10 +209,15 @@ def bobber():
     ball('haste-ponta', (0, r * 2.15, 0), .022, p, plain('#ffd23f', light=.4))
 
 
-def fish(name, long, high, wide, back, side, belly, fin, mark=None, tall=.5, forked=.5):
-    """Peixe: perfil liso, barriga clara, escamas pintadas e nadadeiras finas. tall: altura da nadadeira de cima."""
+FLAT = [(0, .1), (.02, .42), (.09, .66), (.22, .9), (.36, 1), (.6, .78), (.84, .42), (1, .26)]      # bagre e pintado: cabeça chata
+LONG = [(0, .06), (.03, .3), (.12, .58), (.28, .9), (.45, 1), (.7, .92), (.88, .66), (1, .4)]        # pirarucu: comprido e grosso até o rabo
+
+
+def fish(name, long, high, wide, back, side, belly, fin, mark=None, tall=.5, forked=.5, body=None, top=(.28, .72), whisk=(), smoothskin=False, eye=1):
+    """Peixe: perfil liso, barriga clara, escamas pintadas e nadadeiras finas. tall: altura da nadadeira de cima; top: onde ela
+    começa e acaba (0 na boca, 1 no rabo). whisk: comprimento de cada par de bigodes. smoothskin: couro, sem escamas. eye: tamanho do olho."""
     p = model(name)
-    shape = curve([(0, .02), (.035, .34), (.11, .64), (.26, .93), (.42, 1), (.62, .8), (.84, .4), (1, .22)])
+    shape = curve(body or [(0, .02), (.035, .34), (.11, .64), (.26, .93), (.42, 1), (.62, .8), (.84, .4), (1, .22)])
     H = lambda v: high / 2 * shape(v)
     b, m, w, f = rgb(back), rgb(side), rgb(belly), rgb(fin)
 
@@ -204,7 +228,7 @@ def fish(name, long, high, wide, back, side, belly, fin, mark=None, tall=.5, for
         r = np.floor(s.z / c)
         k = (s.y / c + .5 * (r % 2)) % 1 - .5
         arc = np.hypot((s.z / c - r) - .15, k)
-        col = col * (1 + .13 * smooth(.62, .44, np.abs(arc - .55) + .4) * (s.z < long * .24))[:, None]
+        if not smoothskin: col = col * (1 + .13 * smooth(.62, .44, np.abs(arc - .55) + .4) * (s.z < long * .24))[:, None]
         if mark: col = mark(s, col, y)
         col = blend(col, col * .55, smooth(.012, .005, np.abs(np.hypot(s.z - long * .3, s.y * .8) - long * .13)) * (s.z < long * .3) * .8)  # guelra
         mouth = smooth(.006, .002, np.abs(s.y + high * .07)) * (s.z > long * .45)
@@ -216,13 +240,16 @@ def fish(name, long, high, wide, back, side, belly, fin, mark=None, tall=.5, for
         return shaded(s, col, .7), np.zeros(len(col))
     z0, h = -long * .33, high * .5
     for d in (1, -1): grid('rabo', lambda u, v, d=d: (np.zeros_like(u), d * mix(.12, 1, v) * h * (.35 + .75 * u), z0 - u * long * (.2 - .0 * v) - forked * .12 * long * v * u), 4, 2, p, ray, closed=False, solid=.006 * long / .3, inner=1, dup='rabo' + name)
-    grid('barbatana', lambda u, v: (np.zeros_like(u), H(mix(.28, .72, u)) * .9 + v * high * tall * .5 * np.sin(np.clip(u * 1.1 + .12, 0, 1) * np.pi) ** .6, mix(long * .5, -long * .36, mix(.28, .72, u)) - v * long * .05), 6, 1, p, ray, closed=False, solid=.006 * long / .3, inner=1)
+    grid('barbatana', lambda u, v: (np.zeros_like(u), H(mix(*top, u)) * .9 + v * high * tall * .5 * np.sin(np.clip(u * 1.1 + .12, 0, 1) * np.pi) ** .6, mix(long * .5, -long * .36, mix(*top, u)) - v * long * .05), 6, 1, p, ray, closed=False, solid=.006 * long / .3, inner=1)
     grid('barbatana-baixo', lambda u, v: (np.zeros_like(u), -H(mix(.58, .8, u)) * .9 - v * high * .24 * np.sin(np.clip(u + .1, 0, 1) * np.pi) ** .6, mix(long * .5, -long * .36, mix(.58, .8, u)) - v * long * .04), 4, 1, p, ray, closed=False, solid=.006 * long / .3, inner=1)
     for s in (1, -1):
         grid('lateral', lambda u, v, s=s: (s * (wide * .42 + v * wide * .5), -high * .1 - v * high * .16 + (u - .5) * high * (.12 + .2 * v), long * .14 - v * long * .14 + (u - .5) * -long * .02), 2, 2, p, ray, closed=False, solid=.005 * long / .3, inner=1)
         q = (s * wide * .34, high * .1, long * .36)
-        stud('olho', q, (s, .1, .25), long * .058, p, plain('#fffdf5', light=.2), h=.45, sides=14, dup='olho' + name)
-        stud('olho-miolo', (q[0] + s * long * .016, q[1] + .001, q[2] + long * .005), (s, .1, .3), long * .036, p, plain('#1d1a24'), h=.5, sides=12, dup='olho-miolo' + name)
+        stud('olho', q, (s, .1, .25), long * .058 * eye, p, plain('#fffdf5', light=.2), h=.45, sides=14, dup='olho' + name)
+        stud('olho-miolo', (q[0] + s * long * .016 * eye, q[1] + .001, q[2] + long * .005), (s, .1, .3), long * .036 * eye, p, plain('#1d1a24'), h=.5, sides=12, dup='olho-miolo' + name)
+        for k, w0 in enumerate(whisk):
+            a, w1 = np.array([s * wide * .2, -high * (.12 + .1 * k), long * (.475 - .02 * k)]), w0 * long
+            tube('bigode', [a + w1 * np.array([s * .75 * math.sin(t * 1.9), -.42 * t ** 1.5, .3 * math.sin(t * 2.6) - .55 * t * t]) for t in np.linspace(0, 1, 8)], lambda t: long * .0085 * (1.2 - t), p, plain(back, light=.2), sides=5, up=(0, 1, 0), sharp=80)
 
 
 def fishes():
@@ -233,6 +260,16 @@ def fishes():
     fish('FishTraira', .42, .12, .085, '#5b4a2e', '#9a7f4b', '#e8d8ad', '#7a6236', lambda s, col, y: blend(col, rgb('#3f321d'), smooth(.1, .5, noise(s.p, 26)) * (y > -.3) * .75), tall=.5, forked=.0)
     fish('FishCarpa', .5, .19, .11, '#e8702a', '#ff9d4a', '#fff3df', '#ffb35c', lambda s, col, y: blend(col, rgb('#fffaf0'), smooth(.12, .3, noise(s.p, 11, 4)) * (y > -.7)), tall=.45, forked=.4)
     fish('FishDourado', .58, .2, .1, '#c98a1c', '#ffc93c', '#ffe9a0', '#f2662b', lambda s, col, y: blend(col, rgb('#8a5a14'), smooth(.35, .7, np.sin(s.y * 190)) * (np.abs(y) < .7) * .35), tall=.5, forked=.7)
+
+    # Os seis de estação, de noite e lendário: cada um com a marca que a gente reconhece de longe.
+    disc = lambda s, z, y, r: np.hypot(s.z - z, s.y - y) - r
+    dots = lambda s, size, room: smooth(.34, .2, np.hypot((s.z / size + .5 * (np.floor(s.y / size) % 2)) % 1 - .5, (s.y / size) % 1 - .5) + .12 * noise(s.p, 1 / size)) * room
+    fish('FishPiau', .36, .125, .06, '#7c6a3c', '#dccb8f', '#fffaf0', '#e8b04a', lambda s, col, y: blend(col, rgb('#2c2415'), sum(smooth(.004, -.004, disc(s, z, .004, .0135)) for z in (.06, -.03, -.105)) * .9), tall=.5, forked=.5)
+    fish('FishTruta', .44, .125, .07, '#4f6b4a', '#c3cfa8', '#fdf3ea', '#c98d5a', lambda s, col, y: blend(blend(col, rgb('#ec6f86'), smooth(.34, .1, np.abs(y - .02)) * (s.z < .13) * .8), rgb('#1f2a1c'), dots(s, .026, y > .12) * .85), tall=.42, forked=.15)
+    fish('FishBagre', .5, .14, .135, '#4a3f36', '#8a7560', '#f0e2cc', '#5f5044', lambda s, col, y: blend(col, rgb('#3a3029'), smooth(.15, .55, noise(s.p, 15)) * (y > -.2) * .6), tall=.6, forked=.35, body=FLAT, top=(.3, .46), whisk=(.34, .17), smoothskin=True, eye=.72)
+    fish('FishTucunare', .58, .19, .1, '#7f8a22', '#f0c22e', '#fff0c4', '#e0562c', lambda s, col, y: blend(blend(col, rgb('#1d1f14'), smooth(.55, .9, np.cos((s.z + .035) * 48)) * (y > -.45) * (np.abs(s.z + .03) < .16) * .9), rgb('#14150f'), smooth(.004, -.004, disc(s, -.185, .004, .017))), tall=.62, forked=.15, top=(.24, .8))
+    fish('FishPintado', .74, .15, .15, '#59636b', '#b3bcc0', '#fbfbf7', '#7d878d', lambda s, col, y: blend(col, rgb('#14171b'), dots(s, .032, y > -.25) * .95), tall=.7, forked=.8, body=FLAT, top=(.32, .46), whisk=(.36, .18), smoothskin=True, eye=.62)
+    fish('FishPirarucu', 1.05, .24, .19, '#33443c', '#6f8f78', '#e4ddc6', '#8f2f2b', lambda s, col, y: blend(col, rgb('#d8332c'), smooth(.12, -.34, s.z) * smooth(.3, .52, np.abs(np.hypot((s.z / .066) % 1 - .6, (s.y / .066 + .5 * (np.floor(s.z / .066) % 2)) % 1 - .5)))), tall=.36, forked=-.1, body=LONG, top=(.62, .95), eye=.5)
 
     p = model('FishBoot')  # bota velha, furada na ponta
     hide = lambda s: (shaded(s, rgb('#7d5236') * (1 + .25 * noise(s.p, 18) + .12 * s.n[:, 1])[:, None]), np.zeros(len(s.x)))
@@ -253,6 +290,6 @@ if __name__ == '__main__':
     name, out, *rest = sys.argv[sys.argv.index('--') + 1:]
     elo_kit.reset()
     only = os.environ.get('ELO_ONLY')
-    for make in (can, hoe, sickle, seeds, crate, rod, bobber, fishes, hammer, tongs, broom, tray):
+    for make in (can, hoe, sickle, seeds, crate, rods, bobber, fishes, hammer, tongs, broom, tray):
         if not only or make.__name__ in only.split(','): make()
     elo_kit.finish(os.path.abspath(out), *(int(v) for v in rest))

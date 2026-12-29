@@ -149,11 +149,13 @@ export function createRecantoAudio() {
         plant: () => sample('plant', { rate: vary() }),
         water: () => sample('water', { rate: vary(0.04) }),
         refill: () => sample('refill', { rate: vary(0.04) }),
-        // Pesca: lançar a linha, a boia caindo, o peixe batendo na água e o gelo quebrando.
+        // Pesca: lançar a linha, a boia caindo, o peixe batendo na água, o gelo quebrando, a catraca do molinete e a linha rangendo.
         whoosh: () => noise({ dur: 0.28, filter: 'bandpass', freq: 500, to: 2600, q: 1.2, gain: 0.1, attack: 0.08 }),
         plop: () => sample('water', { rate: vary(0.08) * 1.7, volume: 0.6, cut: 0.4 }),
         splash: () => { sample('refill', { rate: vary() * 1.5, volume: 1.2, cut: 0.9 }); sample('water', { rate: vary() * 1.3, volume: 0.8, cut: 0.6 }); },
         ice: () => sample('till', { rate: vary() * 1.6, volume: 0.6, cut: 0.35 }),
+        reel: ({ fast = false } = {}) => tone(fast ? 2600 : 1700, { type: 'square', to: fast ? 1500 : 900, dur: 0.018, attack: 0.001, gain: fast ? 0.018 : 0.025 }),
+        creak: ({ pull = 1 } = {}) => tone(150 + 120 * pull, { type: 'sawtooth', to: 95, dur: 0.13, gain: 0.03 }),
         harvest: () => {
             sample('harvest', { rate: vary() });
             sample('harvest', { rate: vary(), volume: 0.7, at: 0.07 });

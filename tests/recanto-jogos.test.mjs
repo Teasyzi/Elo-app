@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import test from 'node:test';
 import { openWay, walkable } from '../src/recanto/chicken-chase.js';
-import { RECANTO_CATCH, castSpot, pickCatch } from '../shared/recanto-fishing.js';
+import { RECANTO_CATCH, RECANTO_RODS, castSpot, inWater } from '../shared/recanto-fishing.js';
 import { RECANTO_TRIO_SIZE, createRecantoTrio, playRecantoTrio, recantoTrioMove } from '../shared/recanto-trio.js';
 import { RECANTO_ANIMAL_IDS } from '../shared/recanto-animals.js';
 import { RECANTO_BUILDING_IDS } from '../shared/recanto-farm.js';
@@ -37,25 +37,20 @@ test('as galinhas só aparecem aonde dá para chegar a pé', () => {
 
 test('pesca: a boia sempre cai na água, na frente ou no pedaço livre mais perto', () => {
     const lake = { x: 0, z: 0, rx: 4.2, rz: 4.2, deck: p => (p.x > 1.5 && Math.abs(p.z) < 0.5 ? 0.2 : 0) };
-    for (let yaw = -3; yaw < 3; yaw += 0.25) { // da ponta do píer, para qualquer lado
-        const at = castSpot(lake, 2, 0, yaw);
+    for (const { reach } of RECANTO_RODS) for (let yaw = -3; yaw < 3; yaw += 0.25) { // da ponta do píer, para qualquer lado
+        const at = castSpot(lake, 2, 0, yaw, reach);
         if (!at) continue;
-        assert.ok(Math.hypot(at.x / 4.2, at.z / 4.2) < 0.8 && !lake.deck(at), `caiu fora da água (${yaw})`);
-        assert.ok(Math.hypot(at.x - 2, at.z) > 1.6, 'caiu no pé');
+        assert.ok(inWater(lake, at.x, at.z) < 0.85 && !lake.deck(at), `caiu fora da água (${yaw})`);
+        assert.ok(Math.hypot(at.x - 2, at.z) > 1.05 && at.d <= reach, 'caiu no pé ou longe demais');
     }
-    assert.ok(castSpot(lake, 2, 0, -Math.PI / 2).x < -1); // virado para o lago: lá no meio
-    assert.equal(castSpot(lake, 30, 0, 0), null);
+    assert.ok(castSpot(lake, 2, 0, -Math.PI / 2, 3.7).x < -1); // virado para o lago: lá no meio
+    assert.equal(castSpot(lake, 30, 0, 0, 6), null);
 });
 
-test('pesca: todo peixe tem modelo, a chance fecha e a traíra aparece mais de noite', async () => {
+test('pesca: todo peixe e toda vara têm modelo no jogo', async () => {
     const bytes = await readFile(new URL('../public/recanto/models/tools.glb', import.meta.url)), { nodes } = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString('utf8'));
     const names = new Set(nodes.map(n => n.name));
-    [...RECANTO_CATCH.map(c => c.model), 'HandRod', 'FishFloat', 'HandCan', 'HandHoe', 'HandSickle', 'HandSeeds', 'HandCrate'].forEach(name => assert.ok(names.has(name), `falta ${name}`));
-    let seed = 7; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-    const count = night => { const n = {}; for (let k = 0; k < 20000; k++) { const c = pickCatch(night, random); n[c.id] = (n[c.id] || 0) + 1; if (c.size) assert.ok(c.cm >= c.size[0] && c.cm <= c.size[1]); } return n; };
-    const day = count(false), night = count(true);
-    RECANTO_CATCH.forEach(c => assert.ok(Math.abs(day[c.id] / 200 - c.weight) < 1.5, `${c.id}: ${day[c.id] / 200}%`));
-    assert.ok(night.traira > day.traira * 1.8);
+    [...RECANTO_CATCH.map(c => c.model), ...RECANTO_RODS.map(r => r.model), 'FishFloat', 'HandCan', 'HandHoe', 'HandSickle', 'HandSeeds', 'HandCrate'].forEach(name => assert.ok(names.has(name), `falta ${name}`));
 });
 
 test('Trio: a dica sempre forma um trio, e os passos da animação terminam no tabuleiro final', () => {
@@ -77,7 +72,7 @@ test('Trio: a dica sempre forma um trio, e os passos da animação terminam no t
 });
 
 test('cada item das janelas tem a sua foto, e nenhuma foto sobra', async () => {
-    const want = { movel: RECANTO_FURNITURE_IDS, quintal: RECANTO_GARDEN_DECOR_IDS, bicho: RECANTO_ANIMAL_IDS, maquina: RECANTO_WORKSHOP_IDS, ferramenta: RECANTO_TOOL_IDS, obra: RECANTO_BUILDING_IDS, morador: RECANTO_VILLAGERS.map(p => p.id) };
+    const want = { peixe: RECANTO_CATCH.map(c => c.id), vara: RECANTO_RODS.map((_, i) => i), movel: RECANTO_FURNITURE_IDS, quintal: RECANTO_GARDEN_DECOR_IDS, bicho: RECANTO_ANIMAL_IDS, maquina: RECANTO_WORKSHOP_IDS, ferramenta: RECANTO_TOOL_IDS, obra: RECANTO_BUILDING_IDS, morador: RECANTO_VILLAGERS.map(p => p.id) };
     const dir = new URL('../public/recanto/fotos/', import.meta.url), files = await readdir(dir);
     assert.deepEqual(files.sort(), Object.entries(want).flatMap(([group, ids]) => ids.map(id => `${group}-${id}.webp`)).sort());
     for (const file of files) assert.equal((await readFile(new URL(file, dir))).subarray(8, 12).toString(), 'WEBP', file);

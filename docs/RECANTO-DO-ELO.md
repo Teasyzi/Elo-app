@@ -1182,6 +1182,8 @@ Conferido jogando com toques e teclado de verdade em 1280×720, 844×390 e 390×
 
 ### 28.41 · Pesca no mundo, no estilo do Minecraft (13/12/2026)
 
+> **Substituída pela §28.57** (29/12/2026): lançar com força, luta com o peixe, cesto e álbum. O texto abaixo é o histórico.
+
 Pedido do usuário: "queria que o de pescar fosse quase como a pesca no minecraft mesmo". A janela da pesca saiu; agora tudo acontece no lago da fazenda e no da vila, do píer ou da margem, virado para a água (`src/recanto/fishing.js`).
 
 - **Um botão só:** lança a boia; com a linha na água, recolhe; quando a boia afunda, puxa. No computador vale o botão direito do mouse, Enter ou E; no celular, o botão de ação ou um toque em qualquer lugar da tela.
@@ -1324,3 +1326,53 @@ A visita pode usar a loja, as placas de obra, o quintal e o editor de interiores
 - **O que grava:** `stats.paired`, o dia do último gesto que deu energia (`PAIR_ENERGY`, 20), na fazenda **da própria pessoa**, mesmo em visita.
 - **Entre versões:** o `oi` leva `gestures: true`. Sem essa marca, o par recebe "precisa atualizar o Elo". **O Worker precisa ser publicado antes da web**, porque o antigo descarta a marca.
 - **Continua desligado** por `LIVE_EMOTES_ENABLED`: os gestos de uma pessoa só (acenar etc.) e as mãos que se juntam sozinhas no banco do lago.
+
+### 28.57 · Pesca de verdade: lançar, lutar e mostrar o peixe (29/12/2026)
+
+Pedido do usuário: "queria que fosse uma pesca de vdd, como no minecraft apenas como exemplo". Desenho jogável aprovado: `../desenhos/pesca-de-verdade.html`.
+
+**Como se joga,** com um botão só (o de ação, a tela, E, Enter ou espaço):
+1. **Lançar:** segurar e soltar. Quanto mais tempo, mais longe; passou do ponto, a força volta. O direcional mira.
+2. **Esperar:** as sombras são os peixes do lago. A que chega na boia é o peixe que sai, do tamanho que se vê. Ela pode beliscar antes; puxar cedo assusta.
+3. **Lutar:** segurar puxa, soltar afrouxa. Quando o peixe corre, puxar estica demais: a linha fica vermelha e arrebenta. Frouxa por mais de 3 s, o peixe se solta.
+4. **Mostrar:** o personagem segura o peixe no tamanho certo, com nome, cm, peso e recorde.
+
+| Peixe | Tamanho (cm) | Vale em média | Onde e quando |
+|---|---|---|---|
+| Lambari, Acará, Tilápia | 8–15, 12–22, 18–34 | 🪙 15, 20, 25 | sempre |
+| Traíra | 25–45 | 🪙 30 | sempre, mais comum de noite |
+| Carpa, Dourado | 30–60, 35–70 | 🪙 40, 60 | sempre |
+| Piau, Truta | 20–38, 25–50 | 🪙 35, 45 | outono; inverno |
+| Bagre | 30–65 | 🪙 45 | de noite |
+| Tucunaré | 35–70 | 🪙 65 | verão, de dia |
+| Pintado | 60–110 | 🪙 110 | de noite, no fundo do lago |
+| Pirarucu | 90–160 | 🪙 250 | lendário, só na Akai Ville |
+
+Também saem a bota velha (🪙 5) e a concha dourada (🪙 80). Um peixe vale de 0,8 a 1,4 vez a média, conforme o tamanho.
+
+- **Iscas:** minhoca (aparece ao arar, 55% por quadrado, e ao colher, 20%) e milho da roça. Sem isca também se pesca, mais devagar e com peixes menores. A isca é gasta quando o peixe sai ou quando a linha arrebenta.
+- **Varas:** bambu, fibra (🪙 1.800) e carbono (🪙 6.000). As melhores lançam mais longe e a linha aguenta mais.
+- **Energia:** 4 por peixe fisgado, no lugar do limite de 🪙 200 por dia (que continua para o Trio e a Memória). Sem energia dá para pescar, mas o peixe volta para o lago. Ele conta no álbum.
+- **Duração da luta** (simulada, vara de bambu): lambari 2 s, 30 cm 6 s, dourado de 70 cm 22 s. Um pirarucu de 160 cm leva cerca de 29 s no bambu e 19 s no carbono.
+- **Inverno:** a boia abre um buraco no gelo e a luta é nele.
+
+**No código:**
+
+| Arquivo | O que tem |
+|---|---|
+| `shared/recanto-fishing.js` | espécies, iscas, varas, valor, cesto e álbum |
+| `src/recanto/fishing.js` | os passos, a câmera e o botão |
+| `src/recanto/fishing-fight.js` | a luta, só contas; o peixe dá a volta no barco e no píer (`fightAngle`) |
+| `src/recanto/fishing-shoal.js` | os seis peixes que nadam no lago |
+| `src/recanto/fishing-line.js` | a vara que enverga e a linha que muda de cor |
+| `src/recanto/fishing-water.js` | sombras, anéis, respingos e o buraco no gelo |
+| `src/recanto/fishing-ui.js`, `src/styles/pesca.css` | barra, anel de força, ficha e caixa de pesca |
+| `src/recanto/live-fishing.js` | o que o par vê |
+
+- **O que grava:** tudo em `inv`, com chaves `item:`: `item:minhoca`, `item:vara` (nível) e `item:peixe_<id>`, um número só com quanto valem, quantos são e o recorde (`readCatch`). As versões antigas guardam chaves `item:` sem conhecer, então abrir a fazenda nelas não apaga nada. Rules não mudaram.
+- **Vender:** na caixa de venda. O preço mostrado é a média dos que estão no cesto; `saleTotal` dá a soma certa.
+- **Em visita:** os peixes, as iscas, a energia e a vara são de quem pesca, na fazenda **da própria pessoa**. Se a sala ao vivo cair no meio da luta, a pesca continua.
+- **O par vê** a vara envergando, a cor da linha, a sombra e os saltos do peixe na luta, e o peixe na mão. Os outros peixes do lago não são os mesmos nas duas telas. Campos novos em `liveFishing`: `rod`, `pull`, `cm` e `prey`.
+- **O Worker precisa ser publicado antes da web:** o antigo descarta esses campos e não conhece os peixes novos.
+- **Quem joga na RC21** vê a vara, a linha e a boia do par, mas não as espécies novas.
+- **Modelos:** seis peixes e duas varas em `scripts/blender/tools.py` (`tools.glb` foi de 257 para 363 KB). Fotos das janelas em `public/recanto/fotos/` (`peixe-*`, `vara-*`), feitas por `scripts/recanto-fotos.js`.

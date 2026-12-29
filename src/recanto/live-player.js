@@ -14,7 +14,7 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
     name.hidden = true;
     host.appendChild(name);
     const projected = new THREE.Vector3();
-    const angler = createPartnerFishing(scene);
+    const angler = createPartnerFishing(scene, camera);
     let avatar, loading = 0, style = '', samples = [], alive = true;
     const showNameAt = ({ x, y, z, yaw, motion, rest }) => {
         // Deitado, o nome fica em cima da cabeça, no travesseiro; sentado, um pouco mais baixo.
@@ -116,11 +116,11 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
             avatar.lie?.(motion === 'sit' && !!frame.rest, motion === 'sit' && frame.rest === 'sleep');
             if (motion === 'jump' && !avatar.liveJump) avatar.jumped?.();
             avatar.liveJump = motion === 'jump';
-            avatar.rod?.(frame.fishing ? { swing: frame.fishing.swing, pitch: frame.fishing.pitch } : null);
+            angler.pose(avatar, frame.fishing);
             avatar.update(dt, motion === 'run' || motion === 'walk', motion === 'run' ? 1.35 : 0.5, {
                 gait: motion === 'run' ? 'run' : 'walk', airborne: motion === 'jump', paired: !!couple, ...(couple ? { speed: frame.speed } : {})
             });
-            angler.frame(avatar, frame.fishing, time);
+            angler.frame(avatar, frame.fishing, time / 1000, dt);
             if (couple) poseCouple(avatar, couple, frame, couple.me, !couple.leader);
             else if (LIVE_EMOTES_ENABLED && motion === 'sit' && frame.bench && local?.motion === 'sit' && local.bench) poseCouple(avatar, BENCH_HANDS, frame, local, true);
             // De rosto colado, o nome só atrapalha.

@@ -24,11 +24,19 @@ export function liveGesture({ id, kind, step, place, area, at }) {
     return Array.isArray(at) && at.length === 4 && at.every(validPos) ? { t: 'g', id, kind, step, place, area, at } : null;
 }
 
+const spot = value => Array.isArray(value) && value.length === 3 && value.every(validPos);
+const within = (value, low, high) => Number.isFinite(value) && value >= low && value <= high;
+// A linha na água. rod: qual vara. pull: a força na linha. prey: o peixe que está lutando. got e cm: o que saiu da água.
+// Aparelhos com a versão antiga não mandam rod, pull, cm nem prey, e ignoram.
 function liveFishing(value) {
-    if (!value || !Array.isArray(value.bob) || value.bob.length !== 3 || !value.bob.every(validPos)
-        || !Number.isFinite(value.pitch) || Math.abs(value.pitch) > 180 || !Number.isFinite(value.swing)
-        || Math.abs(value.swing) > 100 || typeof value.shown !== 'boolean') return null;
-    return { bob: value.bob, pitch: value.pitch, swing: value.swing, shown: value.shown, got: idShort(value.got) ? value.got : '' };
+    if (!value || !spot(value.bob) || !within(value.pitch, -180, 180) || !within(value.swing, -100, 100) || typeof value.shown !== 'boolean') return null;
+    const { bob, pitch, swing, shown, got, rod, pull, cm, prey } = value;
+    return {
+        bob, pitch, swing, shown, got: idShort(got) ? got : '',
+        ...([0, 1, 2].includes(rod) ? { rod } : {}), ...(within(pull, 0, 2) ? { pull } : {}), ...(within(cm, 1, 255) ? { cm } : {}),
+        ...(prey && idShort(prey.id) && within(prey.cm, 0, 255) && spot(prey.at) && within(prey.yaw, -10, 10)
+            ? { prey: { id: prey.id, cm: prey.cm, at: prey.at, yaw: prey.yaw } } : {})
+    };
 }
 const lookFields = new Set(['wear', 'body', 'skin', 'skinTone', 'hair', 'hairColor', 'top', 'topColor', 'bottom', 'bottomColor',
     'shoes', 'shoesColor', 'glasses', 'glassesColor', 'facialHair', 'facialHairColor', 'eyeColor', 'eyes', 'browStyle', 'browColor',
@@ -110,6 +118,18 @@ export function interpolatePartner(from, to, fraction) {
     const t = Math.max(0, Math.min(1, fraction));
     return {
         ...to, x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t,
-        z: from.z + (to.z - from.z) * t, yaw: from.yaw + delta * t
+        z: from.z + (to.z - from.z) * t, yaw: from.yaw + delta * t,
+        ...(to.fishing && from.fishing ? { fishing: betweenLines(from.fishing, to.fishing, t) } : {})
+    };
+}
+// A boia e o peixe andam junto com a pessoa. Boia que pulou longe foi lançada de novo: aparece no lugar.
+const mixed = (a, b, t) => a.map((value, i) => value + (b[i] - value) * t);
+function betweenLines(from, to, t) {
+    if (Math.hypot(...to.bob.map((value, i) => value - from.bob[i])) > 3) return to;
+    const number = key => (Number.isFinite(from[key]) && Number.isFinite(to[key]) ? { [key]: from[key] + (to[key] - from[key]) * t } : {});
+    const turn = to.prey && from.prey ? Math.atan2(Math.sin(to.prey.yaw - from.prey.yaw), Math.cos(to.prey.yaw - from.prey.yaw)) : 0;
+    return {
+        ...to, bob: mixed(from.bob, to.bob, t), ...number('pitch'), ...number('swing'), ...number('pull'),
+        ...(to.prey && from.prey?.id === to.prey.id ? { prey: { ...to.prey, at: mixed(from.prey.at, to.prey.at, t), yaw: from.prey.yaw + turn * t } } : {})
     };
 }

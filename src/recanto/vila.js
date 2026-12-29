@@ -272,7 +272,7 @@ export function createVila(ctx) {
         closePhoto();
     };
 
-    // Jogos da vila (vila-jogos.js) e pesca (fishing.js): pagam até o limite do dia, somado.
+    // Jogos da vila (vila-jogos.js): pagam até o limite do dia, somado.
     const today = () => { const v = vilaState(), day = recantoFeiraDay(ctx.clockNow()); if (v.td !== day) { v.td = day; v.tc = 0; } return v; };
     const gameLeft = () => Math.max(0, RECANTO_TRIO_DAILY_CAP - today().tc);
     const payGame = base => {
@@ -384,7 +384,7 @@ export function createVila(ctx) {
         action, collide, update, render, close, feiraSell, muralGive, muralClaim,
         talk: talks.box, track: talks.track, missions: talks.active, missionOf: talks.missionOf, talkTo: talks.start,
         get stage() { return talks.stage; },
-        games, gameLeft, payGame,
+        games,
         openPhoto, closePhoto, photoPose, photoFrame, togglePhotoClean,
         get photoState() { return photo; },
         get open() { return open; },

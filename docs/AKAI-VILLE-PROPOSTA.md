@@ -59,7 +59,7 @@ Cada morador tem uma **história de 5 capítulos**. Os pedidos da semana continu
 ## 4. Minigames
 **Achar:** placa de madeira com ícone em cada lugar, um símbolo flutuando quando dá para jogar, um mapa da vila no topo da tela e convites dos moradores ("Nami: quer tentar?").
 
-**Pesca (primeiro):** tudo no píer, sem painel. Você segura para dar força ao arremesso e solta, a boia cai na água, a sombra do peixe ronda e morde. Para puxar, segure e solte mantendo a linha na faixa verde. Uns 10 peixes, que mudam com a hora e a estação, com tamanho, raridade e um álbum dos que você já pegou.
+**Pesca (primeiro):** tudo no píer, sem painel. Você segura para dar força ao arremesso e solta, a boia cai na água, a sombra do peixe ronda e morde. Para puxar, segure e solte mantendo a linha na faixa verde. Uns 10 peixes, que mudam com a hora e a estação, com tamanho, raridade e um álbum dos que você já pegou. **Feita em 29/12/2026** (§28.57 do RECANTO-DO-ELO), com 12 espécies e energia no lugar do limite de moedas. Faltam o preço do dia na feira, os peixes como presente e as missões com peixe.
 
 **Trio da Colheita:** jogado na mesa da estalagem, contra o recorde da Cora.
 **Memória:** também contra um morador, para quem está sozinho.

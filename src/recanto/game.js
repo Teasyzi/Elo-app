@@ -16,7 +16,7 @@ import { loadCharacter, setCharacterLight, setClothingMotionEnabled } from './ch
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { balcao, barra, esconder, mostrar, nota, receber, titulo } from './balcao.js';
 import { createFishing } from './fishing.js';
-import { RECANTO_TRIO_DAILY_CAP } from '../../shared/recanto-trio.js';
+import { WORM_KEY, catchList, wormsFound } from '../../shared/recanto-fishing.js';
 import { createHudFx } from './hud-fx.js';
 import { closeRecantoShowcase, openRecantoShowcase } from './showcase.js';
 import { defaultRecantoLook, lookFromAvatar } from './appearance.js';
@@ -821,7 +821,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     };
     const beacons = { crate: makeBeacon(SPOTS.crate, '#facc15'), well: makeBeacon(SPOTS.well, '#38bdf8') };
     const updateBeacons = time => {
-        const hasCrops = Object.keys(save.inv).some(k => k.startsWith('crop:') || k.startsWith('prod:'));
+        const hasCrops = Object.keys(save.inv).some(k => k.startsWith('crop:') || k.startsWith('prod:')) || catchList(save.inv).length > 0;
         beacons.crate.group.visible = hasCrops && !near(SPOTS.crate);
         beacons.well.group.visible = ownResources().water === 0 && !near(SPOTS.well);
         Object.values(beacons).forEach(b => {
@@ -840,11 +840,12 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     let testWeekShift = 0;
     let liveFarm = null, pairEnergy = false;
     const sharedEdit = visiting ? command => liveFarm?.submit(command) : null;
+    const ownFarm = () => (visiting ? mine : save);
     const ownResources = () => visiting && liveFarm?.joined ? mine : save;
     const energyNow = (source = ownResources()) => recantoEnergyNow(
         source.energy, source.energyAt, Date.now(), speed() * (pairEnergy ? 1.25 : 1), energyMax(source)
     );
-    const spendEnergy = n => { const own = ownResources(); own.energy = Math.max(0, energyNow(own) - n); own.energyAt = Date.now(); };
+    const spendEnergy = (n, own = ownResources()) => { own.energy = Math.max(0, energyNow(own) - n); own.energyAt = Date.now(); };
     const gainEnergy = n => { const own = ownResources(); own.energy = Math.min(energyMax(own), energyNow(own) + n); own.energyAt = Date.now(); };
     const syncPairEnergy = () => {
         const next = !!liveFarm?.joined;
@@ -1020,35 +1021,37 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         eye: () => camera.position,
         startPhoto: player => startPhotoMode(player)
     });
-    const guestFishing = base => {
-        const day = recantoOrderDay(Date.now());
-        if (mine.vila.td !== day) { mine.vila.td = day; mine.vila.tc = 0; }
-        const left = Math.max(0, RECANTO_TRIO_DAILY_CAP - mine.vila.tc);
-        if (base === undefined) return left;
-        const paid = Math.min(base, left);
-        mine.vila.tc += paid;
-        mine.coins += paid;
-        mine.stats.earned += paid;
-        mySaver?.touch();
-        return paid;
+    // Os peixes, as iscas e a vara são de quem pesca, mesmo na fazenda do par.
+    const keepOwn = () => { if (visiting) mySaver?.touch(); else persist(); };
+    // Mexer na terra às vezes acha minhocas, a isca da pesca.
+    const digWorms = (what, squares, at) => {
+        const n = wormsFound(what, squares), own = ownFarm();
+        if (!n) return;
+        own.inv[WORM_KEY] = (own.inv[WORM_KEY] || 0) + n; keepOwn();
+        fx.float(at, `+${n} 🪱`, 'crop', { y: 1.5, delay: 0.35 });
+        if (!wormTold) { wormTold = true; toast('Achou minhoca! Ela serve de isca no lago'); }
     };
+    let wormTold = false;
     // Pesca (fishing.js): no lago da fazenda e no da vila, do píer ou da margem.
     const fishing = createFishing({
-        scene, player, sfx, fx, burst, toast,
+        root, scene, camera, player, sfx, fx, burst, toast, get cam() { return cam; }, camBase: () => camBase, leaveFace: () => leaveFaceView(),
         waters: [
-            { ...POND, boat: { x: POND.x + 1.1, z: POND.z + 1, r: 1.15 }, deck: p => pierHeight(FARM_PIER, p.x, p.z), here: () => !inVila && !house.inside },
-            { x: VILA_ORIGIN.x - 11, z: VILA_ORIGIN.z + 15, rx: 4.2, rz: 4.2, boat: { x: VILA_ORIGIN.x - 12.4, z: VILA_ORIGIN.z + 16, r: 1.2 }, deck: p => vila.deckAt(p), here: () => inVila }
+            { ...POND, place: 'farm', boat: { x: POND.x + 1.1, z: POND.z + 1, r: 1.15 }, deck: p => pierHeight(FARM_PIER, p.x, p.z), here: () => !inVila && !house.inside },
+            { x: VILA_ORIGIN.x - 11, z: VILA_ORIGIN.z + 15, rx: 4.2, rz: 4.2, place: 'vila', boat: { x: VILA_ORIGIN.x - 12.4, z: VILA_ORIGIN.z + 16, r: 1.2 }, deck: p => vila.deckAt(p), here: () => inVila }
         ],
-        night: () => lastNight, paused: () => menuOpen(),
-        allowed: () => (!visiting || !!liveFarm?.joined) && !seat && !tour && !photoMode && !farmDecor?.active && !animals.chasing,
-        together: () => {
-            const state = getLive()?.state;
-            const other = state?.active ? state.position : null;
-            return other?.place === getLivePlace() && other.area === getLiveArea() && !!other.fishing
-                && Math.hypot(player.x - other.x, player.z - other.z) <= 3.2;
+        paused: () => menuOpen(),
+        // Se a sala ao vivo cair no meio da pesca, a visita continua: tudo o que ela pesca é da fazenda dela.
+        allowed: () => (!visiting || !!liveFarm?.joined || fishing.busy) && !seat && !tour && !photoMode && !farmDecor?.active && !animals.chasing && !gestures?.current,
+        // Quem mora no lago agora depende da hora, da estação e de pescar com o par por perto.
+        world() {
+            const state = getLive()?.state, other = state?.active ? state.position : null;
+            return {
+                night: lastNight, season: debugSeason ?? recantoSeasonIndex(clockNow()),
+                together: other?.place === getLivePlace() && other.area === getLiveArea() && !!other.fishing && Math.hypot(player.x - other.x, player.z - other.z) <= 3.2
+            };
         },
-        pay: base => { if (visiting) return guestFishing(base); vila.track('fish'); return vila.payGame(base); },
-        left: () => visiting ? guestFishing() : vila.gameLeft(), coins: () => visiting ? null : $('coins')
+        own: ownFarm, keep: keepOwn, energy: () => energyNow(ownFarm()), spendEnergy: n => spendEnergy(n, ownFarm()),
+        caught() { if (!visiting) vila.track('fish'); }, coinsChanged() { if (!visiting) updateCoins(); }
     });
     farmDecor = createFarmDecor({
         scene, root, getSave: () => save, persist, toast, sfx, makeProp, staticMeshes, sharedEdit,
@@ -1107,7 +1110,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     let settingsOpen = false;
     let ordersOpen = false;
     let exchangeOpen = false;
-    const menuOpen = () => settingsOpen || !!shop?.isOpen || ordersOpen || exchangeOpen || wardrobe.isOpen || !!house?.panelOpen || !!farmDecor?.active || !!photoMode || !!estate?.open || !!animals?.open || !!toolBench?.open || !!workshop?.open || !!saleBox?.open || !!mailbox?.open || !!vila?.open;
+    const menuOpen = () => settingsOpen || !!shop?.isOpen || ordersOpen || exchangeOpen || wardrobe.isOpen || !!house?.panelOpen || !!farmDecor?.active || !!photoMode || !!estate?.open || !!animals?.open || !!toolBench?.open || !!workshop?.open || !!saleBox?.open || !!mailbox?.open || !!vila?.open || fishing.box.open;
     let fps = 0;
     const cloudLabel = () => (cloudStatus === 'on' ? '☁️ Salvo na sua conta' : cloudStatus === 'denied' ? '📱 Salvo só neste aparelho (sua conta recusou a gravação)' : cloudStatus === 'conflict' ? '📱 Salvo só neste aparelho (sua conta tem outra fazenda)' : '📱 Salvo neste aparelho (sem conexão com a nuvem)');
     const syncFpsChip = () => $('fps').classList.toggle('is-hidden', !quality.showFps);
@@ -1345,11 +1348,13 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             [toolBench.open, () => toolBench.close()],
             [workshop.open, () => workshop.close()],
             [saleBox.open, () => saleBox.close()],
+            [fishing.box.open, () => fishing.box.close()],
             [mailbox.open, () => mailbox.close()],
             [vila.open, () => vila.close()],
             [shop.isOpen, () => shop.close()],
             [ordersOpen, () => window.recantoToggleOrders()],
-            [exchangeOpen, () => window.recantoCloseExchange()]
+            [exchangeOpen, () => window.recantoCloseExchange()],
+            [!settingsOpen && fishing.busy, () => fishing.leave()]
         ];
         (screens.find(([open]) => open)?.[1] || (() => window.recantoToggleSettings()))();
     };
@@ -1522,7 +1527,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             && Math.hypot(e.clientX - cam.down.x, e.clientY - cam.down.y) < 12 && performance.now() - cam.down.t < 450) {
             if (farmDecor.decorating) farmDecor.tap(pointFromScreen(e.clientX, e.clientY));
             else house.tap(pointFromScreen(e.clientX, e.clientY));
-        } else if (wasSingle && fishing.busy && e.type === 'pointerup' && cam.down?.far < 8) window.recantoAction(); // com a linha na água, tocar em qualquer lugar puxa
+        }
     };
     const onWheel = e => { e.preventDefault(); zoomTo(cam.tZoom * (e.deltaY > 0 ? 1.08 : 0.92)); };
     host.addEventListener('pointerdown', onCamDown);
@@ -1810,7 +1815,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 return { kind: 'till', farmOp: commandCells('till', cells), label: `Arar${times(cells.length)}`, icon: 'ph-shovel', tile, tiles: cells, run: () => {
                     cells.forEach(c => { save.tiles[tileKey(c.i, c.j)] = { c: '', w: 0 }; burst(tilePos(c), 'till'); });
                     const spent = Math.round(cost * cells.length * 10) / 10;
-                    spendEnergy(spent); sfx('till'); shake = 0.09 + 0.02 * (cells.length - 1); fx.float(at, `−${spent} ⚡`, 'cost', { y: 0.9 }); progressOrder('till', '', cells.length);
+                    spendEnergy(spent); digWorms('till', cells.length, at); sfx('till'); shake = 0.09 + 0.02 * (cells.length - 1); fx.float(at, `−${spent} ⚡`, 'cost', { y: 0.9 }); progressOrder('till', '', cells.length);
                 } };
             }
             if (!t.c) {
@@ -1866,7 +1871,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                     if (k < 4) fx.fly(pos, cr.emoji, () => slotFor(`crop:${cr.id}`), { delay: k * 0.06 });
                     progressOrder('harvest', cr.id, n);
                 });
-                cropsDirty = true; sfx('harvest'); player.char.setMood('happy'); stepMark('harvest', ripe.length);
+                cropsDirty = true; sfx('harvest'); player.char.setMood('happy'); stepMark('harvest', ripe.length); digWorms('harvest', ripe.length, at);
                 fx.float(at, `+${total} ${crop.emoji}`, 'crop', { y: 1.2 });
                 if (doubles) fx.float(at, `✨ ${doubles > 1 ? `${doubles} em dobro` : 'em dobro'}!`, 'coin', { y: 1.7, delay: 0.25 });
             } };
@@ -2176,7 +2181,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     });
     let carryKey = '';
     const updateCarry = () => {
-        const sel = !visiting && save.sel && (save.sel.startsWith('crop:') || save.sel.startsWith('prod:')) && invCount(save, save.sel) > 0 ? save.sel : '';
+        const sel = !visiting && !fishing.busy && save.sel && (save.sel.startsWith('crop:') || save.sel.startsWith('prod:')) && invCount(save, save.sel) > 0 ? save.sel : '';
         if (sel === carryKey || !player.char?.carry) return;
         carryKey = sel;
         if (!sel) { player.char.carry(null); return; }
@@ -2192,7 +2197,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         syncFaceBtn();
     };
     const faceView = () => {
-        if (!player.char || menuOpen() || tour) return;
+        if (!player.char || menuOpen() || tour || fishing.busy) return;
         if (cam.face) { leaveFaceView(); return; }
         cam.face = { pitch: cam.tPitch, zoom: cam.tZoom };
         const target = faceAngle();
@@ -2251,6 +2256,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         let mx = ix * cy + iz * sy, mz = -ix * sy + iz * cy;
         let len = Math.hypot(mx, mz);
         if (tour) { mx = mz = 0; len = 0; }
+        // Pescando: com a linha em jogo, o direcional só mira; parado de vara na mão, andar guarda a vara.
+        if (fishing.grab) { fishing.steer = ix; mx = mz = 0; len = 0; } else if (len > 0.3) fishing.walkAway();
         const pair = couple.move(dt, len > 0.15, !!(seat || tour || traveling || photoMode)), placedByPair = !!pair && !pair.leads;
         if (placedByPair) { mx = mz = 0; len = 0; }
         if (seat) {
@@ -2331,7 +2338,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         blob.position.set(player.x, 0.02 + (photoMode ? PHOTO_STAGE.y : deck()), player.z);
         blob.scale.setScalar(1 - Math.min(0.5, player.y * 0.6));
 
-        const stage = houseStage(dt), ft = stage || tour?.focus || (photoMode ? { x: photoMode.centerX, z: player.z } : couple.center || player);
+        const stage = houseStage(dt), ft = stage || tour?.focus || (photoMode ? { x: photoMode.centerX, z: player.z } : couple.center || fishing.center || player);
         focus.lerp(lookTarget.set(ft.x, 0, ft.z), 1 - Math.exp(-dt * (tour ? 2.6 : 6)));
         if (tour || steps) placeTourPin();
         // Dentro de casa a câmera sobe (vista de cima); a troca é suave.
@@ -2834,10 +2841,11 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 },
                 personal: {
                     read: () => ({ energy: energyNow(mine), water: mine.water }),
-                    receipt(energy, water) {
+                    receipt(energy, water, command) {
                         mine.energy = Math.max(0, Math.min(energyMax(mine), energyNow(mine) + energy));
                         mine.energyAt = Date.now();
                         mine.water = Math.max(0, Math.min(waterMax(mine), mine.water + water));
+                        if (command.kind === 'till' || command.kind === 'harvest') digWorms(command.kind, command.before.length, { x: player.x, z: player.z });
                         mySaver.touch();
                         lastEnergyPct = -1;
                     }
@@ -2970,7 +2978,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
 
     // ---------- Início ----------
     G = {
-        saleBox,
+        saleBox, fishing,
         action: null,
         toast,
         doAction() {
@@ -3410,6 +3418,11 @@ window.recantoOpenShowcase = () => { if (!G) return; G.toggleSettings(); openRec
 window.recantoToggleFullscreen = () => toggleRecantoFullscreen();
 window.recantoToggleMute = () => G?.toggleMute();
 window.recantoToggleOrders = () => G?.toggleOrders();
+window.recantoFishBox = tab => G?.fishing.box.show(tab);
+window.recantoFishClose = () => G?.fishing.box.close();
+window.recantoFishBait = id => G?.fishing.box.bait(id);
+window.recantoFishRod = level => G?.fishing.box.rod(level);
+window.recantoFishLeave = () => G?.fishing.leave();
 window.recantoSaleClose = () => G?.saleBox.close();
 window.recantoSaleToggle = key => G?.saleBox.toggle(key);
 window.recantoSaleStep = (key, by) => G?.saleBox.step(key, by);

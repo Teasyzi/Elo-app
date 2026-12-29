@@ -1171,3 +1171,18 @@ Programado como no desenho aprovado (`../desenhos/gestos-do-casal.html`).
 - O usuário abriu a RC21 no celular e autorizou a publicação. O arquivo da [Release RC21](https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc21) foi baixado e o SHA-256 conferiu.
 - **Publicada em 29/12/2026.** A `main` foi de `e3b7c49` para `7d24e26`, e o `android-version.json` oferece a RC21 (61) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52576312163). A atualização é opcional, com versão mínima 46. Para voltar, restaure o `android-version.json` de `50953ca` (RC20).
 - Falta saber do celular: os gestos com os dois juntos, com contas reais, e se a tela trava no primeiro gesto na vila.
+
+### Pesca de verdade (29/12/2026, na branch, ainda não publicada)
+
+Programada como no desenho aprovado (`../desenhos/pesca-de-verdade.html`). Regras, tabela de peixes e arquivos na §28.57 do `docs/RECANTO-DO-ELO.md`.
+
+- **Lançar com força, esperar a sombra, lutar e mostrar o peixe.** A câmera desce para trás da pessoa. Na luta, segurar puxa e soltar afrouxa; a vara enverga, a linha muda de cor e o peixe grande salta.
+- **12 espécies,** seis delas novas: piau, truta, bagre, tucunaré, pintado e pirarucu, com hora, estação ou lugar próprios.
+- **Caixa de pesca:** cesto, álbum com recordes, iscas (minhoca e milho) e varas (bambu, fibra e carbono).
+- **Os peixes são vendidos na caixa de venda.** A pesca não paga mais na hora nem usa o limite de 🪙 200 por dia: cada peixe fisgado custa 4 de energia.
+- **O par vê a luta ao vivo,** inclusive em visita, onde cada um pesca para a própria fazenda.
+- **Achado nos testes e corrigido antes de publicar:** a queda da sala ao vivo interrompia a pesca da visita, e o peixe passava por dentro do barco.
+- **Testes:** 35 em `tests/recanto-pesca.test.mjs`. Unitários 258, Worker 45 e Rules 30, todos passando. No navegador: píer e margem, os dois lagos, gelo, sem energia, sem isca, linha arrebentada, barco no caminho, dois dedos, teclado, perda de foco, compra de vara, venda, minhocas ao arar e colher, dois aparelhos na mesma fazenda com queda da sala no meio da luta, e telas de 667×375, 844×390 e 1366×768.
+- **Custo no notebook:** a luta usa cerca de 0,6 ms de conta por quadro, contra 0,3 ms parado.
+- **Para publicar:** Worker primeiro, depois a web. Rules não mudam.
+- **Não conferido:** celular de verdade, contas reais e o APK.

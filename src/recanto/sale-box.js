@@ -4,7 +4,7 @@
 // Na fazenda do par, a venda vai como comando para o aparelho do dono conferir (live-farm.js).
 
 import { feiraBoost } from '../../shared/recanto-perks.js';
-import { saleInfo, saleList, sellItems } from '../../shared/recanto-sale.js';
+import { saleInfo, saleList, saleTotal, sellItems } from '../../shared/recanto-sale.js';
 import { cleanVila, recantoFeiraDay, recantoFeiraDeals, recantoFeiraPrice, recantoMuralOrders, recantoMuralWeek } from '../../shared/recanto-vila.js';
 import { balcao, botao, esconder, mostrar, nota, price, receber } from './balcao.js';
 
@@ -41,8 +41,8 @@ export function createSaleBox({ root, getSave, clockNow, escapeText, sfx, owner 
         return true;
     };
     const footer = fresh => {
-        const busy = waiting(), list = [...chosen].reverse().map(([key, n]) => ({ key, n, ...saleInfo(key) }));
-        const n = list.reduce((s, i) => s + i.n, 0), coins = list.reduce((s, i) => s + i.n * i.price, 0), all = items.reduce((s, i) => s + i.n * i.price, 0);
+        const busy = waiting(), { inv } = getSave(), list = [...chosen].reverse().map(([key, n]) => ({ key, n, ...saleInfo(key, inv) }));
+        const n = list.reduce((s, i) => s + i.n, 0), worth = of => of.reduce((s, i) => s + saleTotal(inv, i.key, i.n), 0), coins = worth(list), all = worth(items);
         const inside = busy ? 'Esperando a fazenda…' : list.map(i => `<span class="${fresh === i.key ? 'is-new' : ''}">${i.emoji}<sub>${i.n}</sub></span>`).join('') || 'A caixa está vazia.';
         return `<div class="dentro">${inside}</div>${botao(`Vender tudo por 🪙 ${price(all)}`, 'recantoSaleSell(true)', busy)}
             ${receber(n ? `Vender ${price(n)} por 🪙 ${price(coins)}` : 'Vender escolhidos', 'recantoSaleSell(false)', busy || !n)}`;
@@ -60,7 +60,7 @@ export function createSaleBox({ root, getSave, clockNow, escapeText, sfx, owner 
             const n = picked(item), why = hint(item.key), name = escapeText(item.name);
             const step = (by, sign, label, off) => `<button data-click="recantoSaleStep('${item.key}', ${by})" data-by="${by}" aria-label="${label} ${name}" ${off ? 'disabled' : ''}>${sign}</button>`;
             return `<article class="venda ${n ? 'is-on' : ''}" data-key="${item.key}">
-                <button class="item" data-click="recantoSaleToggle('${item.key}')" aria-pressed="${!!n}"><span class="e">${item.emoji}</span><span><b>${name}</b><small>Tem ${price(item.n)}, 🪙 ${price(item.price)} cada</small>${why ? `<small class="is-${why.kind}">${why.text}</small>` : ''}</span></button>
+                <button class="item" data-click="recantoSaleToggle('${item.key}')" aria-pressed="${!!n}"><span class="e">${item.emoji}</span><span><b>${name}</b><small>Tem ${price(item.n)}, 🪙 ${price(item.price)} ${item.fish && item.n > 1 ? 'em média' : 'cada'}</small>${why ? `<small class="is-${why.kind}">${why.text}</small>` : ''}</span></button>
                 <div class="passo">${step(-1, '−', 'Menos', !n)}<output>${n}</output>${step(1, '+', 'Mais', n >= item.n)}</div></article>`;
         }).join('');
         mostrar(el, balcao({

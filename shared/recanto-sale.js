@@ -3,22 +3,29 @@
 
 import { RECANTO_CROPS } from './recanto.js';
 import { productInfo } from './recanto-animals.js';
+import { catchTotal, fishOfKey, readCatch, takeCatch } from './recanto-fishing.js';
 
-const SALE_KEY = /^(crop|prod):[a-z_]{1,40}$/;
+const SALE_KEY = /^((crop|prod):[a-z_]{1,40}|item:peixe_[a-z]{1,20})$/;
 const SALE_LINES = 60; // bem mais do que o catálogo tem
 
-// Colheita ou produto com preço; null para o resto (sementes, ração, chave desconhecida).
-export const saleInfo = key => {
-    if (!SALE_KEY.test(key)) return null;
-    const id = key.slice(5);
-    const info = key.startsWith('prod:') ? productInfo(key) : Object.hasOwn(RECANTO_CROPS, id) ? RECANTO_CROPS[id] : null;
-    return info?.sellPrice > 0 ? { name: info.name, emoji: info.emoji, price: info.sellPrice } : null;
+const stock = (inv, key) => {
+    const fish = fishOfKey(key);
+    return fish ? readCatch(inv, fish.id).n : Math.max(0, Math.floor(Number(inv?.[key]) || 0));
 };
 
-const stock = (inv, key) => Math.max(0, Math.floor(Number(inv?.[key]) || 0));
+// Colheita, produto ou peixe com preço; null para o resto (sementes, ração, chave desconhecida).
+// Peixe vale pelo tamanho: o preço é a média dos que estão no cesto (inv), e saleTotal dá a soma certa.
+export const saleInfo = (key, inv = null) => {
+    if (!SALE_KEY.test(key)) return null;
+    const id = key.slice(5), fish = fishOfKey(key);
+    if (fish) { const { n, sum } = readCatch(inv, fish.id); return { fish: true, name: fish.name, emoji: fish.emoji, price: n ? Math.round(sum / n) : fish.prize }; }
+    const info = key.startsWith('prod:') ? productInfo(key) : key.startsWith('crop:') && Object.hasOwn(RECANTO_CROPS, id) ? RECANTO_CROPS[id] : null;
+    return info?.sellPrice > 0 ? { name: info.name, emoji: info.emoji, price: info.sellPrice } : null;
+};
+export const saleTotal = (inv, key, n) => { const fish = fishOfKey(key); return fish ? catchTotal(inv, fish.id, n) : (saleInfo(key)?.price || 0) * n; };
 
 export const saleList = inv => Object.keys(inv || {}).flatMap(key => {
-    const info = saleInfo(key), n = stock(inv, key);
+    const info = saleInfo(key, inv), n = stock(inv, key);
     return info && n > 0 ? [{ key, n, ...info }] : [];
 });
 
@@ -37,10 +44,14 @@ export function sellItems(farm, picks = null) {
     if (!list?.length || !list.every(([key, n]) => saleInfo(key) && stock(farm.inv, key) >= n)) return null;
     let coins = 0, total = 0;
     for (const [key, n] of list) {
-        const rest = stock(farm.inv, key) - n;
-        if (rest > 0) farm.inv[key] = rest;
-        else delete farm.inv[key];
-        coins += saleInfo(key).price * n;
+        const fish = fishOfKey(key);
+        if (fish) coins += takeCatch(farm.inv, fish.id, n);
+        else {
+            coins += saleInfo(key).price * n;
+            const rest = stock(farm.inv, key) - n;
+            if (rest > 0) farm.inv[key] = rest;
+            else delete farm.inv[key];
+        }
         total += n;
     }
     farm.coins += coins;

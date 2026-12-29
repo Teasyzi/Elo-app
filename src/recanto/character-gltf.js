@@ -12,6 +12,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { fillCrate, makeProp } from './props.js';
+import { ROD_PROPS, rodTop } from './fishing-line.js';
 import { addFace } from './face.js';
 import { bakeHoe } from './hoe-anim.js';
 import { ELO_GRIP, ELO_PROP_SCALE, buildEloCharacter, setEloDaylight } from './character-elo.js';
@@ -472,10 +473,11 @@ function controlCharacter(rig) {
     };
     const holdProp = (id, left = null) => { holdIn('prop', id); holdIn('left', left); };
     // Vara de pesca: depois da animação, levanta o braço (swing) e aponta a vara (pitch), em graus, para a frente da pessoa.
-    const side = new THREE.Vector3(), turnQ = new THREE.Quaternion(), boneQ = new THREE.Quaternion(), ROD_TIP = new THREE.Vector3(0, 0, 1.19);
+    const side = new THREE.Vector3(), turnQ = new THREE.Quaternion(), boneQ = new THREE.Quaternion();
+    const heldRod = () => (ROD_PROPS.includes(st.prop?.userData.id) ? st.prop : null);
     const aimRod = () => {
-        if (!st.rod || !handFrame || (st.sit && !st.rod.seated)) { if (st.prop?.userData.id === 'rod') holdProp(null); return; }
-        if (st.prop?.userData.id !== 'rod') holdProp('rod');
+        if (!st.rod || !handFrame || (st.sit && !st.rod.seated)) { if (heldRod()) holdProp(null); return; }
+        holdProp(ROD_PROPS[st.rod.level || 0]);
         const arm = bones.get('UpperArmR');
         if (arm && st.rod.swing) {
             group.getWorldQuaternion(turnQ); side.set(1, 0, 0).applyQuaternion(turnQ);
@@ -593,7 +595,7 @@ function controlCharacter(rig) {
             st.carryAct = null; st.carryName = '';
         }
         if (st.carryAct) st.carryAct.setEffectiveTimeScale(moving ? ts : 0.3);
-        if (crate) crate.visible = showHold && hold === 'Carry';
+        if (crate) crate.visible = showHold && hold === 'Carry' && !st.carry.empty;
 
         pairArms.reset();
         mixer.update(dt);
@@ -631,16 +633,19 @@ function controlCharacter(rig) {
         // Em que segundo está esta ação agora; -1 se não está tocando.
         shotTime: name => (st.shot && st.shot === actions.get(name) ? st.shot.time : -1),
         // Carregar a colheita: { emoji, color } ou null. prop: outra coisa no lugar do caixote (a bandeja da estalagem).
+        // empty: só a pose, com as mãos livres para outro objeto (o peixe). hands: o ponto entre elas, no mundo.
         carry: item => {
-            if (!item) { st.carry = null; return; }
+            if (!item || item.empty) { st.carry = item || null; return; }
             const id = item.prop || 'crate';
             if (crate?.userData.id !== id) { if (crate) group.remove(crate); crate = makeProp(id); crate.userData.id = id; crate.visible = false; if (rig.elo && item.prop) crate.scale.setScalar(ELO_PROP_SCALE); group.add(crate); }
             if (st.carry?.emoji !== item.emoji || st.carry?.prop !== item.prop) fillCrate(crate, item);
             st.carry = item;
         },
-        // Pescar: rod({ swing, pitch }) segura a vara (os ângulos podem mudar a cada quadro); null guarda. rodTip: a ponta, no mundo.
+        hands: out => { if (!wristL || !wristR) return false; wristL.getWorldPosition(wl); wristR.getWorldPosition(wr); out.copy(wl).add(wr).multiplyScalar(0.5); return true; },
+        // Pescar: rod({ swing, pitch, level }) segura a vara (os ângulos podem mudar a cada quadro); null guarda. rodTip: a ponta, no mundo.
         rod: aim => { st.rod = aim; },
-        rodTip: out => { if (st.prop?.userData.id !== 'rod') return false; st.prop.localToWorld(out.copy(ROD_TIP)); return true; },
+        get rodProp() { return heldRod(); },
+        rodTip: out => { const rod = heldRod(), top = rod && rodTop(rod); if (!top) return false; rod.localToWorld(out.copy(top)); return true; },
         // Sentar (true) e levantar (false). Devolve quanto tempo a animação leva.
         sit: on => {
             if (on === st.sit) return 0;

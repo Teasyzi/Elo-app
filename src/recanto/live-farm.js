@@ -134,7 +134,7 @@ export function attachLiveFarm({ live, owner, visiting, farm, personal, place, s
         }
         if ((message.t === 'ok' || message.t === 'no') && pending?.payload.id === message.id) {
             if (message.t === 'ok' && epoch === message.epoch) {
-                personal.receipt(message.energy, message.water);
+                personal.receipt(message.energy, message.water, pending.payload.command);
                 cancelPending();
                 toast('Ação confirmada na fazenda.');
             } else cancelPending('A fazenda já mudou. Confira e tente outra ação.');

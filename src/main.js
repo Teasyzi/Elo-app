@@ -9,6 +9,7 @@ import './styles/tailwind.css';
 import './styles/styles.css';
 import './styles/runtime.css';
 import './styles/balcoes.css';
+import './styles/pesca.css';
 import './styles/conversa.css';
 import './styles/criador.css';
 import '@phosphor-icons/web/bold';

@@ -1,0 +1,49 @@
+/* Recanto do Elo: a pesca. Barra, anel de força no botão, ficha do peixe e caixa de pesca (src/recanto/fishing-ui.js). */
+.recanto-root.is-pescando :is(.recanto-hotbar,.recanto-jump,.recanto-run,.recanto-face-btn,.recanto-decor-btn,.recanto-garden-btn,.recanto-steps){display:none!important}
+.recanto-root:is([data-pesca=fight],[data-pesca=show]) .recanto-joystick{opacity:0;pointer-events:none}
+.pesca-barra{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + .7rem);transform:translateX(-50%);display:flex;gap:.35rem;padding:.35rem;border-radius:1rem;background:rgba(20,38,58,.6);transition:opacity .2s}
+.pesca-barra button{display:flex;align-items:center;gap:.35rem;min-height:2.6rem;padding:.3rem .75rem;border:0;border-radius:.75rem;background:#f4fbff;color:#12324a;font:inherit;font-size:.8rem;font-weight:800;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+.pesca-barra button span{font-size:1.15rem;line-height:1}
+.pesca-barra button b{padding:.05rem .4rem;border-radius:99px;background:#12324a;color:#fff;font-size:.72rem}
+.pesca-barra button:disabled{opacity:.55}
+.pesca-barra button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.recanto-root:is([data-pesca=fight],[data-pesca=bite],[data-pesca=cast],[data-pesca=aim],[data-pesca=land],[data-pesca=show],[data-pesca=lost]) .pesca-barra{opacity:0;pointer-events:none}
+.recanto-action-wrap{isolation:isolate}
+.pesca-anel{position:absolute;left:50%;top:-.6rem;width:6.2rem;height:6.2rem;transform:translateX(-50%);border-radius:50%;z-index:-1;pointer-events:none;opacity:0;--k:0;--c:#ffd93b;background:conic-gradient(var(--c) calc(var(--k)*360deg),rgba(20,38,58,.55) 0)}
+.recanto-root:is([data-pesca=fight],[data-pesca=aim]) .pesca-anel{opacity:1}
+.pesca-anel.is-quente{animation:pesca-treme .09s linear infinite alternate}
+@keyframes pesca-treme{from{transform:translateX(-52%)}to{transform:translateX(-48%)}}
+.pesca-ficha{position:absolute;left:max(1.4rem,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 1.6rem);min-width:13rem;max-width:min(24rem,60%);padding:.9rem 1.2rem;border-radius:1.1rem;background:#fffdf4;color:#12324a;box-shadow:0 .3rem 0 #cfe0ea,0 1rem 2rem rgba(10,30,50,.28);display:grid;gap:.1rem;animation:pesca-sobe .3s ease-out}
+.pesca-ficha[hidden]{display:none}
+@keyframes pesca-sobe{from{transform:translateY(1.2rem);opacity:0}}
+.pesca-ficha b{font-size:1.45rem;font-weight:900;letter-spacing:-.02em;line-height:1.1}
+.pesca-ficha span{font-size:1rem;font-weight:800}
+.pesca-ficha small{margin-top:.2rem;font-size:.78rem;font-weight:600;color:#4a677c}
+.pesca-ficha em{justify-self:start;margin-bottom:.25rem;padding:.15rem .6rem;border-radius:99px;background:#0e7490;color:#fff;font-size:.74rem;font-weight:800;font-style:normal}
+.pesca-ficha em.is-recorde{background:#b45309}
+
+.balcao.is-pesca{--ink:#0d3b55;--soft:#3d6076;--tab:#0e7490;--w:46rem;background:linear-gradient(180deg,#d8eff7,#b9e0ee)}
+.is-pesca .balcao-top>b{left:32%;right:32%;bottom:.55rem;height:1.5rem;border:.45rem solid #0e5d78;border-bottom:0;border-radius:1rem 1rem 0 0}
+.pesca-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.2rem,1fr));gap:.6rem}
+.pesca-item{position:relative;display:grid;justify-items:center;align-content:start;padding:.5rem .4rem .6rem;border-radius:.9rem;background:#f7fdff;text-align:center}
+.pesca-item img{width:100%;height:4.6rem}
+.pesca-item b{font-size:.92rem;font-weight:900}
+.pesca-item small{font-size:.74rem;font-weight:600;color:var(--soft)}
+.pesca-item em{position:absolute;right:.5rem;top:.45rem;min-width:1.5rem;padding:.1rem .4rem;border-radius:99px;background:#0e7490;color:#fff;font-size:.76rem;font-weight:900;font-style:normal}
+.pesca-item.is-falta{background:rgba(247,253,255,.55)}
+.pesca-item.is-falta img{filter:brightness(0) opacity(.28)}
+.pesca-opcoes{display:grid;gap:.5rem}
+.pesca-opcoes>*{display:grid;grid-template-columns:3rem minmax(0,1fr);align-items:center;column-gap:.6rem;min-height:3.6rem;padding:.5rem .8rem;border-radius:.9rem;background:#f7fdff}
+.balcao .pesca-opcoes>button{text-align:left}
+.pesca-opcoes>button>span{grid-row:1/3;font-size:1.7rem;text-align:center}
+.pesca-opcoes b{font-size:.95rem;font-weight:900}
+.pesca-opcoes small{font-size:.8rem;font-weight:600;color:var(--soft)}
+.pesca-opcoes>button:disabled{opacity:.55}
+.pesca-opcoes>:is([aria-pressed=true],.is-sua){box-shadow:0 0 0 .2rem #0e7490}
+.pesca-opcoes>article{grid-template-columns:7rem minmax(0,1fr) auto}
+.pesca-opcoes>article img{grid-row:1/3;width:100%;height:3rem}
+.pesca-opcoes>article b{grid-area:1/2;align-self:end}
+.pesca-opcoes>article small{grid-area:2/2;align-self:start}
+.pesca-opcoes>article>:last-child{grid-area:1/3/3/4}
+.pesca-vazio{margin:0;padding:.8rem .2rem;font-weight:700;color:var(--soft)}
+@media (max-height:480px){.pesca-anel{width:5.4rem;height:5.4rem}.pesca-ficha{padding:.7rem 1rem;bottom:1rem}}
