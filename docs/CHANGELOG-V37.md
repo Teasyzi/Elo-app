@@ -1122,7 +1122,7 @@ Melhoria 1 da lista, com o desenho aprovado pelo usuário (`../desenhos/caixa-de
 - Vender itens escolhidos na fazenda do par só funciona se os dois estiverem na RC19 ou na web. Com a RC18 de um dos lados, use "Vender tudo".
 - Falta saber do celular: fluidez na vila, e o toque nos botões − e + da caixa.
 
-### Usar os móveis: sentar e dormir (29/12/2026, publicado na web)
+### Usar os móveis: sentar e dormir (29/12/2026, publicado na web e no APK RC20)
 
 - **Sentar** em 9 móveis: poltrona, os quatro sofás, as duas cadeiras, a banqueta e o vaso. Nos sofás cabem os dois, cada um no seu lado.
 - **Dormir** nas 4 camas. Seis segundos de sono devolvem 50 de energia, uma vez a cada 4 horas. Com os dois na mesma cama, a energia dos dois enche.
@@ -1133,11 +1133,14 @@ Melhoria 1 da lista, com o desenho aprovado pelo usuário (`../desenhos/caixa-de
 - **Testes:** 12 novos em `tests/recanto-moveis.test.mjs`. No navegador, com dois aparelhos: sofá, cama de casal, lugar ocupado, sair cedo, segundo sono, energia cheia, cama mudada de lugar, visita sem o dono, casa virada para o norte e telas de 667×375, 844×390 e 1180×700.
 - **Teste de amizades mais confiável:** `social.emulator.test.mjs` sorteava números de Elo que podiam repetir os de uma rodada anterior guardada no emulador, e o teste das reações falhava de vez em quando. Agora os números não se repetem. O app não tinha esse problema.
 - **Versão antiga do outro lado:** conferido só na mensagem. A versão no ar aceita a posição nova e ignora o `rest`, então mostra a pessoa sentada.
-- **Publicado em 29/12/2026 com o ok do usuário,** nesta ordem: Worker `efc38417-a1cc-43c2-9c48-18aa24345f77` e depois a web (`main` = `068dc0b`, [deploy](https://github.com/Teasyzi/Elo-app/actions/runs/52509785013)). Os arquivos no ar são iguais aos do build testado. Cache do Service Worker: `elo-v37-0-rc1-51be63ce`. Para voltar atrás, a web volta antes (`git push --force origin 2280893:main`) e depois o Worker (`npx wrangler rollback 1c57fad0-7b19-4b46-bc99-378654c7bb58`). O APK RC19 não tem os móveis.
+- **Publicado em 29/12/2026 com o ok do usuário,** nesta ordem: Worker `efc38417-a1cc-43c2-9c48-18aa24345f77` e depois a web (`main` = `068dc0b`, [deploy](https://github.com/Teasyzi/Elo-app/actions/runs/52509785013)). Os arquivos no ar são iguais aos do build testado. Cache do Service Worker: `elo-v37-0-rc1-51be63ce`. Para voltar atrás, a web volta antes (`git push --force origin 2280893:main`) e depois o Worker (`npx wrangler rollback 1c57fad0-7b19-4b46-bc99-378654c7bb58`). O APK RC19 não tem os móveis; a RC20 tem. Esse `push --force` também volta o `android-version.json` para a RC19; os celulares que já instalaram a RC20 continuam nela.
 - **Não conferido:** celular de verdade e contas reais.
 
-### RC20 · móveis da casa no APK (29/12/2026, esperando o teste no celular)
+### RC20 · móveis da casa no APK (29/12/2026)
 
 - Primeiro APK em que dá para sentar e dormir nos móveis. O código do app é o mesmo da web no ar (`068dc0b`).
 - APK `0.9.2-rc20` (60) passou nas quatro verificações de abertura e usa o certificado do manifesto. SHA-256 `A3ED06DA302DE34E6E708E206C69064D24B050939ACF6DD242A26AC511206FE9`, 26.788.430 bytes, em `android/app/build/outputs/apk/release/app-android-release-0.9.2-rc20.apk` (notebook).
-- **Não publicado:** falta abrir num celular. O `android-version.json` continua oferecendo a RC19.
+- O usuário abriu a RC20 no celular e autorizou a publicação. O arquivo da [Release RC20](https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc20) foi baixado e o SHA-256 conferiu.
+- **Publicada em 29/12/2026.** A `main` foi de `068dc0b` para `50953ca`, e o `android-version.json` oferece a RC20 (60) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52543403609). A atualização é opcional, com versão mínima 46. Para voltar, restaure o `android-version.json` de `2280893` (RC19).
+- Quem continuar na RC19 vê o par sentado na cama, em vez de deitado.
+- Falta saber do celular: sentar e dormir com os dois na mesma casa, com contas reais.

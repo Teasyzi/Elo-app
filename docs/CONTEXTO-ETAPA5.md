@@ -267,7 +267,7 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 
 ## 9. Versões
 - `ELO_WEB_VERSION = '37.0-rc1'`; `ELO_WHATSNEW_VERSION = '37.0'`.
-- APK `versionCode 59`, `versionName 0.9.2-rc19` (chave `elo-release.jks`), publicado em 28/12/2026; mínimo obrigatório 46. O 56 foi só uma compilação local. O `versionCode 60` (`0.9.2-rc20`) está gerado no notebook com os móveis da casa, **sem publicar: falta abrir num celular**.
+- APK `versionCode 60`, `versionName 0.9.2-rc20` (chave `elo-release.jks`), publicado em 29/12/2026; mínimo obrigatório 46. O 56 foi só uma compilação local.
 
 ## 10. Preferências do usuário
 - Conversa em português (Brasil).
@@ -326,4 +326,4 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 - **O que mais pesa agora:** os moradores da vila, com 17 mil triângulos cada, mesmo longe (102 mil dos seis na praça); os bichos (39 mil no celeiro). Dentro de casa, no Alto, provavelmente a sombra.
 - **Primeira abertura:** 6,2 MB de modelos, sendo 1,9 MB de móveis, baixados mesmo por quem não entra em casa.
 - **Falta medir:** celular de verdade e Ultra.
-- **Melhorias:** o usuário aprovou as 4 primeiras em 28/12/2026. Publicadas no mesmo dia na web (`547c0b3`, Worker `1c57fad0`) e no APK RC19: moradores mais leves de longe, móveis só ao entrar em casa, e chegada na vila com o contador de quadros escondido (fim do changelog, §28.53 do `docs/RECANTO-DO-ELO.md`). **A 1, escolher o que vender na caixa, também foi publicada (§28.54).** **Usar os móveis foi publicado em 29/12/2026 na web** (`068dc0b`, Worker `efc38417`), **mas ainda não no APK**: sentar em 9 móveis, deitar em 4 camas e dormir para recuperar energia. Regras e testes na §28.55 do `docs/RECANTO-DO-ELO.md` e no fim do changelog; desenho em `../desenhos/usar-moveis.html`. O Android só recebe com um APK novo (a RC19 mostra o par sentado na cama). As demais ainda não foram aprovadas: amizade com os moradores, vender peixes e prêmios, obras da vila, gestos do casal.
+- **Melhorias:** o usuário aprovou as 4 primeiras em 28/12/2026. Publicadas no mesmo dia na web (`547c0b3`, Worker `1c57fad0`) e no APK RC19: moradores mais leves de longe, móveis só ao entrar em casa, e chegada na vila com o contador de quadros escondido (fim do changelog, §28.53 do `docs/RECANTO-DO-ELO.md`). **A 1, escolher o que vender na caixa, também foi publicada (§28.54).** **Usar os móveis foi publicado em 29/12/2026 na web** (`068dc0b`, Worker `efc38417`) **e no APK RC20**: sentar em 9 móveis, deitar em 4 camas e dormir para recuperar energia. Regras e testes na §28.55 do `docs/RECANTO-DO-ELO.md` e no fim do changelog; desenho em `../desenhos/usar-moveis.html`. Quem continuar na RC19 vê o par sentado na cama. As demais ainda não foram aprovadas: amizade com os moradores, vender peixes e prêmios, obras da vila, gestos do casal.
