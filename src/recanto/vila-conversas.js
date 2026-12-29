@@ -4,12 +4,14 @@
 
 import * as THREE from 'three';
 import { RECANTO_CROPS } from '../../shared/recanto.js';
-import { productInfo } from '../../shared/recanto-animals.js';
+import { readCatch, takeCatch } from '../../shared/recanto-fishing.js';
+import { giftList } from '../../shared/recanto-peixaria.js';
 import { RECANTO_VILLAGERS } from '../../shared/recanto-vila.js';
 import { villagerPlace } from '../../shared/recanto-vila-rotina.js';
 import { VILLAGER_LINES } from '../../shared/recanto-vila-falas.js';
 import { VILA_HEARTS, acceptMission, addHearts, deliverParcel, finishMission, parcelsFor, trackMissions, villagerMission } from '../../shared/recanto-vila-missoes.js';
 import { createTalkBox } from './conversa.js';
+import { createFishTalk, fishInfo, giftReply } from './vila-peixes.js';
 
 const personOf = id => RECANTO_VILLAGERS.find(p => p.id === id);
 const he = id => id === 'ivo' || id === 'teo';
@@ -61,6 +63,14 @@ export function createVillagerTalks({ ctx, villagers, state, today, season, hour
         ctx.persist();
     };
 
+    // O peixe na mão de quem está conversando. cm 0: tamanho médio.
+    const show = got => {
+        if (!npc) return;
+        const fish = got && fishInfo(got.id);
+        villagers.hold(npc, fish && { model: fish.model, cm: got.cm || (fish.size ? (fish.size[0] + fish.size[1]) / 2 : 0) });
+    };
+    const fishTalk = createFishTalk({ ctx, today, say, ask, tell, hold: show, befriend: n => { addHearts(state(), 'nami', n); hearts('nami', true); player?.char?.setMood?.('happy'); ctx.persist(); } });
+
     const chat = async (id, who) => {
         const { chats } = VILLAGER_LINES[who];
         turn[who] = (turn[who] ?? -1) + 1;
@@ -75,16 +85,17 @@ export function createVillagerTalks({ ctx, villagers, state, today, season, hour
         const L = VILLAGER_LINES[who].gift, v = state(), { likes, name } = personOf(who);
         if ((v.f[who] || 0) >= 5) { await say(id, L.full); return; }
         if (v.g[who] === today()) { await say(id, L.enough); return; }
-        const keys = Object.keys(ctx.save.inv || {}).filter(k => /^(crop|prod):/.test(k) && have(k) > 0).sort((a, b) => likes.includes(b) - likes.includes(a)).slice(0, 4);
-        const info = k => (k.startsWith('prod:') ? productInfo(k) : RECANTO_CROPS[k.slice(5)]);
-        if (!keys.length) { await tell(id, `Você não tem nada para dar. Traga uma colheita da fazenda para ${name}.`); return; }
-        const i = await ask(id, 'Um presente?', [...keys.map(k => ({ label: info(k).name, icon: info(k).emoji, note: `${likes.includes(k) ? 'preferido, ' : ''}você tem ${have(k)}`, tone: likes.includes(k) ? 'amor' : '' })), { label: 'Deixa para depois', icon: '👋' }]);
-        const key = keys[i];
-        if (!key || !have(key)) return;
-        ctx.invAdd(ctx.save, key, -1);
-        const love = likes.includes(key);
-        bond(who, love ? VILA_HEARTS.love : VILA_HEARTS.like, 'g');
-        await say(id, love ? L.love : L.like);
+        const list = giftList(ctx.save.inv, who, likes);
+        if (!list.length) { await tell(id, `Você não tem nada para dar. Traga uma colheita ou um peixe para ${name}.`); return; }
+        const one = list[await ask(id, 'Um presente?', [...list.map(g => ({ label: g.name, icon: g.emoji, fish: g.fish, note: `${g.love ? 'preferido, ' : ''}você tem ${g.n}`, tone: g.love ? 'amor' : '' })), { label: 'Deixa para depois', icon: '👋' }])];
+        if (!one) return;
+        const reply = one.fish && giftReply(who, one.fish);
+        if (reply?.refused) { await say(id, [reply.line]); await tell(id, `${name} não quis. A bota continua com você.`); return; }
+        player?.char?.act?.('Interact', { speed: 1.2 });
+        if (one.fish) { show({ id: one.fish, cm: readCatch(ctx.save.inv, one.fish).best }); takeCatch(ctx.save.inv, one.fish, 1); } else ctx.invAdd(ctx.save, one.key, -1);
+        bond(who, one.love ? VILA_HEARTS.love : VILA_HEARTS.like, 'g');
+        await say(id, reply ? [reply.line] : one.love ? L.love : L.like);
+        show(null);
     };
 
     // O pedido: conta, pergunta com a recompensa embaixo, e a pessoa aceita, quer saber mais ou recusa.
@@ -145,12 +156,13 @@ export function createVillagerTalks({ ctx, villagers, state, today, season, hour
             else if (m.state === 'active') add('Sobre o seu pedido', m.icon, () => { const [kind, text] = part(m.lines.wait[0]); mood(kind); return alive(id, box.say(m.fill(text), { card: card(m) })); }, { note: m.type === 'carry' ? labelOf(m) : `${labelOf(m)} (${m.done} de ${m.goal})` });
             else if (m.state === 'new') add('Você precisa de alguma coisa?', '❗', () => offer(id, m), { tone: 'novo' });
             else add('Precisa de mais ajuda?', '🌙', () => say(id, L.rest));
+            if (who === 'nami') fishTalk.options().forEach(({ label, icon, tone, go }) => (tone === 'sim' ? options.unshift({ label, icon, tone, go: () => go(id) }) : add(label, icon, () => go(id), { tone })));
             add('Conversar', '💬', () => chat(id, who));
             add('Dar um presente', '🎁', () => gift(id, who));
             add('Até mais!', '👋', null);
             const { go } = options[await ask(id, line, options)];
             if (!go) { await say(id, [one(L.bye)]); break; }
-            await go();
+            if (await go() === true) break; // aceitou pescar: vai para o lago
             line = one(L.more);
         }
         onClose();
@@ -178,7 +190,7 @@ export function createVillagerTalks({ ctx, villagers, state, today, season, hour
         hearts(who); mood('wave');
         converse(id, who);
     };
-    const stop = () => { run++; npc = null; view = null; box.close(); };
+    const stop = () => { run++; show(null); npc = null; view = null; box.close(); };
 
     // ---------- Sinais em cima da cabeça ----------
     let signAge = 9;
@@ -188,7 +200,8 @@ export function createVillagerTalks({ ctx, villagers, state, today, season, hour
             const v = state();
             villagers.list.forEach(n => {
                 if (!n.character) return;
-                const m = missionOf(n.person.id), kind = parcelsFor(v, n.person.id).length || m.state === 'ready' ? 'ready' : m.state === 'new' ? 'new' : '';
+                const m = missionOf(n.person.id), fish = n.person.id === 'nami' ? fishTalk.sign : '';
+                const kind = parcelsFor(v, n.person.id).length || m.state === 'ready' || fish === 'ready' ? 'ready' : m.state === 'new' || fish === 'new' ? 'new' : '';
                 if (!n.sign) { n.sign = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })); n.sign.scale.set(0.34, 0.425, 1); n.sign.renderOrder = 6; n.tag.add(n.sign); }
                 if (n.signKind !== kind) { n.signKind = kind; if (kind) { n.sign.material.map = signMap(kind); n.sign.material.needsUpdate = true; } }
             });
@@ -206,8 +219,8 @@ export function createVillagerTalks({ ctx, villagers, state, today, season, hour
         ready.forEach(id => ctx.toast(`${personOf(id).emoji} Pedido pronto! Volte e conte ${named(id, 'ao', 'à')}.`));
     };
     // Pedidos aceitos, para a lista de pedidos da fazenda.
-    const active = () => RECANTO_VILLAGERS.map(p => [p, missionOf(p.id)]).filter(([, m]) => m.state === 'active' || m.state === 'ready')
-        .map(([p, m]) => ({ name: p.name, icon: m.icon, label: labelOf(m), done: m.done, goal: m.goal, ready: m.state === 'ready', type: m.type, where: whereIs(m.type === 'carry' && m.state === 'active' ? m.to : p.id), coins: m.reward.coins }));
+    const active = () => [fishTalk.mission(whereIs('nami')), ...RECANTO_VILLAGERS.map(p => [p, missionOf(p.id)]).filter(([, m]) => m.state === 'active' || m.state === 'ready')
+        .map(([p, m]) => ({ name: p.name, icon: m.icon, label: labelOf(m), done: m.done, goal: m.goal, ready: m.state === 'ready', type: m.type, where: whereIs(m.type === 'carry' && m.state === 'active' ? m.to : p.id), coins: m.reward.coins }))].filter(Boolean);
 
     return { box, start, stop, signs, track, active, missionOf, get npc() { return npc; }, get player() { return player; }, get stage() { return view; } };
 }

@@ -2,18 +2,36 @@
 // caixa de pesca com cesto, álbum, iscas e varas. Estilo em src/styles/pesca.css.
 
 import {
-    RECANTO_BAITS, RECANTO_FISH, RECANTO_RODS, baitCount, catchList, fishHint, fishWeight, readCatch, rodLevel
+    RECANTO_BAITS, RECANTO_CATCH, RECANTO_FISH, RECANTO_RODS, baitCount, catchList, fishHint, fishWeight, readCatch, rodLevel
 } from '../../shared/recanto-fishing.js';
-import { abas, balcao, esconder, foto, mostrar, pagar, price, pronto } from './balcao.js';
+import { abas, balcao, esc, esconder, foto, mostrar, pagar, price, pronto } from './balcao.js';
 
 const TABS = [['cesto', 'Cesto', 'ph-basket'], ['album', 'Álbum', 'ph-book-open'], ['iscas', 'Iscas', 'ph-bug'], ['varas', 'Varas', 'ph-fish']];
 const item = (id, { name, lines, count = 0, missing = false }) => `<div class="pesca-item ${missing ? 'is-falta' : ''}">${foto('peixe', id)}<b>${name}</b>${lines.map(text => `<small>${text}</small>`).join('')}${count ? `<em>${count}</em>` : ''}</div>`;
+
+const specOf = id => RECANTO_CATCH.find(fish => fish.id === id);
+
+// ---------- A ficha do peixe que saiu da água ----------
+const sizeOf = got => (got.cm ? `${got.cm} cm, ${fishWeight(got.cm)}` : 'Veio do fundo do lago');
+const feiraLine = coins => (coins ? `<small class="is-feira">A feira paga 🪙 ${price(coins)} hoje</small>` : '');
+// done: { worth, full, fresh, record } de addCatch. free: sem energia, voltou para o lago. news: { nami, want, feira } de fishNews.
+// mate: o nome do par, quando dá para dar o peixe para ele.
+export const catchCard = (got, done, { free = false, news, mate = '' }) => {
+    const badge = news.nami === 'yes' ? '<em class="is-nami">A Nami vai gostar de ver</em>' : done.fresh ? '<em>Novo no álbum</em>' : done.record ? '<em class="is-recorde">Seu recorde</em>' : '';
+    const where = free ? 'Sem energia: voltou para o lago' : done.full ? 'O cesto está cheio: voltou para o lago' : `No cesto. Vale 🪙 ${price(done.worth)} na caixa de venda`;
+    return `${badge}<b>${got.name}</b><span>${sizeOf(got)}</span><small>${where}</small>${feiraLine(news.feira)}${news.nami === 'small' ? `<small class="is-nami">A Nami quer ver ${specOf(got.id).fem ? 'uma' : 'um'} de ${news.want} cm ou mais</small>` : ''}
+        ${mate ? `<button data-click="recantoFishGive()"><i class="ph-fill ph-gift"></i> Dar para ${esc(mate)}</button>` : ''}`;
+};
+// O presente, para quem deu (given) e para quem ganhou.
+export const giftCard = (got, { name, given = false, worth = 0, feira = 0 }) => (given
+    ? `<em class="is-presente">Presente</em><b>${esc(name)} adorou!</b><span>${got.name}${got.cm ? ` de ${got.cm} cm` : ''}</span><small>Foi para o cesto de ${esc(name)}.${got.cm ? ' O recorde continua seu.' : ''}</small>`
+    : `<em class="is-presente">Presente de ${esc(name)}</em><b>${got.name}</b><span>${sizeOf(got)}</span><small>No seu cesto. Vale 🪙 ${price(worth)} na caixa de venda</small>${feiraLine(feira)}`);
 
 // O conteúdo de cada aba.
 export const tacklePages = {
     cesto(inv) {
         const list = catchList(inv);
-        return list.length ? `<div class="pesca-lista">${list.map(({ id, name, n, sum, best }) => item(id, { name, count: n, lines: [best ? `maior: ${best} cm` : 'do fundo do lago', `🪙 ${price(sum)}`] })).join('')}</div>`
+        return list.length ? `<div class="pesca-lista">${list.map(({ id, name, n, sum, best }) => item(id, { name, count: n, lines: [best ? `maior: ${best} cm` : specOf(id).size ? 'ganhou de presente' : 'do fundo do lago', `🪙 ${price(sum)}`] })).join('')}</div>`
             : '<p class="pesca-vazio">Seu cesto está vazio. Lance a linha!</p>';
     },
     album: inv => `<div class="pesca-lista">${RECANTO_FISH.map(fish => {
@@ -57,7 +75,7 @@ export function createFishUi({ root, own, onRod, onBait }) {
     const render = () => {
         if (!tab) { esconder(modal); return; }
         const { inv, coins } = own(), known = RECANTO_FISH.filter(fish => readCatch(inv, fish.id).best).length;
-        const sub = { cesto: 'Venda na caixa de venda da fazenda', album: `${known} de ${RECANTO_FISH.length} espécies`, iscas: 'Cada peixe tem a sua preferida', varas: 'A sua melhor vara é a que você usa' }[tab];
+        const sub = { cesto: 'Venda na caixa da fazenda ou na feira de Akai Ville', album: `${known} de ${RECANTO_FISH.length} espécies`, iscas: 'Cada peixe tem a sua preferida', varas: 'A sua melhor vara é a que você usa' }[tab];
         mostrar(modal, balcao({ place: 'pesca', title: 'Caixa de pesca', sub, coins: tab === 'varas' ? coins : null, close: 'recantoFishClose()', nav: abas(TABS, tab, 'recantoFishBox'), tela: tab, body: tacklePages[tab](inv, tab === 'iscas' ? bait() : coins) }));
     };
     return {
@@ -84,13 +102,9 @@ export function createFishUi({ root, own, onRod, onBait }) {
             ring.style.setProperty('--c', k > 0.75 ? '#ff3b30' : k > 0.5 ? '#ffb020' : '#4ade80');
             ring.classList.toggle('is-quente', k > 0.75);
         },
-        // got: o que saiu da água. done: { worth, full, fresh, record } de addCatch. free: sem energia, voltou para o lago.
-        card(got, done, free) {
-            const badge = done.fresh ? '<em>Novo no álbum</em>' : done.record ? '<em class="is-recorde">Seu recorde</em>' : '';
-            const where = free ? 'Sem energia: voltou para o lago' : done.full ? 'O cesto está cheio: voltou para o lago' : `No cesto. Vale 🪙 ${price(done.worth)} na caixa de venda`;
-            card.innerHTML = `${badge}<b>${got.name}</b><span>${got.cm ? `${got.cm} cm, ${fishWeight(got.cm)}` : 'Veio do fundo do lago'}</span><small>${where}</small>`;
-            card.hidden = false;
-        },
+        // html: catchCard ou giftCard. Aparece de novo a cada vez, com a animação.
+        card(html) { card.hidden = true; card.innerHTML = html; void card.offsetWidth; card.hidden = false; },
+        giving() { card.querySelector('button')?.setAttribute('disabled', ''); },
         dispose() { el.remove(); modal.remove(); ring.remove(); root.classList.remove('is-pescando'); delete root.dataset.pesca; }
     };
 }

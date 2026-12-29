@@ -42,6 +42,8 @@
 @keyframes conversa-menu{from{transform:translateY(.5rem);opacity:.3}}
 .conversa-menu button{position:relative;display:flex;align-items:center;gap:.7rem;width:100%;min-height:2.85rem;padding:.4rem .9rem .4rem 2rem;border-radius:.65rem;font-size:1.02rem;font-weight:800;line-height:1.2}
 .conversa-menu button .e{flex:none;width:1.6rem;font-size:1.3rem;line-height:1;text-align:center}
+/* A foto do peixe no lugar do emoji, na lista de presentes. */
+.conversa-menu:has(.is-foto) button .e{width:3.1rem}.conversa-menu .is-foto img{display:block;width:3.1rem;height:1.95rem;object-fit:contain}
 .conversa-menu button small{display:block;margin-top:.1rem;font-size:.82rem;font-weight:700;color:#54486a}
 .conversa-menu button:is(.is-marcada,:hover){background:color-mix(in srgb,var(--cor) 18%,#fff)}
 .conversa-menu button.is-marcada::before{content:"";position:absolute;left:.8rem;border:.38rem solid transparent;border-left:.55rem solid var(--escura);border-right:0}
@@ -56,6 +58,7 @@
     .conversa-menu{grid-column:2;grid-row:1;width:100%;max-height:calc(100dvh - 1rem);margin:0;padding:.45rem}
     .conversa-menu button{gap:.5rem;min-height:2.6rem;padding:.25rem .6rem .25rem 1.6rem;font-size:.9rem}
     .conversa-menu button.is-marcada::before{left:.6rem}.conversa-menu button .e{width:1.4rem;font-size:1.1rem}.conversa-menu button small{font-size:.75rem}
+    .conversa-menu:has(.is-foto) button .e,.conversa-menu .is-foto img{width:2.5rem}.conversa-menu .is-foto img{height:1.6rem}
     .conversa-caixa{grid-column:1;grid-row:1;min-height:6rem;padding:1.15rem 1.2rem .95rem}
     .conversa-fala{font-size:1rem;line-height:1.38}
     .conversa-caixa>header{left:.9rem;padding:.28rem .8rem .34rem}.conversa-caixa>header b{font-size:1rem}.conversa-caixa>header small{font-size:.76rem}.conversa .conversa-x{right:.9rem;width:1.9rem;height:1.9rem}
@@ -73,3 +76,5 @@
 @media (prefers-reduced-motion:reduce){.conversa *{animation:none!important}}
 /* Enquanto conversam, os controles de andar saem da tela. */
 .recanto-root.is-talking :is(.recanto-joystick,.recanto-hotbar,.recanto-jump,.recanto-run,.recanto-face-btn,.recanto-action-wrap,.recanto-hint,.recanto-steps,.recanto-tour,.recanto-tour-pin){display:none!important}
+/* O balão do par fica em cima das respostas: some enquanto a conversa está aberta. */
+.recanto-root.is-talking .recanto-live-top{visibility:hidden}

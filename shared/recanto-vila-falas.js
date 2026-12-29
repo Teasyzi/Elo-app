@@ -438,6 +438,44 @@ export const VILLAGER_LINES = {
     }
 };
 
+// ---------- Peixes ----------
+// Quem ganha um peixe. love: o preferido; like: outro peixe; shell: a concha dourada; no: a bota velha, que só o Ivo aceita.
+export const FISH_GIFT_LINES = {
+    lina: {
+        love: { acara: ['happy', 'Um acará! Olha essa cor, parece que alguém pintou! Vai morar no vaso grande, com as plantas da água.'], concha: ['happy', 'Ela brilha! Vou pôr na coroa. Não, na janela. Não, na coroa!'] },
+        like: ['happy', 'Um peixe só meu! Será que ele gosta de flor? De ver, não de comer!'], no: ['no', 'Isso estava no lago? Que horror! Fica com você, eu insisto!']
+    },
+    teo: {
+        love: { tilapia: ['happy', 'Tilápia! Sabe o que eu estou vendo? Torta. Com casquinha. Volta em uma hora. Duas!'] },
+        like: ['happy', 'Peixe na padaria! Hoje sai pão recheado, e a culpa é sua!'], shell: ['happy', 'Uma concha! Vai para a vitrine. Parece um pão doce que deu certo!'],
+        no: ['no', 'Já pus muita coisa estranha no forno. Bota, não.']
+    },
+    nami: {
+        love: { carpa: ['happy', 'Uma carpa. …Vou soltar. Ela tem coisa para contar para o lago.'] },
+        like: ['yes', 'Bonito. Pescou com calma. Dá para ver.'], shell: ['yes', 'O lago só devolve essas para quem espera.'], no: ['no', 'O lago devolveu. Eu também devolvo.']
+    },
+    ivo: {
+        love: { lambari: ['happy', 'Lambari. Pequeno. Do tamanho que o gato gosta. …O gato que não é meu.'], bota: ['happy', 'Couro bom. A sola ainda presta. …Achou a outra?'] },
+        like: ['yes', 'Peixe. Hm. Asso na forja. Fica bom. Não conta para a Cora.'], shell: ['yes', 'Concha. Brilha. Vou pôr do lado da bigorna. …Ficou bom.']
+    },
+    cora: {
+        love: { traira: ['happy', 'Traíra! Meu bem, hoje tem caldo para a vila inteira!'], concha: ['happy', 'Que coisa mais linda! Vai para a mesa principal, cheinha de sal.'] },
+        like: ['happy', 'Que beleza de peixe! Já sei até o tempero.'], no: ['no', 'Isso eu não sirvo nem para o Ivo. Espera. Para o Ivo, sim!']
+    }
+};
+// O peixe que a Nami quer ver: {cm} o tamanho pedido, {n} o que a pessoa pescou, {peixe} o peixe do dia de amanhã.
+export const NAMI_FISH_LINES = {
+    lambari: { say: ['Os lambaris estão pulando na beirada. Todos miúdos.'], ask: 'Quero ver um de {cm} cm ou mais. Pesca e me mostra?', why: ['Se os miúdos crescem, os grandes comem. O lago é uma fila.'], yes: ['yes', 'Vem até sem isca. Lambari é curioso.'], done: ['happy', '{n} centímetros. Para um lambari, é um gigante.'] },
+    acara: { say: ['Os acarás mudaram de cor esta semana.'], ask: 'Quero ver um de {cm} cm ou mais. Pesca e me mostra?', why: ['A cor diz como está a água. Minha avó olhava isso todo dia.'], yes: ['yes', 'Eles ficam no raso. Joga perto.'], done: ['happy', '{n} centímetros. Azul bem forte. A água está boa.'] },
+    tilapia: { say: ['As tilápias estão em roda. Lá no meio.'], ask: 'Quero ver uma de {cm} cm ou mais. Pesca e me mostra?', why: ['Quando elas crescem, o lago está cheio. É bom saber.'], yes: ['yes', 'Milho na ponta. E paciência.'], done: ['happy', '{n} centímetros. Cresceram. Obrigada.'] },
+    traira: { say: ['Tem uma traíra rondando o píer. Ela acha que eu não vi.'], ask: 'Quero ver uma de {cm} cm ou mais. Pesca e me mostra?', why: ['Quero saber se é a mesma do ano passado. Ela me deve uma linha.'], yes: ['yes', 'Minhoca. E mais de noite do que de dia.'], done: ['happy', '{n} centímetros. É ela. Olha a cara de quem sabe.'] },
+    carpa: { say: ['Tem uma carpa velha ali embaixo. Faz dias que não sobe.'], ask: 'Quero ver uma de {cm} cm ou mais. Pesca e me mostra?', why: ['Para saber se elas estão comendo bem. O tamanho conta.'], yes: ['yes', 'Vai com milho. Carpa gosta de milho.'], done: ['happy', '{n} centímetros. Ela está bem. Obrigada.'] },
+    piau: { say: ['Os piaus chegaram. Eles só vêm no outono.'], ask: 'Quero ver um de {cm} cm ou mais. Pesca e me mostra?', why: ['Eles vêm de longe. Quero saber se a viagem foi boa.'], yes: ['yes', 'Milho. Eles chegam com fome.'], done: ['happy', '{n} centímetros. A viagem foi boa.'] },
+    bagre: { say: ['De noite o fundo do lago se mexe. É bagre.'], ask: 'Quero ver um de {cm} cm ou mais. Pesca e me mostra?', why: ['Ninguém pergunta por eles. Eu pergunto.'], yes: ['yes', 'Só de noite. Com minhoca.'], done: ['happy', '{n} centímetros. E o bigode, inteiro. Está bem.'] },
+    menu: 'Peixe? Fala.', wait: 'Um de {cm} ou mais. Sem pressa.', waitF: 'Uma de {cm} ou mais. Sem pressa.', no: 'Tudo bem. Ele também não tem pressa.',
+    done: 'Hoje eu já vi. Amanhã eu quero ver outro.', tomorrow: 'Amanhã a feira vai querer {peixe}. Guarda.'
+};
+
 // O que aparece no pedido das missões feitas fora da conversa.
 export const ACT_LABELS = {
     water: n => `Regar ${n} quadrados`, till: n => `Arar ${n} quadrados`, harvest: n => `Colher ${n} vezes na fazenda`, eat: n => `Comer ${n} coisas da colheita`,

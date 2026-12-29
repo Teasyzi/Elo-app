@@ -4,7 +4,7 @@
 // trocar a posição do jogador, os limites e as colisões, com uma transição curta. Os prédios e a praça são
 // montados em town.js, com modelos do Blender carregados só na primeira ida.
 //
-// Na vila: praça com fogueira, feira (preço do dia), mural (encomendas da semana), moradores (E4),
+// Na vila: praça com fogueira, feira e mural (vila-feira.js), a barraca de peixe (fish-stall.js), moradores (E4),
 // Trio da Colheita na estalagem (E5), pesca no píer e memória no gazebo (E6), interiores fechados e cantinho de fotos (E9).
 // À noite as janelas acendem e a fogueira ilumina a praça; o sino toca às 6h, 12h e 18h.
 
@@ -17,17 +17,15 @@ import { createGround } from './ground.js';
 import { loadVilaAssets } from './world-assets.js';
 import { TOWN_ROADS, buildTown } from './town.js';
 import { fenceLine, fitLine, paintedText, thing, things } from './things.js';
-import { RECANTO_CROPS, recantoClockLabel } from '../../shared/recanto.js';
-import { productInfo } from '../../shared/recanto-animals.js';
-import {
-    VILA_NAME, cleanVila, recantoFeiraDay, recantoFeiraDeals, recantoFeiraPrice, recantoMuralOrders, recantoMuralWeek
-} from '../../shared/recanto-vila.js';
-import { feiraBoost } from '../../shared/recanto-perks.js';
+import { recantoClockLabel } from '../../shared/recanto.js';
+import { VILA_NAME, cleanVila, recantoFeiraDay, recantoMuralWeek } from '../../shared/recanto-vila.js';
 import { RECANTO_TRIO_DAILY_CAP } from '../../shared/recanto-trio.js';
 import { VILA_BEDS, VILA_PLACES } from '../../shared/recanto-vila-rotina.js';
 import { createVillagerTalks } from './vila-conversas.js';
 import { createVillagers } from './vila-moradores.js';
-import { balcao, barra, botao, esconder, mostrar, nota, price, pronto, receber } from './balcao.js';
+import { esconder, mostrar } from './balcao.js';
+import { createFishStall } from './fish-stall.js';
+import { createFeira } from './vila-feira.js';
 import { createVilaGames } from './vila-jogos.js';
 
 export const VILA_ORIGIN = { x: 0, z: 170 };
@@ -104,7 +102,7 @@ export function createVila(ctx) {
     group.visible = false;
     scene.add(group);
     const colliders = [];
-    let fireLight = null, photoStool = null, ground = null, water = null, town = null;
+    let fireLight = null, photoStool = null, ground = null, water = null, town = null, stall = null;
     const villagers = createVillagers({ ctx, group, origin: O, talks: () => talks });
     let built = false, loading = null, disposed = false;
 
@@ -135,6 +133,7 @@ export function createVila(ctx) {
         const keep = [...Object.values(SPOTS).map(p => [p.x, p.z, 1.2]), ...Object.values(VILA_PLACES).map(({ at }) => [...at, 0.8]), ...VILA_BEDS.map(at => [...at, 0.9])];
         town = buildTown({ group, assets, colliders, origin: O, photo: { ...SPOTS.photo, y: PHOTO_STAGE.y, stand: PHOTO_STAGE.z }, half: HALF, keep });
         photoStool = town.photoStool;
+        stall = createFishStall(group);
 
         // Mesma escala de água e madeira usada na fazenda.
         thing('Pier', { ...VILLAGE_PIER, group });
@@ -195,10 +194,6 @@ export function createVila(ctx) {
         ctx.save.vila = v;
         return v;
     };
-    const basePrice = key => (key.startsWith('prod:') ? productInfo(key)?.sellPrice : RECANTO_CROPS[key.slice(5)]?.sellPrice) || 0;
-
-    const feiraPrice = (key, day) => recantoFeiraPrice(key, basePrice(key) * feiraBoost(ctx.save), day); // com a melhoria Boa de conversa
-
     // ---------- Modais ----------
     let open = '';
     const modal = () => ctx.root.querySelector('[data-recanto="vila"]');
@@ -239,38 +234,16 @@ export function createVila(ctx) {
         if (!el) return;
         if (!open || open === 'npc') { esconder(el); return; } // a conversa tem a caixa dela (conversa.js)
         if (open === 'trio' || open === 'memory') { games.draw(open); return; }
-        const esc = ctx.escapeText, close = 'recantoVilaClose()';
-        const day = recantoFeiraDay(ctx.clockNow());
-        if (open === 'feira') {
-            const deals = recantoFeiraDeals(day), deal = k => deals[k.replace(/_gold$/, '')] || 1;
-            const info = k => (k.startsWith('prod:') ? productInfo(k) : RECANTO_CROPS[k.slice(5)]);
-            const keys = Object.keys(ctx.save.inv).filter(k => (k.startsWith('crop:') || k.startsWith('prod:')) && ctx.invCount(ctx.save, k) > 0 && basePrice(k) > 0)
-                .sort((a, b) => deal(b) - deal(a)); // ofertas do dia primeiro
-            const rows = keys.map(k => {
-                const it = info(k), n = ctx.invCount(ctx.save, k), cost = feiraPrice(k, day), m = deal(k);
-                return `<article class="caixote"><span class="e">${it.emoji.repeat(Math.min(n, 4))}<span class="placa ${m > 1 ? 'is-alta' : m < 1 ? 'is-baixa' : ''}">🪙 ${price(cost)}</span></span>
-                    <div class="ripas"><b>${esc(it.name)}</b><small>Você tem ${n}. Na caixa: 🪙 ${price(basePrice(k))}</small>${receber(`Vender ${n} por 🪙 ${price(cost * n)}`, `recantoFeiraSell('${k}')`)}</div></article>`;
-            }).join('');
-            const today = Object.entries(deals).map(([k, m]) => { const it = info(k), pct = Math.round(Math.abs(m - 1) * 100); return it ? `<span>${it.emoji} ${esc(it.name)} ${m > 1 ? `<b>+${pct}%</b>` : `<i>−${pct}%</i>`}</span>` : ''; }).join('');
-            mostrar(el, balcao({ place: 'feira', title: `Feira de ${esc(VILA_NAME)}`, sub: 'Venda aqui o que você colheu', coins: ctx.save.coins, close,
-                body: `<p class="lousa"><span>Preços de hoje</span>${today}</p>${rows ? `<div class="caixotes">${rows}</div>` : nota('Nada para vender. Traga colheitas e produtos da fazenda!')}` }));
-        } else if (open === 'mural') {
-            const v = vilaState();
-            const rows = recantoMuralOrders(v.w).map((o, i) => {
-                const have = ctx.invCount(ctx.save, o.key), got = Math.min(o.goal, v.p[i]), done = got >= o.goal, prize = `🪙 ${price(o.reward)}`;
-                return `<article class="papel"><span class="e">${o.emoji}</span><b>${o.goal}× ${esc(o.name.toLowerCase())}</b>${barra(got, o.goal)}<small>${got} de ${o.goal} entregues</small>${v.c[i] === 1 ? `${pronto('Entregue')}<small>Você ganhou ${prize}</small>`
-                    : done ? receber(`Receber ${prize}`, `recantoMuralClaim(${i})`)
-                        : `${botao(have > 0 ? `Entregar ${Math.min(have, o.goal - got)}` : 'Você não tem', `recantoMuralGive(${i})`, have <= 0)}<small>Prêmio: ${prize}</small>`}</article>`;
-            }).join('');
-            mostrar(el, balcao({ place: 'mural', title: 'Encomendas da semana', sub: 'Trocam na segunda. Dá para entregar aos poucos.', close, body: `<div class="papeis">${rows}</div>` }));
-        }
+        if (open === 'feira' || open === 'mural') mostrar(el, open === 'feira' ? feira.page() : feira.mural());
     };
-    const show = which => { open = which; ctx.sfx('open'); render(); };
+    const show = which => { open = which; if (which === 'feira') feira.open(); ctx.sfx('open'); render(); };
     const close = () => {
         const was = open;
         if (open) { open = ''; ctx.sfx('close'); if (was === 'npc') talks.stop(); games.leave(was); render(); }
         closePhoto();
     };
+
+    const feira = createFeira(ctx, { state: vilaState, el: modal, redraw: render });
 
     // Jogos da vila (vila-jogos.js): pagam até o limite do dia, somado.
     const today = () => { const v = vilaState(), day = recantoFeiraDay(ctx.clockNow()); if (v.td !== day) { v.td = day; v.tc = 0; } return v; };
@@ -288,42 +261,6 @@ export function createVila(ctx) {
         hour: () => Number(recantoClockLabel(ctx.clockNow()).slice(0, 2)), onOpen: () => { open = 'npc'; ctx.sfx('open'); render(); }, onClose: () => close()
     });
 
-    const feiraSell = key => {
-        const n = ctx.invCount(ctx.save, key);
-        if (n <= 0) return;
-        const day = recantoFeiraDay(ctx.clockNow());
-        const total = feiraPrice(key, day) * n;
-        ctx.invAdd(ctx.save, key, -n);
-        ctx.save.coins += total;
-        ctx.save.stats.earned += total;
-        ctx.progressOrder('sell', '', n);
-        ctx.sfx('sell');
-        ctx.toast(`+${total} 🪙 na feira`);
-        ctx.updateCoins(); ctx.persist(); render();
-    };
-    const muralGive = i => {
-        const v = vilaState();
-        const o = recantoMuralOrders(v.w)[i];
-        if (!o || v.c[i]) return;
-        const n = Math.min(ctx.invCount(ctx.save, o.key), o.goal - v.p[i]);
-        if (n <= 0) return;
-        ctx.invAdd(ctx.save, o.key, -n);
-        v.p[i] += n;
-        ctx.sfx(v.p[i] >= o.goal ? 'orderDone' : 'select');
-        ctx.persist(); render();
-    };
-    const muralClaim = i => {
-        const v = vilaState();
-        const o = recantoMuralOrders(v.w)[i];
-        if (!o || v.c[i] || v.p[i] < o.goal) return;
-        v.c[i] = 1;
-        ctx.save.coins += o.reward;
-        ctx.save.stats.earned += o.reward;
-        ctx.sfx('claim');
-        ctx.toast(`Encomenda entregue! +${o.reward} 🪙`);
-        ctx.updateCoins(); ctx.persist(); render();
-    };
-
     // ---------- Ações (no lugar do que a fazenda oferece) ----------
     const near = (player, s) => Math.hypot(player.x - (O.x + s.x), player.z - (O.z + s.z)) < s.r;
     const action = (player, { leave }) => {
@@ -335,8 +272,7 @@ export function createVila(ctx) {
         if (person) return talkTo(person);
         if (near(player, SPOTS.feira)) return { kind: 'vila', label: 'Feira 🧺', icon: 'ph-storefront', at: at(SPOTS.feira), run: () => show('feira') };
         if (near(player, SPOTS.mural)) {
-            const v = vilaState(), orders = recantoMuralOrders(v.w);
-            const ready = orders.filter((o, i) => !v.c[i] && v.p[i] >= o.goal).length;
+            const { ready } = feira;
             return { kind: 'vila', label: ready ? `Mural 📋 (${ready} pronta${ready > 1 ? 's' : ''})` : 'Mural da vila 📋', icon: 'ph-clipboard-text', at: at(SPOTS.mural), run: () => show('mural') };
         }
         if (near(player, SPOTS.photo)) return { kind: 'vila', label: 'Cantinho de fotos 📸', icon: 'ph-camera', at: at(SPOTS.photo), run: () => ctx.startPhoto?.(player) };
@@ -357,7 +293,7 @@ export function createVila(ctx) {
     let lastHour = -1, flick = 0;
     const update = (dt, { night, active, hour, time, player }) => {
         if (!built) return;
-        if (active) { water.update(time, night); town.update(dt, time, night, ctx.clockNow()); }
+        if (active) { water.update(time, night); town.update(dt, time, night, ctx.clockNow()); stall.update(recantoFeiraDay(ctx.clockNow())); }
         if (active) talks.signs(dt, time);
         villagers.update(dt, { active, time, player });
         if (fireLight) {
@@ -381,7 +317,7 @@ export function createVila(ctx) {
         group, colliders, farmColliders, farmGate, SPOTS, ensure, deckAt, villagers,
         get built() { return built; },
         setActive(on) { group.visible = on; if (on) villagers.replace(); (group.userData.trees || []).forEach(t => { t.visible = on; }); if (!on) close(); },
-        action, collide, update, render, close, feiraSell, muralGive, muralClaim,
+        action, collide, update, render, close, feira,
         talk: talks.box, track: talks.track, missions: talks.active, missionOf: talks.missionOf, talkTo: talks.start,
         get stage() { return talks.stage; },
         games,
@@ -401,6 +337,7 @@ export function createVila(ctx) {
             ground?.dispose();
             water?.dispose();
             town?.dispose();
+            stall?.dispose();
             games.dispose();
             villagers.dispose();
             scene.remove(group, farmGate, ...(group.userData.trees || []));

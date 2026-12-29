@@ -4,8 +4,9 @@
 //   box.open({ name, sub, color, pitch }); await box.say('texto'); const i = await box.ask('texto', [{ label, icon, note, tone }], { card });
 // Fechar no meio abandona a conversa: a promessa da fala atual nunca se resolve, e quem chamou para ali.
 
+import { esc, foto } from './balcao.js';
+
 const SPEED = 46; // letras por segundo
-const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function createTalkBox(root, { sfx }) {
     root.insertAdjacentHTML('beforeend', '<div class="conversa is-hidden" data-recanto="conversa"></div>');
@@ -42,7 +43,7 @@ export function createTalkBox(root, { sfx }) {
     const paint = () => [...el.querySelectorAll('.conversa-menu button')].forEach((b, i) => { b.classList.toggle('is-marcada', i === mark); if (i === mark) b.focus({ preventScroll: true }); });
     const menu = list => {
         answers = list;
-        $('.conversa-menu').innerHTML = (list || []).map((a, i) => `<button class="${a.tone ? `is-${a.tone}` : ''}" data-click="recantoTalkPick(${i})">${a.icon ? `<span class="e">${a.icon}</span>` : ''}<span>${esc(a.label)}${a.note ? `<small>${esc(a.note)}</small>` : ''}</span></button>`).join('');
+        $('.conversa-menu').innerHTML = (list || []).map((a, i) => `<button class="${a.tone ? `is-${a.tone}` : ''}" data-click="recantoTalkPick(${i})">${a.fish ? `<span class="e is-foto">${foto('peixe', a.fish)}</span>` : a.icon ? `<span class="e">${a.icon}</span>` : ''}<span>${esc(a.label)}${a.note ? `<small>${esc(a.note)}</small>` : ''}</span></button>`).join('');
         if (list) { mark = 0; paint(); }
     };
     const card = html => { const c = $('.conversa-cartao'); c.innerHTML = html; c.hidden = !html; };

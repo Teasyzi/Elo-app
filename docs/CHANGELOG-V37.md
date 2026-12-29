@@ -1197,3 +1197,26 @@ Programada como no desenho aprovado (`../desenhos/pesca-de-verdade.html`). Regra
 - O usuário abriu a RC22 no celular e autorizou a publicação. O arquivo da [Release RC22](https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc22) foi baixado e o SHA-256 conferiu.
 - **Publicada em 29/12/2026.** A `main` foi de `e66ee39` para `b020cf6`, e o `android-version.json` oferece a RC22 (62) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52602236181). A atualização é opcional, com versão mínima 46. Para voltar, restaure o `android-version.json` de `e66ee39` (RC21).
 - Falta saber do celular: se segurar o botão é confortável numa luta longa, a venda dos peixes e os dois pescando juntos, com contas reais.
+
+### Vender peixes (29/12/2026, pronto na branch, não publicado)
+
+Programado como no desenho aprovado (`../desenhos/vender-peixes.html`). Regras, valores e arquivos na §28.58 do `docs/RECANTO-DO-ELO.md`.
+
+- **Feira com aba de peixes.** Três peixes por dia têm preço especial (+50%, +25% e −20%). A barraca verde mostra esses peixes no gelo e a placa "Peixe do dia". Agora dá para escolher a quantidade antes de vender, também nas colheitas.
+- **Pedido da Nami.** Uma vez por dia, ela pede para ver um peixe de certo tamanho. A pessoa fica com o peixe e recebe moedas, 3 minhocas e um quarto de coração. Ela também conta qual peixe a feira vai querer amanhã.
+- **Presentear moradores com peixe.** Cada um tem seu preferido e uma fala para ele. O morador segura o peixe na conversa.
+- **Quarto papel no mural,** só de peixe.
+- **Dar o peixe para o par** na ficha de "Pesquei!", quando os dois estão a até 4 m. O peixe só sai do cesto de quem deu quando chega no cesto do par.
+- **A ficha de "Pesquei!"** avisa quando a feira paga melhor e quando o peixe serve para a Nami. A caixa de venda também avisa da feira e do mural.
+
+**Diferenças em relação ao desenho:**
+- Se o cesto do par estiver cheio ou a conexão cair, o peixe continua com quem deu, e aparece um aviso.
+- O balão do par some durante as conversas da vila. No celular ele cobria a primeira resposta.
+
+**Achado e corrigido no caminho (já estava no ar com a pesca nova):** ao pescar na margem ao lado da ferraria, o telhado tapava a tela inteira. A câmera agora escolhe o lado livre.
+
+- **Testes:** 40 novos (33 em `tests/recanto-peixaria.test.mjs` e 7 em `tests/recanto-presente.test.mjs`) e 1 a mais na pesca. Unitários 299, Worker 45 e Rules 30, todos passando.
+- **No navegador:** feira, mural, caixa de venda, Nami (pedido, peixe pequeno, peixe certo, entrega), presentes para os cinco moradores e a bota recusada. Com dois aparelhos na mesma fazenda: dar, receber, receber no meio de uma pesca, cesto cheio e par longe. Telas de 844×390, 390×844 e 1366×768.
+- **Para publicar:** o Worker vai antes da web, porque o antigo descarta a mensagem do presente. Rules não mudam.
+- **Quem estiver no APK RC22** continua jogando normalmente, mas não tem nada disto; o botão de dar o peixe não aparece para o par dele.
+- **Não conferido:** celular de verdade e contas reais.

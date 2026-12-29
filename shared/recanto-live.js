@@ -26,6 +26,13 @@ export function liveGesture({ id, kind, step, place, area, at }) {
 
 const spot = value => Array.isArray(value) && value.length === 3 && value.every(validPos);
 const within = (value, low, high) => Number.isFinite(value) && value >= low && value <= high;
+// Um peixe dado de presente. Quem recebe confere no catálogo se ele existe (cleanCatch).
+function liveGift({ id, step, place, area, fish }) {
+    if (!idShort(id) || !['give', 'got', 'no'].includes(step) || !idShort(area)) return null;
+    if (step !== 'give') return { t: 'gift', id, step, place, area };
+    return fish && idShort(fish.id) && within(fish.cm, 0, 255) && within(fish.grow, 0, 1)
+        ? { t: 'gift', id, step, place, area, fish: { id: fish.id, cm: fish.cm, grow: fish.grow } } : null;
+}
 // A linha na água. rod: qual vara. pull: a força na linha. prey: o peixe que está lutando. got e cm: o que saiu da água.
 // Aparelhos com a versão antiga não mandam rod, pull, cm nem prey, e ignoram.
 function liveFishing(value) {
@@ -64,7 +71,7 @@ export function liveMessage(message, members) {
     if (t === 'oi') {
         const look = looks(message.look);
         return message.v === LIVE_VERSION && livePlace(place, members) && look
-            ? { t, v: LIVE_VERSION, place, look, ...(message.gestures === true ? { gestures: true } : {}) } : null;
+            ? { t, v: LIVE_VERSION, place, look, ...(message.gestures === true ? { gestures: true } : {}), ...(message.gifts === true ? { gifts: true } : {}) } : null;
     }
     if (t === 'p') {
         const { x, y, z, yaw, motion } = message;
@@ -85,6 +92,7 @@ export function liveMessage(message, members) {
     }
     if (t === 'vis') return typeof message.active === 'boolean' ? { t, active: message.active } : null;
     if (t === 'g') return livePlace(place, members) ? liveGesture(message) : null;
+    if (t === 'gift') return livePlace(place, members) ? liveGift(message) : null;
     if (t === 'animals' && livePlace(place, members) && place !== 'v' && Array.isArray(message.animals) && message.animals.length <= 14) {
         const animals = message.animals.filter(a => Array.isArray(a) && a.length === 5 && typeof a[0] === 'string' && a[0].length <= 20
             && a.slice(1, 4).every(validPos) && ['idle', 'walk', 'run'].includes(a[4]));

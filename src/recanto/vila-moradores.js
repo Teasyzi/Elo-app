@@ -12,12 +12,14 @@ import { buildCharacter } from './character.js';
 import { loadCharacter } from './character-gltf.js';
 import { defaultRecantoLook } from './appearance.js';
 import { createSpray } from './fire.js';
+import { fishThing } from './fishing-water.js';
 import { thing } from './things.js';
 import { createPaths, gapTo } from './vila-caminhos.js';
 
 const RUN = 2.7, SIT_TIME = 1.2, STAND_TIME = 0.8;  // m/s e segundos
 const LINE_TIME = 3.5, FIRE_TURN = 25;              // segundos de cada fala; de quanto em quanto tempo começa um papo na fogueira
 const THOUGHT_TURN = 14, HEAR = 7.5, READ = 13;     // pensamentos; até que distância aparecem; até onde os balões são lidos
+const FISHING = { swing: 0, pitch: 52, seated: true }; // a Nami com a vara
 const NEAR = 9.5, FAR = 10.5;                       // distância da câmera (m) em que troca entre o modelo inteiro e o leve
 const { sin, cos, min, max, hypot, atan2, floor } = Math;
 const smooth = k => { const x = min(1, max(0, k)); return x * x * (3 - 2 * x); };
@@ -98,7 +100,7 @@ export function createVillagers({ ctx, group, origin, talks }) {
     line.frustumCulled = false; line.visible = false; line.userData.seeThrough = true;
     let float = null;
     const fishLine = (n, time) => {
-        const on = n.phase === 'do' && n.task === 'fish' && n.character?.rodTip?.(V);
+        const on = n.phase === 'do' && n.task === 'fish' && !n.fish && n.character?.rodTip?.(V);
         line.visible = !!on; if (float) float.visible = !!on;
         if (!on) return;
         const [bx, bz] = n.place.face, tug = max(0, sin(time * 0.42) - 0.93) * 9, by = sin(time * 2.1) * 0.02 - tug * 0.1, at = cord.attributes.position;
@@ -117,7 +119,7 @@ export function createVillagers({ ctx, group, origin, talks }) {
         n.route = paths.route(from, n.place.at);
         const { carry = null } = step[3] || {};
         n.character?.rest?.(); n.character?.carry?.(carry);
-        n.character?.rod?.(n.task === 'fish' ? { swing: 0, pitch: 52, seated: true } : null);
+        n.character?.rod?.(n.task === 'fish' ? FISHING : null);
         n.load = carry;
     };
     const drop = n => { if (n.load) { n.load = null; n.character?.carry?.(null); } };
@@ -172,11 +174,26 @@ export function createVillagers({ ctx, group, origin, talks }) {
     };
     const hush = n => { n.talk = 0; if (n.bubble) n.bubble.visible = false; };
     // Gesto de quem fala, sem largar o que tem na mão nem levantar do banco.
-    const busyHands = n => !!n.load || n.task === 'fish' && n.phase === 'do';
+    const busyHands = n => !!n.load || !!n.fish || n.task === 'fish' && n.phase === 'do';
     const gesture = (n, kind) => {
         const c = n.character; if (!c) return;
         if (busyHands(n) || c.sitting) { if (kind === 'happy' || kind === 'yes' || kind === 'wave') c.face?.express?.('happy', 1.6); if (!kind && c.sitting && !busyHands(n) && c.has?.('SitTalk')) c.act('SitTalk', { upTo: 2.2 }); return; }
         if (kind) c.setMood?.(kind); else if (c.has?.('Talk')) c.act('Talk', { upTo: 1.6 + Math.random() });
+    };
+
+    // Mostra nas mãos o peixe que ganhou: { model, cm }. null: guarda e volta ao que estava segurando.
+    const hold = (n, fish) => {
+        const c = n.character; if (!c) return;
+        if (n.fish) { group.remove(n.fish); n.fish = null; c.carry?.(n.load || null); if (n.task === 'fish') c.rod?.(FISHING); }
+        if (!fish) return;
+        c.rest?.(); c.rod?.(null); c.carry?.({ empty: true });
+        n.fish = fishThing(fish.model, fish.cm, group); n.fish.visible = false;
+    };
+    const holdFish = n => {
+        if (!n.character.hands?.(V)) V.set(n.x + origin.x + sin(n.yaw) * 0.3, n.y + 0.9, n.z + origin.z + cos(n.yaw) * 0.3);
+        group.worldToLocal(V);
+        n.fish.position.set(V.x + sin(n.yaw) * 0.11, V.y + 0.04, V.z + cos(n.yaw) * 0.11);
+        n.fish.rotation.y = n.yaw + n.fish.userData.face; n.fish.visible = true;
     };
 
     // ---------- Encontros, fogueira e pensamentos ----------
@@ -235,7 +252,9 @@ export function createVillagers({ ctx, group, origin, talks }) {
         if (p) {
             // Na conversa com quem joga: para, larga a ferramenta e vira. Sentada ou pescando, fica como está.
             if (!n.heard) { n.heard = true; hush(n); if (!busyHands(n) && !c.sitting) c.rest?.(); }
-            if (!c.sitting && n.task !== 'fish') want = atan2(p.x - origin.x - n.x, p.z - origin.z - n.z);
+            const you = atan2(p.x - origin.x - n.x, p.z - origin.z - n.z), lens = atan2(eye.x - origin.x - n.x, eye.z - origin.z - n.z);
+            if (!c.sitting && n.fish) want = turnTo(you, lens, 0.6); // mostra o peixe para quem está vendo
+            else if (!c.sitting) want = n.task !== 'fish' ? you : n.phase === 'do' ? faceOf(n.place) : null;
             n.left = 0.5; n.beat = 0;
         } else {
             n.heard = false;
@@ -282,6 +301,7 @@ export function createVillagers({ ctx, group, origin, talks }) {
         c.group.rotation.y = n.yaw; c.group.position.set(n.x, n.y, n.z);
         const run = speed > 2;
         c.update(dt, moving, moving ? (run ? 1 : min(1, speed / 1.5)) : 0, { gait: run ? 'run' : 'walk', speed, airborne: false });
+        if (n.fish) holdFish(n);
         // Nome, sinal e balão acompanham a cabeça de quem senta.
         n.tag.position.y = 2.03 + n.person.tall - 0.44 * k;
         if (n.talk > 0) { n.talk -= dt; n.pop = min(1, (n.pop || 0) + dt * 7); const s = 0.6 + 0.4 * smooth(n.pop); n.bubble.scale.set(BUBBLE.metres * s, BUBBLE.metres * BUBBLE.h / BUBBLE.w * s, 1); n.bubble.visible = n.talk > 0 && far < READ; } else if (n.bubble) n.bubble.visible = false;
@@ -324,7 +344,7 @@ export function createVillagers({ ctx, group, origin, talks }) {
     };
 
     return {
-        list, load, update, gesture,
+        list, load, update, gesture, hold,
         // Depois que a praça está pronta: canteiros, toco da pescaria e a grade dos caminhos.
         build({ colliders, half, road }) {
             VILA_BEDS.forEach(([x, z], k) => {

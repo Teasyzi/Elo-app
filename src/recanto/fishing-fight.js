@@ -61,3 +61,10 @@ export const fightAngle = (f, angle, home, dt, blocked) => {
     if (Math.abs(off) > WIDE) f.swing = -Math.sign(off);
     return next;
 };
+
+// De que lado das costas a câmera fica: o de sempre (1) ou o outro (-1), quando um telhado ou uma parede tapa a pessoa.
+// shot: { x, z (para onde olha), back, side, pitch, dist }; clear({ x, y, z }): dá para ver a pessoa desse lugar?
+export function openSide({ x, z, back, side, pitch, dist }, clear) {
+    const eye = s => { const a = back + Math.PI + side * s; return { x: x + Math.sin(a) * Math.cos(pitch) * dist, y: Math.sin(pitch) * dist + 1, z: z + Math.cos(a) * Math.cos(pitch) * dist }; };
+    return clear(eye(1)) || !clear(eye(-1)) ? 1 : -1;
+}

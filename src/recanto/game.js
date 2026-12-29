@@ -16,7 +16,8 @@ import { loadCharacter, setCharacterLight, setClothingMotionEnabled } from './ch
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { balcao, barra, esconder, mostrar, nota, receber, titulo } from './balcao.js';
 import { createFishing } from './fishing.js';
-import { WORM_KEY, catchList, wormsFound } from '../../shared/recanto-fishing.js';
+import { WORM_KEY, addCatch, catchList, wormsFound } from '../../shared/recanto-fishing.js';
+import { fishNews } from '../../shared/recanto-peixaria.js';
 import { createHudFx } from './hud-fx.js';
 import { closeRecantoShowcase, openRecantoShowcase } from './showcase.js';
 import { defaultRecantoLook, lookFromAvatar } from './appearance.js';
@@ -47,13 +48,13 @@ import { loadPartnerFarm, sendVisitHelp, testFarmState, watchPartnerFarm, watchV
 import { RECANTO_CARE_BOOST, RECANTO_VISIT_LIMITS, applyVisits, canCareWater, refusedGifts, visitDoneText, visitSummaryText } from '../../shared/recanto-visits.js';
 import { createMailbox } from './mailbox.js';
 import { FARM_GATE, PHOTO_STAGE, VILA_ORIGIN, VILA_SPAWN, createVila } from './vila.js';
-import { VILA_NAME } from '../../shared/recanto-vila.js';
+import { VILA_NAME, recantoFeiraDay } from '../../shared/recanto-vila.js';
 import { createPartnerNotification } from '../notifications/center.js';
 import { toolCells, toolNow, waterMax } from '../../shared/recanto-tools.js';
 import { productInfo } from '../../shared/recanto-animals.js';
 import { saleList } from '../../shared/recanto-sale.js';
 import {
-    COMPANY_RANGE, RECANTO_LUCKY, RECANTO_SPRINKLER, companyShift, companyStep, doubleChance, energyMax, perkValue, soilBoost, sprinklerLeft, walkBoost
+    COMPANY_RANGE, RECANTO_LUCKY, RECANTO_SPRINKLER, companyShift, companyStep, doubleChance, energyMax, feiraBoost, perkValue, soilBoost, sprinklerLeft, walkBoost
 } from '../../shared/recanto-perks.js';
 import { FIELD_LEVELS, RECANTO_ADUBO, cellInRects, unlockedFieldRects } from '../../shared/recanto-farm.js';
 import { createGround, setGroundSeason } from './ground.js';
@@ -69,6 +70,7 @@ import { createRecantoLive, simulatedRecantoLive } from './live.js';
 import { VISIT_ALONE, attachRecantoLive } from './live-ui.js';
 import { attachLiveFarm } from './live-farm.js';
 import { createPairGestures } from './live-gestures.js';
+import { createFishGifts } from './live-gifts.js';
 import { createCouple } from './couple.js';
 import { poseCouple } from './partner-pose.js';
 import { BENCH_HANDS } from './live-player.js';
@@ -1007,7 +1009,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     });
     // Akai Ville (bloco E3): a vila fica na mesma cena, longe; o portão está no fim da estrada principal.
     let worldAssets = null, inVila = false, vilaBusy = false;
-    let liveView = null, gestures = null, liveAnimalsStop = null;
+    let liveView = null, gestures = null, fishGifts = null, liveAnimalsStop = null;
     let lastLivePlace = '', livePosition = null, lastAnimalsAt = -Infinity;
     let photoMode = null, photoReturn = null, startPhotoMode = () => {}, closePhotoMode = () => {};
     const vila = createVila({
@@ -1032,9 +1034,19 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (!wormTold) { wormTold = true; toast('Achou minhoca! Ela serve de isca no lago'); }
     };
     let wormTold = false;
+    const mateName = () => getLive()?.state.profile?.name || partner?.name || 'Seu amor';
+    // O peixe que veio do par vai para o meu cesto, onde quer que eu esteja. false: não coube.
+    const fishFromMate = got => {
+        const own = ownFarm(), { worth } = addCatch(own.inv, got, { gift: true });
+        if (!worth) return false;
+        keepOwn();
+        const { feira } = fishNews({}, got, { worth }, recantoFeiraDay(clockNow()), feiraBoost(own));
+        fishing.receive(got, mateName(), { worth, feira }, getLive().state.position);
+        return true;
+    };
     // Pesca (fishing.js): no lago da fazenda e no da vila, do píer ou da margem.
     const fishing = createFishing({
-        root, scene, camera, player, sfx, fx, burst, toast, get cam() { return cam; }, camBase: () => camBase, leaveFace: () => leaveFaceView(),
+        root, scene, camera, player, sfx, fx, burst, toast, get cam() { return cam; }, camBase: () => camBase, clear: eye => seenFrom(eye), leaveFace: () => leaveFaceView(),
         waters: [
             { ...POND, place: 'farm', boat: { x: POND.x + 1.1, z: POND.z + 1, r: 1.15 }, deck: p => pierHeight(FARM_PIER, p.x, p.z), here: () => !inVila && !house.inside },
             { x: VILA_ORIGIN.x - 11, z: VILA_ORIGIN.z + 15, rx: 4.2, rz: 4.2, place: 'vila', boat: { x: VILA_ORIGIN.x - 12.4, z: VILA_ORIGIN.z + 16, r: 1.2 }, deck: p => vila.deckAt(p), here: () => inVila }
@@ -1051,7 +1063,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             };
         },
         own: ownFarm, keep: keepOwn, energy: () => energyNow(ownFarm()), spendEnergy: n => spendEnergy(n, ownFarm()),
-        caught() { if (!visiting) vila.track('fish'); }, coinsChanged() { if (!visiting) updateCoins(); }
+        caught(got, done) { if (!visiting) vila.track('fish'); return fishNews(ownFarm().inv, got, done, recantoFeiraDay(clockNow()), feiraBoost(ownFarm())); },
+        mate: () => (fishGifts?.near ? mateName() : ''), give: got => fishGifts?.give(got) ?? Promise.resolve(false), coinsChanged() { if (!visiting) updateCoins(); }
     });
     farmDecor = createFarmDecor({
         scene, root, getSave: () => save, persist, toast, sfx, makeProp, staticMeshes, sharedEdit,
@@ -2060,17 +2073,24 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     // postes e coisas baixas não contam.
     const camRay = new THREE.Raycaster();
     const camDir = new THREE.Vector3(), camFrom = new THREE.Vector3(), occBox = new THREE.Box3();
-    let occluders = [], occludersAge = Infinity, camReach = Infinity;
+    let occluders = [], solids = [], occludersAge = Infinity, camReach = Infinity; // solids: também os telhados e enfeites em que a câmera não para
     const shown = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
     const refreshOccluders = () => {
-        occluders = [];
+        occluders = []; solids = [];
         scene.traverse(o => {
-            if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.userData.character || o.userData.crop || o.userData.glass || o.userData.seeThrough || o.isSprite) return;
+            if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.userData.character || o.userData.crop || o.userData.glass || o.isSprite) return;
             occBox.setFromObject(o);
             const tall = occBox.max.y - occBox.min.y >= 1.1 && occBox.max.y >= 1.5;
             const wide = Math.max(occBox.max.x - occBox.min.x, occBox.max.z - occBox.min.z) >= 0.8;
-            if (tall && wide) occluders.push(o);
+            if (tall && wide) (o.userData.seeThrough ? solids : occluders).push(o);
         });
+    };
+    // Dá para ver a pessoa desse lugar? (a pesca escolhe o lado da câmera)
+    const seenFrom = eye => {
+        if (occludersAge === Infinity) { occludersAge = 0; refreshOccluders(); }
+        camFrom.set(player.x, 1.1, player.z); camDir.set(eye.x, eye.y, eye.z).sub(camFrom);
+        camRay.far = camDir.length() + 0.4; camRay.set(camFrom, camDir.normalize());
+        return !camRay.intersectObjects([...occluders, ...solids], false).some(h => shown(h.object));
     };
     const keepCameraClear = (dt, lookY) => {
         if ((occludersAge += dt) > 4) { occludersAge = 0; refreshOccluders(); }
@@ -2784,6 +2804,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const bindLive = () => {
         gestures?.dispose();
         gestures = null;
+        fishGifts?.dispose();
+        fishGifts = null;
         liveAnimalsStop?.();
         liveAnimalsStop = null;
         animals.applyPositions(null);
@@ -2794,8 +2816,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (live && !live.simulated) {
             gestures = createPairGestures({
                 live, position: () => livePosition, onChange: () => liveView?.render(), notice: toast, busy: menuOpen,
-                name: () => live.state.profile?.name || partner?.name || 'Seu amor', fits: couple.fits, onEnd: couple.ended
+                name: mateName, fits: couple.fits, onEnd: couple.ended
             });
+            fishGifts = createFishGifts({ live, position: () => livePosition, receive: fishFromMate });
             liveAnimalsStop = live.listen((state, message) => {
                 if (visiting && message.t === 'animals' && message.place === getLivePlace()) animals.applyPositions(message.animals);
                 else if (!state.active || !state.online || state.profile?.place !== getLivePlace()) animals.applyPositions(null);
@@ -3232,9 +3255,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         tourStep,
         endTour,
         toggleFreeLook() { setFreeLook(!freeLook); },
-        feiraSell: key => vila.feiraSell(key),
-        muralGive: i => vila.muralGive(i),
-        muralClaim: i => vila.muralClaim(i),
+        feira: vila.feira,
         talkNext: () => vila.talk.next(),
         talkPick: i => vila.talk.pick(i),
         vilaGames: vila.games,
@@ -3255,6 +3276,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             carryFreeLook = travel && (freeLook || freeLookBack); // atravessar o portal não sai da câmera livre
             cancelAnimationFrame(raf);
             gestures?.dispose();
+            fishGifts?.dispose();
             liveAnimalsStop?.();
             liveFarm?.dispose();
             liveFarm = null;
@@ -3423,6 +3445,7 @@ window.recantoFishClose = () => G?.fishing.box.close();
 window.recantoFishBait = id => G?.fishing.box.bait(id);
 window.recantoFishRod = level => G?.fishing.box.rod(level);
 window.recantoFishLeave = () => G?.fishing.leave();
+window.recantoFishGive = () => G?.fishing.give();
 window.recantoSaleClose = () => G?.saleBox.close();
 window.recantoSaleToggle = key => G?.saleBox.toggle(key);
 window.recantoSaleStep = (key, by) => G?.saleBox.step(key, by);
@@ -3434,9 +3457,11 @@ window.recantoExchangeConfirm = () => G?.exchangeConfirm();
 window.recantoExchangeRetry = () => G?.exchangeRetry();
 window.recantoRetrySave = () => G?.retrySave();
 window.recantoClaimOrder = i => G?.claimOrder(i);
-window.recantoFeiraSell = key => G?.feiraSell(key);
-window.recantoMuralGive = i => G?.muralGive(i);
-window.recantoMuralClaim = i => G?.muralClaim(i);
+window.recantoFeiraTab = tab => G?.feira.show(tab);
+window.recantoFeiraStep = (key, by) => G?.feira.step(key, by);
+window.recantoFeiraSell = key => G?.feira.sell(key);
+window.recantoMuralGive = i => G?.feira.give(i);
+window.recantoMuralClaim = i => G?.feira.claim(i);
 window.recantoTalkNext = () => G?.talkNext();
 window.recantoTalkPick = i => G?.talkPick(i);
 window.recantoTalkClose = () => G?.vilaClose();

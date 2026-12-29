@@ -2,20 +2,20 @@
 // segurar e soltar lança (quanto mais tempo, mais longe), tocar quando a boia afunda fisga, e na luta segurar puxa.
 // Os peixes nadam no lago o tempo todo: a sombra que chega na boia é o peixe que sai da água, e o personagem mostra ele na mão.
 // phase: 'off' → 'stance' (de vara na mão) → 'aim' → 'cast' → 'wait' → 'bite' → 'fight' → 'land' → 'show'; 'reel' recolhe
-// a linha vazia e 'lost' é quando o peixe escapa. No inverno, a boia abre um buraco no gelo e a luta é nele.
+// a linha vazia e 'lost' é quando o peixe escapa. 'gift' é o peixe que veio do par, na mão de quem ganhou. No inverno, a boia abre um buraco no gelo e a luta é nele.
 //
 // Quem é quem: shared/recanto-fishing.js (peixes, iscas, varas, cesto), fishing-shoal.js (os peixes nadando), fishing-fight.js
 // (a luta), fishing-line.js (vara e linha), fishing-water.js (o que se vê na água), fishing-ui.js (telas), live-fishing.js (o par).
 
 import * as THREE from 'three';
 import {
-    FISH_ENERGY, RECANTO_BAITS, RECANTO_RODS, ROD_KEY, addCatch, castSpot, inWater, openWater, pickJunk, rodLevel, useBait
+    FISH_ENERGY, RECANTO_BAITS, RECANTO_RODS, ROD_KEY, addCatch, castSpot, giveCatch, inWater, openWater, pickJunk, rodLevel, useBait
 } from '../../shared/recanto-fishing.js';
 import { price } from './balcao.js';
-import { fightAngle, fightStep, newFight } from './fishing-fight.js';
+import { fightAngle, fightStep, newFight, openSide } from './fishing-fight.js';
 import { createFishingLine, createRodBend } from './fishing-line.js';
 import { createShoal } from './fishing-shoal.js';
-import { createFishUi } from './fishing-ui.js';
+import { catchCard, createFishUi, giftCard } from './fishing-ui.js';
 import { SURFACE, clearWater, createWaterMarks, fishShadow, fishThing, onWater, sizeShadow } from './fishing-water.js';
 import { snowLevel } from './painted.js';
 import { thing } from './things.js';
@@ -28,7 +28,8 @@ const between = (a, b) => a + random() * (b - a);
 const turn = (from, to) => atan2(sin(to - from), cos(to - from));
 
 // ctx: { root, scene, camera, player, waters: [{ x, z, rx, rz, place, deck(p), boat, here() }], cam, camBase(), sfx, fx, burst, toast, world(),
-//   paused(), allowed(), own() (quem joga: inv, coins), keep() (gravar), energy(), spendEnergy(n), caught(), coinsChanged(), leaveFace() }
+//   paused(), allowed(), own() (quem joga: inv, coins), keep() (gravar), energy(), spendEnergy(n), caught(peixe, done) (o que a ficha conta: fishNews),
+//   mate() (o nome do par, se dá para dar o peixe para ele agora), give(peixe) (promessa: chegou?), coinsChanged(), leaveFace() }
 export function createFishing(ctx) {
     const { root, scene, camera, player, sfx, fx, burst, toast, own } = ctx;
     const group = new THREE.Group(); scene.add(group);
@@ -94,18 +95,21 @@ export function createFishing(ctx) {
     const ahead = d => ({ x: player.x + player.dir.x * d, z: player.z + player.dir.z * d });
     const toward = (at, k) => ({ x: mix(player.x, at.x, k), z: mix(player.z, at.z, k) });
     // A câmera desce para trás da pessoa. shot: para onde olha, de que lado (side), altura (pitch) e distância (zoom).
-    const look = (dt, { x, z, back = yaw(), side = 0.52, pitch = 0.46, zoom = 0.4, quick }) => {
-        const { cam } = ctx, base = ctx.camBase(), low = atan2(base.y, base.z), wide = camera.aspect > 1.2;
+    const SHOT = { side: 0.52, pitch: 0.46, zoom: 0.4 }, far = zoom => zoom * (camera.aspect > 1.2 ? 1 : 1.35);
+    let flip = 1; // de que lado das costas ela fica: muda se um telhado tapar a pessoa
+    const pickSide = () => { const { y, z } = ctx.camBase(); flip = openSide({ ...ahead(1.7), ...SHOT, back: yaw(), dist: hypot(y, z) * far(SHOT.zoom) }, ctx.clear); };
+    const look = (dt, { x, z, back = yaw(), side = SHOT.side, pitch = SHOT.pitch, zoom = SHOT.zoom, quick }) => {
+        const { cam } = ctx, base = ctx.camBase(), low = atan2(base.y, base.z);
         view ??= { old: { yaw: cam.tYaw, pitch: cam.tPitch, zoom: cam.tZoom }, x: player.x, z: player.z };
-        const k = 1 - exp(-dt * 4), want = turn(cam.yaw, back + PI + side);
+        const k = 1 - exp(-dt * 4), want = turn(cam.yaw, back + PI + side * flip);
         view.x = mix(view.x, x, k); view.z = mix(view.z, z, k);
         cam.tYaw = cam.yaw + want * (quick || abs(want) > 0.5 ? 1 : 0.5);
-        cam.tPitch = pitch - low; cam.tZoom = zoom * (wide ? 1 : 1.35);
+        cam.tPitch = pitch - low; cam.tZoom = far(zoom);
     };
     const leaveView = () => { if (!view) return; const { cam } = ctx, { old } = view; cam.tYaw = cam.yaw + turn(cam.yaw, old.yaw); cam.tPitch = old.pitch; cam.tZoom = old.zoom; view = null; };
 
     // ---------- Passos ----------
-    const go = (next, more = {}) => { phase = next; t = 0; Object.assign(run, more); ui.phase(next); };
+    const go = (next, more = {}) => { phase = next; t = 0; Object.assign(run, more); ui.phase(next === 'gift' ? 'show' : next); };
     const drop = key => { if (run[key]) group.remove(run[key]); run[key] = null; };
     const tidy = () => {
         player.char?.carry?.(null);
@@ -114,13 +118,13 @@ export function createFishing(ctx) {
         drop('object'); drop('leap'); shoal?.list.forEach(f => { f.leaping = false; }); shoal?.calm();
         run = {};
     };
-    const stance = () => { const again = ['show', 'lost', 'fight'].includes(phase); tidy(); if (again) face(home); faceWater(); held = false; go('stance'); };
+    const stance = () => { const again = ['show', 'gift', 'lost', 'fight'].includes(phase); tidy(); if (again) face(home); faceWater(); pickSide(); held = false; go('stance'); };
     const leave = () => { if (phase === 'off') return; tidy(); held = false; go('off'); player.char?.rod?.(null); leaveView(); };
     const start = () => {
         const lake = lakeside(); if (!lake || phase !== 'off') return;
         water = lake; stock(lake); ctx.leaveFace();
         if (!lake.deck?.(player)) face(atan2(lake.x - player.x, lake.z - player.z));
-        go('stance'); sfx('select');
+        pickSide(); go('stance'); sfx('select');
         tell('start', 'Segure o botão para lançar e solte na distância que quiser');
     };
     const wait = () => { const heavy = random() < 0.08; go('wait', { fish: null, heavy, until: heavy ? between(4, 7) : between(1.6, 4.2) / RECANTO_BAITS[ui.bait].call, blip: 0.6 }); };
@@ -157,10 +161,34 @@ export function createFishing(ctx) {
     // Na mão: vai para o cesto e para o álbum.
     const show = () => {
         const done = addCatch(own().inv, run.got, { free: run.free });
-        spendBait(); ctx.caught(run.got); ctx.keep();
-        line.visible = false; go('show', { back: ctx.cam.yaw }); ui.card(run.got, done, run.free);
-        burst({ x: player.x, z: player.z }, 'harvest', 1.2); player.char?.setMood?.('happy'); sfx('claim');
+        const news = ctx.caught(run.got, done), mate = done.worth && run.got.cm ? ctx.mate() : ''; // a bota e a concha não dá para dar
+        spendBait(); ctx.keep();
+        line.visible = false; go('show', { back: ctx.cam.yaw, mate, until: mate ? 8 : 4.2 }); ui.card(catchCard(run.got, done, { free: run.free, news, mate }));
+        cheer();
     };
+    const cheer = () => { burst({ x: player.x, z: player.z }, 'harvest', 1.2); player.char?.setMood?.('happy'); sfx('claim'); };
+    // Dá para o par o peixe que está na mão. Só sai do cesto quando chega no dele.
+    const give = async () => {
+        if (phase !== 'show' || !run.mate) return;
+        const now = run, { got, mate } = now;
+        now.mate = ''; now.until = Infinity; ui.giving(); player.char?.act?.('Interact', { speed: 1.2 });
+        const arrived = await ctx.give(got);
+        if (arrived) { giveCatch(own().inv, got); ctx.keep(); }
+        const here = run === now && phase === 'show';
+        if (here) now.until = t + (arrived ? 3.6 : 2);
+        if (!arrived) toast('Não deu para entregar agora. O peixe continua no seu cesto.');
+        else if (!here) toast(`${mate} adorou o presente!`);
+        else { drop('object'); ui.card(giftCard(got, { name: mate, given: true })); player.char?.setMood?.('happy'); sfx('claim'); }
+    };
+    // Ganhou um peixe do par: vem da mão dele para a sua. more: { worth, feira } para a ficha. at: onde o par está.
+    const receive = (got, name, more, at) => {
+        if (!['off', 'stance'].includes(phase) || ctx.paused() || !ctx.allowed() || !player.char?.rod) { toast(`${name} deu um presente para você: ${got.name.toLowerCase()} de ${got.cm} cm`); sfx('claim'); return; }
+        const fishing = phase === 'stance';
+        water = ctx.waters.find(w => w.here()) || ctx.waters[0]; home = yaw(); held = false; ctx.leaveFace();
+        go('gift', { got, fishing, until: 4.2, back: ctx.cam.yaw, object: fishThing(got.model, got.cm, group) });
+        run.object.position.set(at.x, 1, at.z); ui.card(giftCard(got, { name, ...more })); cheer();
+    };
+    const putAway = () => { if (phase !== 'gift' || run.fishing) stance(); else leave(); };
 
     // ---------- O botão ----------
     const press = () => {
@@ -170,7 +198,7 @@ export function createFishing(ctx) {
             if (run.fish?.state === 'near') { shoal.scare(run.fish, 2.4); splash(bob); sfx('plop'); fx.float(bob, 'Cedo demais!', 'info', { y: 0.6 }); wait(); } // beliscava, ainda não era a hora
             else { shoal.calm(); from.copy(bob); go('reel', { fish: null }); sfx('plop'); }
         } else if (phase === 'bite') hook();
-        else if (phase === 'show' && t > 0.5) stance();
+        else if ((phase === 'show' || phase === 'gift') && t > 0.5) putAway();
     };
     const release = () => {
         if (!held) return;
@@ -287,15 +315,17 @@ export function createFishing(ctx) {
         },
         show(dt, time, deck) {
             // Vira para a câmera com o peixe nas mãos.
-            const { object } = run, now = yaw() + turn(yaw(), ctx.cam.yaw - 0.35) * (1 - exp(-dt * 7));
-            face(now); player.char.carry?.({ empty: true });
+            const { object, back } = run, now = yaw() + turn(yaw(), ctx.cam.yaw - 0.35) * (1 - exp(-dt * 7));
+            face(now); player.char.carry?.(object ? { empty: true } : null);
             if (t > 0.12 && player.char.hands?.(hand)) hand.set(hand.x + sin(now) * 0.11, hand.y + 0.04, hand.z + cos(now) * 0.11); else hand.set(player.x + sin(now) * 0.4, deck + 0.9, player.z + cos(now) * 0.4);
-            object.position.lerp(hand, 1 - exp(-dt * 16)); object.rotation.set(0, now + object.userData.face, t < 1 ? sin(t * 30) * 0.22 * (1 - t) : 0);
-            object.scale.setScalar(object.userData.size * (1 + 0.1 * smooth(t * 5)));
-            const { back } = run;
-            if (t > 4.2) stance();
+            if (object) {
+                object.position.lerp(hand, 1 - exp(-dt * (phase === 'gift' ? 7 : 16))); object.rotation.set(0, now + object.userData.face, t < 1 ? sin(t * 30) * 0.22 * (1 - t) : 0);
+                object.scale.setScalar(object.userData.size * (1 + 0.1 * smooth(t * 5)));
+            }
+            if (t > run.until) putAway();
             return { free: true, shot: { x: player.x, z: player.z, back: back + PI, side: 0, pitch: 0.3, zoom: 0.27, quick: true } };
         },
+        gift: (dt, time, deck) => steps.show(dt, time, deck),
         lost() { if (t > 1) stance(); return { pitch: REST + 20 * (1 - smooth(t / 0.4)) }; }
     };
 
@@ -309,6 +339,7 @@ export function createFishing(ctx) {
         if (ctx.paused()) return;
         t += dt; if (held) holdT += dt;
         const drawn = phase, pose = steps[phase](dt, time, water.deck?.(player) || 0) || {};
+        if (phase === 'off') return; // o presente já foi guardado
         aim.swing = pose.swing || 0; aim.pitch = pose.pitch ?? REST + sin(time * 1.7) * 1.2; aim.level = rodLevel(own().inv); aim.pull = pose.pull || 0;
         player.char.rod(phase === 'show' || pose.free ? null : aim);
         bend = mix(bend, pose.bend || 0, 1 - exp(-dt * 16));
@@ -349,11 +380,11 @@ export function createFishing(ctx) {
     const button = (kind, label, at, icon = 'ph-fish') => ({ kind, label, icon, at, visitOk: true, anim: null, run() {} }); // quem aperta é onDown/onKey
     const cents = value => Math.round(value * 100) / 100;
     return {
-        update, leave,
-        // O personagem não anda: o direcional só mira (steer). walkAway: andar com a linha parada guarda a vara.
-        get grab() { return !['off', 'stance', 'wait'].includes(phase); },
+        update, leave, give, receive,
+        // O personagem não anda: o direcional só mira (steer). walkAway: andar com a linha parada guarda a vara (ou o peixe que ganhou).
+        get grab() { return !['off', 'stance', 'wait'].includes(phase) && !(phase === 'gift' && t > 1.2); },
         set steer(x) { steer = x; },
-        walkAway() { if (phase === 'stance' || phase === 'wait') leave(); },
+        walkAway() { if (['stance', 'wait', 'gift'].includes(phase)) leave(); },
         get center() { return view; },
         get busy() { return phase !== 'off'; },
         // Perto da água, oferece pescar. null: nada a ver com pesca aqui.

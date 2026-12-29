@@ -93,10 +93,11 @@ test('Durable Object real recebe presença, carimba o remetente e substitui a se
         const second = await connect('beto');
         assert.equal((await next(second, 'ready')).peer, true);
         assert.equal((await next(first, 'peer')).online, true);
-        first.send({ t: 'oi', v: LIVE_VERSION, place: 'f:ana', look: { body: 'f' }, uid: 'beto', gestures: true });
+        first.send({ t: 'oi', v: LIVE_VERSION, place: 'f:ana', look: { body: 'f' }, uid: 'beto', gestures: true, gifts: true });
         const hello = await next(second, 'oi');
         assert.equal(hello.uid, 'ana');
         assert.equal(hello.gestures, true, 'o par sabe que este aparelho conhece os gestos');
+        assert.equal(hello.gifts, true, 'e que sabe receber peixe');
         first.send({ t: 'a', place: 'f:ana', area: 'outside', name: 'Wave' });
         first.send({ t: 'a', place: 'f:ana', area: 'outside', name: 'Hoe' });
         assert.equal((await next(second, 'a')).name, 'Hoe');
@@ -118,6 +119,14 @@ test('Durable Object real recebe presença, carimba o remetente e substitui a se
         // Fora do cômodo em que a pessoa está, com gesto desconhecido ou sem o lugar combinado, nada chega ao par.
         const gesture = { t: 'g', id: 'errado', place: 'f:ana', area: 'p1', kind: 'hug', step: 'ask' };
         for (const wrong of [{ area: 'outside' }, { kind: 'tapa' }, { step: 'yes' }, { place: 'f:beto' }]) first.send({ ...gesture, ...wrong });
+        // O peixe de presente vai e a resposta volta, só entre os dois no mesmo lugar.
+        const gift = { t: 'gift', id: 'peixe-1', place: 'f:ana', area: 'p1', step: 'give', fish: { id: 'dourado', cm: 53, grow: 0.5 } };
+        for (const wrong of [{ area: 'outside' }, { place: 'f:beto' }, { fish: { id: 'dourado', cm: 53, grow: 9 } }]) first.send({ ...gift, ...wrong });
+        first.send(gift);
+        assert.deepEqual(await next(second, 'gift'), { ...gift, uid: 'ana' });
+        second.send({ ...gift, step: 'got' });
+        assert.deepEqual(await next(first, 'gift'), { t: 'gift', id: 'peixe-1', place: 'f:ana', area: 'p1', step: 'got', uid: 'beto' });
+        assert.equal(second.queue.some(message => message.t === 'gift'), false);
         for (const name of ['Yes', 'No', 'Dance']) first.send({ t: 'a', place: 'f:ana', area: 'outside', name });
         first.send({ t: 'vem', id: 'convite-teste', place: 'f:ana' });
         assert.equal((await next(second, 'vem')).id, 'convite-teste');

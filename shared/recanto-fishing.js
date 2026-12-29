@@ -1,21 +1,22 @@
 // Pesca do Recanto (src/recanto/fishing.js): quem mora em cada lago, iscas, varas e o que vai para o cesto.
 // size: tamanho em cm. prize: moedas de um peixe médio. weight: chance. night: quantas vezes mais comum fica de noite.
+// fem: "uma tilápia", "um lambari".
 // when: { night, season (0 primavera a 3 inverno), place ('farm' ou 'vila') }: só aparece assim. deep: só no meio do lago.
 export const RECANTO_CATCH = [
     { id: 'lambari', name: 'Lambari', emoji: '🐟', model: 'FishLambari', size: [8, 15], prize: 15, weight: 24 },
     { id: 'acara', name: 'Acará', emoji: '🐠', model: 'FishAcara', size: [12, 22], prize: 20, weight: 20 },
-    { id: 'tilapia', name: 'Tilápia', emoji: '🐟', model: 'FishTilapia', size: [18, 34], prize: 25, weight: 18 },
-    { id: 'traira', name: 'Traíra', emoji: '🐟', model: 'FishTraira', size: [25, 45], prize: 30, weight: 14, night: 3 },
-    { id: 'carpa', name: 'Carpa', emoji: '🐠', model: 'FishCarpa', size: [30, 60], prize: 40, weight: 14 },
+    { id: 'tilapia', name: 'Tilápia', fem: true, emoji: '🐟', model: 'FishTilapia', size: [18, 34], prize: 25, weight: 18 },
+    { id: 'traira', name: 'Traíra', fem: true, emoji: '🐟', model: 'FishTraira', size: [25, 45], prize: 30, weight: 14, night: 3 },
+    { id: 'carpa', name: 'Carpa', fem: true, emoji: '🐠', model: 'FishCarpa', size: [30, 60], prize: 40, weight: 14 },
     { id: 'dourado', name: 'Dourado', emoji: '🐠', model: 'FishDourado', size: [35, 70], prize: 60, weight: 10 },
     { id: 'piau', name: 'Piau', emoji: '🐟', model: 'FishPiau', size: [20, 38], prize: 35, weight: 18, when: { season: 2 } },
-    { id: 'truta', name: 'Truta', emoji: '🐟', model: 'FishTruta', size: [25, 50], prize: 45, weight: 18, when: { season: 3 } },
+    { id: 'truta', name: 'Truta', fem: true, emoji: '🐟', model: 'FishTruta', size: [25, 50], prize: 45, weight: 18, when: { season: 3 } },
     { id: 'bagre', name: 'Bagre', emoji: '🐟', model: 'FishBagre', size: [30, 65], prize: 45, weight: 16, when: { night: true } },
     { id: 'tucunare', name: 'Tucunaré', emoji: '🐠', model: 'FishTucunare', size: [35, 70], prize: 65, weight: 12, when: { season: 1, night: false } },
     { id: 'pintado', name: 'Pintado', emoji: '🐟', model: 'FishPintado', size: [60, 110], prize: 110, weight: 8, when: { night: true }, deep: true },
     { id: 'pirarucu', name: 'Pirarucu', emoji: '🐉', model: 'FishPirarucu', size: [90, 160], prize: 250, weight: 2.5, when: { place: 'vila' } },
-    { id: 'bota', name: 'Bota velha', emoji: '🥾', model: 'FishBoot', prize: 5, weight: 0 },
-    { id: 'concha', name: 'Concha dourada', emoji: '🐚', model: 'FishShell', prize: 80, weight: 0 }
+    { id: 'bota', name: 'Bota velha', fem: true, emoji: '🥾', model: 'FishBoot', prize: 5, weight: 0 },
+    { id: 'concha', name: 'Concha dourada', fem: true, emoji: '🐚', model: 'FishShell', prize: 80, weight: 0 }
 ];
 export const RECANTO_FISH = RECANTO_CATCH.filter(fish => fish.size);
 const catchOf = id => RECANTO_CATCH.find(fish => fish.id === id);
@@ -104,9 +105,10 @@ const writeCatch = (inv, id, { n, sum, best }) => {
     const value = best + BEST * (n + FULL * sum);
     if (value > 0) inv[fishKey(id)] = value; else delete inv[fishKey(id)];
 };
-// free: voltou para o lago. Conta no álbum, mas não vai para o cesto.
-export const addCatch = (inv, got, { free = false } = {}) => {
-    const had = readCatch(inv, got.id), cm = Math.min(BEST - 1, got.cm || 0), full = had.n >= FULL - 1, worth = free || full ? 0 : fishValue(got);
+// free: voltou para o lago. Conta no álbum, mas não vai para o cesto. gift: ganhou de presente. Vai para o cesto, mas o recorde
+// é de quem pescou.
+export const addCatch = (inv, got, { free = false, gift = false } = {}) => {
+    const had = readCatch(inv, got.id), cm = gift ? 0 : Math.min(BEST - 1, got.cm || 0), full = had.n >= FULL - 1, worth = free || full ? 0 : fishValue(got);
     writeCatch(inv, got.id, { n: had.n + (free || full ? 0 : 1), sum: had.sum + worth, best: Math.max(had.best, cm) });
     return { worth, full, fresh: cm > 0 && !had.best, record: had.best > 0 && cm > had.best };
 };
@@ -118,6 +120,20 @@ export const takeCatch = (inv, id, n) => {
     const coins = catchTotal(inv, id, n);
     writeCatch(inv, id, { n: has.n - n, sum: has.sum - coins, best: has.best });
     return coins;
+};
+// Tira do cesto este peixe, pelo valor dele (o que foi dado para o par). O recorde fica.
+export const giveCatch = (inv, got) => {
+    const has = readCatch(inv, got.id);
+    if (!has.n) return false;
+    writeCatch(inv, got.id, { n: has.n - 1, sum: has.n === 1 ? 0 : Math.max(0, has.sum - fishValue(got)), best: has.best });
+    return true;
+};
+// Um peixe que chegou pela sala ao vivo: só vale se existe e se o tamanho combina com ele. Devolve o peixe limpo, ou null.
+export const cleanCatch = raw => {
+    const fish = catchOf(raw?.id), { cm, grow } = raw || {};
+    if (!fish || !Number.isFinite(grow) || grow < 0 || grow > 1) return null;
+    const right = fish.size ? Math.round(fish.size[0] + (fish.size[1] - fish.size[0]) * grow) === cm : cm === 0 && grow === 0.5;
+    return right ? { id: fish.id, name: fish.name, model: fish.model, cm, grow } : null;
 };
 export const catchList = inv => RECANTO_CATCH.map(fish => ({ id: fish.id, name: fish.name, ...readCatch(inv, fish.id) })).filter(item => item.n > 0);
 

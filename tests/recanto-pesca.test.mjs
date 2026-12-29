@@ -6,7 +6,8 @@ import {
     FISH_ENERGY, RECANTO_BAITS, RECANTO_CATCH, RECANTO_FISH, RECANTO_RODS, ROD_KEY, WORM_KEY, addCatch, baitAppeal, baitCount, catchList,
     fishHint, fishKey, fishLives, fishValue, fishWeight, inWater, openWater, pickFish, pickJunk, readCatch, rodLevel, takeCatch, useBait, wormsFound
 } from '../shared/recanto-fishing.js';
-import { fightAngle, fightStep, newFight } from '../src/recanto/fishing-fight.js';
+import { MURAL_FISH_KEY, NAMI_KEY } from '../shared/recanto-peixaria.js';
+import { fightAngle, fightStep, newFight, openSide } from '../src/recanto/fishing-fight.js';
 import { DEEP, createShoal } from '../src/recanto/fishing-shoal.js';
 import { tacklePages } from '../src/recanto/fishing-ui.js';
 import { migrateFarmState, newFarmState } from '../src/recanto/farm-model.js';
@@ -176,6 +177,7 @@ test('a fazenda salva guarda peixes, iscas e vara, dentro do limite das Rules', 
     Object.keys(RECANTO_PRODUCTS).forEach(id => { farm.inv['prod:' + id] = 2; });
     ['egg', 'milk', 'wool', 'mayo', 'cheese', 'cloth'].forEach(id => { farm.inv[`prod:${id}_gold`] = 1; });
     ['racao', 'adubo', 'adubo_sorte', 'aspersor'].forEach(id => { farm.inv['item:' + id] = 3; });
+    farm.inv[NAMI_KEY] = farm.inv[MURAL_FISH_KEY] = 1; // o pedido da Nami e o papel de peixe do mural
     assert.deepEqual(migrateFarmState(JSON.parse(JSON.stringify(farm))).inv, farm.inv);
     assert.ok(Object.keys(farm.inv).length <= 64, `${Object.keys(farm.inv).length} itens: passou do limite das Rules`);
 });
@@ -345,6 +347,16 @@ test('na luta, o peixe dá a volta no barco em vez de passar por dentro dele', (
         assert.ok(inside < 30, `entrou no barco por ${inside} quadros saindo de ${start}`);
         assert.ok(Math.abs(angle) < 1.2, 'não dá a volta no lago inteiro');
     }
+});
+
+test('a câmera da pesca fica do lado que não tem telhado nem parede na frente', () => {
+    const shot = { x: 2, z: 3, back: 0.4, side: 0.52, pitch: 0.46, dist: 3.5 }, seen = [];
+    assert.equal(openSide(shot, eye => { seen.push(eye); return true; }), 1, 'livre: o lado de sempre');
+    const [eye] = seen, angle = shot.back + Math.PI + shot.side;
+    assert.ok(Math.abs(Math.hypot(eye.x - shot.x, eye.z - shot.z) - 3.5 * Math.cos(0.46)) < 1e-9);
+    assert.ok(Math.abs(Math.sin(angle) * (eye.x - shot.x) + Math.cos(angle) * (eye.z - shot.z) - 3.5 * Math.cos(0.46)) < 1e-9, 'atrás da pessoa, para o lado');
+    assert.equal(openSide(shot, at => at.x !== eye.x), -1, 'telhado de um lado: vai para o outro');
+    assert.equal(openSide(shot, () => false), 1, 'fechado dos dois lados: fica no de sempre');
 });
 
 test('sem nada na frente, o peixe vai e volta na frente da pessoa', () => {

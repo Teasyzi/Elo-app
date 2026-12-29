@@ -1376,3 +1376,33 @@ Também saem a bota velha (🪙 5) e a concha dourada (🪙 80). Um peixe vale d
 - **O Worker precisa ser publicado antes da web:** o antigo descarta esses campos e não conhece os peixes novos.
 - **Quem joga na RC21** vê a vara, a linha e a boia do par, mas não as espécies novas.
 - **Modelos:** seis peixes e duas varas em `scripts/blender/tools.py` (`tools.glb` foi de 257 para 363 KB). Fotos das janelas em `public/recanto/fotos/` (`peixe-*`, `vara-*`), feitas por `scripts/recanto-fotos.js`.
+
+### 28.58 · Vender peixes: feira, Nami, presentes, mural e o par (29/12/2026)
+
+Desenho aprovado em `../desenhos/vender-peixes.html`. Na branch, ainda não publicado.
+
+| O quê | Regra |
+|---|---|
+| Feira | três peixes por dia: +50%, +25% e −20%; os outros pagam o valor da caixa. O peixe do dia não repete na mesma semana. Só entram peixes que dá para pescar na estação, nunca o pirarucu |
+| Pedido da Nami | um por dia. O tamanho pedido fica a 40% entre o menor e o maior da espécie. Só vale peixe pescado depois de aceitar. Paga 40 + 2 × o valor médio do peixe, 3 minhocas e ¼ de coração. O peixe continua no cesto |
+| Preferidos | Lina: acará e concha. Téo: tilápia. Nami: carpa. Ivo: lambari e bota velha. Cora: traíra e concha. A bota só o Ivo aceita; os outros recusam e ela volta para o cesto |
+| Mural | o quarto papel, trocado na segunda. Paga 3 vezes o valor médio dos peixes pedidos |
+| Dar para o par | os dois no mesmo lugar, a até 4 m. O recorde e o álbum continuam de quem pescou |
+
+A feira, a Nami e o mural saem do dia ou da semana: são iguais para os dois do casal.
+
+| Arquivo | O que tem |
+|---|---|
+| `shared/recanto-peixaria.js` | todas as regras acima |
+| `shared/recanto-vila-falas.js` | falas de presente e da Nami (`FISH_GIFT_LINES`, `NAMI_FISH_LINES`) |
+| `src/recanto/vila-feira.js` | a feira e o mural (saíram de `vila.js`) |
+| `src/recanto/vila-peixes.js` | a conversa da Nami e a resposta ao presente |
+| `src/recanto/fish-stall.js` | o gelo, os peixes e a placa da barraca |
+| `src/recanto/live-gifts.js` | o presente entre os dois aparelhos |
+| `src/recanto/balcao.js` | `passo` e `segurar`: o − e o + usados pela feira e pela caixa de venda |
+
+- **O que grava:** `item:pedido_nami` e `item:mural_peixe`, um número cada, em `inv`. As versões antigas guardam sem conhecer, e as Rules não mudam. Com tudo o que existe hoje, o inventário cabe nas 64 chaves (há teste).
+- **O presente pela sala ao vivo:** `{ t: 'gift', step: 'give' | 'got' | 'no' }`. Quem dá espera até 4 s pela resposta e só então tira o peixe do cesto. Quem recebe confere o peixe no catálogo, com o tamanho batendo com o crescimento, e não conta o mesmo pedido duas vezes. O aparelho avisa que sabe receber com `gifts: true` no `oi`; sem isso, o botão não aparece.
+- **Se a resposta se perder** depois de o par guardar o peixe, os dois ficam com ele. Foi a escolha para nunca sumir com um peixe.
+- **Quem recebe no meio de uma pesca** vê só um aviso, sem perder a luta.
+- **Câmera da pesca:** `openSide` (em `fishing-fight.js`) troca o lado quando um telhado ou uma parede tapa a pessoa. `seenFrom` (em `game.js`) olha também os telhados, em que a câmera normal não para.

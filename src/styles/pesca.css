@@ -21,6 +21,13 @@
 .pesca-ficha small{margin-top:.2rem;font-size:.78rem;font-weight:600;color:#4a677c}
 .pesca-ficha em{justify-self:start;margin-bottom:.25rem;padding:.15rem .6rem;border-radius:99px;background:#0e7490;color:#fff;font-size:.74rem;font-weight:800;font-style:normal}
 .pesca-ficha em.is-recorde{background:#b45309}
+.pesca-ficha em.is-nami{background:#0369a1}.pesca-ficha em.is-presente{background:#be185d}
+.pesca-ficha small.is-nami{color:#0b5a85;font-weight:800}.pesca-ficha small.is-feira{color:#14602c;font-weight:800}
+.pesca-ficha small+small{margin-top:0}
+.pesca-ficha button{justify-self:start;display:flex;align-items:center;gap:.45rem;min-height:2.75rem;margin-top:.5rem;padding:.4rem 1rem;border:0;border-radius:.85rem;background:#be185d;color:#fff;font:inherit;font-size:.95rem;font-weight:800;box-shadow:0 .2rem 0 #831343;cursor:pointer;pointer-events:auto}
+.pesca-ficha button:active{transform:translateY(.14rem);box-shadow:none}
+.pesca-ficha button:disabled{opacity:.6}
+.pesca-ficha button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
 
 .balcao.is-pesca{--ink:#0d3b55;--soft:#3d6076;--tab:#0e7490;--w:46rem;background:linear-gradient(180deg,#d8eff7,#b9e0ee)}
 .is-pesca .balcao-top>b{left:32%;right:32%;bottom:.55rem;height:1.5rem;border:.45rem solid #0e5d78;border-bottom:0;border-radius:1rem 1rem 0 0}

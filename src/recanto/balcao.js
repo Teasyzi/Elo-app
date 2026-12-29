@@ -6,6 +6,7 @@
 const FOTOS = `${import.meta.env?.BASE_URL || '/'}recanto/fotos/`;
 export const foto = (grupo, id) => `<img src="${FOTOS}${grupo}-${id}.webp" alt="" decoding="async">`;
 
+export const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const price = n => Number(n).toLocaleString('pt-BR');
 const svg = (box, inner, more = '') => `<svg viewBox="${box}" ${more}>${inner}</svg>`;
 const stretch = 'preserveAspectRatio="none"';
@@ -70,6 +71,31 @@ export const pronto = text => `<span class="balcao-pronto"><i class="ph-bold ph-
 export const abas = (list, now, fn) => `<nav class="balcao-nav">${list.map(([id, label, icon]) => `<button class="${id === now ? 'is-active' : ''}" ${id === now ? 'aria-current="page"' : ''} data-click="${fn}('${id}')">${icon ? `<i class="ph-fill ${icon}"></i>` : ''}<span>${label}</span></button>`).join('')}</nav>`;
 export const titulo = (text, note = '') => `<h3><b>${text}</b>${note ? `<span>${note}</span>` : ''}</h3>`;
 export const barra = (now, goal) => `<div class="balcao-barra" role="img" aria-label="${now} de ${goal}"><i style="width:${Math.round(Math.min(1, now / goal) * 100)}%"></i></div>`;
+// − quantos +: o par de botões que escolhe a quantidade. fn(chave, quanto) é a função da janela.
+export const passo = (key, n, { name, low = 0, high, fn }) => {
+    const step = (by, sign, label, off) => `<button data-click="${fn}('${key}', ${by})" data-by="${by}" aria-label="${label} ${name}" ${off ? 'disabled' : ''}>${sign}</button>`;
+    return `<div class="passo">${step(-1, '−', 'Menos', n <= low)}<output>${price(n)}</output>${step(1, '+', 'Mais', n >= high)}</div>`;
+};
+// Segurar o − ou o + continua contando, cada vez mais rápido. Os botões ficam dentro de quem tem data-key.
+// step(chave, quanto) muda e devolve se deu. Devolve a função que solta (a janela fechou).
+const HOLD_MS = 380, REPEAT_MS = 90, FAST_AFTER = 12; // depois de 12 passos, vai de 5 em 5
+export const segurar = (el, root, step) => {
+    let hold = null, held = false;
+    const release = () => { clearTimeout(hold); hold = null; };
+    el.addEventListener('pointerdown', e => {
+        release(); held = false;
+        const button = e.target.closest?.('[data-by]');
+        if (!button || button.disabled || e.button > 0) return;
+        const { key } = button.closest('[data-key]').dataset, by = Number(button.dataset.by);
+        let steps = 0;
+        const again = () => { held = true; hold = step(key, by * (++steps > FAST_AFTER ? 5 : 1)) ? setTimeout(again, REPEAT_MS) : null; };
+        hold = setTimeout(again, HOLD_MS);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(type, release);
+    // Quem segurou já mudou a quantidade: o clique que vem ao soltar não conta mais um. (detail 0 é o teclado.)
+    el.addEventListener('click', e => { if (held && e.detail) e.stopPropagation(); held = false; }, true);
+    return release;
+};
 // Alcance de uma ferramenta: os quadrados da plantação que ela pega de uma vez.
 export const alcance = cells => `<span class="balcao-alcance" aria-hidden="true">${Array.from({ length: 25 }, (_, i) => `<i class="${cells.includes(i) ? 'is-on' : ''}"></i>`).join('')}</span>`;
 
