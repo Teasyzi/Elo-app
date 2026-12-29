@@ -1172,7 +1172,7 @@ Programado como no desenho aprovado (`../desenhos/gestos-do-casal.html`).
 - **Publicada em 29/12/2026.** A `main` foi de `e3b7c49` para `7d24e26`, e o `android-version.json` oferece a RC21 (61) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52576312163). A atualização é opcional, com versão mínima 46. Para voltar, restaure o `android-version.json` de `50953ca` (RC20).
 - Falta saber do celular: os gestos com os dois juntos, com contas reais, e se a tela trava no primeiro gesto na vila.
 
-### Pesca de verdade (29/12/2026, na branch, ainda não publicada)
+### Pesca de verdade (29/12/2026, publicada na web)
 
 Programada como no desenho aprovado (`../desenhos/pesca-de-verdade.html`). Regras, tabela de peixes e arquivos na §28.57 do `docs/RECANTO-DO-ELO.md`.
 
@@ -1184,5 +1184,7 @@ Programada como no desenho aprovado (`../desenhos/pesca-de-verdade.html`). Regra
 - **Achado nos testes e corrigido antes de publicar:** a queda da sala ao vivo interrompia a pesca da visita, e o peixe passava por dentro do barco.
 - **Testes:** 35 em `tests/recanto-pesca.test.mjs`. Unitários 258, Worker 45 e Rules 30, todos passando. No navegador: píer e margem, os dois lagos, gelo, sem energia, sem isca, linha arrebentada, barco no caminho, dois dedos, teclado, perda de foco, compra de vara, venda, minhocas ao arar e colher, dois aparelhos na mesma fazenda com queda da sala no meio da luta, e telas de 667×375, 844×390 e 1366×768.
 - **Custo no notebook:** a luta usa cerca de 0,6 ms de conta por quadro, contra 0,3 ms parado.
-- **Para publicar:** Worker primeiro, depois a web. Rules não mudam.
-- **Não conferido:** celular de verdade, contas reais e o APK.
+- **Publicada em 29/12/2026 com o ok do usuário,** nesta ordem: Worker `f2c7e069-429f-4b82-94e2-a986a041b7db` e depois a web (`main` de `7d24e26` para `e66ee39`, [deploy](https://github.com/Teasyzi/Elo-app/actions/runs/52599813721)). O Worker vai antes porque o antigo descarta os dados novos da luta e não conhece os peixes novos. Rules não mudaram. Os arquivos no ar são iguais aos do build testado, com o modelo e as fotos. Cache do Service Worker: `elo-v37-0-rc1-6b3fb896`.
+- **Para voltar atrás,** a web volta antes (`git push --force origin 7d24e26:main`) e depois o Worker (`npx wrangler rollback 3c5b5d68-3a66-468d-80a6-e54479901f64`). Os peixes, as iscas e a vara continuam guardados na fazenda, mas só voltam a aparecer com a versão nova.
+- **O APK RC21 não tem a pesca nova.** Quem está nele vê a vara, a linha e a boia do par, mas não as espécies novas.
+- **Não conferido:** celular de verdade e contas reais.
