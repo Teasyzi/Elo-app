@@ -69,8 +69,9 @@ import { createRecantoLive, simulatedRecantoLive } from './live.js';
 import { VISIT_ALONE, attachRecantoLive } from './live-ui.js';
 import { attachLiveFarm } from './live-farm.js';
 import { createPairGestures } from './live-gestures.js';
-import { posePairCharacter } from './partner-pose.js';
-import { easeBetween, handSlot, hugSlot, HUG_DURATION } from './pair-motion.js';
+import { createCouple } from './couple.js';
+import { poseCouple } from './partner-pose.js';
+import { BENCH_HANDS } from './live-player.js';
 import { liveTileProof } from '../../shared/recanto-live-farm.js';
 import { LIVE_EMOTES_ENABLED } from '../../shared/recanto-live.js';
 
@@ -182,21 +183,22 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         <div class="recanto-chip recanto-fps is-hidden" data-recanto="fps">-- fps</div>
         ${visiting ? `<div class="recanto-visit-banner"><b>Visitando a fazenda de ${escapeText(visit.ownerName || 'seu amor')} 💗</b><small>${VISIT_ALONE}</small></div>` : ''}
         <div class="recanto-live-top" data-live="hud" hidden>
-            <button type="button" data-live="toggle" aria-expanded="false" aria-controls="recanto-live-controls"><span class="live-face" data-live="face" aria-hidden="true"></span></button>
+            <button type="button" data-live="toggle" aria-expanded="false" aria-controls="recanto-live-controls"><span class="live-face" data-live="face" aria-hidden="true"></span><i class="live-heart ph-fill ph-heart" aria-hidden="true"></i></button>
             <div id="recanto-live-controls" class="live-card" data-live="card" role="group" aria-label="Ações com o par" hidden>
                 <p class="live-status" data-live="status" aria-live="polite"></p>
                 <p data-live="note" hidden></p>
-                ${LIVE_EMOTES_ENABLED ? `<div data-live="gestures" hidden>
-                    <button type="button" data-gesture-kind="hands"><i class="ph-bold ph-handshake" aria-hidden="true"></i>Mãos dadas</button>
-                    <button type="button" data-gesture-kind="dance"><i class="ph-bold ph-music-notes" aria-hidden="true"></i>Dançar</button>
-                    <button type="button" data-gesture-kind="hug"><i class="ph-bold ph-heart" aria-hidden="true"></i>Abraçar</button>
-                    <button type="button" data-gesture="yes" hidden>Aceitar gesto</button>
-                    <button type="button" data-gesture="end" hidden>Cancelar</button>
-                </div>` : ''}
+                <div data-live="gestures" hidden>
+                    <button type="button" data-gesture-kind="hug"><span aria-hidden="true">🤗</span>Abraçar</button>
+                    <button type="button" data-gesture-kind="kiss"><span aria-hidden="true">😘</span>Beijar</button>
+                    <button type="button" data-gesture-kind="dance"><span aria-hidden="true">💃</span>Dançar</button>
+                    <button type="button" data-gesture-kind="hands"><span aria-hidden="true">🤝</span>Mãos dadas</button>
+                </div>
                 <button type="button" data-live="join">Entrar</button>
                 <button type="button" data-live="invite">Convidar</button>
             </div>
         </div>
+        <div class="recanto-live-wait" data-live="wait" role="status" hidden><b></b><button type="button" data-gesture="end">Cancelar</button></div>
+        <div class="recanto-live-ask" data-live="ask" role="alertdialog" aria-label="Convite do seu par" hidden><span class="live-face" aria-hidden="true"></span><b></b><button type="button" data-gesture="end">Agora não</button><button type="button" data-gesture="yes">Aceitar</button></div>
         <div class="recanto-settings is-hidden" data-recanto="settings"></div>
         <div class="recanto-joystick" data-recanto="joystick"><div class="recanto-joystick-knob"></div></div>
         <div class="recanto-hotbar" data-recanto="hotbar"></div>
@@ -1005,7 +1007,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     // Akai Ville (bloco E3): a vila fica na mesma cena, longe; o portão está no fim da estrada principal.
     let worldAssets = null, inVila = false, vilaBusy = false;
     let liveView = null, gestures = null, liveAnimalsStop = null;
-    let lastLivePlace = '', livePosition = null, lastAnimalsAt = -Infinity, localDance = false;
+    let lastLivePlace = '', livePosition = null, lastAnimalsAt = -Infinity;
     let photoMode = null, photoReturn = null, startPhotoMode = () => {}, closePhotoMode = () => {};
     const vila = createVila({
         scene, lambert, root, sfx, toast, invAdd, invCount, persist, escapeText, makeInstanced,
@@ -1716,6 +1718,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const rawAction = () => {
         if (!player.char) return { label: '', disabled: true };
         if (farmDecor.active) return { label: '', disabled: true };
+        const pairAction = couple.action();
+        if (pairAction) return pairAction;
         if (animals.chasing && !house.inside && !inVila) return animals.chaseAction(player);
         if (seat) return { kind: 'house', label: 'Levantar', icon: 'ph-person-simple', visitOk: true, anim: null, at: seat.hint || { x: seat.x, z: seat.z }, run: () => standUp() };
         const fish = fishing.action();
@@ -2147,6 +2151,13 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         player.char?.lie?.(false); player.char?.sit?.(false);
         rest.end();
     };
+    // A energia de quem joga, com o que os móveis e os gestos marcam nela. null na visita sem o dono, que não mostra energia.
+    const ownEnergy = () => {
+        if (visiting && !liveFarm?.joined) return null;
+        const own = ownResources();
+        const mark = stats => { Object.assign(own.stats, stats); if (visiting) mySaver?.touch(); else persist(); };
+        return { now: energyNow(own), max: energyMax(own), slept: own.stats.slept, stats: own.stats, add: gainEnergy, mark, keep: () => mark({ slept: Date.now() }) };
+    };
     // Móveis da casa: sentar, deitar e dormir (house-rest.js).
     const mateAtHome = () => {
         const state = getLive()?.state, p = state?.position, place = getLivePlace();
@@ -2155,14 +2166,13 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const rest = createHouseRest({
         root, house, player, cam, fx, toast, sfx, speed, sitOn, standUp, mate: mateAtHome,
         getSeat: () => seat, side: () => pairSide(), mateName: () => partner?.name || 'Seu amor',
-        energy: () => {
-            if (visiting && !liveFarm?.joined) return null;
-            const own = ownResources();
-            return {
-                now: energyNow(own), max: energyMax(own), slept: own.stats.slept, add: gainEnergy,
-                keep: () => { own.stats.slept = Date.now(); if (visiting) mySaver?.touch(); else persist(); }
-            };
-        }
+        energy: ownEnergy
+    });
+    // Gestos do casal: abraço, beijo, dança e mãos dadas (couple.js).
+    const couple = createCouple({
+        player, cam, fx, toast, sfx, deck, step: stepOnGround, energy: ownEnergy, walkSpeed: WALK_SPEED, leaveFace: () => leaveFaceView(),
+        basePitch: () => Math.atan2(camBase.y, camBase.z), minPitch: () => lowestPitch(), side: () => pairSide(), gestures: () => gestures,
+        partner: () => liveView?.samplePartner() ?? getLive()?.state.position
     });
     let carryKey = '';
     const updateCarry = () => {
@@ -2232,7 +2242,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const camBase = CAMERA_OFFSET.clone();
     let lastNight = false;
     const lookTarget = new THREE.Vector3();
-    let pairRenderPose = null;
+    const lowestPitch = stage => house.inside && !stage?.out ? 0.8 : 0.1; // dentro de casa a câmera não desce até as paredes
     const update = (dt, time) => {
         farmDecor.update();
         let ix = input.x, iz = input.z;
@@ -2241,55 +2251,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         let mx = ix * cy + iz * sy, mz = -ix * sy + iz * cy;
         let len = Math.hypot(mx, mz);
         if (tour) { mx = mz = 0; len = 0; }
-        const remote = getLive()?.state.position;
-        let paired = gestures?.current;
-        if (paired && (traveling || paired.kind === 'dance' && len > 0.15)) {
-            gestures.release();
-            paired = null;
-        }
-        const partnerFrame = paired ? liveView?.samplePartner() ?? remote : remote;
-        const pairAge = paired ? performance.now() - paired.since : 0;
-        pairRenderPose = null;
-        let placedByPair = false, pairStep = 0, pairYaw;
-        if (paired && partnerFrame && !seat && !tour && !traveling) {
-            if (paired.kind === 'hug' || paired.kind === 'hands' && !paired.leader) {
-                const beforeX = player.x, beforeZ = player.z;
-                if (paired.kind === 'hug') {
-                    const { local, other } = paired.start;
-                    const slot = hugSlot(local, other, pairAge, paired.leader);
-                    const remoteSlot = hugSlot(other, local, pairAge, !paired.leader);
-                    pairRenderPose = { ...partnerFrame, yaw: remoteSlot.yaw, walking: remoteSlot.walking };
-                    stepOnGround(player, slot.x - player.x, slot.z - player.z);
-                    stepOnGround(pairRenderPose, remoteSlot.x - partnerFrame.x, remoteSlot.z - partnerFrame.z);
-                    pairYaw = slot.yaw;
-                } else {
-                    const slot = handSlot(partnerFrame, pairSide());
-                    const blend = 1 - Math.exp(-dt * 14);
-                    // A posição segue a mesma amostra que desenha quem guia, sem uma segunda camada de atraso.
-                    const dx = slot.x - player.x, dz = slot.z - player.z;
-                    const joined = pairAge > 520 && Math.hypot(dx, dz) < 0.32;
-                    const fraction = joined ? 1 : blend;
-                    stepOnGround(player, dx * fraction, dz * fraction);
-                    pairYaw = slot.yaw;
-                    pairRenderPose = partnerFrame;
-                }
-                placedByPair = true;
-                pairStep = Math.hypot(player.x - beforeX, player.z - beforeZ);
-                player.dir.set(Math.sin(pairYaw), 0, Math.cos(pairYaw));
-                mx = mz = len = 0;
-            } else if (paired.kind === 'dance') {
-                const dx = partnerFrame.x - player.x, dz = partnerFrame.z - player.z;
-                const distance = Math.hypot(dx, dz);
-                if (distance > 0.1) player.dir.set(dx / distance, 0, dz / distance);
-                const delta = Math.max(-0.13, Math.min(0.13, (distance - 1.1) * dt * 6));
-                if (distance > 0.1 && !deck()) {
-                    player.x += player.dir.x * delta;
-                    player.z += player.dir.z * delta;
-                    collide();
-                }
-                mx = mz = len = 0;
-            }
-        }
+        const pair = couple.move(dt, len > 0.15, !!(seat || tour || traveling || photoMode)), placedByPair = !!pair && !pair.leads;
+        if (placedByPair) { mx = mz = 0; len = 0; }
         if (seat) {
             // Sentado: mexer o joystick/teclado levanta.
             if (len > 0.15 && !menuOpen()) standUp();
@@ -2300,12 +2263,12 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         rest.update(dt);
         if (traveling && !leaving && !traveling.step(dt) && !leaving) traveling = null;
         if (visiting && (helpTimer += dt) > 10) { helpTimer = 0; flushHelp(); }
-        const moving = (placedByPair ? pairStep > dt * 0.12 : len > 0.15) && !!player.char && !menuOpen() && !traveling;
+        const moving = (placedByPair ? pair.walk : len > 0.15) && !!player.char && !menuOpen() && !traveling;
         // Só a direção do joystick importa (um toquinho na borda anda devagar); a velocidade vem do modo.
-        const gait = running() && !paired ? 'run' : 'walk';
+        const gait = running() && !pair ? 'run' : 'walk';
         const k = len >= 0.35 ? 1 : 0.6;
-        const speedNow = placedByPair ? Math.min(WALK_SPEED * 1.5, pairStep / dt)
-            : (gait === 'run' ? RUN_SPEED : WALK_SPEED) * k * (paired || visiting ? 1 : walkBoost(save));
+        const speedNow = placedByPair ? pair.speed
+            : (gait === 'run' ? RUN_SPEED : WALK_SPEED) * k * (pair || visiting ? 1 : walkBoost(save));
         if (moving && !placedByPair) {
             if (cam.face) leaveFaceView();
             mx /= len; mz /= len;
@@ -2331,36 +2294,16 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             const stretch = airborne ? 1 + Math.max(0, player.vy) * 0.025 * soft : 1 - Math.sin(squash * Math.PI) * 0.14 * soft;
             const base = g.userData.baseScale || (g.userData.baseScale = g.scale.x);
             g.scale.set(base / Math.sqrt(stretch), base * stretch, base / Math.sqrt(stretch));
-            g.position.set(player.x, player.y + seatLift + deck(), player.z);
+            g.position.set(player.x, player.y + seatLift + deck() + (pair?.lift || 0), player.z);
             const targetRot = Math.atan2(player.dir.x, player.dir.z);
             let diff = targetRot - g.rotation.y;
             diff = Math.atan2(Math.sin(diff), Math.cos(diff));
             g.rotation.y += diff * Math.min(1, dt * 14);
-            if (paired?.kind === 'hands' && !paired.leader && pairYaw !== undefined && pairAge > 520) g.rotation.y = pairYaw;
-            const dancing = paired?.kind === 'dance';
-            if (dancing !== localDance) {
-                if (dancing) player.char.act?.('Dance', { loop: true, keep: true });
-                else player.char.rest?.();
-                localDance = dancing;
-            }
-            player.char.update(dt, moving, k, { gait, speed: speedNow, airborne });
-            if (paired?.kind === 'hands' && paired.leader && partnerFrame) {
-                const slot = handSlot({ x: player.x, z: player.z, yaw: g.rotation.y }, -pairSide());
-                const settle = easeBetween(0, 570, pairAge);
-                pairRenderPose = {
-                    ...partnerFrame,
-                    yaw: partnerFrame.yaw + Math.atan2(Math.sin(slot.yaw - partnerFrame.yaw), Math.cos(slot.yaw - partnerFrame.yaw)) * settle,
-                    motion: moving ? 'walk' : 'idle'
-                };
-                stepOnGround(pairRenderPose, (slot.x - partnerFrame.x) * settle, (slot.z - partnerFrame.z) * settle);
-            }
-            if (paired?.kind === 'hug' && pairRenderPose) {
-                pairRenderPose.motion = pairRenderPose.walking && pairAge < HUG_DURATION ? 'walk' : 'idle';
-            }
-            const handsOnBench = LIVE_EMOTES_ENABLED && seat?.id === 'lake-bench' && partnerFrame?.bench && partnerFrame.place === getLivePlace();
-            if (paired?.kind === 'hands' || paired?.kind === 'hug' || handsOnBench) {
-                posePairCharacter(player.char, pairRenderPose || partnerFrame, paired?.kind || 'hands', paired);
-            }
+            if (pair?.yaw !== undefined) g.rotation.y = Math.atan2(Math.sin(pair.yaw), Math.cos(pair.yaw));
+            player.char.update(dt, moving, k, { gait, speed: speedNow, airborne, paired: !!pair });
+            couple.pose(dt, moving, speedNow);
+            const beside = LIVE_EMOTES_ENABLED && seat?.id === 'lake-bench' ? getLive()?.state.position : null;
+            if (beside?.bench && beside.place === getLivePlace()) poseCouple(player.char, BENCH_HANDS, livePosition, beside, false);
             const live = getLive();
             if (live) {
                 const place = getLivePlace(), area = getLiveArea();
@@ -2388,14 +2331,14 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         blob.position.set(player.x, 0.02 + (photoMode ? PHOTO_STAGE.y : deck()), player.z);
         blob.scale.setScalar(1 - Math.min(0.5, player.y * 0.6));
 
-        const stage = houseStage(dt), ft = stage || tour?.focus || (photoMode ? { x: photoMode.centerX, z: player.z } : player);
+        const stage = houseStage(dt), ft = stage || tour?.focus || (photoMode ? { x: photoMode.centerX, z: player.z } : couple.center || player);
         focus.lerp(lookTarget.set(ft.x, 0, ft.z), 1 - Math.exp(-dt * (tour ? 2.6 : 6)));
         if (tour || steps) placeTourPin();
         // Dentro de casa a câmera sobe (vista de cima); a troca é suave.
         camBase.lerp(house.inside && !stage?.out ? HOUSE_CAMERA : CAMERA_OFFSET, 1 - Math.exp(-dt * 5));
         // Câmera livre: altura (pitch) e distância em volta do personagem, indo até os alvos com suavidade.
         const basePitch = Math.atan2(camBase.y, camBase.z), baseDist = Math.hypot(camBase.y, camBase.z);
-        const minPitch = house.inside && !stage?.out ? 0.8 : 0.1, maxPitch = 1.38;
+        const minPitch = lowestPitch(stage), maxPitch = 1.38;
         cam.tPitch = Math.max(minPitch - basePitch, Math.min(maxPitch - basePitch, cam.tPitch));
         const ease = 1 - Math.exp(-dt * 10);
         if (photoMode) photoLens(ease, basePitch, baseDist);
@@ -2842,16 +2785,17 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         liveFarm = null;
         const live = getLive();
         if (live && !live.simulated) {
-            if (LIVE_EMOTES_ENABLED) {
-                gestures = createPairGestures({ live, position: () => livePosition, onChange: () => liveView?.render(), notice: toast });
-            }
+            gestures = createPairGestures({
+                live, position: () => livePosition, onChange: () => liveView?.render(), notice: toast, busy: menuOpen,
+                name: () => live.state.profile?.name || partner?.name || 'Seu amor', fits: couple.fits, onEnd: couple.ended
+            });
             liveAnimalsStop = live.listen((state, message) => {
                 if (visiting && message.t === 'animals' && message.place === getLivePlace()) animals.applyPositions(message.animals);
                 else if (!state.active || !state.online || state.profile?.place !== getLivePlace()) animals.applyPositions(null);
             });
         }
         liveView = live ? attachRecantoLive({
-            live, scene, host, camera, root, partner, toast, shadows: applyShadowFlags,
+            live, scene, host, camera, root, partner, toast, sfx, shadows: applyShadowFlags,
             getPlace: getLivePlace, getArea: getLiveArea, getLocal: () => livePosition, go: liveGo, gestures,
             notify: async () => {
                 await createPartnerNotification({
@@ -2973,6 +2917,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (benchmarking && now - bench.start > 800 && now - last < 200) bench.samples.push(now - last);
         last = now;
         syncFreeLook();
+        if (gestures?.current && menuOpen()) gestures.release(); // quem abre uma janela sai do gesto: o par não fica dançando sozinho
         if (wardrobe.isOpen) { ultraFrameAt = 0; wardrobe.render(renderer, dt); return; } // a fazenda para e o palco das skins usa a tela
         // Construção bloqueia as ações do personagem, mas precisa desenhar a grade,
         // a prévia e os objetos enquanto a pessoa coloca, move ou gira as peças. O modo foto também precisa do quadro vivo.
@@ -2980,7 +2925,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         liveFarm?.refresh();
         syncPairEnergy();
         update(dt, now / 1000);
-        liveView?.frame(dt, pairRenderPose);
+        liveView?.frame(dt, couple.view);
         setWind(now / 1000, wind);
         setFocus(player.x, (player.y || 0) + 0.95, player.z);
         draw();
@@ -3174,7 +3119,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             toast('Pedidos trocados (teste)');
         },
         jump() {
-            if (!player.char || player.y > 0 || menuOpen() || traveling || ['hands', 'hug'].includes(gestures?.current?.kind)) return;
+            if (!player.char || player.y > 0 || menuOpen() || traveling || gestures?.current) return;
             if (seat) { standUp(); return; }
             player.vy = JUMP_SPEED;
             player.y = 0.0001;

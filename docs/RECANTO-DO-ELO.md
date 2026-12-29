@@ -1280,7 +1280,7 @@ O protocolo leva comandos de trabalho ao aparelho do dono, que verifica a área 
 
 ### 28.50 · Recanto ao vivo: momentos a dois (14/12/2026)
 
-Os gestos exigem os dois personagens no mesmo lugar e próximos. A pessoa convidada aceita pelo painel do par e qualquer uma pode parar. Quem convida para andar de mãos dadas guia o movimento. A pessoa que aceitou usa a mesma amostra que desenha quem guia e mantém uma posição lateral. No banco, cada pessoa tem um lugar e as mãos são ajustadas depois da pose. O abraço aproxima os personagens, posiciona os braços em volta das costas e termina com um passo para trás. A dança reaproveita a animação atual. A cabine da vila abre dois lugares quando o par está nela. No lago, o dono replica a posição dos animais da fazenda em até duas mensagens por segundo. Cada pescador recebe suas próprias moedas ao puxar a linha.
+Os gestos do casal foram refeitos em 29/12/2026 (§28.56). A cabine da vila abre dois lugares quando o par está nela. No lago, o dono replica a posição dos animais da fazenda em até duas mensagens por segundo. Cada pescador recebe suas próprias moedas ao puxar a linha.
 
 ### 28.51 · Recanto ao vivo: compras e edição da fazenda (14/12/2026)
 
@@ -1314,3 +1314,13 @@ A visita pode usar a loja, as placas de obra, o quintal e o editor de interiores
 - **O que grava:** `stats.slept`, a hora do último sono, na fazenda **da própria pessoa**, mesmo quando ela dorme na casa do par.
 - **Ao vivo:** a posição leva `rest: 'lie'` ou `'sleep'`, aceito só junto de `motion: 'sit'`. `liveMessage` descarta campo que não conhece, então **o Worker precisa ser publicado antes da web**. Uma versão antiga mostra a pessoa sentada na cama.
 - **Pose (`character-gltf.js`):** `lie(on, asleep)` tomba o boneco em volta do quadril e estica as pernas no meio do caminho. Os tempos ficam em `LIE`.
+
+### 28.56 · Gestos do casal: abraço, beijo, dança e mãos dadas (29/12/2026)
+
+- **Convite (`src/recanto/live-gestures.js`):** as duas pontas trocam `ask` → `yes` → `end`. O `yes` leva `at: [x, z, x, z]` (quem convidou vem primeiro), e os dois partem desse lugar combinado. Um `yes` que chega sem convite aberto é respondido com `end`, para ninguém ficar no gesto sozinho.
+- **Movimento (`src/recanto/pair-motion.js`, sem three.js):** a cena é só uma conta de tempo e lugar de partida. Cada aparelho calcula os dois bonecos, então nada precisa ser enviado durante o abraço, o beijo e a dança. Mãos dadas é diferente: quem guia anda, e o outro segue a posição recebida.
+- **Poses (`src/recanto/partner-pose.js`):** `poseCouple(boneco, cena, eu, par, primeiro)` mexe nos ossos depois da animação. As distâncias valem para todos os corpos, cabelos e skins; quem mudar uma deve olhar também fantasias de cabeça grande.
+- **Na tela (`src/recanto/couple.js`):** câmera, corações, energia, "Aqui não cabe" e a hora de encerrar. A câmera respeita a altura mínima de dentro de casa (`minPitch`); sem isso ela não voltava ao normal.
+- **O que grava:** `stats.paired`, o dia do último gesto que deu energia (`PAIR_ENERGY`, 20), na fazenda **da própria pessoa**, mesmo em visita.
+- **Entre versões:** o `oi` leva `gestures: true`. Sem essa marca, o par recebe "precisa atualizar o Elo". **O Worker precisa ser publicado antes da web**, porque o antigo descarta a marca.
+- **Continua desligado** por `LIVE_EMOTES_ENABLED`: os gestos de uma pessoa só (acenar etc.) e as mãos que se juntam sozinhas no banco do lago.

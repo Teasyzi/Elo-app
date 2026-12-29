@@ -68,6 +68,7 @@
     box-shadow: 0 4px 14px #1e1b2e32;
 }
 .recanto-live-top .live-card.opens-above { top: auto; bottom: calc(100% + 6px); }
+.recanto-live-top .live-card.is-pair { width: min(15.5rem, calc(100vw - 16px)); }
 .recanto-live-top .live-card p, .recanto-live-top [data-live="gestures"] { grid-column: 1 / -1; }
 .recanto-live-top .live-card p { margin: .15rem .2rem; font-size: .73rem; line-height: 1.2; }
 .recanto-live-top .live-status { color: #69556d; }
@@ -84,18 +85,30 @@
     line-height: 1.15;
 }
 .recanto-live-top .live-card button:enabled:hover { background: #ebd9e8; }
-.recanto-live-top [data-live="gestures"] { display: flex; gap: .25rem; }
-.recanto-live-top [data-live="gestures"] button { flex: 1; }
-.recanto-live-top [data-gesture-kind] {
-    display: grid;
-    justify-items: center;
-    align-content: center;
-    gap: .25rem;
-    padding: .4rem .15rem;
-}
-.recanto-live-top [data-gesture-kind] i { color: #a53c70; font-size: 1rem; }
-.recanto-live-top [data-live="join"], .recanto-live-top [data-gesture="yes"] { background: #913460; color: white; }
-.recanto-live-top [data-live="join"]:enabled:hover, .recanto-live-top [data-gesture="yes"]:enabled:hover { background: #7c2b53; }
+/* Gestos do casal: escolher (bolha), esperar (em cima) e responder (embaixo). */
+.recanto-live-top [data-live="gestures"] { display: grid; grid-template-columns: 1fr 1.2fr; gap: .3rem; }
+.recanto-live-top .live-card [data-gesture-kind] { display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; padding: .3rem .5rem; font-size: .78rem; text-align: left; }
+.recanto-live-top [data-gesture-kind] span { font-size: 1.15rem; line-height: 1; }
+.recanto-live-top [data-live="toggle"].is-near { border-color: #ff8bc1; box-shadow: 0 0 0 3px #ff8bc199, 0 .15rem .5rem #0006; }
+.recanto-live-top [data-live="toggle"] .live-heart { display: none; position: absolute; left: -.35rem; top: -.35rem; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: #fff; color: #db2777; font-size: .85rem; box-shadow: 0 2px 6px #0005; pointer-events: none; }
+.recanto-live-top [data-live="toggle"].is-near .live-heart { display: grid; }
+.recanto-live-ask, .recanto-live-wait { position: absolute; left: 50%; z-index: 5; transform: translateX(-50%); display: flex; align-items: center; gap: .6rem; width: max-content; max-width: min(34rem, 100% - 1rem); border-radius: 1.2rem; background: #fff9fc; color: #37263c; box-shadow: 0 8px 24px #1e1b2e55; font-size: .86rem; line-height: 1.2; }
+.recanto-live-ask[hidden], .recanto-live-wait[hidden], .recanto-root.is-photo-mode :is(.recanto-live-ask, .recanto-live-wait) { display: none; }
+.recanto-live-ask { bottom: calc(env(safe-area-inset-bottom, 0px) + 4.7rem); padding: .5rem .5rem .7rem .7rem; overflow: hidden; }
+.recanto-live-wait { top: calc(env(safe-area-inset-top, 0px) + 4.1rem); padding: .3rem .35rem .3rem .9rem; white-space: nowrap; }
+.recanto-live-wait b { overflow: hidden; text-overflow: ellipsis; }
+.recanto-live-ask button, .recanto-live-wait button { flex: none; min-height: 2.75rem; padding: .3rem .9rem; border: 0; border-radius: .8rem; background: #f3e8f2; color: #4c2949; font-size: .84rem; font-weight: 700; }
+.recanto-live-ask [data-gesture="yes"] { background: #be185d; color: #fff; }
+.recanto-live-ask .live-face { flex: none; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; overflow: hidden; border-radius: 50%; background: #713251; color: #fff1f2; font-weight: 700; }
+.recanto-live-ask .live-face img { width: 100%; height: 100%; object-fit: cover; }
+/* O prazo do convite (12 s, live-gestures.js). */
+.recanto-live-ask::after { content: ''; position: absolute; left: 0; bottom: 0; width: 100%; height: .24rem; background: #f472b6; transform-origin: 0 0; animation: recanto-live-prazo 12s linear forwards; }
+@keyframes recanto-live-prazo { to { transform: scaleX(0); } }
+/* Tela em pé: o convite fica acima do direcional e quebra em duas linhas se precisar. */
+@media (orientation: portrait) { .recanto-live-ask { bottom: calc(env(safe-area-inset-bottom, 0px) + 14.5rem); } }
+.recanto-float.is-heart { padding: 0; font-size: 1.5rem; }
+.recanto-live-top [data-live="join"] { background: #913460; color: white; }
+.recanto-live-top [data-live="join"]:enabled:hover { background: #7c2b53; }
 .recanto-live-top [data-live="join"][hidden] + [data-live="invite"] { grid-column: 1 / -1; }
 .recanto-live-top button:disabled { opacity: .55; }
 .recanto-live-top [hidden], .recanto-live-top[hidden], .recanto-root.is-photo-mode .recanto-live-top { display: none; }

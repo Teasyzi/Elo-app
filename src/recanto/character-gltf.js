@@ -561,7 +561,7 @@ function controlCharacter(rig) {
             st.shotLeft -= dt;
             if ((moving && !st.shotKeep) || st.shotLeft <= FADE * 0.5) endShot(moving ? 0.15 : FADE);
         }
-        st.idle = moving || st.shot || air ? 0 : st.idle + dt;
+        st.idle = moving || st.shot || air || opts.paired ? 0 : st.idle + dt;
 
         lieStep(dt);
 
@@ -576,7 +576,7 @@ function controlCharacter(rig) {
             ts = Math.max(0.55, Math.min(1.6, speed / (run ? LOCO.runRef : LOCO.walkRef)));
         } else name = st.idle > 9 && !st.carry && has('FoldArms') ? 'FoldArms' : LOCO.idle;
         // O que os braços fazem por cima do andar: segurar a vara de pesca ou o caixote.
-        const hold = st.sit || air ? '' : st.rod && has('Lantern') ? 'Lantern' : st.carry && has('Carry') ? 'Carry' : '';
+        const hold = st.sit || air || opts.paired ? '' : st.rod && has('Lantern') ? 'Lantern' : st.carry && has('Carry') ? 'Carry' : '';
         if (hold && name === 'FoldArms') name = LOCO.idle;
         if (hold && (name === LOCO.idle || name === LOCO.walk || name === LOCO.run)) name = part(name, false);
         if (!st.shot) fadeBase(name, ts, st.lie ? 0.3 : FADE);
@@ -612,7 +612,7 @@ function controlCharacter(rig) {
         group,
         update,
         reachPartner: pairArms.reach,
-        leanPartner: pairArms.tilt,
+        turnPartner: pairArms.turn,
         has,
         act,
         // Compatível com o personagem provisório.

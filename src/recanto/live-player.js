@@ -3,8 +3,10 @@ import { LIVE_EMOTES_ENABLED, interpolatePartner, isLiveEmote } from '../../shar
 import { cleanLook } from './look.js';
 import { buildCharacter } from './character.js';
 import { loadCharacter } from './character-gltf.js';
-import { posePairCharacter } from './partner-pose.js';
+import { poseCouple } from './partner-pose.js';
 import { createPartnerFishing } from './live-fishing.js';
+
+export const BENCH_HANDS = { kind: 'hands', t: 3, seated: true };
 
 export function createLivePlayer({ scene, host, camera, shadows }) {
     const name = document.createElement('span');
@@ -13,7 +15,7 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
     host.appendChild(name);
     const projected = new THREE.Vector3();
     const angler = createPartnerFishing(scene);
-    let avatar, loading = 0, style = '', samples = [], alive = true, dance = false;
+    let avatar, loading = 0, style = '', samples = [], alive = true;
     const showNameAt = ({ x, y, z, yaw, motion, rest }) => {
         // Deitado, o nome fica em cima da cabeça, no travesseiro; sentado, um pouco mais baixo.
         const lying = motion === 'sit' && rest ? 0.8 : 0;
@@ -81,7 +83,8 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
             name.hidden = true;
             angler.hide();
         },
-        frame(place, area, online, active, dt, local, pair, pairedFrame) {
+        // couple: a cena do gesto a dois neste quadro (game.js), com a pose de cada um; sem ela, vale a posição recebida.
+        frame(place, area, online, active, dt, local, couple) {
             const time = performance.now();
             if (!avatar || !online || !samples.length) {
                 name.hidden = true;
@@ -101,7 +104,7 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
                 showNameAt(last);
                 return;
             }
-            const frame = pairedFrame || sample();
+            const frame = couple ? { ...sample(), ...couple.other } : sample();
             const show = frame.place === place && frame.area === area;
             avatar.group.visible = show;
             name.hidden = true;
@@ -113,20 +116,15 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
             avatar.lie?.(motion === 'sit' && !!frame.rest, motion === 'sit' && frame.rest === 'sleep');
             if (motion === 'jump' && !avatar.liveJump) avatar.jumped?.();
             avatar.liveJump = motion === 'jump';
-            const dancing = pair?.kind === 'dance';
-            if (dancing !== dance) {
-                if (dancing) avatar.act?.('Dance', { loop: true, keep: true });
-                else avatar.rest?.();
-                dance = dancing;
-            }
             avatar.rod?.(frame.fishing ? { swing: frame.fishing.swing, pitch: frame.fishing.pitch } : null);
             avatar.update(dt, motion === 'run' || motion === 'walk', motion === 'run' ? 1.35 : 0.5, {
-                gait: motion === 'run' ? 'run' : 'walk', airborne: motion === 'jump'
+                gait: motion === 'run' ? 'run' : 'walk', airborne: motion === 'jump', paired: !!couple, ...(couple ? { speed: frame.speed } : {})
             });
             angler.frame(avatar, frame.fishing, time);
-            const kind = pair?.kind || (LIVE_EMOTES_ENABLED && motion === 'sit' && frame.bench && local?.motion === 'sit' && local.bench ? 'hands' : null);
-            if (kind === 'hands' || kind === 'hug') posePairCharacter(avatar, local, kind, pair && { ...pair, leader: !pair.leader });
-            showNameAt(frame);
+            if (couple) poseCouple(avatar, couple, frame, couple.me, !couple.leader);
+            else if (LIVE_EMOTES_ENABLED && motion === 'sit' && frame.bench && local?.motion === 'sit' && local.bench) poseCouple(avatar, BENCH_HANDS, frame, local, true);
+            // De rosto colado, o nome só atrapalha.
+            if (!couple || couple.kind === 'hands') showNameAt(frame);
         },
         dispose() {
             alive = false;

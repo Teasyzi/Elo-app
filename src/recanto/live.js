@@ -178,7 +178,7 @@ export function createRecantoLive({ uid, partner, request = callRecanto, connect
         publish(look, next) {
             if (!isForeground()) return;
             if (!profile || profile.look !== look || profile.place !== next.place) {
-                profile = { t: 'oi', v: LIVE_VERSION, look, place: next.place };
+                profile = { t: 'oi', v: LIVE_VERSION, look, place: next.place, gestures: true }; // gestures: este aparelho já conhece os gestos a dois
                 flushProfile();
             }
             position = { t: 'p', ...next };

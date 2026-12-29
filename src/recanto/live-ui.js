@@ -4,9 +4,9 @@ import './live.css';
 
 // Visita sem o par no Recanto (ou sem o ao vivo): o que dá para fazer.
 export const VISIT_ALONE = 'Regue, faça carinho ou deixe um presente';
-const GESTURE_TEXT = { hands: 'andar de mãos dadas', dance: 'dançar', hug: 'abraçar' };
+const INVITE_TEXT = { hug: 'quer te abraçar', kiss: 'quer te dar um beijo', dance: 'quer dançar com você', hands: 'quer andar de mãos dadas' };
 
-export function attachRecantoLive({ live, scene, host, camera, shadows, root, partner, getPlace, getArea, getLocal, go, toast, notify, gestures }) {
+export function attachRecantoLive({ live, scene, host, camera, shadows, root, partner, getPlace, getArea, getLocal, go, toast, notify, sfx = () => {}, gestures }) {
     const button = root.querySelector('[data-live="toggle"]');
     const status = root.querySelector('[data-live="status"]');
     const face = root.querySelector('[data-live="face"]');
@@ -16,12 +16,11 @@ export function attachRecantoLive({ live, scene, host, camera, shadows, root, pa
     const pairPanel = root.querySelector('[data-live="gestures"]');
     const join = root.querySelector('[data-live="join"]');
     const invite = root.querySelector('[data-live="invite"]');
-    const gestureButtons = pairPanel?.querySelectorAll('[data-gesture-kind]') ?? [];
-    const acceptGesture = pairPanel?.querySelector('[data-gesture="yes"]');
-    const endGesture = pairPanel?.querySelector('[data-gesture="end"]');
+    const ask = root.querySelector('[data-live="ask"]'), askText = ask.querySelector('b'), askFace = ask.querySelector('.live-face');
+    const wait = root.querySelector('[data-live="wait"]'), waitText = wait.querySelector('b');
     const events = new AbortController();
     const options = { signal: events.signal };
-    let buddy, request, pending = false, opened = false, wasNearby = false;
+    let buddy, request, pending = false, opened = false, wasNearby = false, shownOffer = '';
     const profileName = () => live.state.profile?.name || partner?.name || 'Seu amor';
     const location = () => {
         const state = live.state;
@@ -39,13 +38,15 @@ export function attachRecantoLive({ live, scene, host, camera, shadows, root, pa
         const { available, connected, online, active, profile } = live.state;
         hud.hidden = !available;
         const offer = gestures?.offer, current = gestures?.current;
+        if (offer || current) opened = false;
         const together = samePlace();
         wasNearby = !!gestures?.nearby;
-        const incoming = !!(request || offer?.incoming);
+        const incoming = !!request;
         const presence = location();
         button.dataset.presence = online && active ? 'active' : online ? 'away' : 'offline';
         button.classList.toggle('has-invite', incoming);
-        button.setAttribute('aria-label', profileName() + ' · ' + (incoming ? 'Convite recebido' : presence));
+        button.classList.toggle('is-near', wasNearby && !offer && !current);
+        button.setAttribute('aria-label', profileName() + ' · ' + (incoming ? 'Convite recebido' : wasNearby ? 'Aqui com você. Escolher um gesto a dois' : presence));
         button.title = profileName() + ' · ' + presence;
         if (!face.lastElementChild) face.textContent = profileName().slice(0, 1).toUpperCase();
         if (status.textContent !== presence) status.textContent = presence;
@@ -58,21 +59,25 @@ export function attachRecantoLive({ live, scene, host, camera, shadows, root, pa
         join.textContent = request ? 'Aceitar convite' : 'Entrar';
         invite.hidden = together || live.simulated;
         invite.disabled = !connected || pending || (online && !active) || live.simulated;
-        if (pairPanel) {
-            pairPanel.hidden = !gestures || !together;
-            acceptGesture.hidden = !offer?.incoming;
-            acceptGesture.disabled = !wasNearby;
-            endGesture.hidden = !(offer || current);
-            endGesture.textContent = current ? 'Parar' : offer?.incoming ? 'Recusar' : 'Cancelar';
+        const canGesture = !!gestures && together && active;
+        pairPanel.hidden = !canGesture || !wasNearby || !gestures.updated;
+        card.classList.toggle('is-pair', !pairPanel.hidden);
+        ask.hidden = !offer?.incoming || gestures.busy;
+        wait.hidden = !offer || offer.incoming;
+        if (offer && shownOffer !== offer.id) {
+            shownOffer = offer.id;
+            askText.textContent = profileName() + ' ' + INVITE_TEXT[offer.kind];
+            waitText.textContent = 'Esperando ' + profileName() + '…';
+            askFace.replaceChildren(...[...face.childNodes].map(node => node.cloneNode(true)));
+            if (offer.incoming) {
+                sfx('open');
+                if (gestures.busy) toast(askText.textContent + ' 💗');
+            }
         }
-        for (const action of gestureButtons) {
-            action.hidden = !!(offer || current);
-            action.disabled = !wasNearby;
-        }
-        const hint = offer
-            ? offer.incoming ? profileName() + ' quer ' + GESTURE_TEXT[offer.kind] + '.' : 'Aguardando resposta…'
-            : request ? 'Convite para entrar no Recanto.'
-            : together && gestures && active && !current && !wasNearby ? 'Chegue mais perto para um gesto a dois.' : '';
+        const hint = request ? 'Convite para entrar no Recanto.'
+            : !canGesture || current ? ''
+            : !gestures.updated ? profileName() + ' precisa atualizar o Elo para os gestos a dois.'
+            : wasNearby ? '' : 'Chegue mais perto, de pé, para um gesto a dois.';
         note.hidden = !hint;
         if (note.textContent !== hint) note.textContent = hint;
         const banner = root.querySelector('.recanto-visit-banner small');
@@ -155,19 +160,19 @@ export function attachRecantoLive({ live, scene, host, camera, shadows, root, pa
         if (button?.dataset.gesture === 'yes') gestures?.accept();
         if (button?.dataset.gesture === 'end') gestures?.release();
     };
-    pairPanel?.addEventListener('click', gestureClick, options);
+    for (const panel of [pairPanel, ask, wait]) panel.addEventListener('click', gestureClick, options);
     join.addEventListener('click', accept, options);
     invite.addEventListener('click', call, options);
     render();
     return {
         samplePartner() { return buddy?.sample(); },
-        frame(dt, pairedFrame) {
-            if (opened && wasNearby !== !!gestures?.nearby) render();
-            buddy?.frame(getPlace(), getArea(), live.state.online, live.state.active, dt, getLocal(), gestures?.current, pairedFrame);
+        frame(dt, couple) {
+            if (wasNearby !== !!gestures?.nearby || ask.hidden === !!(gestures?.offer?.incoming && !gestures.busy)) render();
+            buddy?.frame(getPlace(), getArea(), live.state.online, live.state.active, dt, getLocal(), couple);
         },
         render,
         dispose() {
-            hud.hidden = true;
+            hud.hidden = ask.hidden = wait.hidden = true;
             face.replaceChildren();
             stop();
             buddy?.dispose();

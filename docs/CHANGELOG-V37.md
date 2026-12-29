@@ -1144,3 +1144,19 @@ Melhoria 1 da lista, com o desenho aprovado pelo usuário (`../desenhos/caixa-de
 - **Publicada em 29/12/2026.** A `main` foi de `068dc0b` para `50953ca`, e o `android-version.json` oferece a RC20 (60) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52543403609). A atualização é opcional, com versão mínima 46. Para voltar, restaure o `android-version.json` de `2280893` (RC19).
 - Quem continuar na RC19 vê o par sentado na cama, em vez de deitado.
 - Falta saber do celular: sentar e dormir com os dois na mesma casa, com contas reais.
+
+### Gestos do casal (29/12/2026, na `feat/etapa5`, ainda não publicado)
+
+Programado como no desenho aprovado (`../desenhos/gestos-do-casal.html`).
+
+- **Abraço, beijo, dança e mãos dadas.** Com os dois de pé e perto, a foto do par ganha um coração, e é ali que se escolhe o gesto. Funciona na fazenda, dentro de casa e na Akai Ville.
+- **Convite:** aparece na tela do par com "Aceitar" e "Agora não" e some em 12 segundos. Com uma janela aberta, vem um aviso, e o convite espera a janela fechar.
+- **Abraço e beijo** terminam sozinhos em cerca de 4 segundos. **A dança** segue até alguém parar, pelo botão ou andando; a cada volta um dos dois gira e o outro bate palma. **De mãos dadas**, quem convidou guia, e qualquer um solta.
+- **Energia:** o primeiro gesto do dia dá 20 para cada um, na fazenda da própria pessoa. Só conta a partir de 3 segundos de gesto. Com a energia cheia, o bônus fica guardado para outro gesto do mesmo dia.
+- **Câmera:** chega perto e volta como estava. Se a pessoa mexer nela durante o gesto, fica como a pessoa deixou.
+- **Avisos:** "Aqui não cabe" quando há parede ou móvel no caminho, e "precisa atualizar o Elo" quando o par está numa versão sem os gestos.
+- Abrir uma janela ou ir para outro lugar encerra o gesto nos dois aparelhos.
+- **Defeito antigo corrigido:** uma resposta que chegava depois do prazo deixava uma pessoa abraçando sozinha.
+- **Testes:** 30 em `tests/recanto-gestos.test.mjs`. Unitários 219, Worker 45 e Rules 30, todos passando. No navegador, com dois aparelhos: os quatro gestos, recusar, cancelar, prazo vencido, janela aberta, parar pelo botão e andando, ir embora no meio, parede, dentro de casa, na vila, os dois no mesmo ponto e telas de 640×360 e 844×390. Também 17 casais com cabelos, chapéus e skins diferentes: em fantasias de cabeça grande, os capuzes encostam um no outro.
+- **Para publicar:** o Worker vai antes da web. O Worker no ar descarta a marca que diz que o aparelho conhece os gestos, e todos veriam "precisa atualizar". No Android precisa de um APK novo.
+- **Não conferido:** celular de verdade e contas reais.

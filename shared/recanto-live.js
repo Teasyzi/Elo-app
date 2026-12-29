@@ -4,9 +4,10 @@ import { cleanFarmCommand, LIVE_FARM_FIELDS } from './recanto-live-farm.js';
 export const LIVE_VERSION = 1;
 export const LIVE_PROTOCOL = 'elo-recanto-v1';
 export const LIVE_MAX_MESSAGE = 256 * 1024;
+// Emotes de uma pessoa só (acenar, sim, não, dançar) e as mãos dadas automáticas no banco: adiados.
 export const LIVE_EMOTES_ENABLED = false;
 const soloEmotes = new Set(['Wave', 'Yes', 'No', 'Dance']);
-export const isLiveEmote = message => message.t === 'g' || (message.t === 'a' && soloEmotes.has(message.name));
+export const isLiveEmote = message => message.t === 'a' && soloEmotes.has(message.name);
 export const liveId = value => typeof value === 'string' && /^[\w-]{1,160}$/.test(value);
 const idShort = value => typeof value === 'string' && /^[\w-]{1,48}$/.test(value);
 
@@ -15,10 +16,12 @@ export const livePlace = (value, members) => value === 'v'
 
 const validPos = value => Number.isFinite(value) && Math.abs(value) < 250;
 const motions = new Set(['idle', 'walk', 'run', 'jump', 'sit']);
-const gestures = new Set(['hands', 'dance', 'hug']);
-export function liveGesture({ id, kind, step, place, area }) {
-    return idShort(id) && gestures.has(kind) && ['ask', 'yes', 'end'].includes(step) && idShort(area)
-        ? { t: 'g', id, kind, step, place, area } : null;
+const gestures = new Set(['hug', 'kiss', 'dance', 'hands']);
+// Quem aceita manda onde os dois estavam ([x, z] de quem convidou e [x, z] de quem aceitou): a cena é a mesma nos dois aparelhos.
+export function liveGesture({ id, kind, step, place, area, at }) {
+    if (!idShort(id) || !gestures.has(kind) || !['ask', 'yes', 'end'].includes(step) || !idShort(area)) return null;
+    if (step !== 'yes') return { t: 'g', id, kind, step, place, area };
+    return Array.isArray(at) && at.length === 4 && at.every(validPos) ? { t: 'g', id, kind, step, place, area, at } : null;
 }
 
 function liveFishing(value) {
@@ -53,7 +56,7 @@ export function liveMessage(message, members) {
     if (t === 'oi') {
         const look = looks(message.look);
         return message.v === LIVE_VERSION && livePlace(place, members) && look
-            ? { t, v: LIVE_VERSION, place, look } : null;
+            ? { t, v: LIVE_VERSION, place, look, ...(message.gestures === true ? { gestures: true } : {}) } : null;
     }
     if (t === 'p') {
         const { x, y, z, yaw, motion } = message;

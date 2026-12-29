@@ -93,23 +93,31 @@ test('Durable Object real recebe presença, carimba o remetente e substitui a se
         const second = await connect('beto');
         assert.equal((await next(second, 'ready')).peer, true);
         assert.equal((await next(first, 'peer')).online, true);
-        first.send({ t: 'oi', v: LIVE_VERSION, place: 'f:ana', look: { body: 'f' }, uid: 'beto' });
-        assert.equal((await next(second, 'oi')).uid, 'ana');
+        first.send({ t: 'oi', v: LIVE_VERSION, place: 'f:ana', look: { body: 'f' }, uid: 'beto', gestures: true });
+        const hello = await next(second, 'oi');
+        assert.equal(hello.uid, 'ana');
+        assert.equal(hello.gestures, true, 'o par sabe que este aparelho conhece os gestos');
         first.send({ t: 'a', place: 'f:ana', area: 'outside', name: 'Wave' });
         first.send({ t: 'a', place: 'f:ana', area: 'outside', name: 'Hoe' });
         assert.equal((await next(second, 'a')).name, 'Hoe');
         second.send({ t: 'oi', v: LIVE_VERSION, place: 'f:ana', look: { body: 'm' } });
-        await next(first, 'oi');
+        assert.equal((await next(first, 'oi')).gestures, undefined);
         for (const [device, other] of [[first, second], [second, first]]) {
             device.send({ t: 'p', place: 'f:ana', area: 'outside', x: 0, y: 0, z: 0, yaw: 0, motion: 'sit', bench: true });
             assert.equal((await next(other, 'p')).bench, undefined);
             device.send({ t: 'p', place: 'f:ana', area: 'p1', x: 0, y: 0, z: 0, yaw: 0, motion: 'sit', rest: 'sleep' });
             assert.equal((await next(other, 'p')).rest, 'sleep');
         }
-        for (const kind of ['hands', 'hug', 'dance']) {
-            const gesture = { t: 'g', id: kind + '-teste', place: 'f:ana', area: 'outside', kind };
-            for (const step of ['ask', 'yes', 'end']) first.send({ ...gesture, step });
+        for (const kind of ['hug', 'kiss', 'dance', 'hands']) {
+            const gesture = { t: 'g', id: kind + '-teste', place: 'f:ana', area: 'p1', kind }, at = [0, 0, 1, 0.5];
+            for (const step of ['ask', 'yes', 'end']) {
+                first.send({ ...gesture, step, at });
+                assert.deepEqual(await next(second, 'g'), { ...gesture, step, uid: 'ana', ...(step === 'yes' ? { at } : {}) });
+            }
         }
+        // Fora do cômodo em que a pessoa está, com gesto desconhecido ou sem o lugar combinado, nada chega ao par.
+        const gesture = { t: 'g', id: 'errado', place: 'f:ana', area: 'p1', kind: 'hug', step: 'ask' };
+        for (const wrong of [{ area: 'outside' }, { kind: 'tapa' }, { step: 'yes' }, { place: 'f:beto' }]) first.send({ ...gesture, ...wrong });
         for (const name of ['Yes', 'No', 'Dance']) first.send({ t: 'a', place: 'f:ana', area: 'outside', name });
         first.send({ t: 'vem', id: 'convite-teste', place: 'f:ana' });
         assert.equal((await next(second, 'vem')).id, 'convite-teste');

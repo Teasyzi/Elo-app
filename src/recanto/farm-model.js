@@ -140,8 +140,8 @@ export const migrateFarmState = (raw, now = Date.now()) => {
         sel: typeof raw.sel === 'string' ? raw.sel : '',
         fast: raw.fast !== false,
         shift: Number(raw.shift) || 0,
-        // slept: hora do último sono na cama (house-seats.js); só existe em quem já dormiu.
-        stats: { harvested: Number(raw.stats?.harvested) || 0, earned: Number(raw.stats?.earned) || 0, ...(Number(raw.stats?.slept) > 0 ? { slept: Number(raw.stats.slept) } : {}) },
+        // slept: hora do último sono na cama (house-seats.js); só existe em quem já dormiu. paired: dia do último gesto do casal que deu energia.
+        stats: { harvested: Number(raw.stats?.harvested) || 0, earned: Number(raw.stats?.earned) || 0, ...(Number(raw.stats?.slept) > 0 ? { slept: Number(raw.stats.slept) } : {}), ...(Number(raw.stats?.paired) > 0 ? { paired: Number(raw.stats.paired) } : {}) },
         daily: migrateDaily(raw.daily),
         skins,
         ...cleanEstate(raw),
@@ -152,6 +152,10 @@ export const migrateFarmState = (raw, now = Date.now()) => {
         updatedAt: Number(raw.updatedAt) || now
     };
 };
+
+// O primeiro gesto do casal no dia dá energia. Com a energia cheia, o bônus fica para o próximo gesto do dia.
+export const PAIR_ENERGY = 20;
+export const pairGain = (stats, day, now, max) => (stats.paired >= day || max - now < 0.5 ? 0 : Math.min(PAIR_ENERGY, max - now));
 
 export const invCount = (state, key) => state.inv[key] || 0;
 export const invAdd = (state, key, n) => {
