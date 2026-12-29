@@ -1188,3 +1188,10 @@ Programada como no desenho aprovado (`../desenhos/pesca-de-verdade.html`). Regra
 - **Para voltar atrás,** a web volta antes (`git push --force origin 7d24e26:main`) e depois o Worker (`npx wrangler rollback 3c5b5d68-3a66-468d-80a6-e54479901f64`). Os peixes, as iscas e a vara continuam guardados na fazenda, mas só voltam a aparecer com a versão nova.
 - **O APK RC21 não tem a pesca nova.** Quem está nele vê a vara, a linha e a boia do par, mas não as espécies novas.
 - **Não conferido:** celular de verdade e contas reais.
+
+### RC22 · pesca de verdade no APK (29/12/2026, esperando o teste no celular)
+
+- Primeiro APK com a pesca nova. O código do app é o mesmo da web no ar (`e66ee39`).
+- APK `0.9.2-rc22` (62) passou nas quatro verificações de abertura e usa o certificado do manifesto. SHA-256 `016C1D377F1B23C9F1567EB40B65806FDC5330CD07B6A1D279CE5C3B1649506A`, 26.952.123 bytes, em `android/app/build/outputs/apk/release/app-android-release-0.9.2-rc22.apk` (notebook).
+- Os 498 arquivos do Recanto dentro do APK são iguais aos do projeto, e os 112 modelos baixados sob demanda também.
+- **Não publicado:** falta abrir num celular. O `android-version.json` continua oferecendo a RC21.
