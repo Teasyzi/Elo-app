@@ -1145,7 +1145,7 @@ Melhoria 1 da lista, com o desenho aprovado pelo usuário (`../desenhos/caixa-de
 - Quem continuar na RC19 vê o par sentado na cama, em vez de deitado.
 - Falta saber do celular: sentar e dormir com os dois na mesma casa, com contas reais.
 
-### Gestos do casal (29/12/2026, publicado na web)
+### Gestos do casal (29/12/2026, publicado na web e no APK RC21)
 
 Programado como no desenho aprovado (`../desenhos/gestos-do-casal.html`).
 
@@ -1159,13 +1159,15 @@ Programado como no desenho aprovado (`../desenhos/gestos-do-casal.html`).
 - **Defeito antigo corrigido:** uma resposta que chegava depois do prazo deixava uma pessoa abraçando sozinha.
 - **Testes:** 30 em `tests/recanto-gestos.test.mjs`. Unitários 219, Worker 45 e Rules 30, todos passando. No navegador, com dois aparelhos: os quatro gestos, recusar, cancelar, prazo vencido, janela aberta, parar pelo botão e andando, ir embora no meio, parede, dentro de casa, na vila, os dois no mesmo ponto e telas de 640×360 e 844×390. Também 17 casais com cabelos, chapéus e skins diferentes: em fantasias de cabeça grande, os capuzes encostam um no outro.
 - **Publicado em 29/12/2026 com o ok do usuário,** nesta ordem: Worker `3c5b5d68-3a66-468d-80a6-e54479901f64` e depois a web (`main` = `e3b7c49`, [deploy](https://github.com/Teasyzi/Elo-app/actions/runs/52565990699)). O Worker vai antes porque o antigo descarta a marca que diz que o aparelho conhece os gestos, e todos veriam "precisa atualizar". Os arquivos no ar são iguais aos do build testado. Cache do Service Worker: `elo-v37-0-rc1-e91a8e25`.
-- **Para voltar atrás,** a web volta antes (`git push --force origin 50953ca:main`) e depois o Worker (`npx wrangler rollback efc38417-a1cc-43c2-9c48-18aa24345f77`). O `android-version.json` continua na RC20 nos dois casos.
-- **O APK RC20 não tem os gestos.** Quem está na web e joga com o par na RC20 vê "precisa atualizar o Elo". Falta gerar um APK novo, com o ok do usuário.
+- **Para voltar atrás,** a web volta antes (`git push --force origin 50953ca:main`) e depois o Worker (`npx wrangler rollback efc38417-a1cc-43c2-9c48-18aa24345f77`). Esse `push --force` também volta o `android-version.json` para a RC20; os celulares que já instalaram a RC21 continuam nela.
+- **O APK RC20 não tem os gestos; a RC21 tem.** Quem joga com o par na RC20 vê "precisa atualizar o Elo".
 - **Não conferido:** celular de verdade e contas reais.
 
-### RC21 · gestos do casal no APK (29/12/2026, esperando o teste no celular)
+### RC21 · gestos do casal no APK (29/12/2026)
 
 - Primeiro APK com abraço, beijo, dança e mãos dadas. O código do app é o mesmo da web no ar (`e3b7c49`).
 - APK `0.9.2-rc21` (61) passou nas quatro verificações de abertura e usa o certificado do manifesto. SHA-256 `730CC24FE56B0F11BB5EC9D32830DBA63E2043A1EB63D2DF3090656A4F703BD3`, 26.793.126 bytes, em `android/app/build/outputs/apk/release/app-android-release-0.9.2-rc21.apk` (notebook).
 - Os 481 arquivos do Recanto dentro do APK são iguais aos do projeto, e os 112 modelos baixados sob demanda também.
-- **Não publicado:** falta abrir num celular. O `android-version.json` continua oferecendo a RC20.
+- O usuário abriu a RC21 no celular e autorizou a publicação. O arquivo da [Release RC21](https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc21) foi baixado e o SHA-256 conferiu.
+- **Publicada em 29/12/2026.** A `main` foi de `e3b7c49` para `7d24e26`, e o `android-version.json` oferece a RC21 (61) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52576312163). A atualização é opcional, com versão mínima 46. Para voltar, restaure o `android-version.json` de `50953ca` (RC20).
+- Falta saber do celular: os gestos com os dois juntos, com contas reais, e se a tela trava no primeiro gesto na vila.
