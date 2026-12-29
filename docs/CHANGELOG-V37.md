@@ -1145,7 +1145,7 @@ Melhoria 1 da lista, com o desenho aprovado pelo usuário (`../desenhos/caixa-de
 - Quem continuar na RC19 vê o par sentado na cama, em vez de deitado.
 - Falta saber do celular: sentar e dormir com os dois na mesma casa, com contas reais.
 
-### Gestos do casal (29/12/2026, na `feat/etapa5`, ainda não publicado)
+### Gestos do casal (29/12/2026, publicado na web)
 
 Programado como no desenho aprovado (`../desenhos/gestos-do-casal.html`).
 
@@ -1158,5 +1158,7 @@ Programado como no desenho aprovado (`../desenhos/gestos-do-casal.html`).
 - Abrir uma janela ou ir para outro lugar encerra o gesto nos dois aparelhos.
 - **Defeito antigo corrigido:** uma resposta que chegava depois do prazo deixava uma pessoa abraçando sozinha.
 - **Testes:** 30 em `tests/recanto-gestos.test.mjs`. Unitários 219, Worker 45 e Rules 30, todos passando. No navegador, com dois aparelhos: os quatro gestos, recusar, cancelar, prazo vencido, janela aberta, parar pelo botão e andando, ir embora no meio, parede, dentro de casa, na vila, os dois no mesmo ponto e telas de 640×360 e 844×390. Também 17 casais com cabelos, chapéus e skins diferentes: em fantasias de cabeça grande, os capuzes encostam um no outro.
-- **Para publicar:** o Worker vai antes da web. O Worker no ar descarta a marca que diz que o aparelho conhece os gestos, e todos veriam "precisa atualizar". No Android precisa de um APK novo.
+- **Publicado em 29/12/2026 com o ok do usuário,** nesta ordem: Worker `3c5b5d68-3a66-468d-80a6-e54479901f64` e depois a web (`main` = `e3b7c49`, [deploy](https://github.com/Teasyzi/Elo-app/actions/runs/52565990699)). O Worker vai antes porque o antigo descarta a marca que diz que o aparelho conhece os gestos, e todos veriam "precisa atualizar". Os arquivos no ar são iguais aos do build testado. Cache do Service Worker: `elo-v37-0-rc1-e91a8e25`.
+- **Para voltar atrás,** a web volta antes (`git push --force origin 50953ca:main`) e depois o Worker (`npx wrangler rollback efc38417-a1cc-43c2-9c48-18aa24345f77`). O `android-version.json` continua na RC20 nos dois casos.
+- **O APK RC20 não tem os gestos.** Quem está na web e joga com o par na RC20 vê "precisa atualizar o Elo". Falta gerar um APK novo, com o ok do usuário.
 - **Não conferido:** celular de verdade e contas reais.
