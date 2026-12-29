@@ -2,16 +2,16 @@
   "available": true,
   "channel": "rc",
   "packageName": "br.com.eloapp",
-  "versionName": "0.9.2-rc19",
-  "versionCode": 59,
+  "versionName": "0.9.2-rc20",
+  "versionCode": 60,
   "minimumVersionCode": 46,
-  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc19/app-android-release-0.9.2-rc19.apk",
-  "sha256": "802983A15A1094E1BDE155C2C9CF5CE3DAF34FA5B3D9D7A032726F7C6E44DAFC",
-  "sizeBytes": 26784646,
+  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc20/app-android-release-0.9.2-rc20.apk",
+  "sha256": "A3ED06DA302DE34E6E708E206C69064D24B050939ACF6DD242A26AC511206FE9",
+  "sizeBytes": 26788430,
   "signingCertificateSha256": "13D2FB5E37FCE7D69604771E97281ED5A92B7C33E51012152E9D3BCC6ED06FC2",
   "changes": [
-    "Recanto: escolha o que vender na caixa de venda, e quanto de cada item.",
-    "A caixa avisa o que o mural da vila pede e o que a feira paga melhor.",
-    "Vila com moradores mais simples de longe, e móveis só ao entrar em casa."
+    "Recanto: sente nos sofás, nas cadeiras e na poltrona da casa.",
+    "Dormir na cama devolve energia, uma vez a cada 4 horas.",
+    "Na mesma cama, a energia dos dois enche."
   ]
 }
