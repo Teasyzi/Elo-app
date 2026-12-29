@@ -2,16 +2,16 @@
   "available": true,
   "channel": "rc",
   "packageName": "br.com.eloapp",
-  "versionName": "0.9.2-rc21",
-  "versionCode": 61,
+  "versionName": "0.9.2-rc22",
+  "versionCode": 62,
   "minimumVersionCode": 46,
-  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc21/app-android-release-0.9.2-rc21.apk",
-  "sha256": "730CC24FE56B0F11BB5EC9D32830DBA63E2043A1EB63D2DF3090656A4F703BD3",
-  "sizeBytes": 26793126,
+  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc22/app-android-release-0.9.2-rc22.apk",
+  "sha256": "016C1D377F1B23C9F1567EB40B65806FDC5330CD07B6A1D279CE5C3B1649506A",
+  "sizeBytes": 26952123,
   "signingCertificateSha256": "13D2FB5E37FCE7D69604771E97281ED5A92B7C33E51012152E9D3BCC6ED06FC2",
   "changes": [
-    "Recanto: abraço, beijo, dança e mãos dadas com o seu par.",
-    "Cheguem perto, de pé, e toquem na foto do par para convidar.",
-    "O primeiro gesto do dia dá 20 de energia para cada um."
+    "Recanto: pesca de verdade. Lance, espere a sombra e lute com o peixe.",
+    "12 peixes com álbum e recordes, iscas e varas novas.",
+    "Os peixes são vendidos na caixa de venda. Cada um custa 4 de energia."
   ]
 }
