@@ -1162,3 +1162,10 @@ Programado como no desenho aprovado (`../desenhos/gestos-do-casal.html`).
 - **Para voltar atrás,** a web volta antes (`git push --force origin 50953ca:main`) e depois o Worker (`npx wrangler rollback efc38417-a1cc-43c2-9c48-18aa24345f77`). O `android-version.json` continua na RC20 nos dois casos.
 - **O APK RC20 não tem os gestos.** Quem está na web e joga com o par na RC20 vê "precisa atualizar o Elo". Falta gerar um APK novo, com o ok do usuário.
 - **Não conferido:** celular de verdade e contas reais.
+
+### RC21 · gestos do casal no APK (29/12/2026, esperando o teste no celular)
+
+- Primeiro APK com abraço, beijo, dança e mãos dadas. O código do app é o mesmo da web no ar (`e3b7c49`).
+- APK `0.9.2-rc21` (61) passou nas quatro verificações de abertura e usa o certificado do manifesto. SHA-256 `730CC24FE56B0F11BB5EC9D32830DBA63E2043A1EB63D2DF3090656A4F703BD3`, 26.793.126 bytes, em `android/app/build/outputs/apk/release/app-android-release-0.9.2-rc21.apk` (notebook).
+- Os 481 arquivos do Recanto dentro do APK são iguais aos do projeto, e os 112 modelos baixados sob demanda também.
+- **Não publicado:** falta abrir num celular. O `android-version.json` continua oferecendo a RC20.
