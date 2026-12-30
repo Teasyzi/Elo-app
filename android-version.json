@@ -2,16 +2,16 @@
   "available": true,
   "channel": "rc",
   "packageName": "br.com.eloapp",
-  "versionName": "0.9.2-rc25",
-  "versionCode": 65,
+  "versionName": "0.9.2-rc26",
+  "versionCode": 66,
   "minimumVersionCode": 46,
-  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc25/app-android-release-0.9.2-rc25.apk",
-  "sha256": "93093CD296814514064FB998DF91C7E6124B4CFE0D60417BA692266B41DEEC16",
-  "sizeBytes": 27014176,
+  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc26/app-android-release-0.9.2-rc26.apk",
+  "sha256": "0D2BCB92826D615E1C209585AF34DD8971933D5200106DAD72B3266B8C3AAB3C",
+  "sizeBytes": 27057302,
   "signingCertificateSha256": "13D2FB5E37FCE7D69604771E97281ED5A92B7C33E51012152E9D3BCC6ED06FC2",
   "changes": [
-    "Recanto: o fogão agora cozinha, com 12 receitas para fazer com a colheita e a pesca.",
-    "Jantar a dois: um prato serve você e o seu par, e com mesa e cadeiras vocês sentam.",
-    "Acerte os dois toques na panela para fazer um prato caprichado, com mais energia."
+    "Recanto: uma árvore apareceu na fazenda, e alguém bate de dentro dela. Descubram a dois.",
+    "Todo dia, uma surpresa diferente na fazenda para pegar ou deixar para o seu par.",
+    "Avisos novos: quando o par acha algo e quando a colheita fica pronta. Dá para desligar cada um."
   ]
 }
