@@ -2,16 +2,16 @@
   "available": true,
   "channel": "rc",
   "packageName": "br.com.eloapp",
-  "versionName": "0.9.2-rc23",
-  "versionCode": 63,
+  "versionName": "0.9.2-rc24",
+  "versionCode": 64,
   "minimumVersionCode": 46,
-  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc23/app-android-release-0.9.2-rc23.apk",
-  "sha256": "9BC14F957713B14000081E142BAE53DAE581EBC19A701F740AE974C8CD8A0320",
-  "sizeBytes": 26961151,
+  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc24/app-android-release-0.9.2-rc24.apk",
+  "sha256": "D8B9F1EC2BCC906B8A95F6270EFBFA95FAABEC2B2BAE138001BC5E01AEB91A8B",
+  "sizeBytes": 26974187,
   "signingCertificateSha256": "13D2FB5E37FCE7D69604771E97281ED5A92B7C33E51012152E9D3BCC6ED06FC2",
   "changes": [
-    "Recanto: venda peixes na feira, com preço que muda todo dia.",
-    "A Nami pede um peixe por dia, e os moradores aceitam peixe de presente.",
-    "Pescou perto do seu par? Dê o peixe para ele na hora."
+    "Recanto: a casa já vem mobiliada, e a primeira roupa é presente.",
+    "Objetivos com seta e prêmios mostram o que fazer e como ganhar moedas.",
+    "Vá a Akai Ville junto com o seu par: chame na placa da vila."
   ]
 }
