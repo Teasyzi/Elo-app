@@ -1256,3 +1256,10 @@ Programado como no desenho aprovado (`../desenhos/comeco-do-jogo.html`). Regras 
 - **Quem estiver no APK RC23** continua jogando normalmente, mas sem nada disto; para o par dele, a placa só mostra "Ir para Akai Ville".
 - **O painel de navegador do Claude** não registra Service Worker de site nenhum (o mesmo erro aparece em squoosh.app). O arquivo no ar é igual ao do build.
 - **Não conferido:** celular de verdade e contas reais.
+
+### RC24 · o começo do jogo e Akai Ville a dois no APK (30/12/2026, gerado, não publicado)
+
+- Primeiro APK com a casa mobiliada, os objetivos guiados e o convite para Akai Ville. O código do app é o mesmo da web no ar (`fbab8c6`).
+- APK `0.9.2-rc24` (64) passou nas quatro verificações de abertura e usa o certificado do manifesto. SHA-256 `D8B9F1EC2BCC906B8A95F6270EFBFA95FAABEC2B2BAE138001BC5E01AEB91A8B`, 26.974.187 bytes, em `android/app/build/outputs/apk/release/app-android-release-0.9.2-rc24.apk` (notebook).
+- Os 498 arquivos do Recanto dentro do APK são iguais aos do projeto, e os 112 modelos baixados sob demanda também.
+- **Falta:** abrir num celular e o ok do usuário para publicar. Até lá, o `android-version.json` continua oferecendo a RC23.
