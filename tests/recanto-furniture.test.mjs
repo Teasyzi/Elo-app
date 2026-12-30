@@ -29,8 +29,9 @@ const boxOf = model => {
 };
 
 test('todo móvel do catálogo tem modelo, apoiado no chão e nos mesmos quadradinhos de antes', () => {
-    assert.deepEqual(Object.keys(CELLS).sort(), Object.keys(RECANTO_FURNITURE).sort());
-    Object.values(RECANTO_FURNITURE).forEach(({ id, model }) => {
+    const made = Object.values(RECANTO_FURNITURE).filter(def => !def.gift); // o que se ganha é feito em código (recanto-surpresa.test.mjs)
+    assert.deepEqual(Object.keys(CELLS).sort(), made.map(def => def.id).sort());
+    made.forEach(({ id, model }) => {
         const box = boxOf(model);
         assert.ok(box, `${id}: falta o modelo ${model}`);
         const cells = [0, 2].map(i => Math.max(1, Math.ceil((box[1][i] - box[0][i]) / HOUSE_CELL - 0.2)));

@@ -1,16 +1,41 @@
 import { LIVE_PROTOCOL } from '../../shared/recanto-live.js';
 import { parseLiveMessage } from './live-core.js';
+import { createNoticeBoard } from './notices.js';
+import { readFarm, sendRecantoNotice } from './push.js';
+
+export const ROOM_NOTICE = 'https://room.internal/aviso'; // só o Worker chama, por roomBoard
+// O que recanto.js usa para falar com o quadro de avisos da sala do casal (ou da pessoa, sem par).
+export const roomBoard = env => {
+    if (!env.RECANTO_ROOM) return {};
+    const post = async (room, message) => {
+        const res = await env.RECANTO_ROOM.get(env.RECANTO_ROOM.idFromName(room)).fetch(new Request(ROOM_NOTICE, { method: 'POST', body: JSON.stringify(message) }));
+        if (!res.ok) throw new Error(`aviso ${res.status}`);
+    };
+    return { notify: (room, notice) => post(room, { notice }), schedule: (room, uid, at) => post(room, { harvest: { uid, at } }) };
+};
 
 const send = (socket, message) => {
     if (socket?.readyState === 1) socket.send(JSON.stringify(message));
 };
 
 export class RecantoRoom {
-    constructor(ctx) {
+    constructor(ctx, env) {
         this.ctx = ctx;
+        const { send = notice => sendRecantoNotice(env, notice), farm = uid => readFarm(env, uid), now } = env?.quadro || {}; // quadro: só nos testes
+        this.notices = createNoticeBoard({ storage: ctx.storage, playing: uid => !!this.peer(uid)?.deserializeAttachment()?.active, send, farm, now });
     }
 
+    async notice(request) {
+        const { notice, harvest } = await request.json();
+        if (notice) await this.notices.add(notice);
+        if (harvest) await this.notices.harvest(harvest.uid, harvest.at);
+        return new Response(null, { status: 204 });
+    }
+
+    alarm() { return this.notices.alarm(); }
+
     fetch(request) {
+        if (request.url === ROOM_NOTICE) return this.notice(request);
         if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response(null, { status: 426 });
         const raw = request.headers.get('X-Elo-Live-Identity');
         if (!raw) return new Response(null, { status: 403 });

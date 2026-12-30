@@ -304,6 +304,13 @@ body.elo-theme-museum #main-content:not([data-elo-fluid-tab="chat"]) :is(button,
 .recanto-settings-label{margin:.6rem 0 .35rem;font-size:.6rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#64748b}
 .recanto-settings-note{margin-top:.45rem;font-size:.62rem;color:#64748b}
 .recanto-pills{display:flex;flex-wrap:wrap;gap:.35rem}
+.recanto-avisos label{display:grid;grid-template-columns:1fr auto;gap:0 .8rem;align-items:center;min-height:3.1rem;padding:.35rem 0;border-top:1px solid #ece8f4;font-size:.84rem;font-weight:800;cursor:pointer}
+.recanto-avisos small{grid-row:2;font-size:.72rem;font-weight:600;line-height:1.35;color:#5b5570}
+.recanto-avisos input{grid-row:1/3;grid-column:2;appearance:none;position:relative;width:3.1rem;height:1.8rem;margin:0;border-radius:99px;background:#8d87a0;cursor:pointer;transition:background .2s}
+.recanto-avisos input::after{content:"";position:absolute;left:.2rem;top:.2rem;width:1.4rem;height:1.4rem;border-radius:99px;background:#fff;transition:translate .2s}
+.recanto-avisos input:checked{background:#1f7a45}
+.recanto-avisos input:checked::after{translate:1.3rem 0}
+.recanto-avisos input:focus-visible{outline:3px solid #e11d48;outline-offset:2px}
 .recanto-pill{padding:.42rem .7rem;border-radius:999px;border:1px solid #e2e8f0;background:#f8fafc;font-size:.66rem;font-weight:700;color:#334155}
 .recanto-pill.is-active{background:#db2777;border-color:#db2777;color:#fff}
 .recanto-modal{position:absolute;inset:0;display:grid;place-items:center;padding:1.2rem;background:rgba(15,23,42,.35)}

@@ -12,6 +12,7 @@ import { isNativeApp, nativePlatform } from '../core/platform.js';
 import { createPartnerNotification, markNotificationRead, partnerUidOf } from './center.js';
 import { ELO_PUSH_ENDPOINT, FCM_VAPID_KEY, NATIVE_PUSH_CHANNELS, messaging, nativeNotificationActions, nativePush } from './config.js';
 import { escapeHTML } from '../ui/html.js';
+import { noticeKind } from '../../shared/recanto-avisos.js';
 
 const nativeChannelForType = type => {
     const t = String(type || '').toLowerCase();
@@ -37,6 +38,7 @@ export const saveFcmToken = async (token, platform='web') => {
 
 const routeNativeNotification = data => {
     const type = String(data?.type || data?.notificationCategory || 'system').toLowerCase();
+    if (noticeKind(type)) { window.openRecantoFromNotice?.(noticeKind(type)); return true; } // ele espera o Elo carregar
     const target = ['chat','chat_image','chat_audio','messages','vouchers','gift','gifts'].includes(type) ? 'chat'
         : ['quests','quest','mission'].includes(type) ? 'quests'
         : ['friends','friend','social'].includes(type) ? 'friends'

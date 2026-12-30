@@ -742,7 +742,7 @@ export function createHouses(ctx) {
     const hasWardrobe = () => housesHaveWardrobe(save().plots) || furn().wardrobe > 0;
     const buyFurniture = (id, player) => {
         const def = RECANTO_FURNITURE[id], s = save();
-        if (!def || !cur) return;
+        if (!def || def.gift || !cur) return;
         if (ctx.sharedEdit) { ctx.sharedEdit({ kind: 'decorate', action: 'buy', plot: cur.plotId, target: id }); return; }
         if (def.wardrobe && hasWardrobe()) { toast('Você já tem um guarda-roupa'); return; }
         if (s.coins < def.price) { sfx('error'); toast(`Faltam 🪙 ${price(def.price - s.coins)}`); return; }
@@ -808,7 +808,7 @@ export function createHouses(ctx) {
         } else if (decor.sel >= 0 && cur.data().it[decor.sel]) {
             const def = RECANTO_FURNITURE[cur.data().it[decor.sel].i];
             html = `<span class="recanto-decor-info"><b>${def.emoji} ${esc(def.name)}</b><small>O que fazer com ele?</small></span>
-                <button class="recanto-pill is-active" data-click="recantoHousePanel('dye')"><i class="ph-bold ph-palette"></i> Cor</button>
+                ${def.gift ? '' : '<button class="recanto-pill is-active" data-click="recantoHousePanel(\'dye\')"><i class="ph-bold ph-palette"></i> Cor</button>'}
                 <button class="recanto-pill" data-click="recantoHouseMove()"><i class="ph-bold ph-arrows-out-cardinal"></i> Mover</button>
                 <button class="recanto-pill" data-click="recantoHouseRotate()"><i class="ph-bold ph-arrow-clockwise"></i> Girar</button>
                 <button class="recanto-pill" data-click="recantoHouseStore()"><i class="ph-bold ph-archive-box"></i> Guardar</button>
@@ -836,7 +836,7 @@ export function createHouses(ctx) {
         if (panel.tab === 'shop') {
             tela = `shop-${panel.cat}`;
             body = `${rooms(HOUSE_FURNITURE_CATEGORIES.map(([id, label, emoji]) => [id, `${emoji} ${label}`]), panel.cat, id => `recantoHouseCat('${id}')`)}
-                <div class="vitrine">${RECANTO_FURNITURE_IDS.filter(id => RECANTO_FURNITURE[id].cat === panel.cat).map(id => {
+                <div class="vitrine">${RECANTO_FURNITURE_IDS.filter(id => RECANTO_FURNITURE[id].cat === panel.cat && !RECANTO_FURNITURE[id].gift).map(id => {
                     const def = RECANTO_FURNITURE[id], fp = sizeOf(id);
                     return card(id, `<small>${def.wardrobe ? 'Abre a loja de skins' : `${fp.w}×${fp.d} quadradinhos`}</small>${def.wardrobe && hasWardrobe() ? pronto('Seu') : pagar(def.price, `recantoHouseBuy('${id}')`, { off: s.coins < def.price })}`);
                 }).join('')}</div>`;

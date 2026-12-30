@@ -10,7 +10,7 @@ import './live.css';
 export const VISIT_ALONE = 'Regue, faça carinho ou deixe um presente';
 const INVITE_TEXT = { hug: 'quer te abraçar', kiss: 'quer te dar um beijo', dance: 'quer dançar com você', hands: 'quer andar de mãos dadas' };
 
-export function attachRecantoLive({ live, scene, host, camera, shadows, root, partner, getPlace, getArea, getLocal, go, toast, notify, sfx = () => {}, gestures, trip, meal }) {
+export function attachRecantoLive({ live, scene, host, camera, shadows, root, partner, getPlace, getArea, getLocal, go, toast, notify, sfx = () => {}, gestures, trip, meal, aside = () => false }) {
     const button = root.querySelector('[data-live="toggle"]');
     const status = root.querySelector('[data-live="status"]');
     const face = root.querySelector('[data-live="face"]');
@@ -181,7 +181,7 @@ export function attachRecantoLive({ live, scene, host, camera, shadows, root, pa
         frame(dt, couple) {
             const asking = asked();
             if (wasNearby !== !!gestures?.nearby || ask.hidden === !!(asking?.offer.incoming && !asking.by.busy)) render();
-            buddy?.frame(getPlace(), getArea(), live.state.online, live.state.active, dt, getLocal(), couple);
+            buddy?.frame(getPlace(), getArea(), live.state.online && !aside(), live.state.active, dt, getLocal(), couple);
         },
         render,
         dispose() {

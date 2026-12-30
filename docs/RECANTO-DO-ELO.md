@@ -1516,3 +1516,71 @@ Desenho aprovado em `../desenhos/cozinhar-no-fogao.html`. Publicado em 30/12/202
 | `src/recanto/live-meal.js` | o convite para comer junto |
 | `src/recanto/house-seats.js` | `pickDinner`, `standBy`, `doorOpens`: a mesa, os lugares e a porta |
 | `src/styles/cozinha.css` | o visual |
+
+### 28.61 · O segredo do Recanto: o começo, o capítulo 1 e a surpresa do dia (30/12/2026)
+
+Desenho aprovado em `../desenhos/segredo-do-recanto.html`. Programado na `feat/etapa5`; ainda não publicado. Objetivo: dar uma pergunta para quem joga (quem mora na árvore?), uma razão para chamar o par e uma razão para voltar amanhã. Os capítulos 2 a 5 não estão programados.
+
+**A história, passo a passo**
+
+| Momento | O que acontece |
+|---|---|
+| Chegada de quem começa | a câmera segue o fio vermelho da árvore até a plantação pronta, e abre "Começar a jogar" |
+| Primeira colheita inteira (9 pés) | uma faísca corre pelo fio até a árvore. Alguém bate de dentro |
+| Quem já joga | não vê a chegada: na próxima vez que abrir, "Uma árvore apareceu na sua fazenda", e começa na batida |
+| Na porta | a pessoa bate com toques; ele responde o mesmo número. Na segunda resposta, um papel passa por baixo da porta |
+| Bilhete rasgado | cada um do casal acha uma metade, no próprio celular: uma tem a ordem dos desenhos, a outra tem os números |
+| O par não achou a dele | "Chamar [par]" manda um aviso, uma vez por dia. Depois de 1 dia, a Cora acha a outra metade e entrega em Akai Ville |
+| Sem par | a Cora já tem a outra metade |
+| Senha | três grupos de batidas, na ordem do bilhete, com uma pausa entre eles. Errar recomeça, e a partir do segundo erro aparece uma dica. Cada casal tem a sua senha |
+| O Nó | um novelo do fio vermelho. Cada um do casal faz uma das duas perguntas |
+| Três pedidos | um pão (assado no fogão), um peixe do lago e um puxão no fio de cada um. São entregues na árvore, um de cada vez |
+| O par não puxou o fio | depois de 1 dia, quem já puxou pode puxar pelos dois |
+| Despertar | a árvore floresce, os lampiões acendem, e dá para entrar |
+| Sala da árvore | os fios dos casais, o fio cortado e a tesoura com um martelo na lâmina. Fim do capítulo 1: "O capítulo 2 ainda está sendo escrito" |
+
+**Surpresa do dia:** a partir do dia seguinte ao do primeiro bilhete, uma por dia, a mesma para o casal. São três, em três lugares, sem repetir em dias seguidos.
+
+| Surpresa | Como | Dá |
+|---|---|---|
+| Garrafa no lago | pescar com a vara | um desafio curto para o casal e 5 minhocas |
+| Galinha fujona | chegar perto andando; se correr, ela foge. Ela vem atrás da pessoa até a Cora | 3 ovos e um agrado da Cora |
+| Estrela caída (só à noite) | esfriar com o regador e pegar | luminária de estrela, em Guardados. Depois de duas, 2 adubos da sorte |
+
+Só um dos dois pega. "Deixar para [par] ver" avisa a outra pessoa. A surpresa só aparece na própria fazenda, e não durante uma visita.
+
+**"Até já":** ao sair, um cartão mostra até três coisas que esperam a pessoa (a hora da colheita, a árvore, a surpresa). Sem nada para mostrar, o jogo fecha direto.
+
+**Avisos no celular**
+
+| Aviso | Quando |
+|---|---|
+| O segredo de vocês | o par achou a outra metade, chamou, abriu a porta, acordou a árvore ou deixou uma surpresa |
+| Colheita pronta | a plantação inteira ficou pronta e a pessoa não está jogando |
+
+- No máximo dois por dia para cada pessoa, e nenhum entre 22h e 8h (sai às 8h). Quem está jogando não recebe.
+- Cada um tem a sua chave, nas notificações do Elo e em Configurações do Recanto. Quem já tinha desligado "Recanto" continua sem receber.
+- O toque abre o jogo (`?abrir=segredo` já na porta da árvore, `?abrir=colheita`). No APK, isso só vale a partir da próxima versão: na RC25, o toque abre a tela inicial do Elo.
+
+**Regras de dados**
+
+- **O avanço é do casal e só o Worker grava:** `relationships/{casal}/recanto/segredo` (sem par, `userProfiles/{uid}/recanto/segredo`), pela ação `recanto.segredo` do `/recanto`. As Rules novas deixam o casal ler. Sem elas, a árvore responde "sem internet".
+- **O que cada pessoa já viu** fica na fazenda dela, em `stats.seg` (0 a 6). A surpresa recebida fica em `stats.sur`. As Rules de hoje já aceitam os dois.
+- **Troca de par:** a história volta para onde o casal novo está. O que a pessoa já viu não se perde se ela passar por um aparelho com a versão antiga.
+- **Avisos:** ficam na sala do casal (`live-room.js`), que usa o próprio alarme. Não precisa de agendamento novo na Cloudflare.
+- **Luminária de estrela em versão antiga:** o Elo de antes não conhece o móvel e tira do save ao gravar. Vale para quem joga em dois aparelhos com versões diferentes.
+- **Enfeites na frente da árvore** (4,4 × 9,4 m) voltam para Guardados na primeira abertura, com um aviso depois que a história mostra a árvore.
+- **Ordem de publicação: Rules, Worker, web e APK.**
+
+**Desempenho:** as duas luzes da árvore custam de 3% a 4% no notebook. O número de luzes nunca muda durante o jogo: mudar congelava a tela por meio segundo.
+
+| Arquivo | O que tem |
+|---|---|
+| `shared/recanto-segredo.js` | as regras: passos, senha, prazos, surpresa do dia e horário dos avisos |
+| `shared/recanto-avisos.js` | as chaves e os links dos avisos |
+| `cloudflare-worker/src/notices.js`, `push.js` | a fila de avisos do casal; o envio para os aparelhos |
+| `src/recanto/segredo.js`, `segredo-roteiro.js` | as telas e a ordem da história; os textos e o que vem agora |
+| `src/recanto/segredo-cena.js` e `segredo-{arvore,no,sala,achados,momentos,pecas}.js` | a árvore, o Nó, a sala e os vídeos em 3D |
+| `src/recanto/surpresa.js`, `surpresa-regras.js`, `star-lamp.js` | a surpresa do dia e a luminária |
+| `src/recanto/abrir.js`, `avisos.js` | abrir pelo aviso; marcar a colheita ao sair |
+| `src/styles/segredo.css` | o visual |

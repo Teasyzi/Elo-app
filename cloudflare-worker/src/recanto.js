@@ -11,6 +11,9 @@
 //   existem e ainda não ganharam carinho hoje, com limite por dia. Não mexe no "state" do dono
 //   (o jogo do dono regrava o documento inteiro): guarda o lote em userProfiles/{dono}/recanto/visits,
 //   e o jogo do dono aplica. Os contadores do dia ficam em recanto/visitlog.
+//   recanto.segredo: um passo do segredo do casal (shared/recanto-segredo.js). O avanço fica em relationships/{casal}/recanto/segredo,
+//   ou em userProfiles/{uid}/recanto/segredo para quem está sem par. Devolve o estado novo; o aviso para o par sai por `notify`.
+//   recanto.colheita: marca (ou desmarca) o aviso de quando a plantação inteira ficar pronta, pela fazenda guardada.
 //   Bloco D3: o mesmo lote leva presentes (até 5 por dia, 10 unidades cada) e bilhetes (até 3 por dia).
 
 import { EconomyError, patchWrite, runFirestoreTransaction, setWrite } from './economy.js';
@@ -19,9 +22,26 @@ import {
 } from '../../shared/recanto.js';
 import { RECANTO_VISIT_KEEP, RECANTO_VISIT_LIMITS, canCarePet, canCareWater, cleanVisitBatch, recantoVisitDay } from '../../shared/recanto-visits.js';
 
+import { SecretError, harvestReady, secretId, secretStep } from '../../shared/recanto-segredo.js';
+
 const isId = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,160}$/.test(v);
 
-export async function handleRecantoAction(env, accessToken, uid, body) {
+// Quem são as pessoas do Elo. Sem Elo, a pessoa joga sozinha.
+const usersOf = async (tx, coupleId, uid) => {
+  if (!coupleId) return { [uid]: {} };
+  if (!isId(coupleId)) throw new EconomyError('Elo inválido.', 400, 'invalid_couple');
+  const relationship = await tx.get(`relationships/${coupleId}`);
+  if (!relationship) throw new EconomyError('Elo não encontrado.', 404, 'not_found');
+  if (!relationship.users?.[uid]) throw new EconomyError('Você não faz parte deste Elo.', 403, 'forbidden');
+  return relationship.users;
+};
+const secretPlace = (uid, coupleId, users) => {
+  const { id, path } = secretId({ uid, coupleId, partner: Object.keys(users).find(other => other !== uid) });
+  return { id, path: path.join('/') };
+};
+
+// notify(sala, aviso) e schedule(sala, uid, hora): avisos do Recanto (notices.js). Um aviso que falha não derruba a ação.
+export async function handleRecantoAction(env, accessToken, uid, body, { notify, schedule } = {}) {
   const action = String(body?.action || '');
   const coupleId = String(body?.coupleId || '');
   const now = Date.now();
@@ -136,6 +156,32 @@ export async function handleRecantoAction(env, accessToken, uid, body) {
             updatedAt: now
           })
         ];
+      });
+      return result;
+    }
+    case 'recanto.segredo': {
+      let notice = null;
+      await runFirestoreTransaction(env, accessToken, async tx => {
+        const users = await usersOf(tx, coupleId, uid), { id, path } = secretPlace(uid, coupleId, users);
+        // Quem jogou sem par leva para o casal o que já tinha feito.
+        const before = await tx.get(path) || (id === uid ? null : await tx.get(`userProfiles/${uid}/recanto/segredo`));
+        let done;
+        try { done = secretStep(before, { ...body, uid, users, id, now }); } catch (error) {
+          throw error instanceof SecretError ? new EconomyError(error.message, error.code === 'forbidden' ? 403 : 409, error.code) : error;
+        }
+        notice = done.notice;
+        Object.assign(result, { id, state: done.state });
+        return [setWrite(tx.name(path), done.state)];
+      });
+      if (notice && notify) result.told = await notify(result.id, notice).then(() => true, error => { console.error('aviso do Recanto', error); return false; });
+      return result;
+    }
+    case 'recanto.colheita': {
+      await runFirestoreTransaction(env, accessToken, async tx => {
+        const { id } = secretPlace(uid, coupleId, await usersOf(tx, coupleId, uid));
+        const crop = body?.on === true ? harvestReady(await tx.get(`userProfiles/${uid}/recanto/state`), now) : null;
+        await schedule?.(id, uid, crop && crop.at > now ? crop.at : 0);
+        return [];
       });
       return result;
     }

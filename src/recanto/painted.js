@@ -26,6 +26,12 @@ export const setWind = (seconds, strength) => { shared.uTime.value = seconds; sh
 export const snowLevel = shared.uSnow;
 // Para onde a câmera olha: a folhagem que fica na frente disso abre uma janela redonda.
 export const setFocus = (x, y, z) => shared.uFocus.value.set(x, y, z);
+export const focus = shared.uFocus;
+// A janela, para o fragment shader: precisa de uFocus e de vAt (o lugar no mundo). open: 0 fecha, 1 abre.
+export const focusWindow = (open = '1.0') => `
+                vec3 eloRay = uFocus - cameraPosition, eloTo = vAt - cameraPosition; float eloFar = dot(eloTo, eloRay) / dot(eloRay, eloRay);
+                float eloGap = length(eloTo - eloRay * eloFar) / max(eloFar, 0.06), eloHide = smoothstep(0.93, 0.84, eloFar) * step(0.0, eloFar) * smoothstep(2.5, 1.5, eloGap) * ${open};
+                if (eloHide > 0.02 && eloHide > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;`;
 setSeason(0);
 
 // Para cima (no mundo) e lugar no mundo: a neve pousa no que está deitado, com a borda quebrada.
@@ -107,10 +113,7 @@ export const leafMaterial = map => {
         ]);
         shader.fragmentShader = swap(shader.fragmentShader, [
             ['#include <common>', `#include <common>\nuniform float uSnow; uniform vec3 uFocus; varying float vUp, vTone, vHold; varying vec3 vAt, vLow, vHigh;${SNOW}`],
-            ['#include <map_fragment>', `
-                vec3 eloRay = uFocus - cameraPosition, eloTo = vAt - cameraPosition; float eloFar = dot(eloTo, eloRay) / dot(eloRay, eloRay);
-                float eloGap = length(eloTo - eloRay * eloFar) / max(eloFar, 0.06), eloHide = smoothstep(0.93, 0.84, eloFar) * step(0.0, eloFar) * smoothstep(2.5, 1.5, eloGap);
-                if (eloHide > 0.02 && eloHide > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+            ['#include <map_fragment>', `${focusWindow()}
                 vec4 eloPaint = texture2D(map, vMapUv); diffuseColor.a *= eloPaint.a;
                 float eloLum = pow(eloPaint.r, 0.4545) * vTone; diffuseColor.rgb *= mix(vLow * (0.35 + eloLum), vHigh, smoothstep(0.24, 0.98, eloLum));
                 float eloSnow = uSnow * vHold * smoothstep(0.5, 0.86, vUp + 0.14 * eloPatch(vAt.xz * 2.2 + vAt.y) + (eloLum - 0.66) * 0.75); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.9, 0.98) * (0.8 + 0.28 * eloLum), eloSnow);`],

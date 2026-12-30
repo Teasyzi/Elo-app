@@ -135,6 +135,23 @@ export function createVillagerTalks({ ctx, villagers, state, today, season, hour
         await tell(id, `Você entregou ${m.thing}. Volte e conte ${named(from, 'ao', 'à')}, que agora está ${villagerPlace(from, ctx.clockNow())}.`);
     };
 
+    // A metade do bilhete da árvore (segredo.js).
+    const note = async id => {
+        await say(id, ['Achei, sim! O vento deixou na porta da estalagem.', ['yes', 'Guardei porque parecia importante. Toma, é seu.']]);
+        if (!await alive(id, ctx.takeNote())) { await say(id, ['Ué, onde eu pus? Volte daqui a pouco que eu procuro.']); return; }
+        ctx.sfx('claim');
+        await tell(id, 'Você recebeu a outra metade do bilhete. A porta da árvore fica na sua fazenda.');
+    };
+
+    // A galinha da surpresa do dia (surpresa.js): os ovos já foram para a mochila quando ela agradece.
+    const hen = async id => {
+        await say(id, ['Dona Branca! Eu procurei você na vila inteira!', ['yes', 'Ela foge toda vez que esqueço o portão aberto. Obrigada por trazer!']]);
+        if (!ctx.giveHen()) return;
+        addHearts(state(), 'cora', VILA_HEARTS.love); hearts('cora', true); ctx.sfx('claim'); player?.char?.setMood?.('happy'); ctx.persist();
+        await tell(id, 'Cora deu 3 ovos para você.');
+        await say(id, ['São dela mesma. Faça uma coisa gostosa com eles!']);
+    };
+
     const converse = async (id, who) => {
         const L = VILLAGER_LINES[who];
         let line;
@@ -156,6 +173,8 @@ export function createVillagerTalks({ ctx, villagers, state, today, season, hour
             else if (m.state === 'active') add('Sobre o seu pedido', m.icon, () => { const [kind, text] = part(m.lines.wait[0]); mood(kind); return alive(id, box.say(m.fill(text), { card: card(m) })); }, { note: m.type === 'carry' ? labelOf(m) : `${labelOf(m)} (${m.done} de ${m.goal})` });
             else if (m.state === 'new') add('Você precisa de alguma coisa?', '❗', () => offer(id, m), { tone: 'novo' });
             else add('Precisa de mais ajuda?', '🌙', () => say(id, L.rest));
+            if (who === 'cora' && ctx.noteWaits?.()) options.unshift({ label: 'Você achou um papel rasgado?', icon: '📜', tone: 'sim', go: () => note(id) });
+            if (who === 'cora' && ctx.henWaits?.()) options.unshift({ label: 'Esta galinha é sua?', icon: '🐔', tone: 'sim', go: () => hen(id) });
             if (who === 'nami') fishTalk.options().forEach(({ label, icon, tone, go }) => (tone === 'sim' ? options.unshift({ label, icon, tone, go: () => go(id) }) : add(label, icon, () => go(id), { tone })));
             add('Conversar', '💬', () => chat(id, who));
             add('Dar um presente', '🎁', () => gift(id, who));

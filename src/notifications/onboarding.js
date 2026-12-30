@@ -7,6 +7,7 @@ import { requestNativeMicrophoneAccess } from '../chat/audio.js';
 import { isNativeApp } from '../core/platform.js';
 import { ELO_RELEASE_NOTES, ELO_WHATSNEW_VERSION } from '../core/version.js';
 import { saveNotificationPrefs } from './center.js';
+import { settingsRows } from './rows.js';
 import { DEFAULT_NOTIFICATION_PREFS, FCM_VAPID_KEY, messaging, messagingSupported, nativePush } from './config.js';
 import { initNativePush, saveFcmToken } from './native-push.js';
 import { escapeHTML } from '../ui/html.js';
@@ -202,21 +203,8 @@ export const scheduleFirstEntryExperience = () => {
 };
 
 window.openNotificationSettings = () => {
-    const p = {...DEFAULT_NOTIFICATION_PREFS, ...(window.notificationPrefs||{})};
-    const rows = [
-        ['messages','💬 Mensagens','Novas mensagens do seu parceiro'],
-        ['quests','🎯 Missões','Missões concluídas e aprovações'],
-        ['streak','🔥 Chama','Check-ins e alertas da Chama'],
-        ['vouchers','🎁 Vouchers','Vouchers enviados ou usados'],
-        ['moments','📸 Momentos','Novos momentos adicionados'],
-        ['achievements','🏆 Conquistas','Conquistas e recompensas'],
-        ['daily','💭 Pergunta do Dia','Respostas e novidades da pergunta'],
-        ['games','🎲 Jogos','Novas rodadas e desafios do seu amor'],
-        ['recanto','🌱 Recanto do Elo','Quando seu amor visita e ajuda na sua fazenda'],
-        ['system','✨ Sistema','Avisos gerais do Elo'],
-        ['hideContent','🔐 Ocultar conteúdo','Mostra apenas “Você recebeu uma nova notificação no Elo” na tela bloqueada']
-    ];
-    openGenericModal(`<div class="space-y-4"><div class="flex items-center justify-between"><div><p class="text-[10px] uppercase tracking-widest font-black text-pink-400">⚙️ Preferências</p><h3 class="text-xl font-black text-white">Notificações</h3></div><button data-click="closeGenericModal()" class="text-slate-500">✕</button></div><p class="text-xs text-slate-400">Escolha quais tipos podem gerar notificações no seu aparelho. O Elo não cria uma segunda central de avisos dentro do app.</p><div class="space-y-2">${rows.map(([key,title,desc])=>`<label class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-900 border border-slate-800 cursor-pointer"><div><p class="text-sm font-bold text-white">${title}</p><p class="text-[10px] text-slate-500 mt-1">${desc}</p></div><input type="checkbox" class="w-5 h-5 accent-pink-600" data-notif-pref="${key}" ${p[key]?'checked':''}></label>`).join('')}</div><button data-click="saveNotificationSettingsFromUI()" class="w-full bg-pink-600 text-white font-black py-3 rounded-xl">Salvar preferências</button></div>`);
+    const rows = settingsRows({...DEFAULT_NOTIFICATION_PREFS, ...(window.notificationPrefs||{})});
+    openGenericModal(`<div class="space-y-4"><div class="flex items-center justify-between"><div><p class="text-[10px] uppercase tracking-widest font-black text-pink-400">⚙️ Preferências</p><h3 class="text-xl font-black text-white">Notificações</h3></div><button data-click="closeGenericModal()" class="text-slate-500">✕</button></div><p class="text-xs text-slate-400">Escolha quais tipos podem gerar notificações no seu aparelho. O Elo não cria uma segunda central de avisos dentro do app.</p><div class="space-y-2">${rows.map(({key,title,text,on})=>`<label class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-900 border border-slate-800 cursor-pointer"><div><p class="text-sm font-bold text-white">${title}</p><p class="text-[10px] text-slate-500 mt-1">${text}</p></div><input type="checkbox" class="w-5 h-5 accent-pink-600" data-notif-pref="${key}" ${on?'checked':''}></label>`).join('')}</div><button data-click="saveNotificationSettingsFromUI()" class="w-full bg-pink-600 text-white font-black py-3 rounded-xl">Salvar preferências</button></div>`);
 };
 
 window.saveNotificationSettingsFromUI = async () => {

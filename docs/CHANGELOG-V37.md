@@ -1299,3 +1299,33 @@ Desenho aprovado e programado no mesmo dia. Regras, tabela de pratos e arquivos 
 - O usuário abriu a RC25 no celular e autorizou a publicação. O arquivo da [Release RC25](https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc25) foi baixado e é igual ao gerado.
 - **Publicada em 30/12/2026.** A `main` foi de `c053228` para `6709e8d`, e o `android-version.json` oferece a RC25 (65) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52785637468). A atualização é opcional, com versão mínima 46. Para voltar, restaure o `android-version.json` de `c053228` (RC24).
 - Falta saber do celular: cozinhar um prato e o jantar a dois, com contas reais.
+
+### O segredo do Recanto: o começo e o capítulo 1 (30/12/2026)
+
+Pedido do usuário: o jogo não chama a atenção, e ninguém fica com vontade de voltar. Desenho aprovado em `../desenhos/segredo-do-recanto.html`. Regras na §28.61 do `docs/RECANTO-DO-ELO.md`. **Programado, ainda não publicado.** Os capítulos 2 a 5 não estão programados.
+
+- **Começo:** a câmera segue um fio vermelho da árvore até a plantação. Na primeira colheita, alguém bate de dentro da árvore. Quem já joga encontra a árvore na próxima vez que abrir.
+- **Capítulo 1:** o bilhete rasgado entre os dois celulares, a senha de batidas, o Nó, os três pedidos, o despertar e a sala da árvore.
+- **Quem está sem par, ou com o par ausente,** não fica preso: a Cora entrega a outra metade, e depois de 1 dia dá para puxar o fio pelos dois.
+- **Surpresa do dia:** garrafa, galinha fujona ou estrela caída, a mesma para o casal. Móvel novo: luminária de estrela, que não está à venda.
+- **"Até já":** ao sair, o jogo mostra o que ficou esperando.
+- **Avisos:** "O segredo de vocês" e "Colheita pronta", com no máximo dois por dia e nenhum entre 22h e 8h. Cada um tem a sua chave, no Elo e nas Configurações do Recanto.
+
+**Diferenças em relação ao desenho**
+- O fim do capítulo diz que o capítulo 2 ainda está sendo escrito, e não "amanhã".
+- Os pedidos são entregues na árvore.
+- A galinha vem andando atrás da pessoa, em vez de ir no colo.
+- Os textos usam o nome sem artigo ("Ana deixou", e não "A Ana deixou").
+
+**Corrigido durante os testes**
+- Quem já jogava via a chegada de quem está começando, em vez de a árvore aparecer.
+- O aviso dos enfeites que voltaram para Guardados aparecia antes ou no meio do vídeo da árvore.
+- Aviso comprido sumia em 1,9 s; agora o tempo acompanha o tamanho da frase.
+- A luz rosa da árvore mudava o número de luzes da cena, e a tela congelava por meio segundo.
+- A copa da árvore tapava quem andava atrás dela; agora abre uma janela em volta da pessoa.
+- Um dos lugares da galinha ficava dentro do lote do galinheiro.
+
+- **Testes:** 101 novos, em `recanto-segredo`, `recanto-segredo-roteiro`, `recanto-segredo-cena`, `recanto-surpresa`, `recanto-avisos`, `notices` e nas Rules. Unitários 488, Worker 56 e Rules 31, todos passando.
+- **No navegador, com servidor de teste local:** o capítulo inteiro com dois aparelhos e com uma pessoa sem par; uma fazenda antiga com enfeites na frente da árvore; as três surpresas, inclusive deixar para o par; a visita; o "Até já"; e a abertura pelo link do aviso. Telas de 1280×800, 844×390 e 667×375, por toque e teclado.
+- **Não conferido:** celular de verdade, contas reais e um aviso chegando num aparelho.
+- **Ordem de publicação:** Rules, Worker, web e APK. Com as Rules ou o Worker antigos, a árvore não responde.

@@ -77,7 +77,10 @@ export function createGuide(ctx) {
             }
         }
         if (trip && ctx.reached(trip.at, ARRIVED)) { trip = null; ctx.sfx('select'); }
-        view = ctx.visiting ? null : trip || kitView(farm, state) || goalView(farm, state);
+        // O segredo passa na frente dos objetivos quando há o que fazer nele; soft: só quando não há outro.
+        // Depois dele, a surpresa do dia (surpresa.js), que também só espera quando não há o que fazer agora.
+        const secret = ctx.secret?.() || null, extra = ctx.surprise?.() || null, first = v => (v && !v.soft ? v : null);
+        view = trip || first(secret) || first(extra) || (ctx.visiting ? null : kitView(farm, state) || goalView(farm, state) || extra || secret);
         drawClock(state.field);
         draw(); measure();
     };

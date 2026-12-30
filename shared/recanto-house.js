@@ -76,7 +76,8 @@ export const HOUSE_FURNITURE_CATEGORIES = [
 ];
 
 // [id, modelo, nome, emoji, categoria, preço, opções]
-// Os modelos (scripts/blender/furniture.py) já vêm em metros. opções: floor (tapete: não bloqueia e pode ficar por baixo), wardrobe.
+// Os modelos (scripts/blender/furniture.py) já vêm em metros. opções: floor (tapete: não bloqueia e pode ficar por baixo), wardrobe,
+// gift (só se ganha: não está à venda nem muda de cor; modelo em src/recanto/star-lamp.js).
 const FURNITURE = [
     ['wardrobe', 'Closet', 'Guarda-roupa', '👕', 'quarto', 1500, { wardrobe: true }],
     ['bed_single', 'Bed_Single', 'Cama de solteiro', '🛏️', 'quarto', 400],
@@ -121,13 +122,15 @@ const FURNITURE = [
     ['plant_big', 'Houseplant_8', 'Planta alta', '🌵', 'deco', 280],
     ['lamp_floor', 'Light_Floor1', 'Abajur de chão', '💡', 'luz', 250],
     ['lamp_small', 'Light_Floor3', 'Luminária pequena', '🕯️', 'luz', 180],
-    ['lamp_stand', 'Light_Stand1', 'Luminária alta', '🏮', 'luz', 350]
+    ['lamp_stand', 'Light_Stand1', 'Luminária alta', '🏮', 'luz', 350],
+    ['lamp_star', 'LampStar', 'Luminária de estrela', '🌟', 'luz', 0, { gift: true }]
 ];
 
 export const RECANTO_FURNITURE = Object.fromEntries(FURNITURE.map(([id, model, name, emoji, cat, price, opts = {}]) => [id, {
     id, model, name, emoji, cat, price,
     floor: !!opts.floor,
-    wardrobe: !!opts.wardrobe
+    wardrobe: !!opts.wardrobe,
+    gift: !!opts.gift
 }]));
 export const RECANTO_FURNITURE_IDS = Object.keys(RECANTO_FURNITURE);
 

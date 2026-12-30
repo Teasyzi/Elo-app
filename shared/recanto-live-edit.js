@@ -201,7 +201,7 @@ export function applyLiveEdit(farm, order, position, { gameNow, now, random, spe
     const catalog = interior ? RECANTO_FURNITURE : RECANTO_GARDEN_DECOR;
     if (action === 'buy') {
         const item = known(catalog, target);
-        if (!item || (item.wardrobe && (stock.wardrobe || housesHaveWardrobe(farm.plots))) || !changeStock(stock, target, 1)) return false;
+        if (!item || item.gift || (item.wardrobe && (stock.wardrobe || housesHaveWardrobe(farm.plots))) || !changeStock(stock, target, 1)) return false;
         return pay(farm, item.price);
     }
     const previous = index < 0 ? null : placed[index];

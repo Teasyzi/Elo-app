@@ -345,3 +345,12 @@ Desenho em `../desenhos/cozinhar-no-fogao.html` (fonte em `../desenhos/fontes/co
 - **APK RC25 (65)** publicado no mesmo dia, depois que o usuário abriu no celular (`main` em `6709e8d`). Falta saber como foram o fogão e o jantar a dois com contas reais.
 - **Por que essa ordem:** com as Rules antigas, uma fazenda com muitos itens diferentes e os pratos novos pode parar de salvar. O Worker antigo descarta o convite para comer junto.
 - **Para voltar atrás:** a web volta para `bb021a8` e depois o Worker para `bb621684-b4f6-44e3-a7d1-fa3d25915b81`. As Rules novas ficam: só aceitam mais itens. Quem já cozinhou não perde os pratos: a versão antiga guarda sem mostrar.
+
+## 16. O segredo do Recanto, começo e capítulo 1 (30/12/2026): programado, falta publicar
+Pedido do usuário: "parece que falta algo", o jogo "não chama o público". Desenho em `../desenhos/segredo-do-recanto.html` (fonte em `../desenhos/fontes/segredo-do-recanto/`), aprovado e programado em 30/12/2026. Regras na §28.61 do `docs/RECANTO-DO-ELO.md`, resumo no fim do changelog.
+
+- **Está só na `feat/etapa5`.** Falta o ok do usuário para cada publicação, nesta ordem: Rules, Worker, web e depois o APK RC26.
+- **Por que essa ordem:** quem grava o avanço do casal é o Worker (ação `recanto.segredo`), e as Rules novas deixam o casal ler `relationships/{casal}/recanto/segredo`. Sem um dos dois, a árvore não responde.
+- **Para voltar atrás:** a web volta antes (`6709e8d`) e depois o Worker (`72c3497b-d02f-45ff-a6c6-f6207fb729a1`). As Rules novas ficam: só liberam uma leitura. O avanço do casal continua guardado. A luminária de estrela some do save de quem gravar pela versão antiga.
+- **Falta conferir:** celular de verdade, contas reais e a chegada dos avisos.
+- **Capítulos 2 a 5:** só no desenho. O capítulo 2 começa em Akai Ville, com o martelo marcado na tesoura.

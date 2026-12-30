@@ -12,6 +12,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { blenderMaterial } from './painted.js';
 import { trackInstances } from './instance-cull.js';
+import { starLamp } from './star-lamp.js';
 
 const MODELS_URL = `${import.meta.env.BASE_URL || '/'}recanto/models/`;
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -88,7 +89,7 @@ export const bakeGeometry = part => {
 export async function loadInteriorAssets() {
     const furniture = await loadPack('furniture');
     furniture.uuid = 'furniture';
-    return { get: name => modelParts(furniture, name, { keepNode: true, real: true }) };
+    return { get: name => (name === 'LampStar' ? starLamp() : modelParts(furniture, name, { keepNode: true, real: true })) };
 }
 
 // Animais da fazenda (critters.js): carregados quando o primeiro chega. rigs: as juntas de cada um.

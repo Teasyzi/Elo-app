@@ -4,7 +4,7 @@ import { FURNITURE_PARTS, HOUSE_DYES, cleanDye } from '../shared/recanto-house-d
 import { RECANTO_FURNITURE, cleanHouseOnPlot, newHouseOnPlot } from '../shared/recanto-house.js';
 
 test('todo móvel tem de 1 a 4 partes para pintar', () => {
-    for (const id of Object.keys(RECANTO_FURNITURE)) assert.ok(FURNITURE_PARTS[id]?.length >= 1 && FURNITURE_PARTS[id].length <= 4, id);
+    for (const id of Object.keys(RECANTO_FURNITURE).filter(key => !RECANTO_FURNITURE[key].gift)) assert.ok(FURNITURE_PARTS[id]?.length >= 1 && FURNITURE_PARTS[id].length <= 4, id);
     for (const id of Object.keys(FURNITURE_PARTS)) assert.ok(RECANTO_FURNITURE[id], `${id} não é um móvel`);
     for (const [hex, name] of HOUSE_DYES) assert.ok(/^#[0-9a-f]{6}$/.test(hex) && name);
 });

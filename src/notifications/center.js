@@ -117,4 +117,14 @@ export const saveNotificationPrefs = async prefs => {
         showToast('Preferências de notificações salvas.', 'success');
     } catch (e) { console.error(e); showToast('Não foi possível salvar as preferências.', 'error'); }
 };
+// Uma chave só, mudada dentro do jogo. Devolve false se não salvou.
+export const saveNotificationPref = async (key, on) => {
+    if (!currentUser) return false;
+    const before = window.notificationPrefs;
+    window.notificationPrefs = {...before, [key]: on};
+    try {
+        await setDoc(doc(db, 'userProfiles', currentUser.uid), {notificationPrefs: {[key]: on}, updatedAt: Date.now()}, {merge:true});
+        return true;
+    } catch (e) { console.error(e); window.notificationPrefs = before; return false; }
+};
 export const updateNotificationDot=()=>{const dot=document.getElementById('notification-dot');if(dot)dot.classList.add('hidden');};

@@ -277,6 +277,7 @@ export function createFarmDecor(ctx) {
             return intersects(b, c, 0.08);
         });
         if (collides) return 'Há um obstáculo nesse espaço.';
+        if ((ctx.keepClear || []).some(area => intersects(b, area))) return 'Deixe livre a frente da árvore.';
         const others = state().items;
         const def = RECANTO_GARDEN_DECOR[item.i];
         const overlaps = others.some((other, i) => {
@@ -470,13 +471,14 @@ export function createFarmDecor(ctx) {
         decor.selected = -1;
         persist(); rebuild(); renderHud(); renderPanel(); sfx('select'); toast(`${RECANTO_GARDEN_DECOR[item.i].emoji} Guardado`);
     };
-    // Algo novo vai ocupar esse pedaço do quintal (estufa, árvore): o que estava lá volta para os guardados.
+    // Algo novo vai ocupar esse pedaço do quintal (estufa, árvore): o que estava lá volta para os guardados. Devolve quantos.
     const clearArea = area => {
         const kept = state().items.filter(it => !intersects(boxOf(it, 0), area)), out = state().items.filter(it => !kept.includes(it));
-        if (!out.length) return;
+        if (!out.length) return 0;
         state().items = kept;
         out.forEach(it => { state().stock[it.i] = Math.min(99, stockFor(it.i) + 1); });
         rebuild();
+        return out.length;
     };
     const buy = id => {
         const def = RECANTO_GARDEN_DECOR[id];

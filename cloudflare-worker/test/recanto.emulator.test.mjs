@@ -168,3 +168,69 @@ test('recanto.visit (bloco D3) guarda presentes e bilhetes válidos, com limite 
   const none = await act(B, { action: 'recanto.visit', coupleId: id, ownerUid: A, gift: [{ k: 'item:racao', n: 1 }], note: ['três'] });
   assert.deepEqual([none.gifted.length, none.noted, none.seq], [0, 0, undefined]);
 });
+
+// ---------- O segredo do Recanto (capítulo 1) ----------
+const { codeOf } = await import('../../shared/recanto-segredo.js');
+const secretOf = id => get(`relationships/${id}/recanto/segredo`);
+const step = (uid, id, name, extra = {}, deps) => handleRecantoAction(env, 'owner', uid, { action: 'recanto.segredo', coupleId: id, step: name, ...extra }, deps);
+
+test('recanto.segredo guarda o avanço do casal e avisa o par', async () => {
+  const { A, id } = await setup(), sent = [], deps = { notify: async (room, notice) => { sent.push([room, notice]); } };
+  const first = await step(A, id, 'achar', {}, deps);
+  assert.equal(first.id, id);
+  assert.deepEqual(await secretOf(id), first.state);
+  assert.deepEqual(sent, []);
+  await step(B, id, 'achar', {}, deps);
+  assert.deepEqual([sent[0][0], sent[0][1].to, sent[0][1].kind, sent[0][1].title], [id, A, 'segredo', 'Beto achou a outra metade']);
+  await rejects(step(A, id, 'abrir', { code: [9, 9, 9] }, deps), 'wrong_code');
+  const opened = await step(A, id, 'abrir', { code: codeOf(id).map(c => c.n) }, deps);
+  assert.equal(opened.state.open.by, A);
+  assert.equal((await secretOf(id)).open.by, A);
+  await step(B, id, 'pedido', { gift: 'pao' }); await step(A, id, 'pedido', { gift: 'peixe' });
+  await Promise.all([step(A, id, 'pedido', { gift: 'fio' }, deps), step(B, id, 'pedido', { gift: 'fio' }, deps)]);
+  assert.ok((await secretOf(id)).awake > 0, 'os dois puxando ao mesmo tempo também acorda');
+  assert.equal(sent.filter(([, n]) => n.title === 'A árvore acordou').length, 1, 'um aviso só');
+  await rejects(step(X, id, 'achar'), 'forbidden');
+  await rejects(step(A, 'nao-existe-123', 'achar'), 'not_found');
+});
+
+test('sem par, o avanço fica na conta da pessoa e vai com ela quando o casal se forma', async () => {
+  const A = `9Sol${Date.now()}`, id = `S${Date.now()}`, mine = `userProfiles/${A}/recanto/segredo`;
+  assert.equal((await step(A, '', 'achar')).id, A);
+  await step(A, '', 'cora');
+  assert.ok((await get(mine)).cora > 0);
+  await put(`relationships/${id}`, { users: { [A]: { name: 'Ana', coins: 0 } } });
+  assert.equal((await step(A, id, 'achar')).id, A, 'Elo com uma pessoa só ainda é sem par');
+  await put(`relationships/${id}`, { users: { [A]: { name: 'Ana', coins: 0 }, [B]: { name: 'Beto', coins: 0 } } });
+  const joined = await step(B, id, 'achar');
+  assert.equal(joined.id, id);
+  assert.ok(!joined.state.cora, 'o Beto não traz nada da Ana');
+  const fresh = `T${Date.now()}`;
+  await put(`relationships/${fresh}`, { users: { [A]: { name: 'Ana', coins: 0 }, [B]: { name: 'Beto', coins: 0 } } });
+  assert.ok((await step(A, fresh, 'achar')).state.cora > 0, 'quem jogou sozinha leva o que já fez');
+});
+
+test('um aviso que falha não derruba o passo', async t => {
+  t.mock.method(console, 'error', () => {});
+  const { A, id } = await setup();
+  await step(A, id, 'achar');
+  const r = await step(A, id, 'chamar', {}, { notify: async () => { throw new Error('sem sala'); } });
+  assert.equal(r.ok, true);
+  assert.equal(r.told, false);
+  assert.equal((await step(B, id, 'achar', {}, { notify: async () => {} })).told, true);
+});
+
+test('recanto.colheita marca a hora pela fazenda guardada, e desmarca ao voltar', async () => {
+  const { A, id } = await setup(), asked = [], deps = { schedule: async (room, uid, at) => { asked.push([room, uid, at]); } };
+  const w = Date.now(), crop = 5 * 60000;
+  await put(`userProfiles/${A}/recanto/state`, { ...farm(0, 0), tiles: { '0,0': { c: 'wheat', w }, '0,1': { c: 'wheat', w: w - 60000 } } });
+  const go = body => handleRecantoAction(env, 'owner', A, { action: 'recanto.colheita', ...body }, deps);
+  await go({ coupleId: id, on: true });
+  await go({ coupleId: id, on: false });
+  await go({ coupleId: '', on: true });
+  assert.deepEqual(asked, [[id, A, w + crop], [id, A, 0], [A, A, w + crop]]);
+  await put(`userProfiles/${A}/recanto/state`, farm(0, 0));
+  await go({ coupleId: id, on: true });
+  assert.deepEqual(asked.at(-1), [id, A, 0], 'nada plantado: nada marcado');
+  await rejects(handleRecantoAction(env, 'owner', X, { action: 'recanto.colheita', coupleId: id, on: true }, deps), 'forbidden');
+});

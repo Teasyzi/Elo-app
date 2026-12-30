@@ -70,6 +70,20 @@ test('perfis: só o próprio; caminhos legados e desconhecidos fechados', async 
   await assertFails(setDoc(doc(as(ANA), 'qualquerCoisa', 'x'), { a: 1 }));
 });
 
+// ---------------- O segredo do Recanto: avanço do casal, gravado só pelo Worker ----------------
+test('segredo do Recanto: o casal lê, ninguém grava pelo app; sem par, cada um lê o seu', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'relationships', ELO, 'recanto', 'segredo'), { at: 1, half: { [ANA]: 1 } });
+    await setDoc(doc(ctx.firestore(), 'userProfiles', ANA, 'recanto', 'segredo'), { at: 1 });
+  });
+  const couple = uid => doc(as(uid), 'relationships', ELO, 'recanto', 'segredo'), mine = uid => doc(as(uid), 'userProfiles', ANA, 'recanto', 'segredo');
+  await assertSucceeds(getDoc(couple(ANA))); await assertSucceeds(getDoc(couple(BETO)));
+  await assertFails(getDoc(couple(ESTRANHO)));
+  await assertFails(setDoc(couple(ANA), { awake: 1 })); await assertFails(updateDoc(couple(BETO), { awake: 1 })); await assertFails(deleteDoc(couple(ANA)));
+  await assertSucceeds(getDoc(mine(ANA))); await assertFails(getDoc(mine(BETO)));
+  await assertFails(setDoc(mine(ANA), { awake: 1 }));
+});
+
 // ---------------- Bolsa (E2): subcoleção só de leitura para o casal ----------------
 test('Bolsa: o casal lê os próprios vales; ninguém grava pelo app (só ADM/Worker)', async () => {
   await env.withSecurityRulesDisabled(async ctx => {

@@ -338,7 +338,7 @@ export async function handleEloAction(env, accessToken, uid, claims, body, { buc
 // Apaga as subcoleções do Elo, o texto das cápsulas, o cartão e o mural dos amigos e a mídia no R2.
 async function purgeRelationshipData(root, accessToken, coupleId, bucket) {
   const parent = `relationships/${coupleId}`;
-  for (const sub of ['messages', 'notifications', 'moments', 'capsules', 'presence', 'inventory']) {
+  for (const sub of ['messages', 'notifications', 'moments', 'capsules', 'presence', 'inventory', 'recanto']) {
     const names = await listNames(root, accessToken, parent, sub);
     // Apagar a cápsula não apaga o que está dentro dela.
     const inside = sub === 'capsules' ? names.map(name => `${name}/sealed/content`) : [];

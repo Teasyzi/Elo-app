@@ -1,0 +1,128 @@
+/* O segredo do Recanto (src/recanto/segredo.js): as telas dos momentos da história. A cena 3D fica à vista; aqui estão a porta,
+   o bilhete rasgado, a senha, os pedidos do Nó, a sala e o cartão de quem sai.
+   As medidas são as do celular deitado (844 x 390). --u cresce nas telas maiores. */
+.recanto-segredo{--u:1rem;--tinta:#1e1b2e;--fio:#e11d48;--papel:#fff3d6;--lanterna:#ffd98a;--vidro:rgba(20,16,40,.86);
+    --esq:max(1rem,env(safe-area-inset-left,0px));--dir:max(1rem,env(safe-area-inset-right,0px));--pe:max(1rem,env(safe-area-inset-bottom,0px));--alto:max(.8rem,env(safe-area-inset-top,0px));
+    position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none;color:var(--tinta);font-size:var(--u);line-height:1.4}
+@media (min-width:1000px) and (min-height:600px){.recanto-segredo{--u:1.2rem}}
+.recanto-segredo.is-hidden{display:none}
+.recanto-segredo :is(button,.ateja,.pedidos){pointer-events:auto}
+:where(.recanto-segredo button){border:0;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+.recanto-segredo button:focus-visible{outline:3px solid var(--lanterna);outline-offset:3px}
+.recanto-segredo :is(h3,p,ul,ol){margin:0;padding:0;list-style:none}
+.recanto-segredo h3{font-weight:900;line-height:1.2;text-wrap:balance}
+
+.recanto-segredo .pilula{min-height:max(2.75rem,2.8em);padding:.4em 1.4em;border-radius:99px;background:var(--fio);color:#fff;font-weight:850;box-shadow:0 8px 20px rgba(15,23,42,.35)}
+.recanto-segredo .pilula.clara{background:#fff;color:var(--tinta)}
+.recanto-segredo .pilula:disabled{background:#6b6480;color:#fff;cursor:default}
+.recanto-segredo .pular{position:absolute;right:var(--dir);bottom:var(--pe);background:var(--vidro);font-size:.9em;box-shadow:none}
+.recanto-segredo .sair{position:absolute;right:var(--dir);top:var(--alto);display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:50%;background:rgba(255,255,255,.94);font-size:1.1rem;box-shadow:0 4px 14px rgba(15,23,42,.25)}
+.recanto-segredo .botoes{display:flex;flex-wrap:wrap;gap:.6em}
+.recanto-segredo .centro{position:absolute;inset:auto 0 var(--pe);display:flex;justify-content:center;animation:segredo-entra .35s ease-out}
+.recanto-segredo .centro.direita{justify-content:flex-end;padding-right:var(--dir)}
+@keyframes segredo-entra{from{opacity:0;translate:0 .7rem}}
+.recanto-segredo .dica{position:absolute;left:50%;top:var(--alto);transform:translateX(-50%);width:max-content;max-width:calc(100% - 9rem);padding:.5em 1.15em;border-radius:1.4em;background:var(--vidro);color:#fff;font-size:.95em;font-weight:750;line-height:1.35;text-align:center;text-wrap:balance}
+.recanto-segredo .dica.baixo{top:auto;bottom:var(--pe)}
+/* A abertura começa do escuro. */
+.recanto-segredo .veu{position:absolute;inset:0;background:#0d1026;animation:segredo-veu .9s ease-in forwards}
+@keyframes segredo-veu{to{opacity:0}}
+
+/* A porta: bater é tocar nela. O lugar vem da cena, a cada quadro. */
+.recanto-segredo .bate{position:absolute;border-radius:46% 46% .6rem .6rem/38% 38% .6rem .6rem;-webkit-tap-highlight-color:transparent}
+.recanto-segredo .bate:focus-visible{outline-offset:-4px}
+.recanto-segredo .toc{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:1.6em;color:#fff;text-shadow:0 2px 0 #5a1026,0 0 14px rgba(90,16,38,.8);animation:segredo-toc .8s ease-out both}
+.recanto-segredo .toc.dele{color:var(--lanterna)}
+@keyframes segredo-toc{0%{opacity:0;scale:.6}18%{opacity:1;scale:1.12}100%{opacity:0;translate:0 -2.4rem}}
+.recanto-segredo .papelzinho{position:absolute;width:6.4em;height:2.9em;margin:-1.45em 0 0 -3.2em;background:var(--papel);box-shadow:0 6px 14px rgba(0,0,0,.4);transform:perspective(20em) rotateX(52deg) rotate(-7deg);animation:segredo-papel .8s cubic-bezier(.2,.8,.3,1)}
+@keyframes segredo-papel{from{translate:0 -2.6rem;opacity:0}}
+
+/* O bilhete rasgado: a mesma linha de rasgo (--rasgo-esq, --rasgo-dir) nas duas metades. */
+.recanto-segredo .metade{position:relative;width:13.8em;padding:1.15em 1.25em 1.05em;color:#4a2430;font-family:"Segoe Print","Bradley Hand","Noteworthy","Comic Neue",cursive;font-size:1.12em;line-height:1.55;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+.recanto-segredo .metade::before{content:"";position:absolute;inset:0;background:var(--papel)}
+.recanto-segredo .metade.esq{rotate:-2deg}.recanto-segredo .metade.esq::before{clip-path:var(--rasgo-esq)}
+.recanto-segredo .metade.dir{rotate:1.5deg;padding-left:2em}.recanto-segredo .metade.dir::before{clip-path:var(--rasgo-dir)}
+.recanto-segredo .metade .corpo{position:relative}
+.recanto-segredo .metade p{white-space:nowrap}
+.recanto-segredo .sinais{display:flex;gap:.4em;font-size:1.7em;line-height:1.5}
+.recanto-segredo .quem{position:absolute;left:.7rem;bottom:calc(100% - .35rem);max-width:13rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.2rem .7rem;border-radius:99px;background:#fff;color:var(--tinta);font:800 .8rem/1.4 Inter,system-ui,sans-serif}
+.recanto-segredo .lado{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:2.6em;padding:0 calc(var(--dir) + 1rem) 0 calc(var(--esq) + 1rem)}
+.recanto-segredo .fala{flex:0 1 25em;color:#fff}
+.recanto-segredo .fala h3{margin-bottom:.3em;font-size:1.5em}
+.recanto-segredo .fala p{margin-bottom:1em;line-height:1.45}
+
+/* A senha: uma metade de cada lado da porta e os três desenhos no alto. */
+.recanto-segredo .codigo .metade{position:absolute;top:50%;width:13.2em;font-size:.95em;translate:0 -50%}
+.recanto-segredo .codigo .esq{left:var(--esq)}.recanto-segredo .codigo .dir{right:var(--dir)}
+.recanto-segredo .senha{position:absolute;left:50%;top:var(--alto);transform:translateX(-50%);display:flex;gap:.45em;padding:.4em;border-radius:99px;background:var(--vidro)}
+.recanto-segredo .senha span{display:grid;place-items:center;min-width:3.4em;height:2.2em;padding:0 .6em;border-radius:99px;background:#39324f;color:#cfc7e6;font-weight:850}
+.recanto-segredo .senha .vez{box-shadow:inset 0 0 0 2px var(--lanterna)}
+.recanto-segredo .senha .sim{background:var(--lanterna);color:#4a2430}
+.recanto-segredo .senha.erro{animation:segredo-treme .2s linear 2}
+@keyframes segredo-treme{25%{translate:4px 0}50%{translate:-4px 0}75%{translate:2px 0}}
+
+/* Os três pedidos do Nó */
+.recanto-segredo .pedidos{position:absolute;right:var(--dir);top:50%;transform:translateY(-50%);width:min(23.4em,calc(100% - var(--esq) - var(--dir)));max-height:calc(100% - 1rem);overflow:auto;padding:1em 1.1em 1.1em;border-radius:1.3em;background:#fff;box-shadow:0 14px 34px rgba(13,8,28,.45);scrollbar-width:none}
+.recanto-segredo .pedidos h3{font-size:1.2em}
+.recanto-segredo .pedidos>p{margin-bottom:.8em;font-size:.88em;font-weight:600;color:#5b5570}
+.recanto-segredo .pedidos ol{display:grid;gap:.45em}
+.recanto-segredo .pedidos li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:0 .7em;align-items:center;min-height:3.5em;padding:.4em .7em;border-radius:.9em;background:#fbeef1}
+.recanto-segredo .pedidos .e{font-size:1.6em;line-height:1;text-align:center;width:1.4em}
+.recanto-segredo .pedidos b{font-size:.97em;font-weight:850;line-height:1.2}
+.recanto-segredo .pedidos small{display:block;margin-top:.15em;font-size:.84em;font-weight:650;color:#5b5570}
+.recanto-segredo .ok{display:grid;place-items:center;width:1.9em;height:1.9em;border-radius:50%;background:#1f7a45;color:#fff}
+.recanto-segredo .puxa{min-width:6.4em;min-height:2.75rem;padding:.3em .9em;border-radius:.8em;background:var(--fio);color:#fff;font-size:.92em;font-weight:850}
+.recanto-segredo .puxa:disabled{opacity:.55;cursor:default}
+.recanto-segredo .dupla{display:flex;gap:.25em}
+.recanto-segredo .dupla span{display:grid;place-items:center;width:2em;height:2em;border-radius:50%;background:#f0d6dc;color:#8f1734;font-size:.88em;font-weight:850}
+.recanto-segredo .dupla .sim{background:#1f7a45;color:#fff}
+.recanto-segredo.is-pedidos .sair{right:auto;left:var(--esq)}
+
+/* A árvore acordou, a sala e o fim do capítulo */
+.recanto-segredo .capitulo{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:.4em;padding:1rem var(--dir) 1rem var(--esq);color:#fff;text-align:center;background:rgba(13,10,32,.66);animation:segredo-entra .5s ease-out}
+.recanto-segredo .capitulo h3{font-size:2.3em;line-height:1.12}
+.recanto-segredo .capitulo p{max-width:34em;margin-bottom:.7em;line-height:1.5}
+.recanto-segredo .capitulo.baixo{align-content:end;padding-bottom:var(--pe);background:linear-gradient(transparent 38%,rgba(13,10,32,.88))}
+.recanto-segredo .capitulo.baixo h3{font-size:1.8em;margin-bottom:.2em}
+.recanto-segredo .ponto{position:absolute;display:grid;place-items:center;width:3.4rem;height:3.4rem;margin:-1.7rem 0 0 -1.7rem;border-radius:50%;background:rgba(255,255,255,.95);color:var(--fio);font-size:1.4rem;box-shadow:0 6px 16px rgba(0,0,0,.4),0 0 0 0 rgba(255,217,138,.75);animation:segredo-ponto 1.4s ease-in-out infinite}
+.recanto-segredo .ponto.visto{background:var(--lanterna);color:#4a2430;animation:none}
+@keyframes segredo-ponto{60%{box-shadow:0 6px 16px rgba(0,0,0,.4),0 0 0 .7rem rgba(255,217,138,0)}}
+
+/* A surpresa do dia (src/recanto/surpresa.js): o cartão de lado, com a fazenda à vista. */
+.recanto-segredo .achado{position:absolute;right:var(--dir);top:50%;transform:translateY(-50%);width:min(19em,calc(100% - var(--esq) - var(--dir)));max-height:calc(100% - 1rem);overflow:auto;padding:1em 1.1em 1.1em;border-radius:1.2em;background:#fff;box-shadow:0 14px 34px rgba(13,8,28,.4);pointer-events:auto;scrollbar-width:none;animation:segredo-entra .3s ease-out}
+.recanto-segredo .achado h3{margin-bottom:.3em;padding-right:2rem;font-size:1.15em}
+.recanto-segredo .achado p{margin-bottom:.75em;font-size:.9em;line-height:1.4;color:#46405c}
+.recanto-segredo .achado .quem-deixou{font-weight:800;color:#8f1734}
+.recanto-segredo .premio{display:flex;align-items:center;gap:.6em;margin-bottom:.8em;padding:.55em .75em;border-radius:.8em;background:#fff0c9;font-size:.9em;font-weight:800;line-height:1.25}
+.recanto-segredo .premio .e{font-size:1.5em;line-height:1}
+.recanto-segredo .achado .botoes{display:grid;gap:.5em}
+.recanto-segredo .achado .pilula{width:100%;padding-inline:.6em;line-height:1.2;box-shadow:none}.recanto-segredo .achado .clara{background:#efecf6}
+.recanto-segredo .achado .bilhete{padding:.8em .95em;background:var(--papel);color:#4a2430;font-family:"Segoe Print","Bradley Hand","Noteworthy","Comic Neue",cursive;font-size:1em;line-height:1.5;rotate:-1deg}
+.recanto-segredo .achado .foto{display:grid;place-items:center;margin-bottom:.7em;border-radius:.9em;background:#2b2450}
+.recanto-segredo .achado .foto img{display:block;height:7.4em;object-fit:contain}
+.recanto-segredo .achado .x{position:absolute;right:.35rem;top:.35rem;display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:50%;color:#5b5570;font-size:1rem}
+.recanto-segredo .achado button:focus-visible{outline-color:#8f1734}
+
+/* "Até já" */
+.recanto-segredo .mesa{position:absolute;inset:0;display:grid;place-items:center;padding:1rem;pointer-events:auto}
+.recanto-segredo .ateja{width:min(26em,100%);padding:1.1em 1.2em 1.2em;border-radius:1.3em;background:#fff;box-shadow:0 18px 40px rgba(13,8,28,.45)}
+.recanto-segredo .ateja h3{margin-bottom:.5em;font-size:1.25em}
+.recanto-segredo .ateja ul{margin-bottom:.95em}
+.recanto-segredo .ateja li{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:.6em;align-items:center;min-height:3em;border-top:1px solid #ece8f4;font-size:.95em;font-weight:700;line-height:1.3}
+.recanto-segredo .ateja li span{font-size:1.4em;line-height:1;text-align:center;width:1.5em}
+.recanto-segredo .ateja .botoes{display:grid;grid-template-columns:1fr 1fr}
+.recanto-segredo .ateja .pilula{padding-inline:.5em;box-shadow:none}.recanto-segredo .ateja .clara{background:#efecf6}
+.recanto-segredo .ateja button:focus-visible,.recanto-segredo .pedidos button:focus-visible{outline-color:#8f1734}
+
+/* Janela estreita (computador): a tela do celular em pé pede para girar. */
+@media (max-width:640px){
+    .recanto-segredo .lado{flex-direction:column;gap:1.6em}.recanto-segredo .lado .fala{flex:none;width:100%;max-width:25em}
+    .recanto-segredo .lado>div:first-child:not(.fala){order:-1}
+    .recanto-segredo .codigo .metade{top:auto;bottom:calc(var(--pe) + 4.5rem);font-size:.72em;translate:none}
+    .recanto-segredo .pedidos{top:auto;bottom:var(--pe);transform:none}
+    .recanto-segredo .dica{max-width:calc(100% - 2rem)}
+    .recanto-segredo:is(.is-bater,.is-sala) .dica{top:calc(var(--alto) + 3.4rem)}
+}
+/* Nos momentos da história, o que é de jogar sai da tela. */
+.recanto-root.is-secret :is(.recanto-hud-top,.recanto-fps,.recanto-joystick,.recanto-hotbar,.recanto-jump,.recanto-run,.recanto-face-btn,.recanto-action-wrap,.recanto-hint,.recanto-tour,.recanto-tour-pin,.recanto-live-top,.recanto-visit-banner,.recanto-decor-btn,.recanto-garden-btn,.recanto-goal,.recanto-goal-pin,.recanto-goal-arrow,.recanto-fx-layer){visibility:hidden!important}
+.recanto-root.is-secret-still .recanto-canvas-host{filter:brightness(.62) blur(5px);transform:scale(1.03)}
+@media (prefers-reduced-motion:reduce){.recanto-segredo *{animation-duration:.01ms!important;animation-iteration-count:1!important}.recanto-segredo .toc{animation-duration:.8s!important}}

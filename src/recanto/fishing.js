@@ -29,7 +29,8 @@ const turn = (from, to) => atan2(sin(to - from), cos(to - from));
 
 // ctx: { root, scene, camera, player, waters: [{ x, z, rx, rz, place, deck(p), boat, here() }], cam, camBase(), sfx, fx, burst, toast, world(),
 //   paused(), allowed(), own() (quem joga: inv, coins), keep() (gravar), energy(), spendEnergy(n), caught(peixe, done) (o que a ficha conta: fishNews),
-//   mate() (o nome do par, se dá para dar o peixe para ele agora), give(peixe) (promessa: chegou?), coinsChanged(), leaveFace() }
+//   mate() (o nome do par, se dá para dar o peixe para ele agora), give(peixe) (promessa: chegou?), coinsChanged(), leaveFace(),
+//   prize(lago, boia): a garrafa da surpresa do dia, se a boia caiu perto dela (surpresa.js), ou null }
 export function createFishing(ctx) {
     const { root, scene, camera, player, sfx, fx, burst, toast, own } = ctx;
     const group = new THREE.Group(); scene.add(group);
@@ -115,7 +116,7 @@ export function createFishing(ctx) {
         player.char?.carry?.(null);
         float.visible = line.visible = hole.visible = aimRing.visible = false;
         dots.forEach(m => { m.visible = false; });
-        drop('object'); drop('leap'); shoal?.list.forEach(f => { f.leaping = false; }); shoal?.calm();
+        run.prize?.back(); drop('object'); drop('leap'); shoal?.list.forEach(f => { f.leaping = false; }); shoal?.calm();
         run = {};
     };
     const stance = () => { const again = ['show', 'gift', 'lost', 'fight'].includes(phase); tidy(); if (again) face(home); faceWater(); pickSide(); held = false; go('stance'); };
@@ -127,7 +128,9 @@ export function createFishing(ctx) {
         pickSide(); go('stance'); sfx('select');
         tell('start', 'Segure o botão para lançar e solte na distância que quiser');
     };
-    const wait = () => { const heavy = random() < 0.08; go('wait', { fish: null, heavy, until: heavy ? between(4, 7) : between(1.6, 4.2) / RECANTO_BAITS[ui.bait].call, blip: 0.6 }); };
+    const wait = () => { const heavy = random() < 0.08; go('wait', { fish: null, heavy, prize: null, until: heavy ? between(4, 7) : between(1.6, 4.2) / RECANTO_BAITS[ui.bait].call, blip: 0.6 }); };
+    // A garrafa da surpresa do dia: a boia que cai perto dela enrosca, e ela vem no lugar do peixe.
+    const settle = () => { const prize = ctx.prize?.(water.place, bob); if (prize) go('wait', { fish: null, heavy: true, prize, until: 1.1, blip: 0.6 }); else wait(); };
     const throwLine = () => {
         const spot = aimed();
         if (!spot) { sfx('error'); toast('Vire para a água'); stance(); return; }
@@ -138,28 +141,36 @@ export function createFishing(ctx) {
     const spendBait = () => { const bait = ui.bait; useBait(own().inv, bait); if (ui.bait !== bait) toast('A isca acabou. Troque na caixa de pesca'); ctx.keep(); };
     const hook = () => {
         home = yaw();
-        const { fish, heavy } = run, dist = hypot(bob.x - player.x, bob.z - player.z), free = ctx.energy() < FISH_ENERGY;
+        const { fish, heavy, prize } = run, dist = hypot(bob.x - player.x, bob.z - player.z), free = !!prize || ctx.energy() < FISH_ENERGY;
         if (fish) { shoal.hook(fish); fish.x = bob.x; fish.z = bob.z; }
-        go('fight', { junk: heavy ? pickJunk() : null, fight: newFight({ cm: fish?.cm, heavy, dist, line: rod().line }), angle: home, free, tick: 0, creak: 0, drip: 0, jump: 0 });
+        go('fight', { junk: heavy && !prize ? pickJunk() : null, fight: newFight({ cm: fish?.cm, heavy, dist, line: rod().line }), angle: home, free, tick: 0, creak: 0, drip: 0, jump: 0 });
         if (!free) { ctx.spendEnergy(FISH_ENERGY); ctx.keep(); fx.float({ x: player.x, z: player.z }, `−${FISH_ENERGY} ⚡`, 'cost', { y: 1.9 }); }
         sfx('splash'); navigator.vibrate?.([40, 30, 60]);
-        tell('fight', 'Segure para puxar. Quando o peixe correr, solte!');
+        if (!prize) tell('fight', 'Segure para puxar. Quando o peixe correr, solte!');
     };
     const lose = text => {
-        drop('leap');
+        drop('leap'); run.prize?.back();
         if (run.fish) { run.fish.leaping = false; shoal.scare(run.fish, 2.6); run.fish = null; }
         splash(bob, true); fx.float({ x: bob.x, z: bob.z }, text, 'info', { y: 0.7 }); navigator.vibrate?.(200); sfx('error');
         float.visible = line.visible = false; go('lost');
     };
     const land = () => {
         drop('leap');
-        const { fish, junk } = run, got = junk || { id: fish.id, name: fish.name, model: fish.model, cm: fish.cm, grow: fish.grow };
+        const { fish, junk, prize } = run, got = prize ? { id: '' } : junk || { id: fish.id, name: fish.name, model: fish.model, cm: fish.cm, grow: fish.grow };
         if (fish) shoal.take(fish);
         from.set(bob.x, 0.05, bob.z); splash(bob, true); sfx('splash'); float.visible = false;
-        go('land', { got, object: fishThing(got.model, got.cm, group) });
+        const object = prize ? prize.lift() : fishThing(got.model, got.cm, group);
+        if (prize) group.add(object);
+        go('land', { got, object });
     };
     // Na mão: vai para o cesto e para o álbum.
     const show = () => {
+        if (run.prize) { // o que vem dentro da garrafa é com a surpresa do dia
+            const now = run, { prize } = run;
+            now.prize = null; line.visible = false; go('show', { back: ctx.cam.yaw, mate: '', until: Infinity }); cheer();
+            prize.take().then(() => { if (run === now) now.until = t + 0.4; });
+            return;
+        }
         const done = addCatch(own().inv, run.got, { free: run.free });
         const news = ctx.caught(run.got, done), mate = done.worth && run.got.cm ? ctx.mate() : ''; // a bota e a concha não dá para dar
         spendBait(); ctx.keep();
@@ -235,7 +246,7 @@ export function createFishing(ctx) {
                 if (s >= 1) {
                     bob.y = 0; aimRing.visible = false; hole.visible = icy(); hole.position.x = bob.x; hole.position.z = bob.z;
                     if (hole.visible) { burst(bob, 'snow', 0.08); sfx('ice'); }
-                    splash(bob); sfx('plop'); shoal.splash(bob.x, bob.z, 0.55); wait();
+                    splash(bob); sfx('plop'); shoal.splash(bob.x, bob.z, 0.55); settle();
                 }
             }
             return { swing: mix(-70, 14, k) - 12 * back, pitch: mix(REST + 98, REST - 16, k) + 14 * back, bend: 0.3 * sin(clamp(t / 0.3) * PI), slack: 0.1, shot: toward(spot, 0.5) };
@@ -257,7 +268,7 @@ export function createFishing(ctx) {
         bite(dt, time) {
             bob.y = -0.16 + sin(time * 30) * 0.03;
             if ((run.drip -= dt) < 0) { run.drip = 0.06; const a = random() * PI * 2; mark(bob.x + cos(a) * 0.2, bob.z + sin(a) * 0.2, { size: 0.15, life: 0.45, grow: 1.7 }); }
-            if (t > run.window) { if (run.fish) shoal.scare(run.fish, 1.6); fx.float(bob, 'Escapou!', 'info', { y: 0.6 }); wait(); }
+            if (t > run.window) { if (run.fish) shoal.scare(run.fish, 1.6); fx.float(bob, 'Escapou!', 'info', { y: 0.6 }); if (run.prize) settle(); else wait(); }
             return { pitch: REST - 8, bend: 0.14 + 0.05 * sin(time * 25), slack: 0.04, shot: toward(bob, 0.55) };
         },
         fight(dt, time) {
@@ -293,7 +304,7 @@ export function createFishing(ctx) {
             if (tension > 0.78 && (run.creak -= dt) < 0) { run.creak = 0.22; sfx('creak', { pull: tension }); navigator.vibrate?.(25); }
             ui.tension(tension);
             const shake = tension > 0.75 ? sin(time * 48) * 2.2 : 0;
-            if (fight.end === 'landed') land(); else if (fight.end === 'snapped') { spendBait(); lose('A linha arrebentou!'); } else if (fight.end) lose('O peixe se soltou!');
+            if (fight.end === 'landed') land(); else if (fight.end === 'snapped') { if (!run.prize) spendBait(); lose('A linha arrebentou!'); } else if (fight.end) lose(run.prize ? 'A garrafa se soltou!' : 'O peixe se soltou!');
             return {
                 swing: -14 - 26 * tension + shake, pitch: REST + 34 + 16 * tension + shake, bend: 0.1 + 0.72 * clamp(tension, 0, 1.1), slack: 0.3 * (1 - clamp(tension * 2.4)), pull: tension,
                 shot: { ...toward(bob, 0.55), back: home, side: 0.68, pitch: 0.5, zoom: 0.37 } // a câmera fica parada na luta: quem vira é a pessoa
@@ -340,6 +351,7 @@ export function createFishing(ctx) {
         t += dt; if (held) holdT += dt;
         const drawn = phase, pose = steps[phase](dt, time, water.deck?.(player) || 0) || {};
         if (phase === 'off') return; // o presente já foi guardado
+        if (phase === 'bite' || phase === 'fight') run.prize?.follow(bob);
         aim.swing = pose.swing || 0; aim.pitch = pose.pitch ?? REST + sin(time * 1.7) * 1.2; aim.level = rodLevel(own().inv); aim.pull = pose.pull || 0;
         player.char.rod(phase === 'show' || pose.free ? null : aim);
         bend = mix(bend, pose.bend || 0, 1 - exp(-dt * 16));

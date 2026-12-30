@@ -165,6 +165,8 @@ test('decoração conserva estoque e usa a validação de colisão da fazenda', 
     farm.coins = 5_000;
     const bought = apply(farm, resolveLiveFarmCommand(farm, { kind: 'decorate', action: 'buy', target: 'wildflowers' }, pos(1, 2), { now }));
     const furniture = { i: 'wildflowers', x: 12, z: 18, r: 0 };
+    // O móvel que só se ganha (a luminária da surpresa do dia) não sai da loja.
+    assert.ok(!resolveLiveFarmCommand(farm, { kind: 'decorate', action: 'buy', plot: 'p1', target: 'lamp_star' }, pos(1, 2), { now })?.farm?.furn?.lamp_star);
     const place = { kind: 'decorate', action: 'place', furniture };
     assert.equal(resolveLiveFarmCommand(bought, place, pos(1, 2), { now, validateDecor: () => false }), null);
     const decorated = apply(bought, resolveLiveFarmCommand(bought, place, pos(1, 2), { now, validateDecor: () => true }));

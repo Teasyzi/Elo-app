@@ -5,6 +5,7 @@ import { Miniflare } from 'miniflare';
 import { LIVE_PROTOCOL, LIVE_VERSION } from '../../shared/recanto-live.js';
 import { createLiveTicket } from '../src/live-route.js';
 import { parseLiveMessage } from '../src/live-core.js';
+import { ROOM_NOTICE } from '../src/live-room.js';
 import { signActionToken, verifyActionToken } from '../src/action-token.js';
 
 const key = { FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ client_email: 'local@example.test', private_key: 'chave-sintetica-de-teste' }) };
@@ -39,12 +40,31 @@ test('o servidor rejeita protocolo divergente, excesso de mensagens e texto gran
     assert.equal(parseLiveMessage('é'.repeat(140_000), sender, 0).close, 1009);
 });
 
+test('a sala guarda os avisos do Recanto: marca a colheita e desmarca', async () => {
+    const sent = [], room = new Map(), storage = {
+        get: async key => room.get(key), put: async (key, value) => { room.set(key, value); }, delete: async key => room.delete(key),
+        alarm: null, setAlarm: async at => { storage.alarm = at; }, deleteAlarm: async () => { storage.alarm = null; }
+    };
+    const sockets = { ana: [{ readyState: 1, deserializeAttachment: () => ({ uid: 'ana', active: true }) }], beto: [{ readyState: 1, deserializeAttachment: () => ({ uid: 'beto', active: false }) }] };
+    const { RecantoRoom } = await import('../src/live-room.js');
+    const object = new RecantoRoom({ storage, getWebSockets: uid => sockets[uid] || [] }, { quadro: { send: async notice => { sent.push(notice.to); return true; }, farm: async () => null, now: () => Date.UTC(2026, 11, 30, 15) } });
+    const post = body => object.fetch(new Request(ROOM_NOTICE, { method: 'POST', body: JSON.stringify(body) }));
+    for (const to of ['ana', 'beto', 'carla']) assert.equal((await post({ notice: { to, kind: 'segredo', title: 't', body: 'b' } })).status, 204);
+    assert.deepEqual(sent, ['beto', 'carla'], 'a Ana está com o jogo na tela; o Beto deixou aberto em segundo plano');
+    const at = Date.UTC(2026, 11, 30, 18);
+    await post({ harvest: { uid: 'beto', at } }); assert.equal(storage.alarm, at);
+    await post({ harvest: { uid: 'beto', at: 0 } }); assert.equal(storage.alarm, null);
+    assert.equal((await object.fetch(new Request('https://room.internal/connect'))).status, 426);
+});
+
 test('Durable Object real recebe presença, carimba o remetente e substitui a sessão duplicada', async () => {
     const bundle = await build({
         stdin: {
             contents: "import {connectLiveRoom} from './cloudflare-worker/src/live-route.js';" +
                 "export {RecantoRoom} from './cloudflare-worker/src/live-room.js';" +
-                "export default {fetch:connectLiveRoom};",
+                "import {roomBoard} from './cloudflare-worker/src/live-room.js';" +
+                "export default {async fetch(request, env) { const [, what, at] = new URL(request.url).pathname.split('/');" +
+                "if (what !== 'colheita') return connectLiveRoom(request, env); await roomBoard(env).schedule('casa-teste', 'ana', Number(at)); return new Response('ok'); }};",
             resolveDir: new URL('../..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
         },
         bundle: true, write: false, format: 'esm'
@@ -89,6 +109,8 @@ test('Durable Object real recebe presença, carimba o remetente e substitui a se
         const token = await makeTicket('ana');
         const first = await connect('ana', token);
         assert.deepEqual(await next(first, 'ready'), { t: 'ready', peer: false });
+        // O Worker marca a colheita na mesma sala: o relógio dela aceita e desmarca.
+        for (const at of [Date.now() + 9999999, 0]) assert.equal(await (await mf.dispatchFetch('http://worker/colheita/' + at)).text(), 'ok');
         assert.equal((await connect('ana', token)).status, 409);
         const second = await connect('beto');
         assert.equal((await next(second, 'ready')).peer, true);
@@ -142,6 +164,7 @@ test('Durable Object real recebe presença, carimba o remetente e substitui a se
         assert.deepEqual(await next(second, 'trip'), { t: 'trip', id: 'viagem-1', step: 'ask', place: 'f:ana', uid: 'ana' });
         second.send({ t: 'trip', id: 'viagem-1', step: 'yes', place: 'f:ana' });
         assert.equal((await next(first, 'trip')).step, 'yes');
+        await new Promise(resolve => setTimeout(resolve, 600)); // a sala aceita 20 mensagens seguidas: num computador rápido o teste passava disso
         for (const name of ['Yes', 'No', 'Dance']) first.send({ t: 'a', place: 'f:ana', area: 'outside', name });
         first.send({ t: 'vem', id: 'convite-teste', place: 'f:ana' });
         assert.equal((await next(second, 'vem')).id, 'convite-teste');

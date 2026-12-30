@@ -10,7 +10,7 @@ const SPEED = 46; // letras por segundo
 
 export function createTalkBox(root, { sfx }) {
     root.insertAdjacentHTML('beforeend', '<div class="conversa is-hidden" data-recanto="conversa"></div>');
-    const el = root.querySelector('[data-recanto="conversa"]'), calm = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const el = root.lastElementChild, calm = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let who = null, text = '', shown = 0, timer = 0, answers = null, mark = 0, done = null, wrote = null;
     const $ = sel => el.querySelector(sel);
 

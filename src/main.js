@@ -12,6 +12,7 @@ import './styles/balcoes.css';
 import './styles/pesca.css';
 import './styles/conversa.css';
 import './styles/comeco.css';
+import './styles/segredo.css';
 import './styles/cozinha.css';
 import './styles/criador.css';
 import '@phosphor-icons/web/bold';

@@ -154,6 +154,14 @@ export function createRecantoAudio() {
         plop: () => sample('water', { rate: vary(0.08) * 1.7, volume: 0.6, cut: 0.4 }),
         splash: () => { sample('refill', { rate: vary() * 1.5, volume: 1.2, cut: 0.9 }); sample('water', { rate: vary() * 1.3, volume: 0.8, cut: 0.6 }); },
         ice: () => sample('till', { rate: vary() * 1.6, volume: 0.6, cut: 0.35 }),
+        // O segredo do Recanto: bater na porta (dele: a resposta, mais aguda), o fio da colheita, a risada do Nó, a magia e o puxão no fio.
+        madeira: ({ dele = false } = {}) => { tone(dele ? 215 : 165, { to: dele ? 95 : 70, dur: 0.13, gain: 0.5, attack: 0.004 }); tone(dele ? 900 : 640, { type: 'triangle', to: 300, dur: 0.035, gain: 0.16, attack: 0.002 }); },
+        fio: ({ k = 0 } = {}) => [0, 1, 2].forEach(i => tone(520 * 2 ** ((k * 3 + i * 4) / 12), { type: 'triangle', at: i * 0.07, dur: 0.16, gain: 0.1 })),
+        corre: () => tone(300, { to: 900, dur: 2.6, gain: 0.05, attack: 0.3 }),
+        riso: () => [760, 980, 860, 1080].forEach((hz, i) => tone(hz, { type: 'triangle', at: i * 0.1, dur: 0.09, gain: 0.14, to: hz * 1.25 })),
+        magia: () => [523, 659, 784, 1047, 1319].forEach((hz, i) => tone(hz, { type: 'triangle', at: i * 0.12, dur: 0.7, gain: 0.12 })),
+        puxa: ({ dele = false } = {}) => tone(dele ? 240 : 180, { type: 'triangle', to: dele ? 430 : 320, dur: 0.35, gain: 0.3 }),
+        senha: ({ n = 1 } = {}) => tone(520 * 2 ** (n * 4 / 12), { type: 'triangle', dur: 0.4, gain: 0.14 }),
         reel: ({ fast = false } = {}) => tone(fast ? 2600 : 1700, { type: 'square', to: fast ? 1500 : 900, dur: 0.018, attack: 0.001, gain: fast ? 0.018 : 0.025 }),
         creak: ({ pull = 1 } = {}) => tone(150 + 120 * pull, { type: 'sawtooth', to: 95, dur: 0.13, gain: 0.03 }),
         harvest: () => {

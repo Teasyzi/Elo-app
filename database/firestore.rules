@@ -352,6 +352,12 @@ service cloud.firestore {
         && countdownChangeIsHonest()
       );
 
+      // O segredo do Recanto (shared/recanto-segredo.js): o casal lê o avanço; só o Worker grava.
+      match /recanto/{docId} {
+        allow read: if isMemberOf(relationshipId) || isAdmin();
+        allow write: if false;
+      }
+
       // Presença e "lido até": cada um escreve só o próprio documento.
       match /presence/{uid} {
         allow read: if isMemberOf(relationshipId) || isAdmin();

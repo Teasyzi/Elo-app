@@ -83,6 +83,23 @@ export function watchVisits(uid, onDoc) {
     }
 }
 
+// O segredo do Recanto: o que o casal já fez (só o Worker grava). onDoc recebe null quando ainda não há nada,
+// e não é chamado enquanto o servidor não responde.
+export function watchSecret(path, onDoc) {
+    if (!path) return () => {};
+    let last;
+    try {
+        return onSnapshot(doc(db, ...path), { includeMetadataChanges: true }, snap => {
+            if (!snap.exists() && snap.metadata.fromCache) return;
+            const data = snap.exists() ? snap.data() : null, key = JSON.stringify(data);
+            if (key !== last) { last = key; onDoc(data); }
+        }, error => { if (error?.code !== 'permission-denied') console.warn('Recanto: segredo indisponível', error); });
+    } catch (error) {
+        console.warn('Recanto: segredo indisponível', error);
+        return () => {};
+    }
+}
+
 // Visitante (blocos D2 e D3): manda o lote (regas, carinhos, presentes e bilhetes) para o Worker conferir e guardar.
 export const sendVisitHelp = (ownerUid, batch, call = callRecanto) => call('recanto.visit', visitPayload(ownerUid, batch));
 

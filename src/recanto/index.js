@@ -2,6 +2,8 @@
 // carregado só quando a pessoa abre o Recanto. Liberado para todos como BETA (V37); as ferramentas
 // de teste continuam só no Sandbox de ADM (ver recantoTestTools em game.js).
 
+import { linkNotice } from '../../shared/recanto-avisos.js';
+import { createNoticeOpener } from './abrir.js';
 import { enterRecantoImmersive, exitRecantoImmersive } from './immersive.js';
 
 let opening = false;
@@ -15,7 +17,8 @@ export const recantoEntryHTML = () => {
                         </button>`;
 };
 
-window.openRecanto = async () => {
+// toDoor: veio pelo aviso do segredo, e a fazenda abre na porta da árvore.
+window.openRecanto = async ({ toDoor = false } = {}) => {
     if (opening) return;
     opening = true;
     // Ainda dentro do clique: tela cheia e paisagem precisam do gesto do usuário.
@@ -30,6 +33,9 @@ window.openRecanto = async () => {
         await startRecanto({
             uid,
             avatarCharacter: users[uid]?.character || null,
+            users: Object.fromEntries(Object.entries(users).slice(0, 2).map(([id, u]) => [id, { name: String(u?.name || '') }])),
+            coupleId: window.coupleId || '',
+            toDoor,
             partner: partnerUid ? { uid: partnerUid, name: partnerName, photoUrl: users[partnerUid]?.photoUrl } : null,
             onClose: exitRecantoImmersive
         });
@@ -41,3 +47,17 @@ window.openRecanto = async () => {
         opening = false;
     }
 };
+
+// Pelo aviso: no Android quem chama é native-push.js; na web o aviso abre o Elo com ?abrir=segredo ou ?abrir=colheita.
+window.openRecantoFromNotice = createNoticeOpener({
+    ready: () => !!window.coupleData?.users?.[window.currentUser?.uid],
+    busy: () => opening || document.body.classList.contains('recanto-open'),
+    open: options => window.openRecanto(options)
+});
+const fromLink = linkNotice(window.location.search);
+if (fromLink) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('abrir'); // recarregar a página não abre o jogo de novo
+    window.history.replaceState(window.history.state, '', url);
+    window.openRecantoFromNotice(fromLink);
+}
