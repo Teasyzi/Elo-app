@@ -1455,7 +1455,7 @@ Desenho aprovado em `../desenhos/comeco-do-jogo.html`. Publicado em 30/12/2026 n
 
 ### 28.60 · Cozinhar no fogão e jantar a dois (30/12/2026)
 
-Desenho aprovado em `../desenhos/cozinhar-no-fogao.html`. Programado na `feat/etapa5`, **ainda não publicado**. Objetivo: dar uso ao fogão que toda casa já tem e uma razão para pescar e plantar coisas diferentes.
+Desenho aprovado em `../desenhos/cozinhar-no-fogao.html`. Publicado em 30/12/2026 na web (Rules, Worker `72c3497b`, `c053228`). **Ainda não está em nenhum APK.** Objetivo: dar uso ao fogão que toda casa já tem e uma razão para pescar e plantar coisas diferentes.
 
 **Regras**
 
