@@ -1221,3 +1221,10 @@ Programado como no desenho aprovado (`../desenhos/vender-peixes.html`). Regras, 
 - **Para voltar atrás,** a web volta antes (`git push --force origin b020cf6:main`) e depois o Worker (`npx wrangler rollback f2c7e069-429f-4b82-94e2-a986a041b7db`). O pedido da Nami e o papel de peixe continuam guardados na fazenda, sem aparecer.
 - **Quem estiver no APK RC22** continua jogando normalmente, mas não tem nada disto; o botão de dar o peixe não aparece para o par dele.
 - **Não conferido:** celular de verdade e contas reais.
+
+### RC23 · vender peixes no APK (30/12/2026, gerado, não publicado)
+
+- Primeiro APK com "Vender peixes" e com a correção da câmera da pesca ao lado da ferraria. O código do app é o mesmo da web no ar (`d01d9f0`).
+- APK `0.9.2-rc23` (63) passou nas quatro verificações de abertura e usa o certificado do manifesto. SHA-256 `9BC14F957713B14000081E142BAE53DAE581EBC19A701F740AE974C8CD8A0320`, 26.961.151 bytes, em `android/app/build/outputs/apk/release/app-android-release-0.9.2-rc23.apk` (notebook).
+- Os 498 arquivos do Recanto dentro do APK são iguais aos do projeto, e os 112 modelos baixados sob demanda também.
+- **Falta:** abrir num celular e o ok do usuário para publicar. Até lá, o `android-version.json` continua oferecendo a RC22.
