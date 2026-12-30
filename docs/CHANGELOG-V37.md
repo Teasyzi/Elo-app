@@ -1302,7 +1302,7 @@ Desenho aprovado e programado no mesmo dia. Regras, tabela de pratos e arquivos 
 
 ### O segredo do Recanto: o começo e o capítulo 1 (30/12/2026)
 
-Pedido do usuário: o jogo não chama a atenção, e ninguém fica com vontade de voltar. Desenho aprovado em `../desenhos/segredo-do-recanto.html`. Regras na §28.61 do `docs/RECANTO-DO-ELO.md`. **Publicado na web em 30/12/2026; falta o APK.** Os capítulos 2 a 5 não estão programados.
+Pedido do usuário: o jogo não chama a atenção, e ninguém fica com vontade de voltar. Desenho aprovado em `../desenhos/segredo-do-recanto.html`. Regras na §28.61 do `docs/RECANTO-DO-ELO.md`. **Publicado em 30/12/2026 na web e no APK RC26.** Os capítulos 2 a 5 não estão programados.
 
 - **Começo:** a câmera segue um fio vermelho da árvore até a plantação. Na primeira colheita, alguém bate de dentro da árvore. Quem já joga encontra a árvore na próxima vez que abrir.
 - **Capítulo 1:** o bilhete rasgado entre os dois celulares, a senha de batidas, o Nó, os três pedidos, o despertar e a sala da árvore.
@@ -1335,9 +1335,11 @@ Pedido do usuário: o jogo não chama a atenção, e ninguém fica com vontade d
 - **Para voltar atrás,** a web volta antes (`git push --force origin 6709e8d:main`) e depois o Worker. As Rules ficam.
 - **Quem estiver no APK RC25** continua jogando sem a árvore. No par misto, quem joga pela web vê a história; depois de 1 dia, a Cora e o puxão pelos dois deixam ela seguir.
 
-### RC26 · o segredo do Recanto no APK (30/12/2026, gerado, não publicado)
+### RC26 · o segredo do Recanto no APK (30/12/2026)
 
 - Primeiro APK com a árvore, o capítulo 1, a surpresa do dia e os avisos que abrem direto no jogo. O código do app é o mesmo da web no ar (`34bb9d4`).
 - APK `0.9.2-rc26` (66) passou nas quatro verificações de abertura e usa o certificado do manifesto. SHA-256 `0D2BCB92826D615E1C209585AF34DD8971933D5200106DAD72B3266B8C3AAB3C`, 27.057.302 bytes, em `android/app/build/outputs/apk/release/app-android-release-0.9.2-rc26.apk` (notebook).
 - Os 500 arquivos do Recanto dentro do APK são iguais aos do projeto, e os 112 modelos baixados sob demanda são iguais aos do site.
-- **Falta:** abrir num celular e o ok do usuário para publicar. Até lá, o `android-version.json` continua oferecendo a RC25.
+- O usuário abriu a RC26 no celular e autorizou a publicação. O arquivo da [Release RC26](https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc26) foi baixado e é igual ao gerado.
+- **Publicada em 30/12/2026.** A `main` foi de `34bb9d4` para `0738222`, e o `android-version.json` oferece a RC26 (66) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52818031673). A atualização é opcional, com versão mínima 46. Para voltar, restaure o `android-version.json` de `34bb9d4` (RC25).
+- Falta saber do celular: a história com contas reais, um aviso chegando e abrindo o jogo, e a velocidade perto da árvore.
