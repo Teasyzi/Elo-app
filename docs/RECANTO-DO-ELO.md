@@ -1519,7 +1519,7 @@ Desenho aprovado em `../desenhos/cozinhar-no-fogao.html`. Publicado em 30/12/202
 
 ### 28.61 · O segredo do Recanto: o começo, o capítulo 1 e a surpresa do dia (30/12/2026)
 
-Desenho aprovado em `../desenhos/segredo-do-recanto.html`. Programado na `feat/etapa5`; ainda não publicado. Objetivo: dar uma pergunta para quem joga (quem mora na árvore?), uma razão para chamar o par e uma razão para voltar amanhã. Os capítulos 2 a 5 não estão programados.
+Desenho aprovado em `../desenhos/segredo-do-recanto.html`. Programado na `feat/etapa5`; por enquanto, só as Rules estão publicadas. Objetivo: dar uma pergunta para quem joga (quem mora na árvore?), uma razão para chamar o par e uma razão para voltar amanhã. Os capítulos 2 a 5 não estão programados.
 
 **A história, passo a passo**
 

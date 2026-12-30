@@ -1302,7 +1302,7 @@ Desenho aprovado e programado no mesmo dia. Regras, tabela de pratos e arquivos 
 
 ### O segredo do Recanto: o começo e o capítulo 1 (30/12/2026)
 
-Pedido do usuário: o jogo não chama a atenção, e ninguém fica com vontade de voltar. Desenho aprovado em `../desenhos/segredo-do-recanto.html`. Regras na §28.61 do `docs/RECANTO-DO-ELO.md`. **Programado, ainda não publicado.** Os capítulos 2 a 5 não estão programados.
+Pedido do usuário: o jogo não chama a atenção, e ninguém fica com vontade de voltar. Desenho aprovado em `../desenhos/segredo-do-recanto.html`. Regras na §28.61 do `docs/RECANTO-DO-ELO.md`. **Só as Rules estão publicadas.** Os capítulos 2 a 5 não estão programados.
 
 - **Começo:** a câmera segue um fio vermelho da árvore até a plantação. Na primeira colheita, alguém bate de dentro da árvore. Quem já joga encontra a árvore na próxima vez que abrir.
 - **Capítulo 1:** o bilhete rasgado entre os dois celulares, a senha de batidas, o Nó, os três pedidos, o despertar e a sala da árvore.
@@ -1329,3 +1329,4 @@ Pedido do usuário: o jogo não chama a atenção, e ninguém fica com vontade d
 - **No navegador, com servidor de teste local:** o capítulo inteiro com dois aparelhos e com uma pessoa sem par; uma fazenda antiga com enfeites na frente da árvore; as três surpresas, inclusive deixar para o par; a visita; o "Até já"; e a abertura pelo link do aviso. Telas de 1280×800, 844×390 e 667×375, por toque e teclado.
 - **Não conferido:** celular de verdade, contas reais e um aviso chegando num aparelho.
 - **Ordem de publicação:** Rules, Worker, web e APK. Com as Rules ou o Worker antigos, a árvore não responde.
+- **Rules publicadas em 30/12/2026 com o ok do usuário.** As de antes eram iguais às de `6709e8d`, e as de agora são iguais às de `6e62975`: só entrou a leitura do avanço pelo casal. Quem não está logado recebe 403. O app no ar não usa essa parte ainda.
