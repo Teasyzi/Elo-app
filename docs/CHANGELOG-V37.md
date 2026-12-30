@@ -1302,7 +1302,7 @@ Desenho aprovado e programado no mesmo dia. Regras, tabela de pratos e arquivos 
 
 ### O segredo do Recanto: o começo e o capítulo 1 (30/12/2026)
 
-Pedido do usuário: o jogo não chama a atenção, e ninguém fica com vontade de voltar. Desenho aprovado em `../desenhos/segredo-do-recanto.html`. Regras na §28.61 do `docs/RECANTO-DO-ELO.md`. **As Rules e o Worker estão publicados; a web e o APK, não.** Os capítulos 2 a 5 não estão programados.
+Pedido do usuário: o jogo não chama a atenção, e ninguém fica com vontade de voltar. Desenho aprovado em `../desenhos/segredo-do-recanto.html`. Regras na §28.61 do `docs/RECANTO-DO-ELO.md`. **Publicado na web em 30/12/2026; falta o APK.** Os capítulos 2 a 5 não estão programados.
 
 - **Começo:** a câmera segue um fio vermelho da árvore até a plantação. Na primeira colheita, alguém bate de dentro da árvore. Quem já joga encontra a árvore na próxima vez que abrir.
 - **Capítulo 1:** o bilhete rasgado entre os dois celulares, a senha de batidas, o Nó, os três pedidos, o despertar e a sala da árvore.
@@ -1331,3 +1331,6 @@ Pedido do usuário: o jogo não chama a atenção, e ninguém fica com vontade d
 - **Ordem de publicação:** Rules, Worker, web e APK. Com as Rules ou o Worker antigos, a árvore não responde.
 - **Rules publicadas em 30/12/2026 com o ok do usuário.** As de antes eram iguais às de `6709e8d`, e as de agora são iguais às de `6e62975`: só entrou a leitura do avanço pelo casal. Quem não está logado recebe 403. O app no ar não usa essa parte ainda.
 - **Worker publicado em 30/12/2026 com o ok do usuário:** versão `336a14d2-db5f-4fc2-aed6-a8a4b2852fb7`, código de `6e62975`. As sete rotas conferidas respondem igual a antes. O envio de notificações mudou de arquivo (`push.js`) e ainda não foi conferido com conta real. Para voltar: `npx wrangler rollback 72c3497b-d02f-45ff-a6c6-f6207fb729a1`.
+- **Web publicada em 30/12/2026 com o ok do usuário:** `main` de `6709e8d` para `34bb9d4` ([deploy](https://github.com/Teasyzi/Elo-app/actions/runs/52810279867)). Os 640 arquivos do site são iguais aos do build testado, a tela de login abre e o arquivo do jogo carrega. Cache do Service Worker: `elo-v37-0-rc1-c8a57887`. O navegador usado na conferência não registra o Service Worker, e já era assim com a versão anterior.
+- **Para voltar atrás,** a web volta antes (`git push --force origin 6709e8d:main`) e depois o Worker. As Rules ficam.
+- **Quem estiver no APK RC25** continua jogando sem a árvore. No par misto, quem joga pela web vê a história; depois de 1 dia, a Cora e o puxão pelos dois deixam ela seguir.
