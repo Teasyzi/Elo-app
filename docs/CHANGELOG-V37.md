@@ -1198,7 +1198,7 @@ Programada como no desenho aprovado (`../desenhos/pesca-de-verdade.html`). Regra
 - **Publicada em 29/12/2026.** A `main` foi de `e66ee39` para `b020cf6`, e o `android-version.json` oferece a RC22 (62) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52602236181). A atualização é opcional, com versão mínima 46. Para voltar, restaure o `android-version.json` de `e66ee39` (RC21).
 - Falta saber do celular: se segurar o botão é confortável numa luta longa, a venda dos peixes e os dois pescando juntos, com contas reais.
 
-### Vender peixes (29/12/2026, publicado na web)
+### Vender peixes (29/12/2026, publicado na web e no APK RC23)
 
 Programado como no desenho aprovado (`../desenhos/vender-peixes.html`). Regras, valores e arquivos na §28.58 do `docs/RECANTO-DO-ELO.md`.
 
@@ -1222,9 +1222,11 @@ Programado como no desenho aprovado (`../desenhos/vender-peixes.html`). Regras, 
 - **Quem estiver no APK RC22** continua jogando normalmente, mas não tem nada disto; o botão de dar o peixe não aparece para o par dele.
 - **Não conferido:** celular de verdade e contas reais.
 
-### RC23 · vender peixes no APK (30/12/2026, gerado, não publicado)
+### RC23 · vender peixes no APK (30/12/2026)
 
 - Primeiro APK com "Vender peixes" e com a correção da câmera da pesca ao lado da ferraria. O código do app é o mesmo da web no ar (`d01d9f0`).
 - APK `0.9.2-rc23` (63) passou nas quatro verificações de abertura e usa o certificado do manifesto. SHA-256 `9BC14F957713B14000081E142BAE53DAE581EBC19A701F740AE974C8CD8A0320`, 26.961.151 bytes, em `android/app/build/outputs/apk/release/app-android-release-0.9.2-rc23.apk` (notebook).
 - Os 498 arquivos do Recanto dentro do APK são iguais aos do projeto, e os 112 modelos baixados sob demanda também.
-- **Falta:** abrir num celular e o ok do usuário para publicar. Até lá, o `android-version.json` continua oferecendo a RC22.
+- O usuário abriu a RC23 no celular e autorizou a publicação. O arquivo da [Release RC23](https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc23) foi baixado e o SHA-256 conferiu.
+- **Publicada em 30/12/2026.** A `main` foi de `d01d9f0` para `4e526f2`, e o `android-version.json` oferece a RC23 (63) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52737921795). A atualização é opcional, com versão mínima 46. Para voltar, restaure o `android-version.json` de `d01d9f0` (RC22).
+- Falta saber do celular: vender na feira, o pedido da Nami e dar o peixe para o par, com contas reais.
