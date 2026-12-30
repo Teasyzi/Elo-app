@@ -1290,3 +1290,10 @@ Desenho aprovado e programado no mesmo dia. Regras, tabela de pratos e arquivos 
 - **Para voltar atrás,** a web volta antes (`git push --force origin bb021a8:main`) e depois o Worker (`npx wrangler rollback bb621684-b4f6-44e3-a7d1-fa3d25915b81`). As Rules ficam: só aceitam mais itens, e voltar o limite pararia de salvar quem já passou de 64.
 - **Quem estiver no APK RC24** continua jogando normalmente, mas sem o fogão; para o par dele, o convite para comer junto não aparece. **Falta o APK RC25.**
 - **Não conferido:** celular de verdade e contas reais.
+
+### RC25 · o fogão e o jantar a dois no APK (30/12/2026, gerado, não publicado)
+
+- Primeiro APK com o fogão que cozinha e o jantar a dois. O código do app é o mesmo da web no ar (`c053228`).
+- APK `0.9.2-rc25` (65) passou nas quatro verificações de abertura e usa o certificado do manifesto. SHA-256 `93093CD296814514064FB998DF91C7E6124B4CFE0D60417BA692266B41DEEC16`, 27.014.176 bytes, em `android/app/build/outputs/apk/release/app-android-release-0.9.2-rc25.apk` (notebook).
+- Os 499 arquivos do Recanto dentro do APK são iguais aos do projeto, e os 112 modelos baixados sob demanda são iguais aos do site.
+- **Falta:** abrir num celular e o ok do usuário para publicar. Até lá, o `android-version.json` continua oferecendo a RC24.

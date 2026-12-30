@@ -267,7 +267,7 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 
 ## 9. Versões
 - `ELO_WEB_VERSION = '37.0-rc1'`; `ELO_WHATSNEW_VERSION = '37.0'`.
-- APK `versionCode 64`, `versionName 0.9.2-rc24` (chave `elo-release.jks`), publicado em 30/12/2026; mínimo obrigatório 46. O 56 foi só uma compilação local.
+- APK `versionCode 64`, `versionName 0.9.2-rc24` (chave `elo-release.jks`), publicado em 30/12/2026; mínimo obrigatório 46. O 56 foi só uma compilação local. O 65 (`0.9.2-rc25`) está gerado, ainda não publicado.
 
 ## 10. Preferências do usuário
 - Conversa em português (Brasil).
@@ -342,6 +342,6 @@ Pedido do usuário: o começo não prende, é difícil entender como ganhar dinh
 Desenho em `../desenhos/cozinhar-no-fogao.html` (fonte em `../desenhos/fontes/cozinhar-no-fogao/`), aprovado e programado em 30/12/2026. Regras na §28.60 do `docs/RECANTO-DO-ELO.md`, resumo no fim do changelog.
 
 - **Publicado em 30/12/2026:** Rules (limite do inventário de 64 para 128), Worker `72c3497b-d02f-45ff-a6c6-f6207fb729a1` (mensagem `meal`) e web (`main` em `c053228`).
-- **Próximo passo:** gerar o APK RC25, o usuário abrir no celular e só então publicar.
+- **Próximo passo:** o APK RC25 (65) está gerado e conferido no notebook. Falta o usuário abrir no celular e dar o ok para publicar.
 - **Por que essa ordem:** com as Rules antigas, uma fazenda com muitos itens diferentes e os pratos novos pode parar de salvar. O Worker antigo descarta o convite para comer junto.
 - **Para voltar atrás:** a web volta para `bb021a8` e depois o Worker para `bb621684-b4f6-44e3-a7d1-fa3d25915b81`. As Rules novas ficam: só aceitam mais itens. Quem já cozinhou não perde os pratos: a versão antiga guarda sem mostrar.
