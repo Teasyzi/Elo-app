@@ -1231,7 +1231,7 @@ Programado como no desenho aprovado (`../desenhos/vender-peixes.html`). Regras, 
 - **Publicada em 30/12/2026.** A `main` foi de `d01d9f0` para `4e526f2`, e o `android-version.json` oferece a RC23 (63) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52737921795). A atualização é opcional, com versão mínima 46. Para voltar, restaure o `android-version.json` de `d01d9f0` (RC22).
 - Falta saber do celular: vender na feira, o pedido da Nami e dar o peixe para o par, com contas reais.
 
-### Recanto · O começo do jogo e Akai Ville a dois (30/12/2026): programado, não publicado
+### Recanto · O começo do jogo e Akai Ville a dois (30/12/2026)
 
 Programado como no desenho aprovado (`../desenhos/comeco-do-jogo.html`). Regras e arquivos na §28.59 do `docs/RECANTO-DO-ELO.md`.
 
@@ -1251,5 +1251,8 @@ Programado como no desenho aprovado (`../desenhos/comeco-do-jogo.html`). Regras 
 
 - **Testes:** 39 novos, em `recanto-comeco`, `recanto-objetivos`, `recanto-caminho` e `recanto-viagem`. Unitários 338, Worker 45 e Rules 30, todos passando.
 - **No navegador:** o começo inteiro com conta nova, seguindo só a seta; os objetivos seguintes, até o galinheiro, com moedas e progresso preparados; o aviso dos móveis com uma fazenda antiga; e dois aparelhos na vila (recusar, aceitar de dentro de casa, com janela aberta, cada um na sua fazenda, voltar um de cada vez, abraço na vila). Telas de 844×390, 667×375 e 1100×760.
-- **Ao publicar:** Worker primeiro, depois a web. As Rules não mudam.
+- **Publicado em 30/12/2026 com o ok do usuário,** nesta ordem: Worker `bb621684-b4f6-44e3-a7d1-fa3d25915b81` e depois a web (`main` de `4e526f2` para `fbab8c6`, [deploy](https://github.com/Teasyzi/Elo-app/actions/runs/52752085000)). O Worker foi antes porque o antigo descarta o convite para a vila. Rules não mudaram. Os 638 arquivos no ar são iguais aos do build testado. Cache do Service Worker: `elo-v37-0-rc1-b16aa627`.
+- **Para voltar atrás,** a web volta antes (`git push --force origin 4e526f2:main`) e depois o Worker (`npx wrangler rollback 14c41d8c-75c9-4bf5-9e7e-0e8e99f4009d`). Os móveis e as roupas de presente continuam com quem já recebeu.
+- **Quem estiver no APK RC23** continua jogando normalmente, mas sem nada disto; para o par dele, a placa só mostra "Ir para Akai Ville".
+- **O painel de navegador do Claude** não registra Service Worker de site nenhum (o mesmo erro aparece em squoosh.app). O arquivo no ar é igual ao do build.
 - **Não conferido:** celular de verdade e contas reais.
