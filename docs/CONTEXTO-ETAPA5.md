@@ -267,7 +267,7 @@ Ordem (detalhes em `docs/CHANGELOG-V37.md` → "Para publicar"):
 
 ## 9. Versões
 - `ELO_WEB_VERSION = '37.0-rc1'`; `ELO_WHATSNEW_VERSION = '37.0'`.
-- APK `versionCode 64`, `versionName 0.9.2-rc24` (chave `elo-release.jks`), publicado em 30/12/2026; mínimo obrigatório 46. O 56 foi só uma compilação local. O 65 (`0.9.2-rc25`) está gerado, ainda não publicado.
+- APK `versionCode 65`, `versionName 0.9.2-rc25` (chave `elo-release.jks`), publicado em 30/12/2026; mínimo obrigatório 46. O 56 foi só uma compilação local.
 
 ## 10. Preferências do usuário
 - Conversa em português (Brasil).
@@ -338,10 +338,10 @@ Pedido do usuário: o começo não prende, é difícil entender como ganhar dinh
 - **Proposta:** (A) casa com os quatro móveis e a primeira roupa de presente; quem já joga recebe o que falta em "Guardados"; (B) objetivos guiados no lugar do tutorial, com a pesca durante a espera do trigo e sempre um próximo objetivo; (C) tocar nas moedas abre "Como ganhar moedas", com "Me leve"; (D) ir à vila durante a visita, com convite, chegada lado a lado e volta para a mesma fazenda.
 - **Não mexer nos preços das sementes:** o usuário quis que as rápidas rendam menos.
 
-## 15. Cozinhar no fogão e jantar a dois (30/12/2026): publicado na web, falta o APK RC25
+## 15. Cozinhar no fogão e jantar a dois (30/12/2026): publicado na web e no APK RC25
 Desenho em `../desenhos/cozinhar-no-fogao.html` (fonte em `../desenhos/fontes/cozinhar-no-fogao/`), aprovado e programado em 30/12/2026. Regras na §28.60 do `docs/RECANTO-DO-ELO.md`, resumo no fim do changelog.
 
 - **Publicado em 30/12/2026:** Rules (limite do inventário de 64 para 128), Worker `72c3497b-d02f-45ff-a6c6-f6207fb729a1` (mensagem `meal`) e web (`main` em `c053228`).
-- **Próximo passo:** o APK RC25 (65) está gerado e conferido no notebook. Falta o usuário abrir no celular e dar o ok para publicar.
+- **APK RC25 (65)** publicado no mesmo dia, depois que o usuário abriu no celular (`main` em `6709e8d`). Falta saber como foram o fogão e o jantar a dois com contas reais.
 - **Por que essa ordem:** com as Rules antigas, uma fazenda com muitos itens diferentes e os pratos novos pode parar de salvar. O Worker antigo descarta o convite para comer junto.
 - **Para voltar atrás:** a web volta para `bb021a8` e depois o Worker para `bb621684-b4f6-44e3-a7d1-fa3d25915b81`. As Rules novas ficam: só aceitam mais itens. Quem já cozinhou não perde os pratos: a versão antiga guarda sem mostrar.

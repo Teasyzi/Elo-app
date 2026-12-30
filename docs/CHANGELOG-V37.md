@@ -1288,12 +1288,14 @@ Desenho aprovado e programado no mesmo dia. Regras, tabela de pratos e arquivos 
 - **Publicado em 30/12/2026 com o ok do usuário,** nesta ordem: Rules (`firebase deploy --only firestore:rules`), Worker `72c3497b-d02f-45ff-a6c6-f6207fb729a1` e web (`main` de `bb021a8` para `c053228`, [deploy](https://github.com/Teasyzi/Elo-app/actions/runs/52770974901)). As Rules foram antes por causa do limite de itens, e o Worker antes da web porque o antigo descarta o convite para comer junto.
 - **Conferido no ar:** as Rules de antes eram iguais às de `bb021a8`, e as de agora são iguais às do commit; as rotas do Worker respondem; os 639 arquivos do site são iguais aos do build testado, e a tela de login abre. Cache do Service Worker: `elo-v37-0-rc1-3e13617d`.
 - **Para voltar atrás,** a web volta antes (`git push --force origin bb021a8:main`) e depois o Worker (`npx wrangler rollback bb621684-b4f6-44e3-a7d1-fa3d25915b81`). As Rules ficam: só aceitam mais itens, e voltar o limite pararia de salvar quem já passou de 64.
-- **Quem estiver no APK RC24** continua jogando normalmente, mas sem o fogão; para o par dele, o convite para comer junto não aparece. **Falta o APK RC25.**
+- **Quem estiver no APK RC24** continua jogando normalmente, mas sem o fogão; para o par dele, o convite para comer junto não aparece.
 - **Não conferido:** celular de verdade e contas reais.
 
-### RC25 · o fogão e o jantar a dois no APK (30/12/2026, gerado, não publicado)
+### RC25 · o fogão e o jantar a dois no APK (30/12/2026)
 
 - Primeiro APK com o fogão que cozinha e o jantar a dois. O código do app é o mesmo da web no ar (`c053228`).
 - APK `0.9.2-rc25` (65) passou nas quatro verificações de abertura e usa o certificado do manifesto. SHA-256 `93093CD296814514064FB998DF91C7E6124B4CFE0D60417BA692266B41DEEC16`, 27.014.176 bytes, em `android/app/build/outputs/apk/release/app-android-release-0.9.2-rc25.apk` (notebook).
 - Os 499 arquivos do Recanto dentro do APK são iguais aos do projeto, e os 112 modelos baixados sob demanda são iguais aos do site.
-- **Falta:** abrir num celular e o ok do usuário para publicar. Até lá, o `android-version.json` continua oferecendo a RC24.
+- O usuário abriu a RC25 no celular e autorizou a publicação. O arquivo da [Release RC25](https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc25) foi baixado e é igual ao gerado.
+- **Publicada em 30/12/2026.** A `main` foi de `c053228` para `6709e8d`, e o `android-version.json` oferece a RC25 (65) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52785637468). A atualização é opcional, com versão mínima 46. Para voltar, restaure o `android-version.json` de `c053228` (RC24).
+- Falta saber do celular: cozinhar um prato e o jantar a dois, com contas reais.
