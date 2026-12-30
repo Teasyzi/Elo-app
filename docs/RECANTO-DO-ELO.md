@@ -1409,7 +1409,7 @@ A feira, a Nami e o mural saem do dia ou da semana: são iguais para os dois do 
 
 ### 28.59 · O começo do jogo e a vila a dois (30/12/2026)
 
-Desenho aprovado em `../desenhos/comeco-do-jogo.html`. Objetivo: a pessoa entender sozinha o que fazer, como ganhar moedas e que existem roupas.
+Desenho aprovado em `../desenhos/comeco-do-jogo.html`. Publicado em 30/12/2026 na web (Worker `bb621684`, `fbab8c6`) e no APK RC24. Objetivo: a pessoa entender sozinha o que fazer, como ganhar moedas e que existem roupas.
 
 **Casa mobiliada e presentes**
 
