@@ -1406,3 +1406,49 @@ A feira, a Nami e o mural saem do dia ou da semana: são iguais para os dois do 
 - **Se a resposta se perder** depois de o par guardar o peixe, os dois ficam com ele. Foi a escolha para nunca sumir com um peixe.
 - **Quem recebe no meio de uma pesca** vê só um aviso, sem perder a luta.
 - **Câmera da pesca:** `openSide` (em `fishing-fight.js`) troca o lado quando um telhado ou uma parede tapa a pessoa. `seenFrom` (em `game.js`) olha também os telhados, em que a câmera normal não para.
+
+### 28.59 · O começo do jogo e a vila a dois (30/12/2026)
+
+Desenho aprovado em `../desenhos/comeco-do-jogo.html`. Objetivo: a pessoa entender sozinha o que fazer, como ganhar moedas e que existem roupas.
+
+**Casa mobiliada e presentes**
+
+| O quê | Regra |
+|---|---|
+| Fazenda nova | a casinha já vem com geladeira, fogão, cama de casal e guarda-roupa, encostados na parede do fundo |
+| Quem já jogava | recebe em "Guardados" só o que não tem (qualquer cama vale como cama), uma vez por fazenda |
+| Aviso no jogo | janela "Você ganhou N móveis!" com "Colocar agora" (entra na casa e abre Guardados) e "Depois". Enquanto faltar algum, o cartão do canto mostra "Coloque seus N móveis novos". O × dispensa |
+| Primeira roupa | ao abrir o guarda-roupa pela primeira vez, a pessoa escolhe 1 de 3. Quem já tem alguma roupa não ganha outra |
+| Geladeira | lista a comida, da mais barata à mais cara, e a energia de agora. O fogão ainda é só decoração |
+
+**Objetivos no lugar do tutorial:** um cartão no canto, um de cada vez, com seta na borda da tela ou pino em cima do lugar. São 12: colher, vender, plantar 9 trigos, pescar 2 peixes, trocar de roupa, plantação 4×4, Nami, visita, pedido do dia, plantação 5×5, um coração na vila e galinheiro. Os quatro primeiros pagam 10 moedas; depois vêm uma roupa, 4 sementes e 5 minhocas. Quem já joga começa no primeiro que ainda não fez. O × recolhe o cartão num botão 🎯. O tutorial antigo só abre por Configurações.
+
+- **Seta e cerca:** `fenceRoute` contorna a cerca e entra pela porta mais perto. A plantação ganhou uma entrada do lado da casa.
+- **Relógio:** no alto fica o tempo da próxima colheita, e tocar nele leva até lá.
+- **Loja:** no objetivo de plantar, o trigo vem marcado com a quantidade que falta e o preço. A loja e a caixa fecham sozinhas quando a parte do objetivo acaba.
+- **Pedidos do dia:** com a plantação 3×3, o pedido de colheita usa uma cultura do começo (minutos, não horas).
+- **"Como ganhar moedas":** tocar nas moedas abre o painel, com o que rende cada coisa e "Me leve". Os números saem das regras do jogo.
+
+**Akai Ville a dois**
+
+| Caso | O que acontece |
+|---|---|
+| Na placa, com o par no jogo | aparecem "Ir com [par]" e "Ir só eu". Vale também durante a visita |
+| Convite | o par recebe onde estiver, com 20 s para responder. Recusar não muda nada para ninguém. Com uma janela aberta, vem um aviso e o convite espera ela fechar |
+| Sim | os dois chegam lado a lado. O mundo é o da fazenda onde o convite foi feito, e um aviso diz de quem |
+| Corações, missões, bolsa e moedas | são de cada um: quem estava visitando abre a vila pelo próprio jogo |
+| Volta | cada um volta para a fazenda onde estava. Quem visitava volta para a fazenda do par, na placa. Um pode sair e o outro ficar |
+| Par com o Elo antigo, fora da tela ou já na vila | só aparece "Ir para Akai Ville" |
+
+- **Pela sala ao vivo:** `{ t: 'trip', id, step: 'ask' | 'yes' | 'no', place }`, e `trips: true` no `oi`. O Worker antigo descarta os dois: sem o Worker novo, o "Ir com" não aparece. **O Worker sai antes da web.**
+- **Os dois convidam juntos:** já é um sim, e o convite de código menor decide o mundo, igual nos dois aparelhos.
+- **O que grava:** só em `stats` (`kit`, `news`, `gift`, `goal`, `did`, `small`), que as Rules já aceitam. Nada muda nas Rules.
+
+| Arquivo | O que tem |
+|---|---|
+| `src/recanto/starter-kit.js`, `gifts.js` | os móveis e a roupa de presente; as janelas |
+| `src/recanto/goals.js`, `guide.js` | os objetivos e o caminho pela cerca; o cartão, a seta, o pino e o relógio |
+| `src/recanto/earnings.js`, `earn-panel.js` | as contas e o painel "Como ganhar moedas" |
+| `src/recanto/fridge.js` | a geladeira |
+| `src/recanto/live-trip.js` | o convite para a vila |
+| `src/styles/comeco.css` | o visual de tudo isto |

@@ -1230,3 +1230,26 @@ Programado como no desenho aprovado (`../desenhos/vender-peixes.html`). Regras, 
 - O usuário abriu a RC23 no celular e autorizou a publicação. O arquivo da [Release RC23](https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc23) foi baixado e o SHA-256 conferiu.
 - **Publicada em 30/12/2026.** A `main` foi de `d01d9f0` para `4e526f2`, e o `android-version.json` oferece a RC23 (63) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52737921795). A atualização é opcional, com versão mínima 46. Para voltar, restaure o `android-version.json` de `d01d9f0` (RC22).
 - Falta saber do celular: vender na feira, o pedido da Nami e dar o peixe para o par, com contas reais.
+
+### Recanto · O começo do jogo e Akai Ville a dois (30/12/2026): programado, não publicado
+
+Programado como no desenho aprovado (`../desenhos/comeco-do-jogo.html`). Regras e arquivos na §28.59 do `docs/RECANTO-DO-ELO.md`.
+
+- **A casa já vem com cama, guarda-roupa, geladeira e fogão.** Quem já joga recebe os que faltam em "Guardados", e o jogo avisa até a pessoa colocar todos (pedido do usuário).
+- **A primeira roupa é presente:** 1 de 3, ao abrir o guarda-roupa.
+- **Objetivos guiados** no lugar das 11 telas de tutorial, com seta, prêmio e sempre um próximo passo. A pesca entra enquanto o trigo cresce.
+- **"Como ganhar moedas"** ao tocar nas moedas.
+- **Geladeira** para escolher o que comer.
+- **Akai Ville a dois:** convite na placa, também durante a visita; os dois chegam lado a lado e cada um volta para onde estava.
+- **Plantação com entrada do lado da casa.**
+
+**Diferenças em relação ao desenho:**
+- O convite para a vila usa a mesma faixa do convite de abraço, embaixo da tela.
+- Se o par ainda não abriu o Recanto, o objetivo "Visite a fazenda do seu amor" é pulado, para ninguém ficar preso nele.
+
+**Achado e corrigido no caminho:** com o dono na vila e o par na fazenda dele, o botão do coração dizia "Na própria fazenda". Agora diz "Na sua fazenda".
+
+- **Testes:** 39 novos, em `recanto-comeco`, `recanto-objetivos`, `recanto-caminho` e `recanto-viagem`. Unitários 338, Worker 45 e Rules 30, todos passando.
+- **No navegador:** o começo inteiro com conta nova, seguindo só a seta; os objetivos seguintes, até o galinheiro, com moedas e progresso preparados; o aviso dos móveis com uma fazenda antiga; e dois aparelhos na vila (recusar, aceitar de dentro de casa, com janela aberta, cada um na sua fazenda, voltar um de cada vez, abraço na vila). Telas de 844×390, 667×375 e 1100×760.
+- **Ao publicar:** Worker primeiro, depois a web. As Rules não mudam.
+- **Não conferido:** celular de verdade e contas reais.

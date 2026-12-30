@@ -24,6 +24,8 @@ const WINDMILL_HUB = [0, 4.72, 1.42]; // eixo das pás (HUB, em scripts/blender/
 // Cantos de um retângulo de quadrados no mundo (com a folga da cerca).
 export const rectBounds = r => ({ x0: FIELD.x0 + r.i0 - 0.7, x1: FIELD.x0 + r.i1 + 0.7, z0: FIELD.z0 + r.j0 - 0.7, z1: FIELD.z0 + r.j1 + 0.7 });
 const gateX = r => (r.main ? 3 : FIELD.x0 + (r.i0 + r.i1) / 2);
+// A plantação principal tem outra entrada, do lado da casa, no caminho de quem vem de lá.
+const sideGate = r => ({ x: rectBounds(r).x0, z: rectBounds(r).z0 + 1.2 });
 
 // Lugares reservados (para não nascer árvore/flor em cima).
 const PASTURE = RECANTO_ANIMAL_AREAS.celeiro;
@@ -54,10 +56,10 @@ export function createEstate(ctx) {
         unlockedFieldRects(save()).filter(r => !r.glass).forEach(r => { // a estufa tem paredes de vidro (equipment.js)
             const b = rectBounds(r);
             const gx = gateX(r);
-            const side = (x0, z0, x1, z1, gate) => {
+            const side = (x0, z0, x1, z1, gate, at = gx) => {
                 const horiz = z0 === z1;
                 const a0 = horiz ? x0 : z0, a1 = horiz ? x1 : z1;
-                const parts = gate ? [[a0, gx - GATE_W / 2], [gx + GATE_W / 2, a1]] : [[a0, a1]];
+                const parts = gate ? [[a0, at - GATE_W / 2], [at + GATE_W / 2, a1]] : [[a0, a1]];
                 parts.forEach(([p0, p1]) => {
                     if (p1 - p0 < 0.05) return;
                     if (horiz) fenceLine(posts, rails, p0, z0, p1, z0); else fenceLine(posts, rails, x0, p0, x0, p1);
@@ -66,7 +68,8 @@ export function createEstate(ctx) {
             };
             side(b.x0, b.z0, b.x1, b.z0, r.gate === 'north');
             side(b.x0, b.z1, b.x1, b.z1, r.gate !== 'north');
-            side(b.x0, b.z0, b.x0, b.z1, false);
+            side(b.x0, b.z0, b.x0, b.z1, r.main, sideGate(r).z);
+            if (r.main) ground?.set('entrada', [{ kind: 'earth', w: 1, line: [[Math.min(-2.4, b.x0 - 1.4), -1.3], [b.x0 + 0.1, sideGate(r).z]] }]);
             side(b.x1, b.z0, b.x1, b.z1, false);
         });
         things('FencePost', posts, fences); things('FenceRail', rails, fences);
@@ -248,7 +251,9 @@ export function createEstate(ctx) {
     };
 
     return {
-        colliders, rebuild, actionAt, buy, build, close,
+        colliders, rebuild, actionAt, buy, build, close, fieldSignSpot,
+        // Bordas e entradas da plantação principal (a seta do objetivo leva até a mais perto).
+        fieldDoors() { const r = unlockedFieldRects(save())[0], b = rectBounds(r); return { ...b, doors: [{ ...sideGate(r), side: true }, { x: gateX(r), z: b.z1 }] }; },
         get open() { return !!target; },
         update: (dt, windy) => { if (sails) sails.rotation.z -= dt * (windy ? 0.75 : 0.45); },
         groups: [fences, markers, built]

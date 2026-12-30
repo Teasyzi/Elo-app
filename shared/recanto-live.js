@@ -71,7 +71,7 @@ export function liveMessage(message, members) {
     if (t === 'oi') {
         const look = looks(message.look);
         return message.v === LIVE_VERSION && livePlace(place, members) && look
-            ? { t, v: LIVE_VERSION, place, look, ...(message.gestures === true ? { gestures: true } : {}), ...(message.gifts === true ? { gifts: true } : {}) } : null;
+            ? { t, v: LIVE_VERSION, place, look, ...(message.gestures === true ? { gestures: true } : {}), ...(message.gifts === true ? { gifts: true } : {}), ...(message.trips === true ? { trips: true } : {}) } : null;
     }
     if (t === 'p') {
         const { x, y, z, yaw, motion } = message;
@@ -93,6 +93,8 @@ export function liveMessage(message, members) {
     if (t === 'vis') return typeof message.active === 'boolean' ? { t, active: message.active } : null;
     if (t === 'g') return livePlace(place, members) ? liveGesture(message) : null;
     if (t === 'gift') return livePlace(place, members) ? liveGift(message) : null;
+    // O convite para ir junto a Akai Ville: vale de qualquer fazenda para qualquer fazenda.
+    if (t === 'trip') return livePlace(place, members) && idShort(id) && ['ask', 'yes', 'no'].includes(message.step) ? { t, id, step: message.step, place } : null;
     if (t === 'animals' && livePlace(place, members) && place !== 'v' && Array.isArray(message.animals) && message.animals.length <= 14) {
         const animals = message.animals.filter(a => Array.isArray(a) && a.length === 5 && typeof a[0] === 'string' && a[0].length <= 20
             && a.slice(1, 4).every(validPos) && ['idle', 'walk', 'run'].includes(a[4]));

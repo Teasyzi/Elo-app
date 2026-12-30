@@ -75,6 +75,6 @@
 }
 @media (prefers-reduced-motion:reduce){.conversa *{animation:none!important}}
 /* Enquanto conversam, os controles de andar saem da tela. */
-.recanto-root.is-talking :is(.recanto-joystick,.recanto-hotbar,.recanto-jump,.recanto-run,.recanto-face-btn,.recanto-action-wrap,.recanto-hint,.recanto-steps,.recanto-tour,.recanto-tour-pin){display:none!important}
+.recanto-root.is-talking :is(.recanto-joystick,.recanto-hotbar,.recanto-jump,.recanto-run,.recanto-face-btn,.recanto-action-wrap,.recanto-hint,.recanto-tour,.recanto-tour-pin){display:none!important}
 /* O balão do par fica em cima das respostas: some enquanto a conversa está aberta. */
 .recanto-root.is-talking .recanto-live-top{visibility:hidden}

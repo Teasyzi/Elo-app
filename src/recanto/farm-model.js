@@ -16,6 +16,7 @@ import { cleanVila, emptyVila } from '../../shared/recanto-vila.js';
 import { cleanGarden, emptyGarden } from '../../shared/recanto-garden.js';
 import { cleanGear, cleanPerks, energyMax } from '../../shared/recanto-perks.js';
 import { cleanLook } from './look.js';
+import { STARTER_KIT, cleanStart } from './starter-kit.js';
 
 export const FARM_VERSION = 2;
 
@@ -45,11 +46,11 @@ export const newFarmState = (now = Date.now(), look = null) => ({
     look: cleanLook(look),
     fast: true,          // só no Sandbox de ADM: crescimento e energia ×60
     shift: 0,            // só no Sandbox de ADM: relógio do jogo adiantado
-    stats: { harvested: 0, earned: 0 },
+    stats: { harvested: 0, earned: 0, kit: 1, goal: 0 }, // kit: os móveis do começo já vieram na casa (starter-kit.js). goal: objetivo de agora (goals.js)
     daily: emptyDaily(0),  // pedidos do dia: d = dia (recantoOrderDay), p = progresso, c = entregue (0/1)
     skins: [],           // skins temáticas compradas (ids de RECANTO_SKINS)
     field: 0,            // nível da plantação principal (0 = 3×3, FIELD_LEVELS em shared/recanto-farm.js)
-    plots: { p1: newHouseOnPlot('casinha') }, // terrenos: k = 'house' (m, hs, it) | 'field' | '' (vazio)
+    plots: { p1: { ...newHouseOnPlot('casinha'), it: STARTER_KIT.map(item => ({ ...item })) } }, // terrenos: k = 'house' (m, hs, it) | 'field' | '' (vazio)
     furn: {},            // móveis guardados (valem para todas as casas)
     builds: [],          // construções compradas (ids de RECANTO_BUILDINGS)
     tools: {},           // nível das ferramentas (bloco C4): { hoe, can, seeder, sickle } — sem a chave = nível 0
@@ -141,7 +142,7 @@ export const migrateFarmState = (raw, now = Date.now()) => {
         fast: raw.fast !== false,
         shift: Number(raw.shift) || 0,
         // slept: hora do último sono na cama (house-seats.js); só existe em quem já dormiu. paired: dia do último gesto do casal que deu energia.
-        stats: { harvested: Number(raw.stats?.harvested) || 0, earned: Number(raw.stats?.earned) || 0, ...(Number(raw.stats?.slept) > 0 ? { slept: Number(raw.stats.slept) } : {}), ...(Number(raw.stats?.paired) > 0 ? { paired: Number(raw.stats.paired) } : {}) },
+        stats: { harvested: Number(raw.stats?.harvested) || 0, earned: Number(raw.stats?.earned) || 0, ...(Number(raw.stats?.slept) > 0 ? { slept: Number(raw.stats.slept) } : {}), ...(Number(raw.stats?.paired) > 0 ? { paired: Number(raw.stats.paired) } : {}), ...cleanStart(raw.stats) },
         daily: migrateDaily(raw.daily),
         skins,
         ...cleanEstate(raw),

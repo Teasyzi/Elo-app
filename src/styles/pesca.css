@@ -1,5 +1,5 @@
 /* Recanto do Elo: a pesca. Barra, anel de força no botão, ficha do peixe e caixa de pesca (src/recanto/fishing-ui.js). */
-.recanto-root.is-pescando :is(.recanto-hotbar,.recanto-jump,.recanto-run,.recanto-face-btn,.recanto-decor-btn,.recanto-garden-btn,.recanto-steps){display:none!important}
+.recanto-root.is-pescando :is(.recanto-hotbar,.recanto-jump,.recanto-run,.recanto-face-btn,.recanto-decor-btn,.recanto-garden-btn){display:none!important}
 .recanto-root:is([data-pesca=fight],[data-pesca=show]) .recanto-joystick{opacity:0;pointer-events:none}
 .pesca-barra{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + .7rem);transform:translateX(-50%);display:flex;gap:.35rem;padding:.35rem;border-radius:1rem;background:rgba(20,38,58,.6);transition:opacity .2s}
 .pesca-barra button{display:flex;align-items:center;gap:.35rem;min-height:2.6rem;padding:.3rem .75rem;border:0;border-radius:.75rem;background:#f4fbff;color:#12324a;font:inherit;font-size:.8rem;font-weight:800;white-space:nowrap;cursor:pointer;touch-action:manipulation}

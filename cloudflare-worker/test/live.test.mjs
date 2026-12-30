@@ -93,11 +93,12 @@ test('Durable Object real recebe presença, carimba o remetente e substitui a se
         const second = await connect('beto');
         assert.equal((await next(second, 'ready')).peer, true);
         assert.equal((await next(first, 'peer')).online, true);
-        first.send({ t: 'oi', v: LIVE_VERSION, place: 'f:ana', look: { body: 'f' }, uid: 'beto', gestures: true, gifts: true });
+        first.send({ t: 'oi', v: LIVE_VERSION, place: 'f:ana', look: { body: 'f' }, uid: 'beto', gestures: true, gifts: true, trips: true });
         const hello = await next(second, 'oi');
         assert.equal(hello.uid, 'ana');
         assert.equal(hello.gestures, true, 'o par sabe que este aparelho conhece os gestos');
         assert.equal(hello.gifts, true, 'e que sabe receber peixe');
+        assert.equal(hello.trips, true, 'e que sabe ir junto para a vila');
         first.send({ t: 'a', place: 'f:ana', area: 'outside', name: 'Wave' });
         first.send({ t: 'a', place: 'f:ana', area: 'outside', name: 'Hoe' });
         assert.equal((await next(second, 'a')).name, 'Hoe');
@@ -127,6 +128,12 @@ test('Durable Object real recebe presença, carimba o remetente e substitui a se
         second.send({ ...gift, step: 'got' });
         assert.deepEqual(await next(first, 'gift'), { t: 'gift', id: 'peixe-1', place: 'f:ana', area: 'p1', step: 'got', uid: 'beto' });
         assert.equal(second.queue.some(message => message.t === 'gift'), false);
+        // O convite para a vila: só de quem está na fazenda que diz.
+        first.send({ t: 'trip', id: 'errado', step: 'ask', place: 'f:beto' });
+        first.send({ t: 'trip', id: 'viagem-1', step: 'ask', place: 'f:ana' });
+        assert.deepEqual(await next(second, 'trip'), { t: 'trip', id: 'viagem-1', step: 'ask', place: 'f:ana', uid: 'ana' });
+        second.send({ t: 'trip', id: 'viagem-1', step: 'yes', place: 'f:ana' });
+        assert.equal((await next(first, 'trip')).step, 'yes');
         for (const name of ['Yes', 'No', 'Dance']) first.send({ t: 'a', place: 'f:ana', area: 'outside', name });
         first.send({ t: 'vem', id: 'convite-teste', place: 'f:ana' });
         assert.equal((await next(second, 'vem')).id, 'convite-teste');

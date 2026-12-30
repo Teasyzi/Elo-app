@@ -1,0 +1,95 @@
+/* Recanto do Elo: o começo do jogo. Cartão do objetivo, seta, pino e relógio da plantação (guide.js), presentes (gifts.js),
+   "Como ganhar moedas" (earn-panel.js) e geladeira (fridge.js). */
+.recanto-goal{position:absolute;left:max(.7rem,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 5.15rem);z-index:2;width:min(15.6rem,calc(100% - 9.6rem));display:grid;grid-template-columns:2.5rem minmax(0,1fr) 1.2rem;gap:.1rem .6rem;align-items:center;padding:.6rem .45rem .65rem .7rem;border-radius:1rem;background:#fff;color:#1e1b2e;box-shadow:0 6px 18px rgba(15,23,42,.24);text-align:left}
+.recanto-goal .e{grid-row:1/3;display:grid;place-items:center;width:2.5rem;height:2.5rem;border-radius:.75rem;background:#ffe7f1;font-size:1.35rem;line-height:1}
+.recanto-goal b{grid-column:2;font-size:.9rem;font-weight:850;line-height:1.2}
+.recanto-goal small{grid-column:2/4;font-size:.76rem;font-weight:600;line-height:1.3;color:#5b5570}
+.recanto-goal .premio{position:absolute;right:.6rem;top:-.75rem;padding:.12rem .5rem;border-radius:999px;background:#ffd93b;font-size:.74rem;font-weight:850;white-space:nowrap}
+.recanto-goal .barra{grid-column:1/4;height:.5rem;margin:.35rem .25rem 0 0;border-radius:9px;background:#efe9f7;overflow:hidden}
+.recanto-goal .barra i{display:block;height:100%;border-radius:inherit;background:#f25c9a;transition:width .35s}
+.recanto-goal button{border:0;font:inherit;font-weight:850;touch-action:manipulation;cursor:pointer}
+.recanto-goal .x{position:relative;grid-column:3;grid-row:1;align-self:start;display:grid;place-items:center;width:1.4rem;height:1.4rem;padding:0;border-radius:50%;background:none;color:#857f99;font-size:.72rem}
+.recanto-goal .x::after{content:'';position:absolute;inset:-.65rem -.55rem -.45rem -.6rem} /* área de toque maior que o desenho */
+.recanto-goal .ir{grid-column:1/4;min-height:2.6rem;margin:.45rem .25rem 0 0;border-radius:.8rem;background:#be185d;color:#fff;font-size:.86rem}
+.recanto-goal.is-new{animation:recanto-goal-new .35s ease-out}
+.recanto-goal.is-done{background:#2f8f46;color:#fff;animation:recanto-goal-new .25s ease-out}
+.recanto-goal.is-done .e{background:#fff;color:#2f8f46}
+.recanto-goal.is-done small{color:#fff}
+.recanto-goal.is-done .barra{background:rgba(255,255,255,.35)}
+.recanto-goal.is-done .barra i{background:#fff}
+.recanto-goal.is-done .premio{color:#1e1b2e}
+.recanto-goal.is-mini{width:auto;padding:0;background:none;box-shadow:none;display:block}
+.recanto-goal .mostrar{display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:50%;background:rgba(255,255,255,.92);font-size:1.25rem;box-shadow:0 4px 14px rgba(15,23,42,.2)}
+@keyframes recanto-goal-new{from{transform:translateX(-1rem);opacity:0}to{transform:none;opacity:1}}
+
+.recanto-goal-arrow{position:absolute;left:0;top:0;z-index:1;display:flex;align-items:center;gap:.45rem;padding:.35rem .8rem .35rem .4rem;border-radius:999px;background:#db2777;color:#fff;font-size:.82rem;font-weight:850;white-space:nowrap;box-shadow:0 6px 18px rgba(190,24,93,.45);pointer-events:none}
+.recanto-goal-arrow i{display:grid;place-items:center;width:1.7rem;height:1.7rem;border-radius:50%;background:#fff;color:#db2777;font-size:1rem;transform:rotate(var(--giro,0rad))}
+.recanto-goal-pin{position:absolute;left:0;top:0;z-index:1;width:0;height:0;pointer-events:none}
+.recanto-goal-pin b{position:absolute;left:-1.25rem;top:-3rem;display:grid;place-items:center;width:2.5rem;height:2.5rem;border:3px solid #fff;border-radius:50% 50% 50% 6%;background:#f25c9a;box-shadow:0 6px 14px rgba(15,23,42,.35);transform:rotate(-45deg);animation:recanto-goal-bob 1s ease-in-out infinite}
+.recanto-goal-pin span{transform:rotate(45deg);font-size:1.15rem;line-height:1}
+@keyframes recanto-goal-bob{0%,100%{translate:0 0}50%{translate:0 -.45rem}}
+/* Chegou no lugar do objetivo: o botão de usar chama. */
+.recanto-root.is-guided .recanto-action:not(.is-disabled){animation:recanto-goal-press 1.1s ease-in-out infinite}
+@keyframes recanto-goal-press{0%,100%{box-shadow:0 8px 22px rgba(219,39,119,.4),0 0 0 0 rgba(255,255,255,.85)}60%{box-shadow:0 8px 22px rgba(219,39,119,.4),0 0 0 .8rem rgba(255,255,255,0)}}
+:is(.recanto-goal,.recanto-goal-pin,.recanto-goal-arrow,.recanto-crop-clock).is-hidden,.recanto-root:is(.is-touring,.is-talking,.is-photo-mode,.is-pescando,.is-decorating,.is-dressing) :is(.recanto-goal,.recanto-goal-pin,.recanto-goal-arrow){display:none!important}
+
+button.recanto-chip{border:0;color:inherit;font-family:inherit;cursor:pointer;touch-action:manipulation}
+button.recanto-chip:focus-visible,.recanto-goal button:focus-visible,.recanto-gift button:focus-visible{outline:3px solid #db2777;outline-offset:2px}
+.recanto-crop-clock{color:#8a5a00}
+.recanto-crop-clock.is-ready{background:#ffd93b;color:#1e1b2e}
+
+/* Presentes do começo */
+.recanto-gift{width:min(36rem,100%);max-height:100%;overflow:auto;padding:1rem 1.2rem 1.1rem;border-radius:1.4rem;background:#fff;color:#1e1b2e;text-align:center;box-shadow:0 18px 40px rgba(15,23,42,.5);outline:0;scrollbar-width:none;animation:recanto-gift-in .3s ease-out}
+@keyframes recanto-gift-in{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+.recanto-gift h3{margin:0;font-size:1.25rem;font-weight:850;line-height:1.2}
+.recanto-gift p{margin:.2rem 0 .75rem;font-size:.88rem;font-weight:600;line-height:1.4;color:#5b5570}
+.recanto-gift button{border:0;font:inherit;font-weight:850;touch-action:manipulation;cursor:pointer}
+.recanto-gift .pecas,.recanto-gift .roupas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.7rem;justify-content:center}
+.recanto-gift .pecas{grid-auto-columns:minmax(0,8rem)}
+.recanto-gift .pecas span{display:grid;align-content:end;gap:.3rem;padding:.5rem .3rem .55rem;border-radius:1rem;background:#f7e5d3;color:#4a2a1c;font-size:.82rem;font-weight:800;line-height:1.15}
+.recanto-gift .pecas img{display:block;width:100%;height:6rem;object-fit:contain}
+.recanto-gift .roupas button{overflow:hidden;padding:.3rem .3rem .6rem;border-radius:1rem;background:linear-gradient(#7cc4ff,#3b82f6);color:#0d1b3e;font-size:.98rem}
+.recanto-gift .roupas img{display:block;width:100%;height:min(13rem,42vh);object-fit:contain;pointer-events:none}
+.recanto-gift .botoes{display:flex;justify-content:center;gap:.6rem;margin-top:1rem}
+.recanto-gift .botoes button{min-height:2.75rem;padding:.4rem 1.2rem;border-radius:999px;background:#f1ecf8;color:#2b1a4d;font-size:.92rem}
+.recanto-gift .botoes .sim{background:#be185d;color:#fff}
+
+/* Loja: a semente que o objetivo pede */
+.recanto-store-item.is-wanted{order:-1;background:#fff3b8!important;box-shadow:0 0 0 .2rem #f0a01f}
+
+/* Como ganhar moedas */
+.balcao .jeitos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;padding:.2rem .1rem .3rem}
+.balcao .jeito{display:grid;grid-template-columns:2.4rem minmax(0,1fr) auto;gap:.05rem .6rem;align-items:center;align-content:center;padding:.55rem .65rem;border-radius:.85rem;background:#fbecc9}
+.balcao .jeito .e{grid-row:1/3;font-size:1.65rem;line-height:1;text-align:center}
+.balcao .jeito b{font-size:.94rem;font-weight:900;line-height:1.2}
+.balcao .jeito small{grid-column:2;font-size:.8rem;font-weight:600;line-height:1.3;color:#5f3a20}
+.balcao .jeito button{grid-column:3;grid-row:1/3;min-height:2.6rem;padding:.4rem .8rem;border-radius:.75rem;background:#2b1a4d;color:#fff;font-size:.82rem;white-space:nowrap}
+.balcao .jeito em{grid-column:3;grid-row:1/3;max-width:6.5rem;font-size:.8rem;font-style:normal;font-weight:800;line-height:1.2;text-align:right;color:#6b3f1d}
+.balcao .jeito.largo{grid-column:1/-1;background:#fff}
+.balcao .jeito.largo .barra{grid-column:2;height:.6rem;margin-top:.3rem;border-radius:9px;background:#efe0c4;overflow:hidden}
+.balcao .jeito.largo .barra i{display:block;height:100%;border-radius:inherit;background:#f25c9a}
+.balcao .jeito.largo em{max-width:none;white-space:nowrap}
+@media (max-width:640px){.balcao .jeitos{grid-template-columns:minmax(0,1fr)}}
+
+/* Geladeira */
+.balcao.is-geladeira{--w:46rem;height:auto;grid-template-columns:minmax(0,1fr)}
+.balcao.is-geladeira>:is(header,footer){grid-column:1}
+.is-geladeira .energia{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.6rem;align-items:center;margin:.1rem 0 .7rem;font-size:.86rem;font-weight:800}
+.is-geladeira .energia i.ph-fill{font-size:1.2rem;color:#b45309}
+.is-geladeira .venda{padding-right:.6rem}
+.is-geladeira .balcao-page{padding-left:1rem;padding-bottom:1rem}
+
+@media (max-height:480px){
+    .recanto-goal{top:calc(env(safe-area-inset-top,0px) + 4.75rem)}
+    .recanto-gift{padding:.8rem 1rem .9rem}.recanto-gift h3{font-size:1.12rem}.recanto-gift p{margin-bottom:.5rem;font-size:.82rem}
+    .recanto-gift .pecas img{height:4.6rem}.recanto-gift .botoes{margin-top:.7rem}
+    .balcao .jeitos{gap:.4rem}.balcao .jeito{padding:.4rem .55rem}.balcao .jeito b{font-size:.86rem}.balcao .jeito small{font-size:.74rem}.balcao .jeito button{min-height:2.4rem;font-size:.78rem}
+}
+@media (prefers-reduced-motion:reduce){.recanto-goal,.recanto-gift,.recanto-goal-pin b,.recanto-root.is-guided .recanto-action{animation:none!important}}
+
+/* Na placa da vila, com o par no jogo: ir junto ou só eu. Ao lado do botão de selfie, em cima do botão de usar. */
+.recanto-trip{position:absolute;right:2.9rem;bottom:calc(100% + .5rem);display:none;justify-items:end;gap:.4rem}
+.recanto-action-wrap[data-kind="trip"] .recanto-trip{display:grid}
+.recanto-trip button{min-height:2.75rem;padding:.35rem 1.05rem;border:0;border-radius:999px;background:#fff;color:#1e1b2e;font:inherit;font-size:.9rem;font-weight:850;white-space:nowrap;box-shadow:0 6px 18px rgba(15,23,42,.3);touch-action:manipulation;cursor:pointer}
+.recanto-trip .sim{background:#be185d;color:#fff}
+.recanto-trip button:focus-visible{outline:3px solid #db2777;outline-offset:2px}

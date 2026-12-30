@@ -263,9 +263,9 @@ export function createVila(ctx) {
 
     // ---------- Ações (no lugar do que a fazenda oferece) ----------
     const near = (player, s) => Math.hypot(player.x - (O.x + s.x), player.z - (O.z + s.z)) < s.r;
-    const action = (player, { leave }) => {
+    const action = (player, { leave, owner }) => {
         const at = s => W(s.x, s.z);
-        if (near(player, SPOTS.gate)) return { kind: 'vila', label: 'Voltar para a fazenda', icon: 'ph-house-line', at: at(SPOTS.gate), run: leave };
+        if (near(player, SPOTS.gate)) return { kind: 'vila', label: owner ? `Voltar para a fazenda de ${owner}` : 'Voltar para a fazenda', icon: 'ph-house-line', at: at(SPOTS.gate), run: leave };
         // Quem está parado vem antes do lugar; quem só está passando, depois.
         const talkTo = npc => npc && { kind: 'vila', label: `${npc.person.emoji} Falar com ${npc.person.name}`, icon: 'ph-chat-circle-dots', at: W(npc.x, npc.z), run: () => talks.start(npc.id, player) };
         const person = villagers.near(player);

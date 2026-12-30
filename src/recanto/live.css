@@ -102,7 +102,7 @@
 .recanto-live-ask .live-face { flex: none; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; overflow: hidden; border-radius: 50%; background: #713251; color: #fff1f2; font-weight: 700; }
 .recanto-live-ask .live-face img { width: 100%; height: 100%; object-fit: cover; }
 /* O prazo do convite (12 s, live-gestures.js). */
-.recanto-live-ask::after { content: ''; position: absolute; left: 0; bottom: 0; width: 100%; height: .24rem; background: #f472b6; transform-origin: 0 0; animation: recanto-live-prazo 12s linear forwards; }
+.recanto-live-ask::after { content: ''; position: absolute; left: 0; bottom: 0; width: 100%; height: .24rem; background: #f472b6; transform-origin: 0 0; animation: recanto-live-prazo var(--prazo, 12s) linear forwards; }
 @keyframes recanto-live-prazo { to { transform: scaleX(0); } }
 /* Tela em pé: o convite fica acima do direcional e quebra em duas linhas se precisar. */
 @media (orientation: portrait) { .recanto-live-ask { bottom: calc(env(safe-area-inset-bottom, 0px) + 14.5rem); } }
@@ -112,7 +112,7 @@
 .recanto-live-top [data-live="join"][hidden] + [data-live="invite"] { grid-column: 1 / -1; }
 .recanto-live-top button:disabled { opacity: .55; }
 .recanto-live-top [hidden], .recanto-live-top[hidden], .recanto-root.is-photo-mode .recanto-live-top { display: none; }
-/* Na caixa de venda, a bolinha do par ficava em cima do + de um item. */
-.recanto-root:has(.balcao.is-venda) .recanto-live-top { z-index: 2; }
+/* Com uma janela aberta, a bolinha do par fica atrás dela (na loja e na caixa de venda, cobria botões). */
+.recanto-root:has(.recanto-modal:not(.is-hidden)) .recanto-live-top { z-index: 2; }
 .recanto-live-name { position: absolute; z-index: 1; transform: translate(-50%, -100%); pointer-events: none; border-radius: .5rem; padding: .15rem .5rem; background: #171225d9; color: #fff; font: 700 .75rem system-ui, sans-serif; white-space: nowrap; }
 .recanto-live-name[hidden] { display: none; }

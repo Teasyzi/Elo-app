@@ -114,9 +114,9 @@ export function createSaleBox({ root, getSave, clockNow, escapeText, sfx, owner 
         }
         const sold = sellItems(getSave(), picks);
         if (sold) { chosen.clear(); onSold(sold); }
-        render();
+        if (sold && !saleList(getSave().inv).length) close(); else render();
     };
     // A fazenda mudou por outro caminho (o par, ou a resposta do dono).
-    const sync = () => { if (!isOpen) return; if (!joined()) { close(); return; } render(); };
+    const sync = () => { if (!isOpen) return; if (!joined() || (items.length && !saleList(getSave().inv).length)) { close(); return; } render(); };
     return { show: open, close, toggle, step, sell, sync, get open() { return isOpen; } };
 }

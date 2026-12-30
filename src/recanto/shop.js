@@ -22,7 +22,8 @@ const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const price = n => Number(n).toLocaleString('pt-BR');
 const hours = ms => { const h = ms / 3600000; return h < 1 ? `${Math.round(h * 60)} min` : `${price(h)} h`; };
 
-// ctx: { el, getSave, persist, sfx, toast, clockNow, today, invAdd, invCount, onCoins, onSeeds, onGear, onPerk, onAnimal }
+// ctx: { el, getSave, persist, sfx, toast, clockNow, today, invAdd, invCount, onCoins, onGear, onPerk, onAnimal, wanted }
+// wanted(): { id, n } quando o objetivo de agora pede sementes. Elas aparecem marcadas, na quantidade certa.
 export function createShop(ctx) {
     const { el, getSave, sfx, toast, invAdd, invCount } = ctx;
     let isOpen = false, tab = 'seeds';
@@ -36,7 +37,7 @@ export function createShop(ctx) {
     };
     const done = text => { sfx('buy'); ctx.onCoins(); ctx.persist(); render(); toast(text); };
     const count = n => Math.max(1, Math.min(10, Math.floor(Number(n)) || 1));
-    const addSeed = (id, n) => { const s = getSave(); invAdd(s, `seed:${id}`, n); s.sel = `seed:${id}`; ctx.onSeeds(); };
+    const addSeed = (id, n) => { const s = getSave(); invAdd(s, `seed:${id}`, n); s.sel = `seed:${id}`; };
 
     const buySeed = (id, n) => {
         const crop = RECANTO_CROPS[id], s = getSave(), q = count(n);
@@ -46,7 +47,9 @@ export function createShop(ctx) {
         if (!inSeason && greenhouseSeedsLeft(s, day) < q) { sfx('error'); toast('A estufa já vendeu as sementes de hoje'); return; }
         if (!pay(crop.seedPrice * q)) return;
         if (!inSeason) { s.gear.gn = (s.gear.gd === day ? s.gear.gn || 0 : 0) + q; s.gear.gd = day; }
+        const fits = ctx.wanted?.()?.n <= q;
         addSeed(id, q);
+        if (fits) isOpen = false; // comprou o que faltava: volta para a fazenda e planta
         done(`+${q} ${crop.emoji} semente${q > 1 ? 's' : ''}`);
     };
     const buySurprise = () => {
@@ -94,8 +97,8 @@ export function createShop(ctx) {
     // ---------- Tela ----------
     const buyBtn = (cost, click, label = '') => `<button class="recanto-store-buy" ${getSave().coins >= cost ? '' : 'disabled'} data-click="${click}">${label ? `<span>${label}</span>` : ''}🪙 ${price(cost)}</button>`;
     const got = text => `<span class="recanto-store-got"><i class="ph-bold ph-check"></i> ${text}</span>`;
-    const item = ({ emoji, icon = '', name, text, owned = '', extra = '', action }) => `
-        <article class="recanto-store-item">
+    const item = ({ emoji, icon = '', name, text, owned = '', extra = '', action, kind = '' }) => `
+        <article class="recanto-store-item ${kind}">
             <span class="recanto-store-pic">${icon ? `<i class="ph-fill ${icon}"></i>` : emoji}</span>
             <div class="recanto-store-info"><b>${esc(name)}</b><p>${text}</p>${extra}${owned ? `<small>${esc(owned)}</small>` : ''}</div>
             <div class="recanto-store-actions">${action}</div>
@@ -105,11 +108,12 @@ export function createShop(ctx) {
     const have = key => { const n = invCount(getSave(), key); return n ? `Você tem ${n}` : ''; };
 
     const seedCard = (id, many = true) => {
-        const c = RECANTO_CROPS[id];
+        const c = RECANTO_CROPS[id], want = ctx.wanted?.(), n = want?.id === id ? want.n : 5;
         return item({
+            kind: want?.id === id ? 'is-wanted' : '',
             emoji: c.emoji, name: c.name, owned: have(`seed:${id}`),
             text: `Cresce em ${hours(c.growMs)}<br>Vende por 🪙 ${c.sellPrice}`,
-            action: buyBtn(c.seedPrice, `recantoBuy('${id}', 1)`) + (many ? buyBtn(c.seedPrice * 5, `recantoBuy('${id}', 5)`, '5 por') : '')
+            action: buyBtn(c.seedPrice, `recantoBuy('${id}', 1)`) + (many ? buyBtn(c.seedPrice * n, `recantoBuy('${id}', ${n})`, `${n} por`) : '')
         });
     };
     const pages = {

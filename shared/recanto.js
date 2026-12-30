@@ -89,16 +89,17 @@ const seeded = seed => () => {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-export const recantoDailyOrders = day => {
+// small: plantação 3×3. A colheita pedida é de uma cultura do começo, que cresce em minutos; os outros dois não mudam.
+export const recantoDailyOrders = (day, small = false) => {
     const rand = seeded(day * 7919 + 17);
     const season = recantoSeasonIndex(day * DAY - RECANTO_ORDER_TZ_MS + 12 * HOUR);
-    const quick = recantoSeedsForSeason(season).filter(id => !RECANTO_CROPS[id].starter && RECANTO_CROPS[id].growMs <= 5 * HOUR);
+    const quick = recantoSeedsForSeason(season).filter(id => (small ? RECANTO_CROPS[id].starter : !RECANTO_CROPS[id].starter && RECANTO_CROPS[id].growMs <= 5 * HOUR));
     const cropId = quick[Math.floor(rand() * quick.length)] || 'lettuce';
     const crop = RECANTO_CROPS[cropId];
     const goal = crop.growMs <= 1 * HOUR ? 6 : crop.growMs <= 2 * HOUR ? 5 : crop.growMs <= 3 * HOUR ? 4 : 3;
     const orders = [{
         type: 'harvest', crop: cropId, goal, emoji: crop.emoji,
-        label: `Colha ${goal} ${crop.name.toLowerCase()}${goal > 1 ? 's' : ''}`,
+        label: `Colha ${goal} ${crop.name.toLowerCase()}${goal > 1 ? (crop.id === 'rice' ? 'es' : 's') : ''}`,
         reward: Math.round(goal * crop.sellPrice * 0.5 / 5) * 5 + 30
     }];
     const pool = Object.keys(ORDER_TYPES);

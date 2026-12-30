@@ -2,7 +2,7 @@
 import { liveGesture } from '../../shared/recanto-live.js';
 import { PAIR_SECONDS } from './pair-motion.js';
 
-const REPLY_MS = 12000;
+export const REPLY_MS = 12000;
 const REPLY_GRACE_MS = 1500; // quem convidou espera um pouco mais, para uma resposta em cima da hora
 const NEAR = 2.2, LOST = 5;
 
