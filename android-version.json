@@ -2,16 +2,16 @@
   "available": true,
   "channel": "rc",
   "packageName": "br.com.eloapp",
-  "versionName": "0.9.2-rc24",
-  "versionCode": 64,
+  "versionName": "0.9.2-rc25",
+  "versionCode": 65,
   "minimumVersionCode": 46,
-  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc24/app-android-release-0.9.2-rc24.apk",
-  "sha256": "D8B9F1EC2BCC906B8A95F6270EFBFA95FAABEC2B2BAE138001BC5E01AEB91A8B",
-  "sizeBytes": 26974187,
+  "downloadUrl": "https://github.com/Teasyzi/Elo-app/releases/download/v0.9.2-rc25/app-android-release-0.9.2-rc25.apk",
+  "sha256": "93093CD296814514064FB998DF91C7E6124B4CFE0D60417BA692266B41DEEC16",
+  "sizeBytes": 27014176,
   "signingCertificateSha256": "13D2FB5E37FCE7D69604771E97281ED5A92B7C33E51012152E9D3BCC6ED06FC2",
   "changes": [
-    "Recanto: a casa já vem mobiliada, e a primeira roupa é presente.",
-    "Objetivos com seta e prêmios mostram o que fazer e como ganhar moedas.",
-    "Vá a Akai Ville junto com o seu par: chame na placa da vila."
+    "Recanto: o fogão agora cozinha, com 12 receitas para fazer com a colheita e a pesca.",
+    "Jantar a dois: um prato serve você e o seu par, e com mesa e cadeiras vocês sentam.",
+    "Acerte os dois toques na panela para fazer um prato caprichado, com mais energia."
   ]
 }
