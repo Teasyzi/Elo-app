@@ -1334,3 +1334,10 @@ Pedido do usuário: o jogo não chama a atenção, e ninguém fica com vontade d
 - **Web publicada em 30/12/2026 com o ok do usuário:** `main` de `6709e8d` para `34bb9d4` ([deploy](https://github.com/Teasyzi/Elo-app/actions/runs/52810279867)). Os 640 arquivos do site são iguais aos do build testado, a tela de login abre e o arquivo do jogo carrega. Cache do Service Worker: `elo-v37-0-rc1-c8a57887`. O navegador usado na conferência não registra o Service Worker, e já era assim com a versão anterior.
 - **Para voltar atrás,** a web volta antes (`git push --force origin 6709e8d:main`) e depois o Worker. As Rules ficam.
 - **Quem estiver no APK RC25** continua jogando sem a árvore. No par misto, quem joga pela web vê a história; depois de 1 dia, a Cora e o puxão pelos dois deixam ela seguir.
+
+### RC26 · o segredo do Recanto no APK (30/12/2026, gerado, não publicado)
+
+- Primeiro APK com a árvore, o capítulo 1, a surpresa do dia e os avisos que abrem direto no jogo. O código do app é o mesmo da web no ar (`34bb9d4`).
+- APK `0.9.2-rc26` (66) passou nas quatro verificações de abertura e usa o certificado do manifesto. SHA-256 `0D2BCB92826D615E1C209585AF34DD8971933D5200106DAD72B3266B8C3AAB3C`, 27.057.302 bytes, em `android/app/build/outputs/apk/release/app-android-release-0.9.2-rc26.apk` (notebook).
+- Os 500 arquivos do Recanto dentro do APK são iguais aos do projeto, e os 112 modelos baixados sob demanda são iguais aos do site.
+- **Falta:** abrir num celular e o ok do usuário para publicar. Até lá, o `android-version.json` continua oferecendo a RC25.
