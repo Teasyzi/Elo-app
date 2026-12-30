@@ -178,7 +178,7 @@ export function createRecantoLive({ uid, partner, request = callRecanto, connect
         publish(look, next) {
             if (!isForeground()) return;
             if (!profile || profile.look !== look || profile.place !== next.place) {
-                profile = { t: 'oi', v: LIVE_VERSION, look, place: next.place, gestures: true, gifts: true, trips: true }; // este aparelho já conhece os gestos a dois, sabe receber peixe e ir junto para a vila
+                profile = { t: 'oi', v: LIVE_VERSION, look, place: next.place, gestures: true, gifts: true, trips: true, meals: true }; // este aparelho já conhece os gestos a dois, sabe receber peixe, ir junto para a vila e comer junto
                 flushProfile();
             }
             position = { t: 'p', ...next };
@@ -189,6 +189,7 @@ export function createRecantoLive({ uid, partner, request = callRecanto, connect
         gesture: send,
         gift: send,
         trip: send,
+        meal: send,
         invite(place) { return send({ t: 'vem', id: crypto.randomUUID(), place }); },
         move(place) {
             const id = crypto.randomUUID();

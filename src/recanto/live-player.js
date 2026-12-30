@@ -74,7 +74,8 @@ export function createLivePlayer({ scene, host, camera, shadows }) {
         action(action, place, area) {
             if (!avatar || action.place !== place || action.area !== area) return;
             if (!LIVE_EMOTES_ENABLED && isLiveEmote(action)) return;
-            if (avatar.act) avatar.act(action.name, { speed: action.speed, upTo: action.upTo, prop: action.prop });
+            if (action.name === 'Eat' && avatar.sitting) avatar.bite?.(); // na mesa só os braços se mexem
+            else if (avatar.act) avatar.act(action.name, { speed: action.speed, upTo: action.upTo, prop: action.prop });
             else avatar.swing();
         },
         hide() {

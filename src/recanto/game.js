@@ -39,6 +39,8 @@ import { createGifts } from './gifts.js';
 import { giveKit } from './starter-kit.js';
 import { createEarnPanel } from './earn-panel.js';
 import { createFridge, foodInfo } from './fridge.js';
+import { createKitchen } from './kitchen.js';
+import { dishList, dishOf } from '../../shared/recanto-cozinha.js';
 import { cleanLook } from './look.js';
 import { createFarmDecor } from './farm-decor.js';
 import { ESTATE_RESERVED, createEstate, inAnyPlot } from './estate.js';
@@ -60,7 +62,7 @@ import { toolCells, toolNow, waterMax } from '../../shared/recanto-tools.js';
 import { productInfo } from '../../shared/recanto-animals.js';
 import { saleList } from '../../shared/recanto-sale.js';
 import {
-    COMPANY_RANGE, RECANTO_LUCKY, RECANTO_SPRINKLER, companyShift, companyStep, doubleChance, energyMax, feiraBoost, perkValue, soilBoost, sprinklerLeft, walkBoost
+    COMPANY_RANGE, RECANTO_LUCKY, RECANTO_SPRINKLER, companyShift, companyStep, doubleChance, energyMax, feiraBoost, perkValue, RECANTO_ORCHARD_SIGN, RECANTO_TREES, soilBoost, sprinklerLeft, treeOf, walkBoost
 } from '../../shared/recanto-perks.js';
 import { FIELD_LEVELS, RECANTO_ADUBO, RECANTO_BUILDINGS, cellInRects, fieldLevelSize, unlockedFieldRects } from '../../shared/recanto-farm.js';
 import { RECANTO_FURNITURE, housesHaveWardrobe } from '../../shared/recanto-house.js';
@@ -863,7 +865,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         source.energy, source.energyAt, Date.now(), speed() * (pairEnergy ? 1.25 : 1), energyMax(source)
     );
     const spendEnergy = (n, own = ownResources()) => { own.energy = Math.max(0, energyNow(own) - n); own.energyAt = Date.now(); };
-    const gainEnergy = n => { const own = ownResources(); own.energy = Math.min(energyMax(own), energyNow(own) + n); own.energyAt = Date.now(); };
+    const gainEnergy = (n, own = ownResources()) => { own.energy = Math.min(energyMax(own), energyNow(own) + n); own.energyAt = Date.now(); };
     const syncPairEnergy = () => {
         const next = !!liveFarm?.joined;
         if (next === pairEnergy) return;
@@ -1110,11 +1112,13 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         const crops = Object.keys(save.inv).filter(k => k.startsWith('crop:')).sort();
         const prods = Object.keys(save.inv).filter(k => k.startsWith('prod:') && productInfo(k)).sort();
         const items = [RECANTO_ADUBO, RECANTO_LUCKY, RECANTO_SPRINKLER].map(it => it.key).filter(k => invCount(save, k) > 0);
-        return ['water', ...seeds, ...items, ...crops, ...prods];
+        return ['water', ...seeds, ...items, ...dishList(save.inv).map(dish => dish.key), ...crops, ...prods];
     };
     const itemInfo = key => {
         if (key === 'water') return { emoji: '💧', label: 'Regador', count: `${ownResources().water}/${waterMax(ownResources())}` };
         if (key.startsWith('prod:')) { const p = productInfo(key); return { emoji: p?.emoji || '❔', label: p?.name || key, count: invCount(save, key), gold: p?.gold }; }
+        const dish = dishOf(key);
+        if (dish) return { emoji: dish.emoji, label: dish.name, count: invCount(save, key), gold: dish.good };
         const tool = [RECANTO_ADUBO, RECANTO_LUCKY, RECANTO_SPRINKLER].find(it => it.key === key);
         if (tool) return { emoji: tool.emoji, label: tool.name, count: invCount(save, key) };
         const [kind, id] = key.split(':');
@@ -1138,7 +1142,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     let settingsOpen = false;
     let ordersOpen = false;
     let exchangeOpen = false;
-    const menuOpen = () => settingsOpen || !!shop?.isOpen || ordersOpen || exchangeOpen || wardrobe.isOpen || !!house?.panelOpen || !!farmDecor?.active || !!photoMode || !!estate?.open || !!animals?.open || !!toolBench?.open || !!workshop?.open || !!saleBox?.open || !!mailbox?.open || !!vila?.open || fishing.box.open || !!gifts.open || earn.open || fridge.open;
+    const menuOpen = () => settingsOpen || !!shop?.isOpen || ordersOpen || exchangeOpen || wardrobe.isOpen || !!house?.panelOpen || !!farmDecor?.active || !!photoMode || !!estate?.open || !!animals?.open || !!toolBench?.open || !!workshop?.open || !!saleBox?.open || !!mailbox?.open || !!vila?.open || fishing.box.open || !!gifts.open || earn.open || fridge.open || kitchen.stove.open;
     let fps = 0;
     const cloudLabel = () => (cloudStatus === 'on' ? '☁️ Salvo na sua conta' : cloudStatus === 'denied' ? '📱 Salvo só neste aparelho (sua conta recusou a gravação)' : cloudStatus === 'conflict' ? '📱 Salvo só neste aparelho (sua conta tem outra fazenda)' : '📱 Salvo neste aparelho (sem conexão com a nuvem)');
     const syncFpsChip = () => $('fps').classList.toggle('is-hidden', !quality.showFps);
@@ -1378,6 +1382,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             [wardrobe.isOpen, () => window.recantoCloseWardrobe()],
             [earn.open, () => earn.close()],
             [fridge.open, () => fridge.close()],
+            [kitchen.stove.open, () => kitchen.stove.close()], // no meio da receita volta para o caderno
             [animals.open, () => animals.back()], // escolhendo o nome volta para a lista
             [estate.open, () => estate.close()],
             [toolBench.open, () => toolBench.close()],
@@ -1403,12 +1408,13 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (e.target?.closest?.('input, textarea')) return;
         unlockAudio();
         if (vila.talk.on && !e.target?.closest?.('.conversa-x') && vila.talk.key(e.code, e.repeat)) { e.preventDefault(); return; }
+        if (kitchen.stove.key(e.code, e.repeat, e.target)) { e.preventDefault(); return; }
         if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { input.shift = true; return; }
         if (e.code === 'KeyC' && !e.repeat) { setFreeLook(!freeLook); return; }
         if (e.code === 'KeyV' && !e.repeat) { G?.faceView(); return; }
         if (e.code === 'KeyR' && !e.repeat && farmDecor.active) { e.preventDefault(); farmDecor.rotate(); return; }
         if (e.code === 'Space' || e.code === 'Enter') {
-            if (menuOpen() && root.querySelector('.recanto-modal:not(.is-hidden),.recanto-settings:not(.is-hidden),.recanto-dress:not(.is-hidden)')) return; // aperta o botão em foco
+            if (menuOpen() && root.querySelector('.recanto-modal:not(.is-hidden),.recanto-settings:not(.is-hidden),.recanto-dress:not(.is-hidden),.recanto-cozinha:not(.is-hidden)')) return; // aperta o botão em foco
         }
         if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) window.recantoJump(); return; }
         if (e.code === 'KeyE' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) window.recantoAction(); return; }
@@ -1667,7 +1673,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const GUIDE = {
         field: ['🌾', 'Plantação', /^Colher/], crate: ['📦', 'Caixa de venda', /^Caixa de venda/], shop: ['🛒', 'Loja', /^Loja/], well: ['💧', 'Poço', /regador/], lake: ['🎣', 'Lago', /^Pescar/],
         house: ['🏠', 'Sua casa', /^Entrar/], wardrobe: ['👗', 'Guarda-roupa', /^Guarda-roupa/], sign: ['🏡', 'Placa da plantação', /^Expandir/], coop: ['🐔', 'Galinheiro', /galinheiro/i],
-        gate: ['🏮', VILA_NAME, /^Ir |^Akai/], portal: ['💗', 'Portal', /^Visitar|verificar|tentar de novo/], mail: ['📬', 'Correio', /correio/i], fair: ['🏮', 'Feira', /^Feira/], nami: ['💬', 'Nami', /Nami/]
+        gate: ['🏮', VILA_NAME, /^Ir |^Akai/], portal: ['💗', 'Portal', /^Visitar|verificar|tentar de novo/], mail: ['📬', 'Correio', /correio/i], fair: ['🏮', 'Feira', /^Feira/], nami: ['💬', 'Nami', /Nami/],
+        oven: ['🍳', 'Fogão', /^Cozinhar/], orchard: ['🍎', 'Pomar', /^Colher|🍎|[Mm]uda/], cheese: ['🧀', 'Queijeira', /Queijeira|Retirar|Colocar/], workshop: ['⚙️', 'Oficina', /^Oficina/]
     };
     const FIELD_CELL = { empty: { e: '🌱', act: /^(Plantar|Arar)/ }, dry: { e: '💧', act: /^Regar/ } };
     const inTown = p => ({ x: VILA_ORIGIN.x + p.x, z: VILA_ORIGIN.z + p.z });
@@ -1684,15 +1691,17 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         });
         return { ...(best || FIELD_START), y: 1.35 };
     };
-    const guideHouse = () => house.doorOf(Object.keys(save.plots).find(id => save.plots[id]?.it?.some(item => RECANTO_FURNITURE[item.i]?.wardrobe)) || 'p1');
+    const houseWith = has => house.doorOf(Object.keys(save.plots).find(id => save.plots[id]?.it?.some(has)) || 'p1');
+    const guideHouse = () => houseWith(item => RECANTO_FURNITURE[item.i]?.wardrobe);
     // Onde fica cada lugar de agora: de dentro de casa e da vila, o caminho começa pela saída.
     const guideSpot = (key, view) => {
         if (!GUIDE[key]) return null;
+        if (key === 'cheese' && !save.machines?.queijeira) return guideSpot('workshop', view);
         const [e, label, act] = GUIDE[key], town = key === 'nami' || key === 'fair' || (key === 'lake' && inVila);
         const mark = (p, more) => p && { y: 2.3, e, label, act, last: true, ...p, ...more, via: !inVila && !house.inside && aroundFence(player, p, estate.fieldDoors()) };
         if (house.inside) {
-            const at = key === 'wardrobe' && house.itemSpot('wardrobe');
-            return at ? mark(at) : key === 'house' ? null : mark(house.insideDoor(), { e: '🚪', label: 'Saída', act: /^Sair/, last: false });
+            const at = (key === 'wardrobe' || key === 'oven') && house.itemSpot(key);
+            return at ? mark(at, key === 'oven' && { near: 1.3 }) : key === 'house' ? null : mark(house.insideDoor(), { e: '🚪', label: 'Saída', act: /^Sair/, last: false });
         }
         if (inVila) {
             if (!town) return key === 'gate' ? null : mark(inTown(vila.SPOTS.gate), { e: '🏠', label: 'Voltar para a fazenda', act: /^Voltar/, last: false });
@@ -1701,10 +1710,11 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             return mark(inTown(nami || vila.SPOTS.feira), nami && { y: 2.9 });
         }
         if (town || key === 'gate') return mark(FARM_GATE, { e: '🏮', label: VILA_NAME, last: key === 'gate' });
+        if (key === 'oven') return mark(houseWith(item => item.i === 'oven'), { e: '🏠', label: 'Sua casa', act: /^Entrar/, last: false });
         const coop = RECANTO_BUILDINGS.galinheiro;
         return mark({
             field: () => ({ ...guideField(view?.cell), ...FIELD_CELL[view?.cell] }), lake: () => FARM_PIER, house: guideHouse, wardrobe: guideHouse, sign: () => estate.fieldSignSpot(), mail: () => mailbox.reserved[0],
-            coop: () => ({ x: coop.x, z: coop.z + coop.r * 0.7 + 0.5 })
+            coop: () => ({ x: coop.x, z: coop.z + coop.r * 0.7 + 0.5 }), orchard: () => (treeOf(save, 'apple') ? RECANTO_TREES.apple : RECANTO_ORCHARD_SIGN), cheese: () => RECANTO_WORKSHOP.slots.queijeira, workshop: () => RECANTO_WORKSHOP.sign
         }[key]?.() || SPOTS[key]);
     };
     const tileLeft = t => (t.w ? RECANTO_CROPS[t.c].growMs * (1 - tileProgress(t)) / growSpeed(t) : Infinity);
@@ -1723,7 +1733,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             const at = guideSpot(key, view);
             return at && { ...at, ready: !at.via && !!G.action?.label && !G.action.disabled && at.act.test(G.action.label) && Math.hypot(at.x - player.x, at.z - player.z) < 3 };
         },
-        reached(key, far) { const at = guideSpot(key); return !at ? key !== 'orders' && key !== 'wardrobe' : at.last && !at.via && Math.hypot(at.x - player.x, at.z - player.z) < far; },
+        reached(key, far) { const at = guideSpot(key); return !at ? key !== 'orders' && key !== 'wardrobe' : at.last && !at.via && Math.hypot(at.x - player.x, at.z - player.z) < (at.near || far); },
         onPrize(done, worth) {
             const last = done.at(-1);
             lastHotbar = ''; sfx('claim');
@@ -1745,7 +1755,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 setTimeout(() => { if (root.isConnected) openStored(); }, 500); // a casa abre primeiro
             });
         },
-        dressed(id) { persist(); setCharacter(save.look); guide.look(); toast(`${RECANTO_SKINS[id].name}: a roupa é sua! 👗`); }
+        dressed(id) { persist(); setCharacter(save.look); guide.look(); toast(`${RECANTO_SKINS[id].name}: a roupa é sua! 👗`); },
+        toStove() { guide.to('oven', { e: '🍳', title: 'Cozinhe no seu fogão', text: 'Ele fica na sua casa. Siga a seta.' }); }
     });
     const earn = createEarnPanel({
         root, getSave: () => save, sfx, world: () => ({ season: recantoSeasonIndex(clockNow()), night: lastNight, orders }),
@@ -1753,20 +1764,24 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     });
     const fridge = createFridge({
         root, sfx, getInv: () => save.inv, energy: () => ({ now: energyNow(), max: energyMax(ownResources()) }),
-        eat(key) {
-            if (energyNow() >= energyMax(ownResources()) - 0.5 || invCount(save, key) < 1) return false;
-            if (sharedEdit) return sharedEdit({ kind: 'eat', item: key });
-            playAction(ACTION_ANIM.eat); eatFood(key); persist();
-            return true;
-        }
+        ownDishes: () => (visiting && cookReady() ? mine.inv : null), mate: () => kitchen.mate, invite: (key, own) => kitchen.invite(key, own), eat: (key, own) => eatOne(key, own)
     });
-    const eatFood = key => {
+    // own: da mochila de quem joga. Na visita, a comida da casa sai pela fazenda do par.
+    const eatOne = (key, own = false) => {
+        const from = own ? ownFarm() : save;
+        if (energyNow() >= energyMax(ownResources()) - 0.5 || invCount(from, key) < 1) return false;
+        if (own && visiting) { if (!cookReady()) return false; playAction(ACTION_ANIM.eat); eatFood(key, from); keepOwn(); return true; }
+        if (sharedEdit) return sharedEdit({ kind: 'eat', item: key });
+        playAction(ACTION_ANIM.eat); eatFood(key); persist();
+        return true;
+    };
+    const eatFood = (key, from = save) => {
         const food = foodInfo(key), at = { x: player.x, z: player.z };
-        invAdd(save, key, -1); gainEnergy(food.energy);
+        invAdd(from, key, -1); gainEnergy(food.energy);
         burst(at, 'eat', 1.2); sfx('eat');
         fx.float(at, `+${food.energy} ⚡`, 'energy', { y: 2.3 });
         fx.fly(at, '⚡', () => $('energy'), { y: 1.6, delay: 0.15 });
-        if (key.startsWith('crop:')) progressOrder('eat');
+        if (from === save && !key.startsWith('prod:')) progressOrder('eat');
     };
 
     // ---------- Escolha do quadrado ----------
@@ -1830,8 +1845,10 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             if (house.decorating) return { label: '', disabled: true };
             const furniture = !seatMove && rest.action();
             if (furniture) return furniture;
-            if (house.nearWardrobe(player)) return { kind: 'house', label: 'Guarda-roupa', icon: 'ph-t-shirt', run: () => { if (save.look) openWardrobe(); } };
-            if (house.nearFridge(player)) return { kind: 'house', label: 'Geladeira', icon: 'ph-fork-knife', visitOk: !!liveFarm?.joined, at: { ...house.itemSpot('fridge'), y: 2 }, run: () => fridge.show() };
+            const tool = house.nearTool(player);
+            if (tool?.id === 'wardrobe') return { kind: 'house', label: 'Guarda-roupa', icon: 'ph-t-shirt', run: () => { if (save.look) openWardrobe(); } };
+            if (tool?.id === 'oven') return kitchen.action(tool);
+            if (tool) return { kind: 'house', label: 'Geladeira', icon: 'ph-fork-knife', visitOk: !!liveFarm?.joined, at: { ...house.itemSpot('fridge'), y: 2 }, run: () => fridge.show() };
             if (house.nearDoorInside(player)) return { kind: 'house', label: 'Sair de casa', icon: 'ph-door-open', visitOk: true, run: () => house.walkOut(player) };
         } else {
             const door = house.nearDoorOutside(player);
@@ -2176,10 +2193,10 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     const mix = (a, b, t) => a + (b - a) * t;
     const stageCam = { on: 0, far: 1, look: null, held: null, side: 0, low: 0 };
     const houseStage = dt => {
-        const s = house.stage || vila.stage, k = 1 - Math.exp(-dt * 7);
+        const s = house.stage || vila.stage || kitchen.stage, k = 1 - Math.exp(-dt * 7);
         if (s && !stageCam.held) stageCam.held = { yaw: cam.tYaw, pitch: cam.tPitch };
         if (s) {
-            const box = root.querySelector(s.el || '[data-recanto="housePanel"] .balcao')?.getBoundingClientRect(), all = root.getBoundingClientRect(), upright = all.height > all.width, tall = s.el || upright;
+            const box = root.querySelector(s.el || '[data-recanto="housePanel"] .balcao')?.getBoundingClientRect(), all = root.getBoundingClientRect(), upright = all.height > all.width, tall = (s.el && !s.beside) || upright; // beside: a janela fica do lado, e embaixo só no celular em pé
             const side = !box || tall ? 0 : Math.min(0.7, (all.right - box.left) / all.width), low = !box || !tall ? 0 : Math.min(0.7, (all.bottom - box.top) / all.height);
             const near = Math.hypot(camBase.y, camBase.z), high = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * near;
             stageCam.look = s.look ?? null;
@@ -2261,12 +2278,33 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         basePitch: () => Math.atan2(camBase.y, camBase.z), minPitch: () => lowestPitch(), side: () => pairSide(), gestures: () => gestures,
         partner: () => liveView?.samplePartner() ?? getLive()?.state.position
     });
+    // Cozinhar, e comer junto com o par (kitchen.js). Na visita, só com a fazenda de quem joga já lida.
+    const cookReady = () => !visiting || (!!liveFarm?.joined && !!mySaver);
+    const kitchen = createKitchen({
+        scene, root, house, player, fx, sfx, toast, burst, visiting, farm: ownFarm, keep: keepOwn, ready: cookReady, season: () => recantoSeasonIndex(clockNow()),
+        lead: (place, info) => guide.to(place, info),
+        coins(got) { lastHotbar = ''; guide.look(); if (!got || visiting) return; updateCoins(); fx.bump($('coins')); },
+        energy: () => ({ now: energyNow(), max: energyMax(ownResources()) }), gain(n) { gainEnergy(n, ownFarm()); keepOwn(); }, eat: eatOne,
+        has: (key, own) => invCount(own ? ownFarm() : save, key) > 0,
+        take(key, own) {
+            const from = own ? ownFarm() : save;
+            if (invCount(from, key) < 1) return false;
+            invAdd(from, key, -1); lastHotbar = ''; keepOwn();
+            if (!visiting) progressOrder('eat');
+            return true;
+        },
+        play(name) { if (seat) { player.char.bite(); showAction(ACTION_ANIM[name]); } else playAction(ACTION_ANIM[name]); },
+        show: anim => showAction(anim), slide: (x, z) => slideTo(x, z, 0, 0.4), seat: () => seat, use: spot => rest.use(spot), dropSeat: () => dropSeat(), side: () => pairSide(),
+        mate: mateAtHome, mateName, spot: () => livePosition
+    });
     let carryKey = '';
     const updateCarry = () => {
-        const sel = !visiting && !fishing.busy && save.sel && (save.sel.startsWith('crop:') || save.sel.startsWith('prod:')) && invCount(save, save.sel) > 0 ? save.sel : '';
-        if (sel === carryKey || !player.char?.carry) return;
-        carryKey = sel;
-        if (!sel) { player.char.carry(null); return; }
+        const sel = !visiting && !fishing.busy && !rest.pose && save.sel && (save.sel.startsWith('crop:') || save.sel.startsWith('prod:') || dishOf(save.sel)) && invCount(save, save.sel) > 0 ? save.sel : '';
+        const plate = kitchen.plate || dishOf(sel)?.id || '', next = plate ? `prato:${plate}` : kitchen.stage ? '' : sel;
+        if (next === carryKey || !player.char?.carry) return;
+        carryKey = next;
+        kitchen.hold(plate || null);
+        if (!next || plate) { player.char.carry(plate ? { empty: true } : null); return; }
         const info = itemInfo(sel);
         player.char.carry({ emoji: info?.emoji || '🧺', color: CARRY_COLOR[sel.slice(5)] || '#e9c46a' });
     };
@@ -2350,6 +2388,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (moveLock > 0) { moveLock -= dt; mx = mz = 0; len = 0; }
         seatStep(dt);
         rest.update(dt);
+        kitchen.update(dt);
         if (traveling && !leaving && !traveling.step(dt) && !leaving) traveling = null;
         if (visiting && (helpTimer += dt) > 10) { helpTimer = 0; flushHelp(); }
         const moving = (placedByPair ? pair.walk : len > 0.15) && !!player.char && !menuOpen() && !traveling;
@@ -2391,6 +2430,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             if (pair?.yaw !== undefined) g.rotation.y = Math.atan2(Math.sin(pair.yaw), Math.cos(pair.yaw));
             player.char.update(dt, moving, k, { gait, speed: speedNow, airborne, paired: !!pair });
             couple.pose(dt, moving, speedNow);
+            kitchen.frame(dt);
             const beside = LIVE_EMOTES_ENABLED && seat?.id === 'lake-bench' ? getLive()?.state.position : null;
             if (beside?.bench && beside.place === getLivePlace()) poseCouple(player.char, BENCH_HANDS, livePosition, beside, false);
             const live = getLive();
@@ -2439,7 +2479,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         // De perto, a câmera olha para o peito/rosto em vez do pé.
         let lookY = photoMode ? photoMode.look : cam.face ? 1.42 : 0.6 + 0.55 * (1 - smooth((cam.zoom - 0.25) / 0.55)) + (seat ? (seat.bed ? seat.seatY - 0.7 : -0.25) : 0);
         if (stageCam.look) lookY = mix(lookY, stageCam.look, stageCam.on);
-        house.update(cam.yaw, player, lastNight);
+        house.update(cam.yaw, player, lastNight, !!seat);
         camera.position.copy(focus).add(camOffset);
         camera.position.y += photoMode ? lookY : lookY - 0.6;
         if (stage && !stage.clear) camReach = Infinity; else if (!photoMode) keepCameraClear(dt, lookY);
@@ -2892,6 +2932,8 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         fishGifts = null;
         trip?.dispose();
         trip = null;
+        kitchen.freeMeal();
+        let meal = null;
         liveAnimalsStop?.();
         liveAnimalsStop = null;
         animals.applyPositions(null);
@@ -2909,6 +2951,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                 live, place: getLivePlace, name: mateName, notice: toast, onChange: () => liveView?.render(), go: world => goTrip(world, true),
                 busy: () => menuOpen() || !!tour || !!traveling || vilaBusy || house.decorating || farmDecor.decorating
             });
+            meal = kitchen.bindMeal(live, !visiting, { onChange: () => liveView?.render(), busy: () => menuOpen() || kitchen.dining });
             liveAnimalsStop = live.listen((state, message) => {
                 if (visiting && message.t === 'animals' && message.place === getLivePlace()) animals.applyPositions(message.animals);
                 else if (!state.active || !state.online || state.profile?.place !== getLivePlace()) animals.applyPositions(null);
@@ -2916,7 +2959,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         }
         liveView = live ? attachRecantoLive({
             live, scene, host, camera, root, partner, toast, sfx, shadows: applyShadowFlags,
-            getPlace: getLivePlace, getArea: getLiveArea, getLocal: () => livePosition, go: liveGo, gestures, trip,
+            getPlace: getLivePlace, getArea: getLiveArea, getLocal: () => livePosition, go: liveGo, gestures, trip, meal,
             notify: async () => {
                 await createPartnerNotification({
                     title: '🌱 Vamos jogar no Recanto?', body: 'Seu par está no Recanto e chamou você para jogar.', type: 'recanto'
@@ -2947,6 +2990,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
                     if (fields.includes('machines')) workshop.sync();
                     if (fields.includes('coins') || fields.includes('gear') || fields.includes('perks') || fields.includes('inv')) shop.render();
                     if (!fields.length || fields.includes('coins') || fields.includes('inv')) saleBox.sync();
+                    if (fields.includes('inv')) { fridge.render(); kitchen.stove.sync(); }
                     if (fields.includes('coins')) updateCoins();
                     lastHotbar = '';
                     lastActionKey = '';
@@ -3045,7 +3089,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         if (wardrobe.isOpen) { ultraFrameAt = 0; wardrobe.render(renderer, dt); return; } // a fazenda para e o palco das skins usa a tela
         // Construção bloqueia as ações do personagem, mas precisa desenhar a grade,
         // a prévia e os objetos enquanto a pessoa coloca, move ou gira as peças. O modo foto também precisa do quadro vivo.
-        if (menuOpen() && !farmDecor.active && !photoMode && !benchmarking && !house.stage && !vila.stage) { ultraFrameAt = 0; return; } // nas cores da casa e nas conversas da vila, a cena continua
+        if (menuOpen() && !farmDecor.active && !photoMode && !benchmarking && !house.stage && !vila.stage && !kitchen.stage) { ultraFrameAt = 0; return; } // nas cores da casa e nas conversas da vila, a cena continua
         liveFarm?.refresh();
         syncPairEnergy();
         update(dt, now / 1000);
@@ -3086,10 +3130,11 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
         }
     };
 
+    const showAction = anim => getLive()?.action({ ...anim, place: getLivePlace(), area: getLiveArea() }); // o que o par vê
     const playAction = anim => {
         if (player.char?.act) player.char.act(anim.name, anim);
         else player.char?.swing();
-        getLive()?.action({ ...anim, place: getLivePlace(), area: getLiveArea() });
+        showAction(anim);
     };
 
     // ---------- Início ----------
@@ -3344,9 +3389,9 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             setCharacter(save.look);
             $('chooser').classList.add('is-hidden');
             lastActionKey = '';
-            setTimeout(() => { if (root.isConnected) gifts.furniture(); }, 900);
+            setTimeout(() => { if (root.isConnected) gifts.news(); }, 900);
         },
-        guide, gifts, earn, fridge, openStored,
+        guide, gifts, earn, fridge, stove: kitchen.stove, openStored,
         startTour,
         tourStep,
         endTour,
@@ -3375,6 +3420,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
             gestures?.dispose();
             fishGifts?.dispose();
             trip?.dispose();
+            kitchen.dispose();
             liveAnimalsStop?.();
             liveFarm?.dispose();
             liveFarm = null;
@@ -3501,7 +3547,7 @@ async function createGame({ uid, avatarCharacter, onClose, partner = null, visit
     ensureDaily();
     const myLook = visiting ? (visit.visitorLook || defaultRecantoLook()) : save.look;
     if (myLook) setCharacter(myLook); else showChooser();
-    if (myLook && !visiting) worldReady.finally(() => setTimeout(() => { if (G && root.isConnected) gifts.furniture(); }, 700));
+    if (myLook && !visiting) worldReady.finally(() => setTimeout(() => { if (G && root.isConnected) gifts.news(); }, 700));
     G.lookNow = () => (visiting ? myLook : save.look);
     bindLive();
     camera.position.set(player.x, 0, player.z).add(CAMERA_OFFSET);
@@ -3594,7 +3640,9 @@ window.recantoEarn = () => G?.openEarn();
 window.recantoEarnClose = () => G?.earn.close();
 window.recantoEarnGo = i => G?.earn.go(i);
 window.recantoFridgeClose = () => G?.fridge.close();
-window.recantoFridgeEat = key => G?.fridge.eat(key);
+window.recantoFridgeEat = (key, own) => G?.fridge.eat(key, own);
+window.recantoFridgeInvite = (key, own) => G?.fridge.invite(key, own);
+window.recantoStove = (what, value) => G?.stove.act(what, value);
 window.recantoStartTour = () => G?.startTour();
 window.recantoTourNext = () => G?.tourStep(1);
 window.recantoTourBack = () => G?.tourStep(-1);

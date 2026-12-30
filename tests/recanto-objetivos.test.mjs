@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { migrateFarmState, newFarmState } from '../src/recanto/farm-model.js';
-import { GOALS, advanceGoals, fieldNow, goalView, moneyGoal, seedsMissing, startGoals, trackGoal } from '../src/recanto/goals.js';
+import { BREAD_GOAL, GOALS, advanceGoals, cookNews, fieldNow, goalView, moneyGoal, seedsMissing, startGoals, trackGoal } from '../src/recanto/goals.js';
+import { cook } from '../shared/recanto-cozinha.js';
 import { waysToEarn } from '../src/recanto/earnings.js';
 import { addCatch, takeCatch, fishKey } from '../shared/recanto-fishing.js';
 import { sellItems } from '../shared/recanto-sale.js';
@@ -23,7 +24,7 @@ const start = () => reload(newFarmState(now, { body: 'f' }));
 
 test('a plantação do começo está pronta e o relógio mostra a próxima colheita', () => {
     const farm = start();
-    assert.deepEqual({ ...fieldNow(farm, left) }, { cells: 9, planted: 9, thirsty: 0, ripe: 9, growing: 0, next: { crop: 'wheat', ms: 0 } });
+    assert.deepEqual({ ...fieldNow(farm, left) }, { cells: 9, planted: 9, thirsty: 0, ripe: 9, growing: 0, next: { crop: 'wheat', ms: 0 }, wheat: { n: 6, thirsty: 0, ripe: 6 } });
     plant(farm, 9); farm.tiles[cells(farm)[0]] = { c: 'wheat', w: now - 4 * MIN }; farm.tiles[cells(farm)[1]] = { c: 'wheat', w: 0 };
     const field = fieldNow(farm, left);
     assert.equal(field.thirsty, 1); assert.equal(field.growing, 8); assert.equal(field.ripe, 0);
@@ -88,6 +89,13 @@ test('o caminho do começo vai da colheita até a plantação 4×4 e a vila, com
     assert.equal(view(farm).at, 'gate'); assert.equal(view(farm, { place: 'vila' }).at, 'nami');
     farm.vila.t.nami = 3; assert.deepEqual(step(farm), ['vila']); assert.equal(farm.inv['item:minhoca'], 5);
 
+    // O primeiro pão, no fogão que já vem na casa.
+    assert.equal(view(farm).id, 'pao'); assert.equal(view(farm).at, 'field', 'as 4 sementes da plantação maior já servem');
+    farm.inv['crop:wheat'] = 3;
+    assert.deepEqual([view(farm).at, view(farm).text], ['oven', 'Você tem 3 trigos. Use o fogão da sua casa.']);
+    assert.ok(cook(farm, 'pao', 1, false)); coins.push(farm.coins);
+    assert.deepEqual(step(farm), ['pao']); assert.deepEqual([coins.at(-1), farm.coins], [39, 49], 'a receita nova dá 10, e o objetivo mais 10');
+
     // E sempre existe um próximo.
     assert.equal(id(farm), 'visita'); trackGoal(farm, 'visit'); step(farm);
     assert.equal(id(farm), 'pedido'); trackGoal(farm, 'order'); step(farm);
@@ -107,8 +115,8 @@ test('a loja marca só as sementes que faltam e que dá para pagar', () => {
     farm.coins = 2; assert.equal(seedsMissing(farm), null);
 });
 
-test('os prêmios em moedas do começo somam 40 e não viram Elo Coins', () => {
-    assert.equal(GOALS.reduce((sum, g) => sum + (g.prize?.coins || 0), 0), 40);
+test('os prêmios em moedas do começo somam 50 e não viram Elo Coins', () => {
+    assert.equal([...GOALS, BREAD_GOAL].reduce((sum, g) => sum + (g.prize?.coins || 0), 0), 50);
     const farm = start(); farm.stats.harvested = 9;
     step(farm);
     assert.equal(farm.coins, 30); assert.equal(farm.stats.earned, 0);
@@ -146,7 +154,7 @@ test('ninguém fica preso num objetivo', () => {
     farm.stats.goal = GOALS.findIndex(g => g.id === 'plantar'); farm.coins = 0;
     plant(farm, 4);
     assert.deepEqual(step(farm), ['plantar'], 'sem moedas e sem sementes, o que foi plantado basta');
-    farm.stats.goal = GOALS.findIndex(g => g.id === 'visita');
+    farm.stats.goal = GOALS.findIndex(g => g.id === 'visita'); farm.stats.pao = 1;
     assert.deepEqual(step(farm, { partner: false }), [], 'quem joga sem par pula a visita');
     assert.equal(id(farm), 'pedido');
     farm.stats.goal = GOALS.findIndex(g => g.id === 'roupa');
@@ -185,4 +193,55 @@ test('com a plantação 3×3, o pedido de colheita é de uma cultura rápida e o
         assert.ok(small[0].goal <= 9); assert.doesNotMatch(small[0].label, /arrozs/);
         assert.equal(small[0].reward % 5, 0);
     }
+});
+
+// ---------- O primeiro pão ----------
+const goalAt = name => GOALS.findIndex(g => g.id === name);
+const baker = (inv = {}, tiles = {}) => { const farm = start(); farm.stats.goal = goalAt('visita'); farm.inv = inv; farm.tiles = tiles; return farm; };
+test('o objetivo do pão entra antes da visita sem mudar o número dos outros', () => {
+    assert.equal(goalAt('visita'), 7, 'quem já joga tem esse número guardado');
+    const farm = baker({ 'crop:wheat': 3 });
+    assert.equal(view(farm).id, 'pao');
+    assert.equal(view(reload(farm)).id, 'pao');
+    cook(farm, 'pao', 1, true); step(farm);
+    assert.equal(view(farm).id, 'visita'); assert.equal(farm.stats.goal, 7);
+    assert.equal(view(reload(farm)).id, 'visita', 'depois de fechar o jogo o pão não volta');
+    const later = start(); later.stats.goal = goalAt('coracao');
+    assert.equal(view(later).id, 'coracao', 'quem já passou daqui segue de onde estava');
+});
+
+test('sem trigo, o objetivo do pão diz o próximo passo', () => {
+    const wheat = (n, w) => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + ',0', { c: 'wheat', w }]));
+    const at3 = (inv, tiles, extra) => { const v = view(baker(inv, tiles), extra); return [v.at, v.cell]; };
+    assert.deepEqual(at3({ 'crop:wheat': 1 }, {}), ['shop', undefined]);
+    assert.deepEqual(at3({ 'seed:wheat': 3 }, {}), ['field', 'empty']);
+    assert.deepEqual(at3({}, wheat(3, 0)), ['field', 'dry']);
+    assert.deepEqual(at3({}, wheat(3, 0), { water: 0 }), ['well', undefined]);
+    assert.deepEqual(at3({}, wheat(3, now)), ['lake', undefined]);
+    assert.deepEqual(at3({}, wheat(3, now - 6 * MIN)), ['field', 'ripe']);
+    assert.deepEqual(at3({ 'crop:wheat': 2 }, { ...wheat(1, now), '1,1': { c: 'rice', w: now - 999 * MIN } }), ['lake', undefined], 'o que está pronto não é trigo');
+    assert.equal(view(baker({ 'crop:wheat': 2 }, wheat(1, now - 6 * MIN))).bar, 2 / 3);
+});
+
+test('fogão em Guardados: primeiro colocar na casa; sem fogão nenhum, o objetivo passa', () => {
+    const farm = baker({ 'crop:wheat': 3 });
+    farm.plots.p1.it = []; farm.furn = { oven: 1 };
+    assert.equal(view(farm).at, 'house'); assert.match(view(farm).text, /Guardados/);
+    assert.deepEqual(view(farm, { place: 'house' }).go, ['Abrir Guardados', 'recantoGuideStored()']);
+    farm.furn = {};
+    assert.deepEqual(step(farm), []);
+    assert.equal(view(farm).id, 'visita');
+});
+
+test('o aviso de que o fogão cozinha é para quem já passou do objetivo e nunca cozinhou', () => {
+    const farm = start();
+    assert.equal(cookNews(farm), '', 'no começo, quem conta é o objetivo');
+    farm.stats.goal = goalAt('visita'); assert.equal(cookNews(farm), '');
+    farm.stats.goal = goalAt('coracao'); assert.equal(cookNews(farm), 'placed');
+    farm.stats.goal = GOALS.length; assert.equal(cookNews(farm), 'placed');
+    const it = farm.plots.p1.it;
+    farm.plots.p1.it = []; farm.furn = { oven: 1 }; assert.equal(cookNews(farm), 'stored');
+    farm.furn = {}; assert.equal(cookNews(farm), '');
+    farm.plots.p1.it = it; farm.inv['crop:wheat'] = 3; cook(farm, 'pao', 1, false);
+    assert.equal(cookNews(farm), '', 'já cozinhou');
 });

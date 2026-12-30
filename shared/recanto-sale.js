@@ -4,8 +4,9 @@
 import { RECANTO_CROPS } from './recanto.js';
 import { productInfo } from './recanto-animals.js';
 import { catchTotal, fishOfKey, readCatch, takeCatch } from './recanto-fishing.js';
+import { dishOf } from './recanto-cozinha.js';
 
-const SALE_KEY = /^((crop|prod):[a-z_]{1,40}|item:peixe_[a-z]{1,20})$/;
+const SALE_KEY = /^((crop|prod):[a-z_]{1,40}|item:peixe_[a-z]{1,20}|item:prato_[a-z]{1,20}(_bom)?)$/;
 const SALE_LINES = 60; // bem mais do que o catálogo tem
 
 const stock = (inv, key) => {
@@ -13,13 +14,13 @@ const stock = (inv, key) => {
     return fish ? readCatch(inv, fish.id).n : Math.max(0, Math.floor(Number(inv?.[key]) || 0));
 };
 
-// Colheita, produto ou peixe com preço; null para o resto (sementes, ração, chave desconhecida).
+// Colheita, produto, peixe ou prato com preço; null para o resto (sementes, ração, chave desconhecida).
 // Peixe vale pelo tamanho: o preço é a média dos que estão no cesto (inv), e saleTotal dá a soma certa.
 export const saleInfo = (key, inv = null) => {
     if (!SALE_KEY.test(key)) return null;
     const id = key.slice(5), fish = fishOfKey(key);
     if (fish) { const { n, sum } = readCatch(inv, fish.id); return { fish: true, name: fish.name, emoji: fish.emoji, price: n ? Math.round(sum / n) : fish.prize }; }
-    const info = key.startsWith('prod:') ? productInfo(key) : key.startsWith('crop:') && Object.hasOwn(RECANTO_CROPS, id) ? RECANTO_CROPS[id] : null;
+    const info = key.startsWith('prod:') ? productInfo(key) : key.startsWith('crop:') && Object.hasOwn(RECANTO_CROPS, id) ? RECANTO_CROPS[id] : dishOf(key);
     return info?.sellPrice > 0 ? { name: info.name, emoji: info.emoji, price: info.sellPrice } : null;
 };
 export const saleTotal = (inv, key, n) => { const fish = fishOfKey(key); return fish ? catchTotal(inv, fish.id, n) : (saleInfo(key)?.price || 0) * n; };

@@ -66,7 +66,7 @@ export const nota = text => `<p class="balcao-nota">${text}</p>`;
 // Pagar é amarelo, receber é verde. Vale para todos os lugares.
 export const pagar = (cost, click, { label = '', off = false } = {}) => `<button class="balcao-pagar" ${off ? 'disabled' : ''} data-click="${click}">${label ? `<span>${label}</span>` : ''}🪙 ${price(cost)}</button>`;
 export const receber = (text, click, off = false) => `<button class="balcao-receber" ${off ? 'disabled' : ''} data-click="${click}">${text}</button>`;
-export const botao = (text, click, off = false) => `<button class="balcao-botao" ${off ? 'disabled' : ''} data-click="${click}">${text}</button>`;
+export const botao = (text, click, off = false, more = '') => `<button class="balcao-botao ${more}" ${off ? 'disabled' : ''} data-click="${click}">${text}</button>`;
 export const pronto = text => `<span class="balcao-pronto"><i class="ph-bold ph-check"></i> ${text}</span>`;
 export const abas = (list, now, fn) => `<nav class="balcao-nav">${list.map(([id, label, icon]) => `<button class="${id === now ? 'is-active' : ''}" ${id === now ? 'aria-current="page"' : ''} data-click="${fn}('${id}')">${icon ? `<i class="ph-fill ${icon}"></i>` : ''}<span>${label}</span></button>`).join('')}</nav>`;
 export const titulo = (text, note = '') => `<h3><b>${text}</b>${note ? `<span>${note}</span>` : ''}</h3>`;

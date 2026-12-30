@@ -72,3 +72,46 @@ export const restStep = (rest, dt, together) => {
     rest.asleep = !rest.got || (rest.got === 'half' && together);
     return rest.got === before ? '' : rest.got;
 };
+
+// ---------- Jantar a dois ----------
+const TABLE_RANGE = 6;  // a mesa mais longe que isto não conta (m)
+const CHAIR_GAP = 0.75; // do assento até a beira da mesa
+const flat = rot => ({ x: Math.sin(rot), z: Math.cos(rot) });
+// tables: caixas das mesas. seats: móveis de sentar, com os lugares. at: o meio do casal.
+// Devolve a mesa mais perto com dois lugares virados para ela, os mais de frente um para o outro, sempre na mesma ordem.
+export const pickDinner = (tables, seats, at) => {
+    const places = seats.filter(item => !HOUSE_SEATS[item.id].bed && item.id !== 'toilet').flatMap(item => item.spots.map(spot => ({ item, spot })))
+        .sort((a, b) => a.spot.x - b.spot.x || a.spot.z - b.spot.z);
+    const near = tables.map(table => ({ table, d: toBox(table, at.x, at.z) })).filter(t => t.d <= TABLE_RANGE).sort((a, b) => a.d - b.d);
+    for (const { table } of near) {
+        const cx = (table.minX + table.maxX) / 2, cz = (table.minZ + table.maxZ) / 2;
+        const around = places.filter(({ spot }) => {
+            const look = flat(spot.rot), dx = cx - spot.x, dz = cz - spot.z;
+            return toBox(table, spot.x, spot.z) <= CHAIR_GAP && (look.x * dx + look.z * dz) / (Math.hypot(dx, dz) || 1) > 0.6;
+        });
+        let best = null, facing = Infinity;
+        around.forEach((a, i) => around.slice(i + 1).forEach(b => {
+            const p = flat(a.spot.rot), q = flat(b.spot.rot), dot = p.x * q.x + p.z * q.z;
+            if (dot < facing - 0.01) { best = [a, b]; facing = dot; }
+        }));
+        if (best) return { table, seats: best };
+    }
+    return null;
+};
+// Cabe uma pessoa neste ponto? Dentro das paredes e longe de cada caixa. at e boxes no chão da casa, com o meio em (0, 0).
+export const fits = (at, { w, d }, boxes, radius) => Math.abs(at.x) <= w / 2 - radius && Math.abs(at.z) <= d / 2 - radius && boxes.every(b => toBox(b, at.x, at.z) >= radius);
+// Onde ficar de pé junto de uma cadeira: ao lado, um pouco para a frente ou atrás; o primeiro canto livre. Sem nenhum, no próprio lugar.
+const BESIDE = [[0.62, 0], [-0.62, 0], [0, -0.62], [0.66, 0.35], [-0.66, 0.35], [0.75, 0.65], [-0.75, 0.65]];
+export const standBy = ({ x, z, rot }, free) => {
+    const s = Math.sin(rot), c = Math.cos(rot);
+    return BESIDE.map(([side, ahead]) => ({ x: x + side * c + ahead * s, z: z - side * s + ahead * c })).find(free) || { x, z };
+};
+// Qual dos dois lugares é de quem joga. me, mate: onde cada um já está sentado, ou null. side: −1 ou 1, um para cada pessoa.
+export const dinnerSeat = (seats, me, mate, side) => {
+    const on = who => (who ? seats.findIndex(s => Math.hypot(s.x - who.x, s.z - who.z) < 0.45) : -1), mine = on(me), other = on(mate);
+    return mine >= 0 ? mine : other >= 0 ? 1 - other : side < 0 ? 0 : 1;
+};
+
+// A porta de casa abre para quem chega perto, dos dois lados. Quem está sentado não vai sair: ela fica fechada e não entra na frente da câmera.
+const DOOR_RANGE = 1.7;
+export const doorOpens = (at, { doorX, d }, seated) => !seated && Math.hypot(at.x - doorX, at.z - d / 2) < DOOR_RANGE;

@@ -2,13 +2,15 @@ import { createLivePlayer } from './live-player.js';
 import { attachLiveBubble } from './live-bubble.js';
 import { REPLY_MS } from './live-gestures.js';
 import { TRIP_REPLY_MS } from './live-trip.js';
+import { MEAL_REPLY_MS } from './live-meal.js';
+import { dishOf } from '../../shared/recanto-cozinha.js';
 import './live.css';
 
 // Visita sem o par no Recanto (ou sem o ao vivo): o que dá para fazer.
 export const VISIT_ALONE = 'Regue, faça carinho ou deixe um presente';
 const INVITE_TEXT = { hug: 'quer te abraçar', kiss: 'quer te dar um beijo', dance: 'quer dançar com você', hands: 'quer andar de mãos dadas' };
 
-export function attachRecantoLive({ live, scene, host, camera, shadows, root, partner, getPlace, getArea, getLocal, go, toast, notify, sfx = () => {}, gestures, trip }) {
+export function attachRecantoLive({ live, scene, host, camera, shadows, root, partner, getPlace, getArea, getLocal, go, toast, notify, sfx = () => {}, gestures, trip, meal }) {
     const button = root.querySelector('[data-live="toggle"]');
     const status = root.querySelector('[data-live="status"]');
     const face = root.querySelector('[data-live="face"]');
@@ -36,8 +38,10 @@ export function attachRecantoLive({ live, scene, host, camera, shadows, root, pa
         if (place?.startsWith('f:')) return 'Na sua fazenda';
         return 'Entrando no Recanto';
     };
-    // O convite da vez, para a vila ou para um gesto, e quem responde por ele.
+    const mealText = ({ dish, fresh }) => { const name = dishOf(dish).name.toLowerCase(); return fresh ? `fez ${name} para vocês` : `quer comer ${name} com você`; };
+    // O convite da vez, para a vila, para comer ou para um gesto, e quem responde por ele.
     const asked = () => (trip?.offer ? { by: trip, offer: trip.offer, text: 'quer ir para Akai Ville com você', yes: 'Vamos!', ms: TRIP_REPLY_MS }
+        : meal?.offer ? { by: meal, offer: meal.offer, text: mealText(meal.offer), yes: 'Comer juntos', ms: MEAL_REPLY_MS }
         : gestures?.offer ? { by: gestures, offer: gestures.offer, text: INVITE_TEXT[gestures.offer.kind], yes: 'Aceitar', ms: REPLY_MS } : null);
     const samePlace = () => live.state.online && live.state.profile?.place === getPlace();
     const render = () => {
@@ -166,7 +170,7 @@ export function attachRecantoLive({ live, scene, host, camera, shadows, root, pa
         const button = event.target.closest('button');
         if (button?.dataset.gestureKind) gestures?.ask(button.dataset.gestureKind);
         if (button?.dataset.gesture === 'yes') asked()?.by.accept();
-        if (button?.dataset.gesture === 'end') { if (trip?.offer) trip.refuse(); else gestures?.release(); }
+        if (button?.dataset.gesture === 'end') { if (trip?.offer) trip.refuse(); else if (meal?.offer) meal.refuse(); else gestures?.release(); }
     };
     for (const panel of [pairPanel, ask, wait]) panel.addEventListener('click', gestureClick, options);
     join.addEventListener('click', accept, options);

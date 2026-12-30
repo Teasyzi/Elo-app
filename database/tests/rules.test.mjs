@@ -350,6 +350,10 @@ test('Recanto: só o dono lê e grava a própria fazenda, com formato válido', 
   await assertSucceeds(setDoc(mine, farm));
   await assertSucceeds(getDoc(mine));
   await assertSucceeds(setDoc(mine, { ...farm, coins: 300 }));
+  // Mochila: cabe tudo o que o jogo tem, com os 24 pratos do fogão; lista sem fim é recusada.
+  const bag = n => Object.fromEntries(Array.from({ length: n }, (_, i) => [`item:coisa_${i}`, 1]));
+  await assertSucceeds(setDoc(mine, { ...farm, inv: bag(128) }));
+  await assertFails(setDoc(mine, { ...farm, inv: bag(129) }));
   // Pedidos do dia (Fase 2): formato aceito; chave estranha ou lista maior recusadas.
   await assertSucceeds(setDoc(mine, { ...farm, daily: { d: 20795, p: [2, 0, 9], c: [0, 0, 1] } }));
   await assertFails(setDoc(mine, { ...farm, daily: { d: 20795, p: [0, 0, 0], c: [0, 0, 0], bonus: 999 } }));

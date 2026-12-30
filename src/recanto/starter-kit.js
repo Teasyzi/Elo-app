@@ -65,11 +65,11 @@ export function giveOutfit(farm, id) {
     return true;
 }
 
-// Limpa em migrateFarmState o que o começo do jogo guarda em stats: o que está aqui em cima, o objetivo de agora (goals.js) e o
+// Limpa em migrateFarmState o que o começo do jogo guarda em stats: o que está aqui em cima, o objetivo de agora e o do pão (goals.js) e o
 // dia em que os pedidos vieram para a plantação pequena (small).
 const whole = value => Number.isInteger(value) && value >= 0;
 export const cleanStart = stats => ({
     ...(stats?.kit ? { kit: 1 } : {}), ...(stats?.gift ? { gift: 1 } : {}),
-    ...(whole(stats?.goal) ? { goal: stats.goal } : {}), ...(whole(stats?.did) ? { did: stats.did } : {}), ...(whole(stats?.small) ? { small: stats.small } : {}),
+    ...(whole(stats?.goal) ? { goal: stats.goal } : {}), ...(whole(stats?.did) ? { did: stats.did } : {}), ...(whole(stats?.small) ? { small: stats.small } : {}), ...(stats?.pao ? { pao: 1 } : {}),
     ...(Array.isArray(stats?.news) && stats.news.length ? { news: [...new Set(stats.news.filter(id => RECANTO_FURNITURE[id]))].slice(0, STARTER_KIT.length) } : {})
 });

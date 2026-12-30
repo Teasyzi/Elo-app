@@ -1,0 +1,97 @@
+/* Recanto do Elo: cozinhar no fogão (stove.js). O caderno de receitas tem o xadrez da cadeira, o vermelho da panela e o verde da
+   geladeira da casa. Depois vêm a panela, o prato pronto e o aviso de que o fogão cozinha. */
+.caderno,.recanto-cozinha{--tinta:#3d2018;--tomate:#c9362a;--gelo:#2f7d69;--papel:#fff9ec;--massa:#f4e8d0;--couro:#80553c;color:var(--tinta)}
+:is(.caderno,.recanto-cozinha) button{border:0;color:inherit;font:inherit;touch-action:manipulation;cursor:pointer}
+:is(.caderno,.recanto-cozinha) button:disabled{opacity:.4;cursor:default}
+:is(.caderno,.recanto-cozinha) button:focus-visible{outline:3px solid var(--tomate);outline-offset:2px}
+:is(.caderno,.saiu):focus{outline:0}
+
+.caderno{width:min(49.5rem,100%);height:min(23rem,100%);display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 16.2rem;border-radius:1.1rem;overflow:hidden;background:var(--papel);box-shadow:0 16px 38px rgba(30,12,8,.5);text-align:left}
+.caderno header{grid-column:1/3;display:flex;align-items:center;gap:.7rem;padding:.45rem .6rem .45rem 1rem;background-color:#fff;background-image:linear-gradient(90deg,rgba(217,70,84,.5) 50%,transparent 50%),linear-gradient(rgba(217,70,84,.5) 50%,transparent 50%);background-size:1.1rem 1.1rem}
+.caderno h3{margin:0 auto 0 0;padding:.2rem .85rem;border-radius:.6rem;background:var(--papel);font-size:1.08rem;font-weight:850}
+.caderno .selos{padding:.25rem .75rem;border-radius:.6rem;background:var(--papel);font-size:.8rem;font-weight:800;white-space:nowrap}
+.caderno .x{flex:none;display:grid;place-items:center;width:2.6rem;height:2.6rem;border-radius:99px;background:var(--papel)}
+.caderno .lista{padding:.45rem .7rem .6rem 1rem;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,auto minmax(4.4rem,1fr));gap:.15rem .4rem;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y}
+.caderno .lista h4{grid-column:1/-1;margin:0;font-size:.74rem;font-weight:800;color:var(--couro)}
+.caderno .prato{position:relative;display:grid;align-content:center;justify-items:center;padding:.2rem .3rem .25rem;border-radius:.75rem;background:var(--massa);text-align:center;font-size:.72rem;font-weight:750;line-height:1.15}
+.caderno .prato .e{font-size:1.65rem;line-height:1.15}
+.caderno .prato small{font-size:.7rem;font-weight:700;color:var(--couro)}
+.caderno .prato.falta .e{opacity:.45}
+.caderno .prato.da{background:#d5ecdf;box-shadow:inset 0 0 0 2px var(--gelo)}
+.caderno .prato[aria-pressed=true]{background:var(--tinta);color:#fff;box-shadow:none}
+.caderno .prato[aria-pressed=true] small{color:#f5d9b8}
+.caderno .prato .feito{position:absolute;right:.3rem;top:.25rem;font-size:.8rem;color:#b97800}
+.caderno .prato[aria-pressed=true] .feito{color:#ffd93b}
+.ficha-prato{min-height:0;padding:.7rem .95rem .8rem;border-left:2px dashed #dcc39b;display:grid;grid-template-rows:auto auto 1fr auto;gap:.4rem;overflow:hidden auto;scrollbar-width:none}
+.ficha-prato .cabeca{display:grid;grid-template-columns:auto 1fr;gap:0 .6rem;align-items:center}
+.ficha-prato .cabeca .e{grid-row:1/3;font-size:2.5rem;line-height:1.1}
+.ficha-prato .cabeca b{font-size:1.02rem;line-height:1.15;font-weight:850}
+.ficha-prato .cabeca small{font-size:.78rem;font-weight:700;color:var(--couro);font-variant-numeric:tabular-nums}
+.ficha-prato .precisa{margin:0;padding:0;list-style:none;display:grid;gap:.3rem}
+.ficha-prato .precisa li{display:grid;grid-template-columns:1.6rem 1fr auto;gap:0 .45rem;align-items:center;font-size:.86rem;font-weight:750}
+.ficha-prato .precisa .e{font-size:1.25rem;line-height:1}
+.ficha-prato .precisa em{font-style:normal;font-size:.8rem;color:#27695a;font-variant-numeric:tabular-nums}
+.ficha-prato .precisa li.nao em{color:var(--tomate)}
+.ficha-prato .precisa small{grid-column:2/4;font-size:.74rem;font-weight:600;line-height:1.3;color:var(--couro)}
+.ficha-prato .obs{margin:0;align-self:end;font-size:.74rem;line-height:1.35;font-weight:600;color:var(--couro)}
+.ficha-prato .fazer{display:flex;align-items:center;gap:.45rem}
+.ficha-prato .passo{display:flex;align-items:center;border-radius:.75rem;background:var(--massa)}
+.ficha-prato .passo button{display:grid;place-items:center;width:2.6rem;height:2.75rem;background:none;font-size:1.15rem;font-weight:900}
+.ficha-prato .passo output{min-width:1.3rem;text-align:center;font-weight:850;font-variant-numeric:tabular-nums}
+:is(.ficha-prato,.saiu) .principal{flex:1;display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:2.75rem;padding:.3rem .8rem;border-radius:.75rem;background:var(--tomate);color:#fff;font-size:.95rem;font-weight:850}
+.ficha-prato .principal.leve{background:var(--tinta)}
+@media (max-width:640px) and (orientation:portrait){
+    .caderno{height:auto;max-height:100%;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+    .caderno header{grid-column:1}
+    .caderno .lista{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:auto}
+    .caderno .prato{min-height:4.4rem}
+    .ficha-prato{border-left:0;border-top:2px dashed #dcc39b}
+}
+
+/* A panela e o prato pronto: o jogo aparece atrás, sem os outros botões. */
+.recanto-root.is-cooking :is(.recanto-hud-top,.recanto-fps,.recanto-joystick,.recanto-hotbar,.recanto-jump,.recanto-run,.recanto-face-btn,.recanto-decor-btn,.recanto-garden-btn,.recanto-action-wrap,.recanto-hint,.recanto-goal,.recanto-goal-pin,.recanto-goal-arrow,.recanto-crop-clock,.recanto-live-top,.recanto-visit-banner){display:none!important}
+.recanto-cozinha{position:absolute;inset:0;z-index:4}
+.recanto-cozinha.is-hidden{display:none}
+.recanto-cozinha .fogo{position:absolute;right:max(1.1rem,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 1rem);width:min(23.5rem,calc(100% - 2.2rem));padding:.6rem .9rem .75rem;border-radius:1.1rem;background:var(--papel);box-shadow:0 10px 26px rgba(30,12,8,.35)}
+.recanto-cozinha .fogo p{margin:0 0 .5rem;min-height:1.5em;font-size:.98rem;font-weight:850;line-height:1.5}
+.recanto-cozinha .trilho{position:relative;height:1.7rem;border-radius:99px;background:linear-gradient(90deg,#f6e6c4,#e9b45c 45%,#c97a2a 72%,#5e341c 100%)}
+.recanto-cozinha .zona{position:absolute;top:-.2rem;bottom:-.2rem;border-radius:.55rem;border:3px solid #1d6b57;background:rgba(255,255,255,.55);display:grid;place-items:center;font-size:.85rem;color:#1d6b57}
+.recanto-cozinha .zona.sim{background:#ffd93b;border-color:#8a5a00;color:#8a5a00}
+.recanto-cozinha .zona.nao{border-color:#a08a78;color:#a08a78;background:rgba(255,255,255,.25)}
+.recanto-cozinha .agulha{position:absolute;top:-.55rem;bottom:-.55rem;left:0;width:.42rem;margin-left:-.21rem;border-radius:99px;background:var(--tinta);box-shadow:0 0 0 2.5px #fff}
+.recanto-cozinha .legenda{position:relative;height:1.1rem;margin-top:.4rem;font-size:.76rem;font-weight:750;color:var(--couro)}
+.recanto-cozinha .legenda span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.recanto-cozinha .virar{position:absolute;right:max(1.3rem,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 1.6rem);display:grid;place-items:center;width:5rem;height:5rem;border-radius:999px;background:linear-gradient(145deg,#f472b6,#db2777);color:#fff;font-size:2rem;box-shadow:0 8px 22px rgba(219,39,119,.4)}
+.recanto-cozinha .virar:active{transform:scale(.92)}
+.recanto-cozinha .pular{position:absolute;right:calc(max(1.3rem,env(safe-area-inset-right,0px)) + 5.8rem);bottom:calc(env(safe-area-inset-bottom,0px) + 2.6rem);min-height:2.75rem;padding:.3rem 1.1rem;border-radius:99px;background:rgba(255,249,236,.94);font-size:.86rem;font-weight:800;box-shadow:0 4px 14px rgba(15,23,42,.25)}
+.recanto-cozinha .grito{position:absolute;left:50%;top:44%;padding:.35rem 1rem;border-radius:99px;background:#ffd93b;font-size:1.05rem;font-weight:900;white-space:nowrap;box-shadow:0 6px 18px rgba(30,12,8,.35);transform:translate(-50%,-50%);animation:cozinha-grito 1.1s ease-out both;pointer-events:none}
+.recanto-cozinha .grito.fraco{background:var(--papel)}
+@keyframes cozinha-grito{0%{opacity:0;translate:0 1rem}20%{opacity:1;translate:0 0}80%{opacity:1}100%{opacity:0;translate:0 -.8rem}}
+@media (max-height:480px){.recanto-cozinha .virar{width:4.4rem;height:4.4rem;bottom:calc(env(safe-area-inset-bottom,0px) + .9rem)}.recanto-cozinha .pular{right:calc(max(1.3rem,env(safe-area-inset-right,0px)) + 5.2rem);bottom:calc(env(safe-area-inset-bottom,0px) + 1.7rem)}}
+.recanto-cozinha .saiu{position:absolute;right:max(1.1rem,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);width:min(17.6rem,calc(100% - 2.2rem));max-height:calc(100% - 1rem);overflow:auto;scrollbar-width:none;padding:1rem 1.1rem 1.05rem;border-radius:1.2rem;background:var(--papel);box-shadow:0 14px 34px rgba(30,12,8,.4)}
+.saiu h3{margin:0;font-size:1.2rem;line-height:1.2;font-weight:900}
+.saiu .estrela{display:inline-flex;align-items:center;gap:.3rem;margin-bottom:.35rem;padding:.15rem .6rem;border-radius:99px;background:#ffd93b;font-size:.8rem;font-weight:850}
+.saiu dl{margin:.6rem 0 .75rem;display:grid;grid-template-columns:1fr auto;gap:.3rem;font-size:.88rem;font-weight:650}
+.saiu dd{margin:0;text-align:right;font-weight:850;font-variant-numeric:tabular-nums}
+.saiu .botoes{display:grid;gap:.4rem}
+.saiu .botoes div{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
+.saiu .outro{min-height:2.75rem;border-radius:.75rem;background:#f0dfc0;font-size:.9rem;font-weight:800}
+@media (orientation:portrait){.recanto-cozinha .saiu{right:50%;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 1rem);transform:translateX(50%)}}
+
+/* Um piscar escuro enquanto os dois vão da cozinha para a mesa. */
+.recanto-veu{position:absolute;inset:0;z-index:3;background:#1a0f0b;opacity:0;pointer-events:none;transition:opacity .22s}
+.recanto-veu.is-on{opacity:1}
+
+/* Geladeira: os pratos vêm primeiro. */
+.is-geladeira .venda.is-prato{grid-column:1/-1;background:#fffaf0;box-shadow:0 0 0 .14rem #2f7d69,0 .26rem 0 #1d5a4a}
+.is-geladeira .venda .botoes{display:flex;gap:.45rem}
+.is-geladeira .balcao-botao.is-dois{background:#c9265f;color:#fff;box-shadow:0 .2rem 0 #8f1741}
+
+/* Aviso de que o fogão cozinha (gifts.js) */
+.recanto-gift.is-fogao{width:min(33rem,100%);padding:0;display:grid;grid-template-columns:14.2rem minmax(0,1fr);overflow:hidden;text-align:left}
+.recanto-gift.is-fogao .capa{min-height:15rem;background:center/cover}
+.recanto-gift.is-fogao>div{padding:1.2rem 1.2rem 1.1rem;align-self:center}
+.recanto-gift.is-fogao h3{margin-bottom:.35rem;text-wrap:balance}
+.recanto-gift.is-fogao .botoes{justify-content:flex-start;flex-wrap:wrap}
+@media (max-width:560px){.recanto-gift.is-fogao{grid-template-columns:minmax(0,1fr)}.recanto-gift.is-fogao .capa{min-height:10rem;background-position:50% 40%}}
+@media (prefers-reduced-motion:reduce){.recanto-cozinha .grito{animation-name:none}.recanto-veu{transition:none}}

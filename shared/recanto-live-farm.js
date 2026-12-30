@@ -10,6 +10,7 @@ import {
 import { applyLiveEdit, cleanLiveEdit } from './recanto-live-edit.js';
 import { RECANTO_MACHINES, RECANTO_WORKSHOP, machinePlan, machineProgress } from './recanto-machines.js';
 import { cleanSalePicks, sellItems } from './recanto-sale.js';
+import { dishOf } from './recanto-cozinha.js';
 
 export const LIVE_FARM_FIELDS = ['coins', 'inv', 'tiles', 'stats', 'field', 'plots', 'furn', 'builds',
     'animals', 'tools', 'machines', 'garden', 'gear', 'perks', 'mail', 'notes'];
@@ -216,11 +217,11 @@ export function resolveLiveFarmCommand(farm, command, position, { now = Date.now
         if (!applyLiveEdit(next, command, position, { now, gameNow, random, speed, validateDecor, validatePlan })) return null;
     } else if (command.kind === 'eat') {
         const { item } = command;
-        const food = cropOf(item) || (item?.startsWith('prod:') && productInfo(item));
+        const food = cropOf(item) || dishOf(item) || (item?.startsWith('prod:') && productInfo(item));
         if (!food?.energy || !count(next, item)) return null;
         add(next, item, -1);
         result.energy = food.energy;
-        if (item.startsWith('crop:')) result.progress.push(['eat', '', 1]);
+        if (!item.startsWith('prod:')) result.progress.push(['eat', '', 1]);
     } else {
         if (!atMost(position, 10.8, 2, 2.1)) return null;
         const sold = sellItems(next, command.items);

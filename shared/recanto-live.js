@@ -1,4 +1,5 @@
 import { cleanFarmCommand, LIVE_FARM_FIELDS } from './recanto-live-farm.js';
+import { dishOf } from './recanto-cozinha.js';
 
 // Protocolo do Recanto ao vivo. Só mensagens conhecidas chegam ao outro aparelho.
 export const LIVE_VERSION = 1;
@@ -32,6 +33,12 @@ function liveGift({ id, step, place, area, fish }) {
     if (step !== 'give') return { t: 'gift', id, step, place, area };
     return fish && idShort(fish.id) && within(fish.cm, 0, 255) && within(fish.grow, 0, 1)
         ? { t: 'gift', id, step, place, area, fish: { id: fish.id, cm: fish.cm, grow: fish.grow } } : null;
+}
+// O convite para comer um prato junto. ask e eat dizem qual é o prato. fresh: acabou de sair do fogão; own: é de quem convida.
+function liveMeal({ id, step, place, area, dish, fresh, own }) {
+    if (!idShort(id) || !['ask', 'yes', 'eat', 'no'].includes(step) || !idShort(area) || place === 'v') return null;
+    if (step === 'yes' || step === 'no') return { t: 'meal', id, step, place, area };
+    return typeof dish === 'string' && dishOf(dish) ? { t: 'meal', id, step, place, area, dish, ...(step === 'ask' && fresh === true ? { fresh } : {}), ...(step === 'ask' && own === true ? { own } : {}) } : null;
 }
 // A linha na água. rod: qual vara. pull: a força na linha. prey: o peixe que está lutando. got e cm: o que saiu da água.
 // Aparelhos com a versão antiga não mandam rod, pull, cm nem prey, e ignoram.
@@ -71,7 +78,7 @@ export function liveMessage(message, members) {
     if (t === 'oi') {
         const look = looks(message.look);
         return message.v === LIVE_VERSION && livePlace(place, members) && look
-            ? { t, v: LIVE_VERSION, place, look, ...(message.gestures === true ? { gestures: true } : {}), ...(message.gifts === true ? { gifts: true } : {}), ...(message.trips === true ? { trips: true } : {}) } : null;
+            ? { t, v: LIVE_VERSION, place, look, ...(message.gestures === true ? { gestures: true } : {}), ...(message.gifts === true ? { gifts: true } : {}), ...(message.trips === true ? { trips: true } : {}), ...(message.meals === true ? { meals: true } : {}) } : null;
     }
     if (t === 'p') {
         const { x, y, z, yaw, motion } = message;
@@ -93,6 +100,7 @@ export function liveMessage(message, members) {
     if (t === 'vis') return typeof message.active === 'boolean' ? { t, active: message.active } : null;
     if (t === 'g') return livePlace(place, members) ? liveGesture(message) : null;
     if (t === 'gift') return livePlace(place, members) ? liveGift(message) : null;
+    if (t === 'meal') return livePlace(place, members) ? liveMeal(message) : null;
     // O convite para ir junto a Akai Ville: vale de qualquer fazenda para qualquer fazenda.
     if (t === 'trip') return livePlace(place, members) && idShort(id) && ['ask', 'yes', 'no'].includes(message.step) ? { t, id, step: message.step, place } : null;
     if (t === 'animals' && livePlace(place, members) && place !== 'v' && Array.isArray(message.animals) && message.animals.length <= 14) {
@@ -117,7 +125,7 @@ export function liveMessage(message, members) {
         return { t, place, epoch, rev, full: message.full, fields };
     }
     if (t === 'no' && idShort(id)) return { t, id, place, epoch, rev };
-    if (t === 'ok' && idShort(id) && Number.isFinite(energy) && energy >= -27 && energy <= 70
+    if (t === 'ok' && idShort(id) && Number.isFinite(energy) && energy >= -27 && energy <= 150
         && Number.isInteger(water) && water >= -9 && water <= 0) return { t, id, place, epoch, rev, energy, water };
     return null;
 }

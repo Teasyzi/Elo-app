@@ -337,3 +337,10 @@ Pedido do usuário: o começo não prende, é difícil entender como ganhar dinh
 - **Akai Ville a dois:** na visita, a placa não faz nada (`rawAction` exige `!visiting`; `goVila` também recusa). Dá para se encontrar indo cada um pela própria fazenda ou pelo botão do coração, mas os dois chegam no mesmo ponto e voltam cada um para a sua fazenda. Corações e missões já são por pessoa; moradores e preços já são iguais para todos.
 - **Proposta:** (A) casa com os quatro móveis e a primeira roupa de presente; quem já joga recebe o que falta em "Guardados"; (B) objetivos guiados no lugar do tutorial, com a pesca durante a espera do trigo e sempre um próximo objetivo; (C) tocar nas moedas abre "Como ganhar moedas", com "Me leve"; (D) ir à vila durante a visita, com convite, chegada lado a lado e volta para a mesma fazenda.
 - **Não mexer nos preços das sementes:** o usuário quis que as rápidas rendam menos.
+
+## 15. Cozinhar no fogão e jantar a dois (30/12/2026): programado, ainda não publicado
+Desenho em `../desenhos/cozinhar-no-fogao.html` (fonte em `../desenhos/fontes/cozinhar-no-fogao/`), aprovado e programado em 30/12/2026. Regras na §28.60 do `docs/RECANTO-DO-ELO.md`, resumo no fim do changelog.
+
+- **Próximo passo:** publicar, cada parte só com o ok do usuário e nesta ordem: Rules (limite do inventário de 64 para 128), Worker (mensagem `meal`), web (`main`) e APK RC25.
+- **Por que essa ordem:** com as Rules antigas, uma fazenda com muitos itens diferentes e os pratos novos pode parar de salvar. O Worker antigo descarta o convite para comer junto.
+- **Para voltar atrás:** a web e o Worker voltam ao que está no ar hoje (`bb021a8` e `bb621684-b4f6-44e3-a7d1-fa3d25915b81`). As Rules novas podem ficar: só aceitam mais itens. Quem já cozinhou não perde os pratos: a versão antiga guarda sem mostrar.

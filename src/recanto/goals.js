@@ -5,6 +5,7 @@ import { RECANTO_CROPS } from '../../shared/recanto.js';
 import { FIELD_LEVEL_PRICES, FIELD_MAX_LEVEL, RECANTO_BUILDINGS, fieldLevelSize } from '../../shared/recanto-farm.js';
 import { WORM_KEY, catchList, fishOfKey } from '../../shared/recanto-fishing.js';
 import { saleList, saleTotal } from '../../shared/recanto-sale.js';
+import { recipeOf, recipesDone, stovePlaced } from '../../shared/recanto-cozinha.js';
 import { invAdd } from './farm-model.js';
 
 const FIRST = 9, WHEAT = RECANTO_CROPS.wheat, FISH = 2;
@@ -16,11 +17,12 @@ export const saleValue = farm => saleList(farm.inv).reduce((sum, item) => sum + 
 
 // left(tile): quanto falta para colher, em ms (0 = pronto, Infinity = sem água). next: a próxima colheita, para o relógio.
 export function fieldNow(farm, left) {
-    const field = { cells: Number(fieldLevelSize(farm.field).split('×').reduce((a, b) => a * b)), planted: 0, thirsty: 0, ripe: 0, growing: 0, next: null };
+    const field = { cells: Number(fieldLevelSize(farm.field).split('×').reduce((a, b) => a * b)), planted: 0, thirsty: 0, ripe: 0, growing: 0, next: null, wheat: { n: 0, thirsty: 0, ripe: 0 } };
     Object.values(farm.tiles).forEach(tile => {
         if (!tile?.c) return;
         field.planted++;
         const ms = left(tile);
+        if (tile.c === WHEAT.id) { field.wheat.n++; if (ms === Infinity) field.wheat.thirsty++; else if (ms <= 0) field.wheat.ripe++; }
         if (ms === Infinity) field.thirsty++;
         else {
             field[ms > 0 ? 'growing' : 'ripe']++;
@@ -107,14 +109,36 @@ export const GOALS = [
         step: (farm, { field }) => saving(farm, field, RECANTO_BUILDINGS.galinheiro.price, 'Você já tem as moedas. Use a placa do galinheiro.', 'coop') }
 ];
 
-const current = farm => GOALS[farm.stats.goal];
-const next = farm => { farm.stats.goal++; delete farm.stats.did; };
+// O primeiro pão vem antes da visita, sem número próprio: stats.goal de quem já joga conta os da lista. stats.pao = 1: já passou.
+const [[, LOAF]] = recipeOf('pao').need, BEFORE = GOALS.findIndex(goal => goal.id === 'visita');
+const stoveOf = farm => (stovePlaced(farm.plots) ? 'placed' : farm.furn?.oven > 0 ? 'stored' : '');
+export const BREAD_GOAL = {
+    id: 'pao', e: '🍞', title: 'Faça seu primeiro pão', prize: { coins: 10 }, skip: (_ctx, farm) => !stoveOf(farm),
+    done: farm => recipesDone(farm.inv) > 0,
+    step: (farm, { field: { wheat }, water, place }) => {
+        if (stoveOf(farm) === 'stored') {
+            return place === 'house' ? { at: '', text: 'Seu fogão está em Guardados. Escolha o lugar dele.', go: ['Abrir Guardados', 'recantoGuideStored()'] } : { at: 'house', text: 'Seu fogão está em Guardados. Coloque ele na casa.' };
+        }
+        const have = Math.floor(farm.inv[`crop:${WHEAT.id}`] || 0), bar = Math.min(1, have / LOAF), says = `Junte ${LOAF} trigos. ${have} de ${LOAF}.`;
+        if (have >= LOAF) return { at: 'oven', text: `Você tem ${have} trigos. Use o fogão da sua casa.`, bar };
+        if (have + wheat.n < LOAF) return farm.inv[`seed:${WHEAT.id}`] > 0 ? { at: 'field', cell: 'empty', text: `Plante trigo. ${says}`, bar } : { at: 'shop', text: `Compre sementes de trigo. ${says}`, bar };
+        if (wheat.ripe) return { at: 'field', cell: 'ripe', text: `Colha o trigo. ${says}`, bar };
+        if (wheat.thirsty) return water < 1 ? { at: 'well', text: 'O regador está vazio. Encha no poço.', bar } : { at: 'field', cell: 'dry', text: `Regue o trigo. ${says}`, bar };
+        return { at: 'lake', text: `Pesque enquanto o trigo cresce. ${says}`, bar };
+    }
+};
+const bread = farm => farm.stats.goal === BEFORE && !farm.stats.pao;
+// O aviso de que o fogão cozinha é de quem já passou desse ponto e nunca cozinhou. Devolve onde está o fogão: 'placed', 'stored' ou '' (sem aviso).
+export const cookNews = farm => (farm.stats.goal >= BEFORE && !bread(farm) && !recipesDone(farm.inv) ? stoveOf(farm) : '');
+
+const current = farm => (bread(farm) ? BREAD_GOAL : GOALS[farm.stats.goal]);
+const next = farm => { if (bread(farm)) farm.stats.pao = 1; else farm.stats.goal++; delete farm.stats.did; };
 
 // Uma vez por fazenda: quem já jogava começa no primeiro que ainda não fez, sem prêmio pelos outros.
 export function startGoals(farm, ctx) {
     if (Number.isInteger(farm.stats.goal)) return;
     farm.stats.goal = 0;
-    for (let goal; (goal = current(farm)) && (goal.skip?.(ctx) || (goal.known || goal.done)(farm, ctx));) next(farm);
+    for (let goal; (goal = current(farm)) && (goal.skip?.(ctx, farm) || (goal.known || goal.done)(farm, ctx));) next(farm);
 }
 export function trackGoal(farm, event) {
     if (current(farm)?.event === event) farm.stats.did = did(farm) + 1;
@@ -123,7 +147,7 @@ export function trackGoal(farm, event) {
 export function advanceGoals(farm, ctx) {
     const list = [];
     for (let goal; (goal = current(farm));) {
-        const skipped = goal.skip?.(ctx);
+        const skipped = goal.skip?.(ctx, farm);
         if (!skipped && !goal.done(farm, ctx)) break;
         next(farm);
         if (skipped) continue;

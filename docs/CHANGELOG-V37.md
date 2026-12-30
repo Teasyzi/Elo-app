@@ -1265,3 +1265,25 @@ Programado como no desenho aprovado (`../desenhos/comeco-do-jogo.html`). Regras 
 - O usuário abriu a RC24 no celular e autorizou a publicação. O arquivo da [Release RC24](https://github.com/Teasyzi/Elo-app/releases/tag/v0.9.2-rc24) foi baixado e o SHA-256 conferiu.
 - **Publicada em 30/12/2026.** A `main` foi de `fbab8c6` para `bb021a8`, e o `android-version.json` oferece a RC24 (64) no GitHub e no [site](https://github.com/Teasyzi/Elo-app/actions/runs/52753665063). A atualização é opcional, com versão mínima 46. Para voltar, restaure o `android-version.json` de `fbab8c6` (RC23).
 - Falta saber do celular: o aviso dos móveis, os objetivos e a ida a dois a Akai Ville, com contas reais.
+
+### Cozinhar no fogão e jantar a dois (30/12/2026, ainda não publicado)
+
+Desenho aprovado e programado no mesmo dia. Regras, tabela de pratos e arquivos na §28.60 do `docs/RECANTO-DO-ELO.md`.
+
+- **O fogão cozinha:** caderno com 12 receitas à vista desde o começo, panela com dois toques e prato caprichado para quem acerta os dois.
+- **Os pratos enchem mais que a comida crua** e vendem por pouco mais que os ingredientes.
+- **Jantar a dois:** um prato serve os dois, com a energia inteira para cada um. Com mesa e cadeiras, eles sentam e a câmera chega perto.
+- **Quem visita também cozinha,** com a própria mochila.
+- **O jogo avisa:** objetivo do primeiro pão para quem está começando e uma janela para quem já joga.
+
+**Achados e corrigidos no caminho:**
+- A porta de casa ficava aberta para quem sentava perto dela e tapava a câmera.
+- Na visita, a faixa "Jogando com..." ficava por cima do título da geladeira, da loja e do caderno.
+- Na caixa de venda, nome comprido era cortado com "…"; agora quebra a linha.
+- O personagem ia para a cama com o item escolhido nas mãos.
+- O inventário tinha limite de 64 itens diferentes nas Rules; passou para 128.
+
+- **Testes:** 61 novos, em `recanto-cozinha`, `recanto-jantar`, `recanto-objetivos` e `recanto-comeco`. Unitários 399, Worker 45 e Rules 30, todos passando.
+- **No navegador, com dois aparelhos (844×390):** as 12 receitas na panela e no prato; convite aceito e recusado; jantar em pé, na mesinha (frente a frente e em canto) e na mesa grande; quem visita cozinhando e convidando a dona da casa; venda de um prato; objetivo do pão; as duas versões da janela de aviso. O caderno também em 1180×820 e 640×360.
+- **Falta publicar,** cada passo com o ok do usuário: Rules, Worker, web e APK RC25, nessa ordem.
+- **Não conferido:** celular de verdade e contas reais.

@@ -1419,7 +1419,7 @@ Desenho aprovado em `../desenhos/comeco-do-jogo.html`. Publicado em 30/12/2026 n
 | Quem já jogava | recebe em "Guardados" só o que não tem (qualquer cama vale como cama), uma vez por fazenda |
 | Aviso no jogo | janela "Você ganhou N móveis!" com "Colocar agora" (entra na casa e abre Guardados) e "Depois". Enquanto faltar algum, o cartão do canto mostra "Coloque seus N móveis novos". O × dispensa |
 | Primeira roupa | ao abrir o guarda-roupa pela primeira vez, a pessoa escolhe 1 de 3. Quem já tem alguma roupa não ganha outra |
-| Geladeira | lista a comida, da mais barata à mais cara, e a energia de agora. O fogão ainda é só decoração |
+| Geladeira | lista a comida, da mais barata à mais cara, e a energia de agora. O fogão cozinha desde a §28.60 |
 
 **Objetivos no lugar do tutorial:** um cartão no canto, um de cada vez, com seta na borda da tela ou pino em cima do lugar. São 12: colher, vender, plantar 9 trigos, pescar 2 peixes, trocar de roupa, plantação 4×4, Nami, visita, pedido do dia, plantação 5×5, um coração na vila e galinheiro. Os quatro primeiros pagam 10 moedas; depois vêm uma roupa, 4 sementes e 5 minhocas. Quem já joga começa no primeiro que ainda não fez. O × recolhe o cartão num botão 🎯. O tutorial antigo só abre por Configurações.
 
@@ -1452,3 +1452,67 @@ Desenho aprovado em `../desenhos/comeco-do-jogo.html`. Publicado em 30/12/2026 n
 | `src/recanto/fridge.js` | a geladeira |
 | `src/recanto/live-trip.js` | o convite para a vila |
 | `src/styles/comeco.css` | o visual de tudo isto |
+
+### 28.60 · Cozinhar no fogão e jantar a dois (30/12/2026)
+
+Desenho aprovado em `../desenhos/cozinhar-no-fogao.html`. Programado na `feat/etapa5`, **ainda não publicado**. Objetivo: dar uso ao fogão que toda casa já tem e uma razão para pescar e plantar coisas diferentes.
+
+**Regras**
+
+| O quê | Regra |
+|---|---|
+| Onde | perto do fogão, dentro de casa, aparece "Cozinhar". Abre o caderno |
+| Caderno | as 12 receitas aparecem desde o começo, sem nada secreto nem à venda. As que dá para fazer agora ficam verdes; nas outras, a ficha diz o que falta, onde conseguir e leva até lá |
+| Panela | 8 segundos, dois toques nas marcas. Acertar os dois dá o prato caprichado (+25% de energia, mesmo preço). Errar não estraga nem gasta nada a mais |
+| Quantidade | até 5 pratos iguais de uma vez, com uma panela só |
+| Energia | o dobro da energia crua dos ingredientes |
+| Preço | o valor dos ingredientes +10%. Cozinhar rende energia, não dinheiro |
+| Primeira vez de cada receita | 10 moedas |
+| Peixe | qualquer um do cesto; sai primeiro o que vale menos. Bota, concha e produto dourado não vão para a panela |
+
+| Prato | Leva | Energia (caprichado) | Vende por |
+|---|---|---|---|
+| Pão caseiro | 3 trigos | 12 (15) | 17 |
+| Geleia de amora | 3 amoras | 18 (23) | 26 |
+| Bolinho de arroz | 2 arroz | 20 (25) | 29 |
+| Peixe empanado | 1 peixe, 2 trigos | 23 (29) | 33 |
+| Salada da horta (primavera) | 1 alface, 1 cenoura | 40 (50) | 72 |
+| Macarrão ao molho (verão) | 2 trigos, 1 tomate | 38 (48) | 88 |
+| Sopa de abóbora (outono) | 1 abóbora, 1 cenoura | 84 (105) | 286 |
+| Risoto de cogumelo (inverno) | 2 arroz, 1 cogumelo | 60 (75) | 150 |
+| Omelete | 2 ovos | 48 (60) | 99 |
+| Bolo de milho | 1 milho, 1 ovo, 1 trigo | 64 (80) | 160 |
+| Torta de maçã | 2 maçãs, 1 trigo | 44 (55) | 94 |
+| Pizza | 2 trigos, 1 tomate, 1 queijo | 88 (110) | 506 |
+
+**Onde o prato aparece:** nas mãos ao sair do fogão ou quando escolhido na barra de itens, no alto da geladeira e na caixa de venda.
+
+**Jantar a dois**
+
+| Caso | O que acontece |
+|---|---|
+| Os dois perto, na mesma casa e com a versão nova | "Comer com [par]" aparece no prato pronto e na geladeira. O par recebe o convite na mesma faixa do abraço |
+| Sim | um prato só serve os dois, e cada um ganha a energia inteira |
+| Agora não, ou sem resposta | o prato continua guardado |
+| Mesa com duas cadeiras viradas para ela, a até 6 m | os dois sentam, o prato vai para a mesa e a câmera chega perto, de lado. Vale a mesinha e a mesa grande, com as cadeiras frente a frente ou em canto |
+| Sem mesa | comem em pé |
+| Visita | quem visita usa o fogão da casa com a própria mochila. O prato, o caderno e as 10 moedas são de quem cozinhou |
+| Par com a versão antiga | o convite não aparece; cozinhar e comer sozinho funciona |
+
+- **Como a pessoa descobre:** quem está começando ganha o objetivo "Faça seu primeiro pão", antes do "Visite a fazenda do seu amor". Quem já passou desse ponto e nunca cozinhou vê uma vez a janela "Seu fogão agora cozinha!", com "Me leve até lá" ou, se o fogão estiver em Guardados, "Abrir Guardados".
+- **Câmera do jantar** (`tableShot`): fica do lado sem parede nem móvel no meio; sem espaço, gira um pouco, passa para o outro lado e só então chega mais perto. O prato fica na beira do tampo do lado da câmera (`platePlace`), para o bule não ficar na frente.
+- **Porta de casa:** fica fechada para quem está sentado perto dela (`doorOpens`). Aberta, ela entrava na frente da câmera.
+- **O que grava:** os pratos em `inv['item:prato_<receita>']` (com `_bom` no caprichado) e o caderno num número só, `inv['item:receitas']` (cada receita é uma casa em base 3). As versões antigas guardam os dois sem conhecer. Receita nova entra sempre no fim da lista. O objetivo usa `stats.pao`.
+- **Rules:** o inventário passou de 64 para 128 itens diferentes, porque os 24 pratos podiam encostar no limite e a fazenda pararia de salvar.
+- **Pela sala ao vivo:** `{ t: 'meal', id, step: 'ask' | 'yes' | 'eat' | 'no', place, area, dish }`, e `meals: true` no `oi`. O Worker antigo descarta os dois. **Ordem de publicação: Rules, Worker, web e APK.**
+
+| Arquivo | O que tem |
+|---|---|
+| `shared/recanto-cozinha.js` | receitas, pratos, caderno e as contas de cozinhar |
+| `src/recanto/cook-book.js`, `cook-pan.js` | a ficha de cada receita; a agulha, as marcas e a cor da comida |
+| `src/recanto/stove.js` | as telas: caderno, panela e prato pronto |
+| `src/recanto/stove-scene.js`, `stove-shot.js` | a panela e os pratos em 3D; onde a pessoa e a câmera ficam, no fogão e na mesa |
+| `src/recanto/kitchen.js` | junta tudo com o jogo e cuida do jantar |
+| `src/recanto/live-meal.js` | o convite para comer junto |
+| `src/recanto/house-seats.js` | `pickDinner`, `standBy`, `doorOpens`: a mesa, os lugares e a porta |
+| `src/styles/cozinha.css` | o visual |

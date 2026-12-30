@@ -134,7 +134,8 @@ service cloud.firestore {
         // Até 150 com a melhoria Fôlego (shared/recanto-perks.js).
         && d.energy is number && d.energy >= 0 && d.energy <= 150
         && d.water is int && d.water >= 0 && d.water <= 80
-        && d.inv is map && d.inv.size() <= 64
+        // Sementes, colheitas, produtos, peixes, pratos do fogão e o que fica guardado em "item:".
+        && d.inv is map && d.inv.size() <= 128
         && d.tiles is map && d.tiles.size() <= 260
         // Pedidos do dia (Fase 2): dia, progresso e entregues, 3 de cada.
         && (!('daily' in d) || (d.daily is map && d.daily.keys().hasOnly(['d', 'p', 'c'])

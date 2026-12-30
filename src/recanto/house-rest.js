@@ -91,7 +91,7 @@ export function createHouseRest({ root, house, player, cam, fx, toast, sfx, spee
     };
     let snoreAt = 0;
     return {
-        action, update, end,
+        action, update, end, use,
         get pose() { return cur?.bed ? (asleep() ? 'sleep' : 'lie') : ''; },
         // Enquanto dorme, a barra mostra a energia subindo; ela só é ganha no fim.
         shownEnergy(now, max) {

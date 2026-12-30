@@ -119,3 +119,8 @@ test('a geladeira só mostra o que dá para comer, do mais barato ao mais caro',
     assert.deepEqual(list.map(food => food.sellPrice), list.map(food => food.sellPrice).sort((a, b) => a - b));
     assert.ok(list.every(food => food.n > 0 && food.energy > 0 && food.name));
 });
+
+test('na geladeira os pratos vêm antes da comida crua, e o que mais enche fica no alto', () => {
+    const list = foodList({ 'crop:wheat': 3, 'item:prato_pao': 1, 'item:receitas': 7, 'item:prato_pizza_bom': 2, 'item:prato_pao_bom': 1 });
+    assert.deepEqual(list.map(food => [food.key, food.n, !!food.dish]), [['item:prato_pizza_bom', 2, true], ['item:prato_pao_bom', 1, true], ['item:prato_pao', 1, true], ['crop:wheat', 3, false]]);
+});

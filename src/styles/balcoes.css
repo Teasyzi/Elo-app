@@ -2,6 +2,8 @@
 .balcao{--ink:#2a1052;--soft:#5c4a78;--card:#fff;--mark:#1d6b3a;--top:1.9rem;position:relative;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);width:min(var(--w,54rem),100%);max-height:calc(min(40rem,100%) - var(--top));margin-top:var(--top);border-radius:.3rem .3rem 1.3rem 1.3rem;background:#fff;color:var(--ink);text-align:left;box-shadow:0 18px 40px rgba(15,23,42,.38)}
 :where(.balcao button){border:0;color:inherit;font:inherit;font-weight:800;text-align:center;cursor:pointer;touch-action:manipulation}
 .recanto-modal:has(>.balcao){grid-template-rows:minmax(0,1fr)}
+/* Na visita, a faixa "Jogando com..." fica por cima de tudo: com um balcão aberto, ela sai para não cobrir o título. */
+.recanto-root:has(>.recanto-modal:not(.is-hidden)>:is(.balcao,.caderno)) .recanto-visit-banner{display:none}
 .balcao button:disabled{cursor:default}
 .balcao button:focus-visible{outline:3px solid #db2777;outline-offset:2px}
 .balcao svg{display:block}
@@ -48,7 +50,7 @@
 .balcao .venda.is-on{background:#fffaf0;box-shadow:0 0 0 .18rem #2f8f46,0 .32rem 0 #1d6331}
 .balcao .venda .item{display:grid;grid-template-columns:2.4rem minmax(0,1fr);align-items:center;gap:.55rem;min-height:4rem;padding:.4rem .3rem .4rem .6rem;border-radius:.7rem;background:none;text-align:left}
 .balcao .venda .e{font-size:1.95rem;line-height:1;text-align:center}
-.balcao .venda b{display:block;overflow:hidden;font-size:.95rem;font-weight:900;line-height:1.15;text-overflow:ellipsis;white-space:nowrap}
+.balcao .venda b{display:block;font-size:.95rem;font-weight:900;line-height:1.15;overflow-wrap:break-word}
 .balcao .venda small{display:block;font-size:.76rem;font-weight:700;line-height:1.25;color:var(--soft);font-variant-numeric:tabular-nums}
 .balcao .venda small.is-mural{color:#a3123f}.balcao .venda small.is-feira{color:#14602c}
 .balcao .passo{display:flex;align-items:center;padding-right:.45rem}

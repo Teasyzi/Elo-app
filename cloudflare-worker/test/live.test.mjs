@@ -93,12 +93,13 @@ test('Durable Object real recebe presença, carimba o remetente e substitui a se
         const second = await connect('beto');
         assert.equal((await next(second, 'ready')).peer, true);
         assert.equal((await next(first, 'peer')).online, true);
-        first.send({ t: 'oi', v: LIVE_VERSION, place: 'f:ana', look: { body: 'f' }, uid: 'beto', gestures: true, gifts: true, trips: true });
+        first.send({ t: 'oi', v: LIVE_VERSION, place: 'f:ana', look: { body: 'f' }, uid: 'beto', gestures: true, gifts: true, trips: true, meals: true });
         const hello = await next(second, 'oi');
         assert.equal(hello.uid, 'ana');
         assert.equal(hello.gestures, true, 'o par sabe que este aparelho conhece os gestos');
         assert.equal(hello.gifts, true, 'e que sabe receber peixe');
         assert.equal(hello.trips, true, 'e que sabe ir junto para a vila');
+        assert.equal(hello.meals, true, 'e que sabe comer junto');
         first.send({ t: 'a', place: 'f:ana', area: 'outside', name: 'Wave' });
         first.send({ t: 'a', place: 'f:ana', area: 'outside', name: 'Hoe' });
         assert.equal((await next(second, 'a')).name, 'Hoe');
@@ -128,6 +129,13 @@ test('Durable Object real recebe presença, carimba o remetente e substitui a se
         second.send({ ...gift, step: 'got' });
         assert.deepEqual(await next(first, 'gift'), { t: 'gift', id: 'peixe-1', place: 'f:ana', area: 'p1', step: 'got', uid: 'beto' });
         assert.equal(second.queue.some(message => message.t === 'gift'), false);
+        // O convite para comer: só de quem está na mesma casa, com um prato que existe.
+        const meal = { t: 'meal', id: 'jantar-1', place: 'f:ana', area: 'p1', step: 'ask', dish: 'item:prato_pao_bom' };
+        for (const wrong of [{ area: 'outside' }, { place: 'f:beto' }, { dish: 'crop:wheat' }]) first.send({ ...meal, ...wrong });
+        first.send(meal);
+        assert.deepEqual(await next(second, 'meal'), { ...meal, uid: 'ana' });
+        second.send({ ...meal, step: 'yes' });
+        assert.deepEqual(await next(first, 'meal'), { t: 'meal', id: 'jantar-1', place: 'f:ana', area: 'p1', step: 'yes', uid: 'beto' });
         // O convite para a vila: só de quem está na fazenda que diz.
         first.send({ t: 'trip', id: 'errado', step: 'ask', place: 'f:beto' });
         first.send({ t: 'trip', id: 'viagem-1', step: 'ask', place: 'f:ana' });

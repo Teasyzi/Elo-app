@@ -578,9 +578,11 @@ function controlCharacter(rig) {
             ts = Math.max(0.55, Math.min(1.6, speed / (run ? LOCO.runRef : LOCO.walkRef)));
         } else name = st.idle > 9 && !st.carry && has('FoldArms') ? 'FoldArms' : LOCO.idle;
         // O que os braços fazem por cima do andar: segurar a vara de pesca ou o caixote.
-        const hold = st.sit || air || opts.paired ? '' : st.rod && has('Lantern') ? 'Lantern' : st.carry && has('Carry') ? 'Carry' : '';
+        // Sentado à mesa, só os braços comem.
+        if (st.bite > 0) st.bite -= dt;
+        const biting = st.sit && !st.lie && st.bite > 0 && has('Eat'), hold = biting ? 'Eat' : st.sit || air || opts.paired ? '' : st.rod && has('Lantern') ? 'Lantern' : st.carry && has('Carry') ? 'Carry' : '';
         if (hold && name === 'FoldArms') name = LOCO.idle;
-        if (hold && (name === LOCO.idle || name === LOCO.walk || name === LOCO.run)) name = part(name, false);
+        if (hold && (biting || name === LOCO.idle || name === LOCO.walk || name === LOCO.run)) name = part(name, false);
         if (!st.shot) fadeBase(name, ts, st.lie ? 0.3 : FADE);
 
         // Parte de cima do corpo, na pose de segurar.
@@ -594,7 +596,7 @@ function controlCharacter(rig) {
             st.carryAct.fadeOut(FADE);
             st.carryAct = null; st.carryName = '';
         }
-        if (st.carryAct) st.carryAct.setEffectiveTimeScale(moving ? ts : 0.3);
+        if (st.carryAct) st.carryAct.setEffectiveTimeScale(biting ? 1.15 : moving ? ts : 0.3);
         if (crate) crate.visible = showHold && hold === 'Carry' && !st.carry.empty;
 
         pairArms.reset();
@@ -632,6 +634,10 @@ function controlCharacter(rig) {
         rest: (hold = false) => { endShot(FADE, hold); if (!hold) holdProp(null); },
         // Em que segundo está esta ação agora; -1 se não está tocando.
         shotTime: name => (st.shot && st.shot === actions.get(name) ? st.shot.time : -1),
+        // Leva a ação que está tocando para um ponto dela: com act(..., { speed: 0 }), quem chama controla o vaivém do braço (mexer a panela).
+        shotTo: (name, time) => { if (st.shot && st.shot === actions.get(name)) st.shot.time = time; },
+        // A mão direita, no mundo.
+        wrist: out => { if (!wristR) return false; wristR.getWorldPosition(out); return true; },
         // Carregar a colheita: { emoji, color } ou null. prop: outra coisa no lugar do caixote (a bandeja da estalagem).
         // empty: só a pose, com as mãos livres para outro objeto (o peixe). hands: o ponto entre elas, no mundo.
         carry: item => {
@@ -654,6 +660,8 @@ function controlCharacter(rig) {
             return on ? act('SitDown', { keep: true, upTo: 1.2 }) : act('StandUp', { keep: true, speed: 1.3 });
         },
         get sitting() { return st.sit; },
+        // Comer sentado: uma mordida, sem levantar.
+        bite: () => { st.bite = (clips.get('Eat')?.duration || 2) / 1.15 - FADE; },
         // Deitar na cama (já chamando sit(true)); asleep fecha os olhos.
         lie: (on, asleep = false) => {
             if (on !== st.lie) { st.lie = on; if (on) st.lieT = -LIE.wait / LIE.time; else st.lieT = Math.max(0, st.lieT); }
